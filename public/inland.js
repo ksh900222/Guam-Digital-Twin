@@ -113,7 +113,7 @@ const roads = [
 // Long axis of each block follows its street. Heights above the measured grade
 // are visual estimates, especially beyond the first two rows of buildings.
 const blocks = [
-  [358, 295, 47, 35, 12, 0.47],
+  [358, 295, 47, 23, 12, 0.47],
   [414, 254, 50, 38, 12, 0.48],
   [365, 475, 43, 35, 18, 1.1],
   [480, 338, 86, 29, 13, -0.73],

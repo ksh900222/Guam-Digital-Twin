@@ -2,6 +2,7 @@ import { inland } from './inland.js'
 import { treeKit } from './trees.js'
 import { cape, headland } from './headland.js'
 import { gardens } from './gardens.js'
+import { glazing } from './glazing.js'
 import { architecture } from './architecture.js'
 import { plantSurface } from './details.js'
 import * as T from './three.module.min.js'
@@ -20,23 +21,23 @@ const box = new T.BoxGeometry(),
   ball = new T.SphereGeometry(1, 12, 8)
 const matte = new T.MeshLambertMaterial({ side: T.DoubleSide })
 const glass = new T.MeshPhongMaterial({ shininess: 95, specular: 0x8099af })
-glass.onBeforeCompile = (s) => {
+function coatGlass(s, u) {
+  glazing(s, u)
   s.fragmentShader = s.fragmentShader.replace(
     '#include <opaque_fragment>',
     `
    vec3 rv=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-   float band=smoothstep(-.07,.1,rv.y);
-   float glancing=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-   vec3 tint=mix(vec3(.023,.055,.054),vec3(.19,.333,.48),band);
-   outgoingLight=outgoingLight*.77+tint*(.35+.55*glancing)*min(1.,length(hemisphereLights[0].skyColor)*.49);
+   float angle=abs(dot(normal,normalize(vViewPosition)));
+   vec3 reflected=facadeLight(rv,2.5);
+   outgoingLight=.44*outgoingLight+reflected*glassWeight(angle,.205);
    #include <opaque_fragment>`,
   )
 }
 const rooms = glass.clone()
 const lightLevel = { value: 0 },
   wind = { value: 0 }
-rooms.onBeforeCompile = (s) => {
-  glass.onBeforeCompile(s)
+function coatRooms(s, u) {
+  coatGlass(s, u)
   s.uniforms.lightLevel = lightLevel
   s.vertexShader =
     'varying float lit; varying vec2 coord;\n' +
@@ -55,7 +56,7 @@ rooms.onBeforeCompile = (s) => {
       `
   vec2 local=abs(coord-.5);
   float illuminated=step(.49,lit)*lightLevel;
-  float curtain=.63+.11*cos(coord.x*49.)+.26*smoothstep(.38,.49,lit-local.x);
+  float curtain=.51+.09*cos(coord.x*49.)*(1.-smoothstep(.01,.062,fwidth(coord.x)))+.26*smoothstep(.38,.49,lit-local.x);
   float window=(1.-smoothstep(.38,.5,local.y))*(1.-smoothstep(.42,.5,local.x));
   outgoingLight+=illuminated*curtain*window*vec3(1.,.57,.24)*(.23+lit*.69);
   #include <opaque_fragment>`,
@@ -1011,6 +1012,8 @@ export async function resorts(scene, u) {
   bark.map.wrapT = T.RepeatWrapping
   bark.map.repeat.y = 0.48
   const trees = treeKit(put, u.clock, bark)
+  glass.onBeforeCompile = (s) => coatGlass(s, u)
+  rooms.onBeforeCompile = (s) => coatRooms(s, u)
   const [bush, fern, broad] = await Promise.all([
     vegetation('shrub_04'),
     vegetation('fern_02'),

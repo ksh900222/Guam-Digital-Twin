@@ -120,6 +120,53 @@ try {
     }
   })
   console.log('Garden, canopy, infinity crossing and all Thani swims passed in both directions')
+  // Run each flight from both landings and include the cross-hotel walk.
+  await p.evaluate(async () => {
+    const { advanceFloor, hotelViews, spaWalk, diningWalk, linkWalk } = await import('./hotel-route.js')
+    for (const [key, , x, z, , , level] of hotelViews) {
+      if (!grounds.allowed(x, z, x, z, false, level)) throw Error('Invalid hotel position ' + key)
+    }
+    for (const [points, start, end] of [
+      [spaWalk, 0, 1],
+      [diningWalk, 1, 2],
+      [linkWalk, 1, 0],
+    ]) {
+      for (const reverse of [false, true]) {
+        const track = reverse ? points.slice().reverse() : points
+        let [px, pz] = track[0],
+          level = reverse ? end : start
+        for (let i = 1; i < track.length; i++) {
+          const [a, b] = track[i - 1],
+            [x, z] = track[i]
+          const count = Math.ceil(Math.hypot(x - a, z - b) / 0.043)
+          for (let j = 1; j <= count; j++) {
+            const xx = a + ((x - a) * j) / count,
+              zz = b + ((z - b) * j) / count
+            if (!grounds.allowed(xx, zz, px, pz, false, level))
+              throw Error('Hotel obstruction ' + [xx, zz, level])
+            const height = grounds.height(px, pz, level)
+            level = advanceFloor(xx, zz, level, px, pz)
+            if (Math.abs(grounds.height(xx, zz, level) - height) > 0.16)
+              throw Error('Discontinuous floor ' + [xx, zz, level])
+            px = xx
+            pz = zz
+          }
+        }
+        if (level !== (reverse ? start : end)) throw Error('Wrong floor ' + level)
+      }
+    }
+    for (const [x, z, l] of [
+      [64.2, 134.87, 0],
+      [65, 124.1, 1],
+      [64, 121.82, 0],
+      [80, 109, 0],
+      [71.5, 112.55, 1],
+      [79.97, 119.65, 1],
+    ]) {
+      if (grounds.allowed(x, z, x, z - 0.04, false, l)) throw Error('Missing solid or railing ' + [x, z, l])
+    }
+  })
+  console.log('Hotel views, landings, atrium guards, two-way stairs and connecting walk passed')
   // Only local review installations have the private comparison images.
   if (new URL(base).hostname === 'localhost' && (await p.request.get(base + '/render.html')).ok()) {
     await p.goto(base + '/render.html#slideMatch')

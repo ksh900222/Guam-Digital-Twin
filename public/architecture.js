@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { daylightShader } from './daylight.js'
+import { glazing } from './glazing.js'
 
 // Coordinates in each building's frame. Its balcony elevation faces +Z.
 // Window rays are transformed to the local space of each pane so the reveal,
@@ -38,14 +38,7 @@ function surfaces(u) {
     if (type === 'lobby') m.userData.finish = 'window'
     m.customProgramCacheKey = () => type
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, {
-        skyDay: u.day,
-        skyLate: u.dusk,
-        duskLevel: u.evening,
-        solar: u.sunDir,
-        skyDark: u.night,
-        driftClock: u.clock,
-      })
+      glazing(s, u)
       const vary = 'varying vec3 roomRay; varying float variant; varying vec2 st,paneSize;\n'
       s.vertexShader =
         vary +
@@ -66,30 +59,27 @@ function surfaces(u) {
       s.fragmentShader =
         vary +
         `
-      uniform sampler2D skyDay,skyLate;
-      uniform vec3 solar;
-      uniform float duskLevel,skyDark,driftClock;
       const int style=${type === 'door' ? 0 : type === 'bay' ? 1 : 2};
-      ${daylightShader}
       ` +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
       vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
       vec3 R=inverseTransformDirection(reflect(-V,normal),viewMatrix);
-      vec3 upper=normalize(vec3(R.x,max(.025,R.y),R.z));
-      vec2 dayUV=daylightUV(upper,driftClock);
-      vec2 lateUV=vec2(.60+(atan(upper.z,upper.x)-atan(solar.z,solar.x))/6.283185,dayUV.y);
-      vec3 skyColor=mix(textureLod(skyDay,dayUV,2.1).rgb,textureLod(skyLate,lateUV,2.1).rgb,duskLevel);
-      vec3 skyRadiance=pow(skyColor,vec3(2.2))*mix(2.6,.062,skyDark);
-      float towardBay=smoothstep(.02,.74,-R.x);
-      vec3 lower=mix(vec3(.055,.071,.045),vec3(.14,.30,.33),towardBay)*mix(1.,.10,skyDark);
-      vec3 reflected=mix(lower,skyRadiance,smoothstep(-.14,.095,R.y));
-      float fresnel=.038+.962*pow(1.-clamp(dot(V,normal),0.,1.),5.);
-
+      // Glass flex is confined to a few milliradians per panel. Keep the
+      // horizon continuous across the large panes above the restaurant.
+      vec2 origin=(st-.5)*paneSize;
+      float panels=style==2?max(1.,floor(paneSize.x/2.+.5)):1.;
+      float lite=floor(st.x*panels);
+      vec2 bow=vec2(fract(st.x*panels),st.y)-.5;
+      float sheet=fract(variant*7.1+lite*.618);
+      R=normalize(R+vec3(-R.z,0.,R.x)*(.014*bow.x+.012*(sheet-.5))+
+          vec3(0.,.016*bow.y+.009*(variant-.5),0.));
+      float lod=clamp(log2(1.+length(fwidth(R))*255.),.8,4.);
+      vec3 reflected=facadeLight(R,lod);
+      float fresnel=glassWeight(dot(V,normal),style==2?.37:(style==1?.245:.185));
       // Trace from the opening in metres so wide doors and narrow bay
       // windows reveal consistent parallax and different parts of a room.
-      vec2 origin=(st-.5)*paneSize;
       vec2 ray=roomRay.xy/max(roomRay.z,.02);
       vec2 halfRoom=paneSize*.5+vec2(style==2?1.6:.67,0.);
       vec2 roomLow=-halfRoom-vec2(0.,style==1?.72:.04);
@@ -105,7 +95,7 @@ function surfaces(u) {
       vec3 paint=mix(vec3(.36,.29,.22),vec3(.56,.57,.52),fract(variant*5.37));
       vec3 surface=mix(paint,vec3(.21,.139,.086),floor);
       surface=mix(surface,vec3(.62,.55,.43),ceiling);
-      float roomDay=.12*exp(-depth*.48)*(1.-.98*skyDark);
+      float roomDay=.126*exp(-depth*.57)*(1.-.98*skyDark);
       float occupied=style==2?mix(.67,1.,variant):smoothstep(.43,.56,variant);
       float on=occupied*smoothstep(.21,.97,duskLevel)*mix(.38,.98,fract(variant*7.13));
       vec3 lampTint=mix(vec3(1.,.54,.25),vec3(1.,.83,.63),fract(variant*17.7));
@@ -113,28 +103,48 @@ function surfaces(u) {
       float lampX=style==2?mod(hit.x+1.08,2.16)-1.08:(variant-.5)*.53+hit.x;
       float fromLamp=length(vec2(lampX,depth-lampDepth));
       float fixture=ceiling*(1.-smoothstep(.048,.12+fwidth(fromLamp),fromLamp));
-      float bounce=.18+.72/(1.+fromLamp*fromLamp*.82+pow(roomHigh.y-hit.y,2.)*.45);
+      float bounce=.108+.78/(1.+fromLamp*fromLamp*.82+pow(max(0.,roomHigh.y-hit.y),2.)*.45);
       float indirect=on*bounce*(style==2?3.9:3.2);
       vec3 room=surface*(roomDay+lampTint*indirect)+lampTint*on*fixture*2.3;
 
       if(style!=2){
-        float curtainDepth=.36+variant*.46;
+        // Draw sheers and heavier drapes at distinct depths. Evaluate the
+        // fabric at the ray intersection, so it slides behind the real frames.
+        float curtainDepth=.18+.18*variant;
         float fabricX=(origin.x+ray.x*curtainDepth)/paneSize.x+.5;
-        float left=mix(.085,.62,pow(fract(variant*13.4),2.));
-        float right=mix(.075,.57,pow(fract(variant*8.9),2.));
+        float opening=fract(variant*13.4);
+        float left=.065+.49*opening*opening;
+        float right=.07+.48*pow(fract(variant*8.9),2.);
         float curtainEdge=min(fabricX-left,1.-right-fabricX);
-        float curtain=(1.-smoothstep(-.01,.01+fwidth(fabricX),curtainEdge))*step(curtainDepth,depth);
-        float frequency=paneSize.x*39.;
-        float folds=1.+.24*cos(fabricX*frequency)*(1.-smoothstep(.55,3.14,fwidth(fabricX)*frequency));
-        vec3 fabric=mix(vec3(.36,.32,.26),vec3(.59,.56,.48),fract(variant*19.3));
-        room=mix(room,fabric*folds*(roomDay*.74+lampTint*on*.48),curtain);
+        float px=max(.003,fwidth(fabricX));
+        float curtain=1.-smoothstep(-px,px,curtainEdge);
+        float sheer=1.-smoothstep(-px,px,curtainEdge-.075-.16*fract(variant*9.8));
+        float frequency=paneSize.x*mix(28.,38.,sheet);
+        float fold=fabricX*frequency+.45*sin(fabricX*frequency*.43+variant);
+        float folds=1.+(.19*cos(fold)+.052*sin(fold*2.))*(1.-smoothstep(.47,2.55,px*frequency));
+        float curtainY=st.y+ray.y*curtainDepth/paneSize.y;
+        float pelmet=1.-.61*smoothstep(.75,1.09,curtainY);
+        vec3 fabric=mix(vec3(.43,.37,.31),vec3(.92,.885,.83),fract(variant*19.3));
+        float exposure=(style==1?.48:.32)*(.62+.59*sheet)*(1.-skyDark)*(1.-.67*duskLevel);
+        vec3 backlit=lampTint*on*(.58+.26*(1.-curtain));
+        vec3 drape=fabric*folds*pelmet*(vec3(.86,.95,1.)*exposure+backlit);
+        room=mix(room,drape,(.32*sheer+.68*curtain)*smoothstep(curtainDepth-.07,curtainDepth+.03,depth));
       }
-      float border=min(min(st.x,1.-st.x)*paneSize.x,min(st.y,1.-st.y)*paneSize.y);
-      float reveal=smoothstep(0.,.091,border);
-      float recess=style==0?mix(.60,1.,smoothstep(0.,.37,(1.-st.y)*paneSize.y)):1.;
-      vec3 glazing=mix(room*vec3(.83,.91,.90),reflected*recess,fresnel);
-      glazing+=vec3(.026,.055,.099)*(1.-skyDark)*(style==0?.82:1.)*recess;
-      outgoingLight=mix(glazing,outgoingLight,.09)*(.49+.51*reveal);
+      vec2 margin=min(st,1.-st)*paneSize;
+      float border=min(margin.x,margin.y);
+      float reveal=smoothstep(0.,.074,border);
+      // The recessed slider reflects its own balcony ceiling above the
+      // sightline to the slab edge. Bay and lobby glass are flush.
+      if(style==0){
+        float topGap=(1.-st.y)*paneSize.y+.25;
+        float overhang=smoothstep(-.15,.13,ray.y*1.76-topGap);
+        reflected=mix(reflected,vec3(.087,.105,.139)*(1.-.92*skyDark),overhang*.87);
+      }
+      vec3 glazing=mix(room*vec3(.77,.91,1.),reflected,fresnel);
+      glazing+=vec3(.006,.018,.038)*(1.-.95*skyDark);
+      float bevel=(1.-smoothstep(.005,.033+fwidth(border),border))*reveal;
+      glazing+=bevel*vec3(.19,.24,.31)*(1.-.93*skyDark);
+      outgoingLight=(glazing+.23*reflectedLight.directSpecular)*(.52+.48*reveal);
       #include <opaque_fragment>`,
         )
     }
@@ -186,6 +196,23 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     specular: 0xaabbcb,
   })
   balustrade.forceSinglePass = true
+  balustrade.onBeforeCompile = (s) => {
+    glazing(s, u)
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+      vec3 R=inverseTransformDirection(reflect(-V,normal),viewMatrix);
+      float weight=glassWeight(dot(V,normal),.17);
+      vec3 film=vec3(.039,.113,.179)*(1.-.94*skyDark);
+      // Straight alpha combines the reflected sky and tinted laminate
+      // with the shutter, furniture and mullions already behind the rail.
+      diffuseColor.a=weight+.22*(1.-weight);
+      outgoingLight=(facadeLight(R,1.9)*weight+.22*(1.-weight)*film
+          +.16*reflectedLight.directSpecular)/diffuseColor.a;
+      #include <opaque_fragment>`,
+    )
+  }
   function rail(x, y, z, w, angle, divisions = 3, height = 1.04, colour = graphite) {
     put(panel, x, y + height * 0.51, z, w, height - 0.14, 1, 0xffffff, angle, balustrade)
     block(x, y + height, z, w + 0.04, 0.061, 0.074, colour, angle)
@@ -251,15 +278,24 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     for (let i = 0; i < 4; i++)
       block(x - width * 0.21 + i * 2.5, y + 3.36, z + 0.44, 1.65, 0.57, 1.35, 0x8c8d8d)
   }
-  function podium(width, stories, h, offset, step, finish) {
+  function podium(width, stories, h, offset, step, finish, opening) {
     const tot = stories * h + 2.15
-    const band = (...args) => slab(0, ...args)
+    // Leave an open bay for the walkable interior, retaining the roof and end bays.
+    function band(y, z, w, height, depth, color) {
+      if (!opening) return slab(0, y, z, w, height, depth, color)
+      for (const [lo, hi] of [
+        [-w / 2, opening[0]],
+        [opening[1], w / 2],
+      ])
+        if (hi > lo) slab((lo + hi) / 2, y, z, hi - lo, height, depth, color)
+    }
     band(tot * 0.5, offset - 10, width, tot, 19.85, 0x433d37)
     for (let j = 0; j < stories; j++) {
       let y = 2.15 + h * j
       band(y, offset - 0.75, width + 1.4, 0.47, 3.6, finish)
       band(y + 0.36, offset + 0.22, width + 0.1, 0.33, 0.62, bronze)
       for (let i = -width * 0.5 + step * 0.5; i < width * 0.5; i += step) {
+        if (opening && i + step / 2 > opening[0] && i - step / 2 < opening[1]) continue
         window(i, y + h * 0.53, offset, step - 0.05, h - 0.85, lobby, 3, bronze)
         block(i - step * 0.5, y + h * 0.52, offset + 0.18, 0.22, h, 0.48, finish)
         block(i, y + h - 0.34, offset + 0.31, step * 0.95, 0.072, 0.077, 0x977e4a, 0, fixture)
@@ -461,7 +497,11 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
       W = 69.3,
       D = 24
     pose()
-    slab(0, H * 0.5, 0, W, H, D, wall)
+    slab(0, (H + 16.2) / 2, 0, W, H - 16.2, D, wall)
+    slab((27 + W / 2) / 2, 8.1, 0, W / 2 - 27, 16.2, D, wall)
+    // The high end bay spans the porte-cochère and enclosed link.
+    slab((-W / 2 - 20) / 2, 14.2, 0, W / 2 - 20, 4, D, wall)
+    slab(3.5, 8.1, -10, 47, 16.2, 4, wall)
     slab(0, H + 0.73, 0.75, W + 0.28, 1.49, D + 1.9, wall)
     slab(0, H + 1.53, 0.75, W + 0.39, 0.15, D + 2.23, white)
     penthouse(-5, H + 1.45, -0.84, 42, 11.85, 0xe8e3d9)
@@ -505,7 +545,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     slab(0, H - 3.56, 13.33, 21.02, 0.41, 3.12, wall)
     slab(0, H + 0.84, 13.3, 21.03, 0.47, 3.37, wall)
     block(0, H - 0.54, 14.59, 20.58, 0.065, 0.085, metal)
-    podium(74, 3, 4.71, 20, 3.7, 0x433735)
+    podium(74, 3, 4.71, 20, 3.7, 0x433735, [-38, 27])
     for (let k = 0; k < 20; k++) window(-35.15 + k * 3.7, 17.32, 12.08, 3.47, 1.53, lobby, 2)
     for (const side of [-1, 1]) {
       pose((side * W) / 2, 0, (side * PI) / 2)
@@ -517,7 +557,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
       }
       slab(-side * 11.97, (H + base) * 0.5, 0.078, 0.82, H - base, 0.22, white)
       slab(0, H + 0.72, 0.18, 24.4, 1.48, 0.36, edge)
-      for (let j = 0; j < 3; j++) window(0, 4.59 + 4.69 * j, 0.17, 22.9, 4.12, lobby, 13)
+      for (let j = side < 0 ? 2 : 0; j < 3; j++) window(0, 4.59 + 4.69 * j, 0.17, 22.9, 4.12, lobby, 13)
     }
     flush(scene, true)
   }
@@ -527,7 +567,8 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     frame(45, 0, 146, -PI / 2)
     slab(0, 18.03, 0, 23, 7.42, 26, 0x3b3b41)
     for (let k of [-1, 1])
-      for (let j of [-1, 1]) slab(k < 0 ? -9.42 : 10.96, 9.25, j * 12.42, 0.72, 10.2, 0.72, 0xeadac3)
+      for (let j of [-1, 1])
+        slab(k < 0 ? (j < 0 ? -7.58 : -9.42) : 10.96, 9.25, j * 12.42, 0.72, 10.2, 0.72, 0xeadac3)
     slab(0, 14.31, 0, 23.43, 0.49, 26.42, 0xe0c8a8)
     slab(0, 21.99, 0, 23.71, 0.68, 26.6, 0xe4cba9)
     for (const [x, z, a, w] of [
@@ -557,13 +598,13 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     const pose = face(65, 43, -PI / 2)
     // One-storey service wing steps down behind the water garden.
     pose(-17.6)
-    podium(66, 2, 4.23, 1, 4.4, 0xa7876a)
-    pose(33)
-    podium(35.2, 1, 4.23, 1, 4.4, 0xe1dcd4)
+    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1])
+    pose(26)
+    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4)
     pose()
     // Pale end bay seen beyond the cascade, with a short return wall.
     // Keep the existing covered passage below the projecting upper floor.
-    slab(41.2, 7.68, -5.78, 18.5, 3.36, 14.82, 0xede8de)
+    slab(41.2, 7.68, -4.51, 18.5, 3.36, 12.28, 0xede8de)
     slab(47.2, 8.38, 2.14, 6, 4.05, 1.74, 0xfffcf7)
     for (let j = 0; j < 6; j++) window(33.1 + j * 1.98, 8.02, 1.68, 1.74, 1.27, bay, 2)
     slab(38.5, 9.38, 1.71, 13.36, 0.18, 0.71, 0xfffef9)

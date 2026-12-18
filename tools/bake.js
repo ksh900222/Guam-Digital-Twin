@@ -46,7 +46,7 @@ try {
           !o.isMesh ||
           o.material.transparent ||
           o.material.isShaderMaterial ||
-          o.material.isMeshBasicMaterial
+          (o.material.isMeshBasicMaterial && !o.material.userData.interior)
         )
           return
         const g = o.geometry,

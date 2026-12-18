@@ -319,7 +319,7 @@ a {
   left: 50%;
   transform: translateX(-50%);
 }
-#places div:nth-child(even) {
+#places div:nth-of-type(even) {
   border-left: 1px solid #fff3;
   padding-left: 4px;
 }
@@ -511,5 +511,41 @@ a {
   }
   .brand span {
     letter-spacing: 0.7px;
+  }
+}
+
+#places .shortcuts {
+  grid-column: 1 / -1;
+  display: flex;
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  padding: 5px;
+  gap: 6px;
+  background: #0d2937;
+  border-radius: 12px;
+}
+#places .shortcuts button {
+  justify-content: center;
+  color: #b6f6e9;
+  background: #94ece410;
+  height: 34px;
+}
+#places #interiorPlaces,
+#places #linkPlaces {
+  scroll-margin-top: 46px;
+}
+@media (min-width: 798px) {
+  #places #interiorPlaces,
+  #places #linkPlaces {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 420px) {
+  #places #interiorPlaces button,
+  #places #linkPlaces button {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.2;
   }
 }

@@ -1,3 +1,5 @@
+import { entrance } from './entrance.js'
+import { indoor, hotelHeight, hotelPass } from './hotel-route.js'
 import { slideCove } from './cove.js'
 import { foliage, plantSurface, runner, warning } from './details.js'
 import { walks } from './walks.js'
@@ -2331,7 +2333,7 @@ export async function gardens(scene, u, kit) {
   }
   beachDetails()
   // 5:57–6:10. The planted divider runs along the pond, with the entry
-  // mat at its short end. The hotel side of the door is not walkable.
+  // mat at its short end. The mat continues inside the hotel.
   // 2:10–2:13. Keep the two documented dressings of the court separate.
   const lilies = new T.Group(),
     sprays = new T.Group()
@@ -2403,6 +2405,7 @@ export async function gardens(scene, u, kit) {
     scene.add(lilies, sprays)
     pond(true)
   }
+  let updateDoors
   function entryCourt() {
     world()
     const left = 53.65,
@@ -2441,42 +2444,9 @@ export async function gardens(scene, u, kit) {
           stone,
         )
       }
-    // Window mullions and paired doors facing the sign across the mat.
-    const trim = 0x716351
-    const doorGlass = pane.clone()
-    doorGlass.userData.finish = 'doorGlass'
-    doorGlass.side = T.FrontSide
-    for (let j = 0; j < 10; j++) {
-      const z = 126.22 + j * 1.17
-      block(57.34, D + 2.08, z, 0.087, 4.24, 0.071, trim, 0, chrome)
-      block(57.36, D + 2.08, z + 0.585, 0.051, 4.16, 1.12, 0x88b5bc, 0, doorGlass)
-      block(57.43, D + 2.08, z + 0.585, 0.07, 4.16, 1.17, 0x334440)
-    }
-    for (let h of [0.15, 2.71, 4.05]) block(57.36, D + h, 132.02, 0.08, 0.076, 11.7, trim, 0, chrome)
-    // Door leaves parallel the angled frontage of the hotel.
-    frame(55.29, D, 136.65, -1.94)
-    block(0, 1.45, -0.53, 2.75, 2.9, 0.13, 0x574734)
-    for (const side of [-1, 1]) block(side * 1.15, 1.4, -0.21, 0.11, 2.8, 0.56, 0x705543, 0, timber)
-    for (const h of [0.08, 2.68]) block(0, h, -0.21, 2.3, 0.1, 0.56, 0xaa936d)
-    for (const k of [-1, 1]) {
-      const x = 0.558 * k
-      block(x, 1.38, -0.42, 1.095, 2.57, 0.05, 0x544535, 0, timber)
-      for (const h of [0.48, 2.22]) block(x, h, -0.37, 0.91, 0.023, 0.047, 0xbda276)
-      block(x, 1.38, 0.069, 0.94, 2.37, 0.02, 0x8dbdbe, 0, doorGlass)
-      for (const i of [-1, 1]) {
-        block(x + 0.516 * i, 1.38, 0.107, 0.081, 2.57, 0.084, 0xb5ab97, 0, chrome)
-        block(x + 0.516 * i, 1.38, 0.151, 0.045, 2.57, 0.012, 0x8c7767)
-      }
-      for (const h of [0.185, 2.58]) block(x, h, 0.117, 1.106, 0.18, 0.08, 0xb5ab97, 0, chrome)
-      tube(new V(0.148 * k, 0.82, 0.27), new V(0.148 * k, 1.62, 0.27), 0.024)
-      for (const h of [0.9, 1.54]) tube(new V(0.148 * k, h, 0.075), new V(0.148 * k, h, 0.27), 0.02)
-    }
-    for (const k of [-1, 1]) block(1.21 * k, 1.43, 0.039, 0.163, 2.86, 0.17, 0x665141)
-    for (const offset of [0.16, 0.22, 0.28]) block(0, 0.099, offset, 2.32, 0.018, 0.05, 0xb18e66, 0, chrome)
-    block(0, 2.745, 0.061, 2.68, 0.17, 0.192, 0x665141)
-    block(0, 3.15, 0.84, 3.11, 0.15, 2.13, 0x765138, 0, timber)
-    world()
     flush(scene, true)
+    updateDoors = entrance(scene, u, { ...kit, pane, D })
+    world()
     block(55.39, D + 0.129, 131.22, 0.62, 0.264, 8.43, 0x908364, 0, grit)
     const pot = new T.CylinderGeometry(0.31, 0.22, 0.49, 18)
     for (const [x, z, h, s] of [
@@ -2701,7 +2671,8 @@ export async function gardens(scene, u, kit) {
     terraceSteps = 16,
     runEnd = stairTop + terraceSteps * run
   const stairY = (z) => 2.58 * (1 - T.MathUtils.clamp((z - stairTop) / (runEnd - stairTop), 0, 1))
-  function height(x, z) {
+  function height(x, z, level = 0) {
+    if (indoor(x, z)) return hotelHeight(x, z, level, D)
     if (abs(x - 53.46) < 1.21 && z > 47.8 && z < runEnd) return D + stairY(z)
 
     if (z < -12 || z > 165) return ground(x, z)
@@ -2737,13 +2708,15 @@ export async function gardens(scene, u, kit) {
   }
   // A separate camera mode can cross terraceSteps and solid props, but remains
   // over rendered ground. The unlocated wall segment stays independent.
-  function explorable(x, z) {
+  function explorable(x, z, level = 0, px = x, pz = z) {
+    if (indoor(x, z)) return hotelPass(x, z, level, true, px, pz)
     if (detail.visible) return onPath(x, z, site.wallLane, 1.05)
     if (z < -140 || z > 207 || x < coast(z) - 10) return false
     if (z < -12 || z > 165) return x < coast(z) + 14
     return x < (z < 94 ? 63.45 : z < 141 ? 57.45 : 29.3)
   }
-  function allowed(x, z, px, pz, wade = false) {
+  function allowed(x, z, px, pz, wade = false, level = 0) {
+    if (indoor(x, z)) return hotelPass(x, z, level, false, px, pz)
     if (detail.visible) return onPath(x, z, site.wallLane, 0.9)
     if (z < -140 || z > 207 || x < coast(z) - 10) return false
     if (x <= coast(z) + 5.8) return true
@@ -2768,7 +2741,6 @@ export async function gardens(scene, u, kit) {
       if (z < 13.8 || z > 47.87 || x < 51.74 + 0.021 * (z - 13) || x > 59.65) return false
       return ![17, 24, 32, 39, 45].some((b) => abs(z - b) < 1.47 && abs(x - 56.31) < 1.38) && !blocked()
     }
-    if (x > 53.2 && x <= 55.15 - (z - 136.65) * 0.39 && abs(z - 136.65) < 0.84) return true
     if (z < 4 || z > 158 || x > 55) return false
     if (z > 129 && x < 17 && (!inside(x - 0.33, z, patio) || z > 158)) return false
     // Include the full tiled landing and the curved approach to the door.
@@ -3020,6 +2992,7 @@ export async function gardens(scene, u, kit) {
     allowed,
     height,
     reflect(renderer, camera) {
+      updateDoors(renderer, camera)
       light(renderer, camera)
       water.reflect(renderer, camera)
     },

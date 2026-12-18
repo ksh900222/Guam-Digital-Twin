@@ -1,3 +1,4 @@
+import { hotelViews, spaWalk, diningWalk, linkWalk, advanceFloor, hotelLook } from './hotel-route.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -126,12 +127,46 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
+const hotelStart = 73
+const placeList = $('interiorPlaces')
+$('toCoast').onclick = () => {
+  $('places').scrollTop = 0
+}
+$('toHotels').onclick = () => {
+  $('places').scrollTop = placeList.offsetTop - 46
+}
+hotelViews.forEach(([, title], i) => {
+  const button = document.createElement('button')
+  button.dataset.place = hotelStart + i
+  button.textContent = title
+  const group = i < 11 ? placeList : $('linkPlaces')
+  group.append(button)
+})
 const tours = {
+  73: spaWalk,
+  79: [[71.45, 121.45], ...spaWalk.slice(8)],
+  74: [[63.85, 137.84], [64, 136.65], ...spaWalk.slice(3)],
+  75: [[64.05, 135.72], [64, 136.65], ...spaWalk.slice(3)],
+  77: [[60.13, 136.58], [54.79, 136.65], ...site.pondWalk.slice(1)],
+  78: [[74.95, 115.47], [74, 117.8], ...spaWalk.slice(9)],
+  81: [[70.44, 124.3], [72.3, 126.96], ...spaWalk.slice(15)],
+  82: [[68.1, 132.7], ...spaWalk.slice(16), ...diningWalk.slice(1)],
+  84: [[76.3, 125.34], [71.82, 122.52], ...linkWalk.slice(1)],
+  87: [[77.38, 128.31], [76.76, 120.24], ...diningWalk.slice(0, 7).reverse()],
+  80: spaWalk.slice(10),
+  83: diningWalk,
+  85: diningWalk.slice(3),
+  89: linkWalk.slice(4),
+  90: [[80, 96.06], [80, 97.1], ...linkWalk.slice(6)],
+  91: [[99.8, 1.8], ...linkWalk.slice(9)],
+  92: [[70.81, 10.33], [71.75, 11.31], ...linkWalk.slice(11)],
+  93: [[76.18, 21.18], ...linkWalk.slice(11)],
+  94: [
+    [63.52, 20.98],
+    [58.64, 20.99],
+  ],
   68: site.poolApproach,
-  66: site.doorstep
-    .slice(0, 7)
-    .reverse()
-    .concat([[54.62, 136.65]]),
+  66: site.doorstep.slice(0, 7).reverse().concat(spaWalk),
   67: [[49.39, 136.85], site.doorstep[1], site.doorstep[0], [54.62, 136.65]],
   59: site.gardenCrossing,
   60: site.wallBend,
@@ -163,6 +198,8 @@ const strolls = [
 let route = [],
   guide = false
 let normalFov = 64
+let level = 0,
+  safeLevel = 0
 let preset = -1,
   eyeHeight = 1.64
 function leaveView() {
@@ -265,12 +302,14 @@ function toggleFree(enabled) {
   free.checked = enabled
   blockedTime = hintUntil = 0
   if (enabled) {
+    safeLevel = level
     safeX = x
     safeZ = z
   } else {
+    level = safeLevel
     x = safeX
     z = safeZ
-    floorY = grounds.height(x, z)
+    floorY = grounds.height(x, z, level)
   }
   updatePassage()
 }
@@ -356,8 +395,10 @@ function teleport(i) {
     [...site.coveSwim[0], -0.93, 0.14],
     [...site.islandSwim[0], -2.36, 0.2],
     ...site.photoViews,
+    ...hotelViews.map((v) => v.slice(2, 6)),
   ][i]
-  if (i === 27 || i === 31) grounds.pond(i === 31)
+  safeLevel = level = hotelViews[i - hotelStart]?.[6] ?? 0
+  if (i === 27 || i === 31 || i >= hotelStart) grounds.pond(i === 31)
   grounds.detail.visible = i === 49
   if (swims[i]) $('wade').checked = true
 
@@ -369,12 +410,13 @@ function teleport(i) {
   x = i < 6 ? coast(z) + d : d
   safeX = x
   safeZ = z
-  floorY = grounds.height(x, z)
+  floorY = grounds.height(x, z, level)
   blockedTime = hintUntil = 0
   updatePassage()
   sky.advance(0, z, true)
 }
 const landmarks = {
+  ...Object.fromEntries(hotelViews.map(([key], i) => [key, hotelStart + i])),
   beach: 0,
   'deck-front': 0,
   resort: 4,
@@ -601,7 +643,8 @@ export function state() {
     ray: u.rt.value,
     overhead: !!overhead,
     footIndex,
-    height: grounds.height(x, z),
+    level,
+    height: grounds.height(x, z, level),
     eyeHeight,
     inWater: grounds.inPool(x, z),
     free: free.checked,
@@ -632,7 +675,8 @@ function render(now) {
   // If switched off while in a pool, let the walker reach the bank.
   const wading = $('wade').checked || grounds.inPool(x, z)
   const bypass = free.checked && !auto
-  const pass = (a, b) => (bypass ? grounds.explorable(a, b) : grounds.allowed(a, b, x, z, wading))
+  const pass = (a, b) =>
+    bypass ? grounds.explorable(a, b, level, x, z) : grounds.allowed(a, b, x, z, wading, level)
   if (auto && route.length) {
     const [a, b] = route[0],
       d = Math.hypot(a - x, b - z)
@@ -640,16 +684,24 @@ function render(now) {
     dx = (a - x) * move
     dz = (b - z) * move
     if (guide) {
-      const turn = Math.atan2(-dx, -dz) - yaw
+      const look = hotelLook(x, z, level, dx, dz)
+      const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
       pitch +=
-        ((x > 52.4 && z > 46 && z < 54 && dz > 0
-          ? -0.47
-          : x < 16 && dx > 0 && z < 130
-            ? 0.18
-            : x < 20 && dx < 0
-              ? -0.265
-              : -0.088) -
+        ((look
+          ? look[2]
+          : x > 60 &&
+              x < 74.1 &&
+              (Math.abs(z - 121.82) < 1.4 || Math.abs(z - 113.82) < 1.4) &&
+              Math.abs(dx) > Math.abs(dz)
+            ? Math.sign(dx) * 0.26
+            : x > 52.4 && z > 46 && z < 54 && dz > 0
+              ? -0.47
+              : x < 16 && dx > 0 && z < 130
+                ? 0.18
+                : x < 20 && dx < 0
+                  ? -0.265
+                  : -0.088) -
           pitch) *
         Math.min(1, dt * 2)
     }
@@ -679,6 +731,8 @@ function render(now) {
   // either axis. Substeps keep low frame rates from skipping thin obstacles.
   const steps = Math.ceil(Math.hypot(dx, dz) / 0.085)
   for (let i = 0; i < steps; i++) {
+    const lastX = x,
+      lastZ = z
     const a = dx / steps,
       b = dz / steps
     if (pass(x + a, z + b)) {
@@ -692,11 +746,13 @@ function render(now) {
       else if (a && pass(x + a, z)) x += a
       else break
     }
+    level = advanceFloor(x, z, level, lastX, lastZ)
   }
   const stride = Math.hypot(x - oldX, z - oldZ)
   if (stride > 0.0001) {
     leaveView()
-    if (free.checked && grounds.allowed(x, z, x, z, true)) {
+    if (free.checked && grounds.allowed(x, z, x, z, true, level)) {
+      safeLevel = level
       safeX = x
       safeZ = z
     }
@@ -722,7 +778,7 @@ function render(now) {
   phase += stride * 4.15
   const swimming = grounds.inPool(x, z)
   if (preset !== 36 && preset !== 65) eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? 0.46 : 1.64, 5, dt)
-  const floor = grounds.height(x, z)
+  const floor = grounds.height(x, z, level)
   floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
     x,
