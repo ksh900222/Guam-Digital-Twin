@@ -1,0 +1,577 @@
+import * as T from './three.module.min.js'
+import { daylightShader } from './daylight.js'
+
+// Coordinates in each building's frame. Its balcony elevation faces +Z.
+// Window rays are transformed to the local space of each pane so the reveal,
+// sliding frames and room behind the glass move relative to each other.
+function surfaces(u) {
+  const stucco = new T.MeshLambertMaterial()
+  stucco.onBeforeCompile = (s) => {
+    s.uniforms.coatNoise = u.wet
+    s.vertexShader =
+      'varying vec3 wc;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+    #include <begin_vertex>
+    wc=(instanceMatrix*vec4(position,1.)).xyz;`,
+      )
+    s.fragmentShader =
+      'varying vec3 wc; uniform sampler2D coatNoise;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+    #include <color_fragment>
+    vec2 wall=vec2(wc.z+wc.x*.79,wc.y);
+    float stains=texture2D(coatNoise,wall*vec2(.09,.037)).r;
+    float grit=texture2D(coatNoise,wall*.87).r;
+    diffuseColor.rgb*=clamp(.99+(grit-.41)*.37+(stains-.41)*.68,.81,1.12);
+    // Pale render on the towers, with diffuse bounce from the bay.
+    float pale=smoothstep(.48,.85,diffuseColor.b);
+    float seaFacing=max(0.,-inverseTransformDirection(normalize(vNormal),viewMatrix).x);
+    diffuseColor.rgb*=1.+.43*pale*seaFacing*smoothstep(6.,15.,wc.y);
+   `,
+      )
+  }
+  function pane(type) {
+    const m = new T.MeshPhongMaterial({ shininess: 120, specular: 0x879fbb, side: T.FrontSide })
+    if (type === 'lobby') m.userData.finish = 'window'
+    m.customProgramCacheKey = () => type
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, {
+        skyDay: u.day,
+        skyLate: u.dusk,
+        duskLevel: u.evening,
+        solar: u.sunDir,
+        skyDark: u.night,
+        driftClock: u.clock,
+      })
+      const vary = 'varying vec3 roomRay; varying float variant; varying vec2 st,paneSize;\n'
+      s.vertexShader =
+        vary +
+        s.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+      #include <begin_vertex>
+      vec3 wp=(instanceMatrix*vec4(position,1.)).xyz;
+      vec3 incoming=isOrthographic?-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):wp-cameraPosition;
+      vec3 axisX=instanceMatrix[0].xyz,axisY=instanceMatrix[1].xyz;
+      paneSize=vec2(length(axisX),length(axisY));
+      roomRay=vec3(dot(incoming,axisX)/paneSize.x,dot(incoming,axisY)/paneSize.y,
+        -dot(incoming,normalize(instanceMatrix[2].xyz)));
+      variant=fract(sin(dot(instanceMatrix[3].xyz,vec3(.872,81.23,21.09)))*3166.234);
+      st=uv;
+    `,
+        )
+      s.fragmentShader =
+        vary +
+        `
+      uniform sampler2D skyDay,skyLate;
+      uniform vec3 solar;
+      uniform float duskLevel,skyDark,driftClock;
+      const int style=${type === 'door' ? 0 : type === 'bay' ? 1 : 2};
+      ${daylightShader}
+      ` +
+        s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+      vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+      vec3 R=inverseTransformDirection(reflect(-V,normal),viewMatrix);
+      vec3 upper=normalize(vec3(R.x,max(.025,R.y),R.z));
+      vec2 dayUV=daylightUV(upper,driftClock);
+      vec2 lateUV=vec2(.60+(atan(upper.z,upper.x)-atan(solar.z,solar.x))/6.283185,dayUV.y);
+      vec3 skyColor=mix(textureLod(skyDay,dayUV,2.1).rgb,textureLod(skyLate,lateUV,2.1).rgb,duskLevel);
+      vec3 skyRadiance=pow(skyColor,vec3(2.2))*mix(2.6,.062,skyDark);
+      float towardBay=smoothstep(.02,.74,-R.x);
+      vec3 lower=mix(vec3(.055,.071,.045),vec3(.14,.30,.33),towardBay)*mix(1.,.10,skyDark);
+      vec3 reflected=mix(lower,skyRadiance,smoothstep(-.14,.095,R.y));
+      float fresnel=.038+.962*pow(1.-clamp(dot(V,normal),0.,1.),5.);
+
+      // Trace from the opening in metres so wide doors and narrow bay
+      // windows reveal consistent parallax and different parts of a room.
+      vec2 origin=(st-.5)*paneSize;
+      vec2 ray=roomRay.xy/max(roomRay.z,.02);
+      vec2 halfRoom=paneSize*.5+vec2(style==2?1.6:.67,0.);
+      vec2 roomLow=-halfRoom-vec2(0.,style==1?.72:.04);
+      vec2 roomHigh=halfRoom+vec2(0.,style==2?.51:.33);
+      vec2 raySign=mix(vec2(-1.),vec2(1.),step(vec2(0.),ray));
+      vec2 wallDistance=(mix(roomLow,roomHigh,step(vec2(0.),ray))-origin)/(raySign*max(abs(ray),.0001));
+      float maxDepth=style==2?7.7:mix(3.35,5.6,variant);
+      float depth=min(maxDepth,min(wallDistance.x,wallDistance.y));
+      vec2 hit=origin+ray*depth;
+      float horizontal=step(wallDistance.y,min(maxDepth,wallDistance.x));
+      float ceiling=horizontal*step(0.,ray.y);
+      float floor=horizontal-ceiling;
+      vec3 paint=mix(vec3(.36,.29,.22),vec3(.56,.57,.52),fract(variant*5.37));
+      vec3 surface=mix(paint,vec3(.21,.139,.086),floor);
+      surface=mix(surface,vec3(.62,.55,.43),ceiling);
+      float roomDay=.12*exp(-depth*.48)*(1.-.98*skyDark);
+      float occupied=style==2?mix(.67,1.,variant):smoothstep(.43,.56,variant);
+      float on=occupied*smoothstep(.21,.97,duskLevel)*mix(.38,.98,fract(variant*7.13));
+      vec3 lampTint=mix(vec3(1.,.54,.25),vec3(1.,.83,.63),fract(variant*17.7));
+      float lampDepth=style==2?2.25:1.52+variant*.46;
+      float lampX=style==2?mod(hit.x+1.08,2.16)-1.08:(variant-.5)*.53+hit.x;
+      float fromLamp=length(vec2(lampX,depth-lampDepth));
+      float fixture=ceiling*(1.-smoothstep(.048,.12+fwidth(fromLamp),fromLamp));
+      float bounce=.18+.72/(1.+fromLamp*fromLamp*.82+pow(roomHigh.y-hit.y,2.)*.45);
+      float indirect=on*bounce*(style==2?3.9:3.2);
+      vec3 room=surface*(roomDay+lampTint*indirect)+lampTint*on*fixture*2.3;
+
+      if(style!=2){
+        float curtainDepth=.36+variant*.46;
+        float fabricX=(origin.x+ray.x*curtainDepth)/paneSize.x+.5;
+        float left=mix(.085,.62,pow(fract(variant*13.4),2.));
+        float right=mix(.075,.57,pow(fract(variant*8.9),2.));
+        float curtainEdge=min(fabricX-left,1.-right-fabricX);
+        float curtain=(1.-smoothstep(-.01,.01+fwidth(fabricX),curtainEdge))*step(curtainDepth,depth);
+        float frequency=paneSize.x*39.;
+        float folds=1.+.24*cos(fabricX*frequency)*(1.-smoothstep(.55,3.14,fwidth(fabricX)*frequency));
+        vec3 fabric=mix(vec3(.36,.32,.26),vec3(.59,.56,.48),fract(variant*19.3));
+        room=mix(room,fabric*folds*(roomDay*.74+lampTint*on*.48),curtain);
+      }
+      float border=min(min(st.x,1.-st.x)*paneSize.x,min(st.y,1.-st.y)*paneSize.y);
+      float reveal=smoothstep(0.,.091,border);
+      float recess=style==0?mix(.60,1.,smoothstep(0.,.37,(1.-st.y)*paneSize.y)):1.;
+      vec3 glazing=mix(room*vec3(.83,.91,.90),reflected*recess,fresnel);
+      glazing+=vec3(.026,.055,.099)*(1.-skyDark)*(style==0?.82:1.)*recess;
+      outgoingLight=mix(glazing,outgoingLight,.09)*(.49+.51*reveal);
+      #include <opaque_fragment>`,
+        )
+    }
+    return m
+  }
+  return { stucco, door: pane('door'), bay: pane('bay'), lobby: pane('lobby') }
+}
+
+export function architecture({ put, block, pole, ball, frame, matte, flush }, scene, u) {
+  const { stucco, door, bay, lobby } = surfaces(u)
+  const fixture = new T.MeshBasicMaterial()
+  fixture.onBeforeCompile = (s) => {
+    s.uniforms.lit = u.evening
+    s.fragmentShader =
+      'uniform float lit;\n' +
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+    outgoingLight=mix(outgoingLight,vec3(1.35,.81,.29),lit);
+    #include <opaque_fragment>`,
+      )
+  }
+  const { PI, sin, cos } = Math
+  const bronze = 0x443832,
+    graphite = 0x222830,
+    metal = 0x887158,
+    cream = 0xf2e6ca
+  const slab = (x, y, z, w, h, d, c, a = 0) => block(x, y, z, w, h, d, c, a, stucco)
+  const panel = new T.PlaneGeometry()
+  const pane = (x, y, z, w, h, m, a = 0) => put(panel, x, y, z, w, h, 1, 0xffffff, a, m)
+  const face = (x, z, angle) => {
+    return (i = 0, j = 0, rot = 0) =>
+      frame(x + i * cos(angle) + j * sin(angle), 0, z - i * sin(angle) + j * cos(angle), angle + rot)
+  }
+  function window(x, y, z, w, h, material = door, n = 2, trim = graphite) {
+    block(x, y, z, w + 0.12, h + 0.12, 0.115, trim)
+    pane(x, y, z + 0.061, w, h, material)
+    for (let j = 1; j < n; j++) block(x + w * (j / n - 0.5), y, z + 0.084, 0.063, h, 0.06, trim)
+    block(x, y - h * 0.5 - 0.054, z + 0.043, w + 0.2, 0.08, 0.24, metal)
+  }
+  // Tinted safety panes with thin mullions, top rail and a bottom shoe.
+  const balustrade = new T.MeshPhongMaterial({
+    color: 0x6d9fbe,
+    transparent: true,
+    opacity: 0.49,
+    side: T.DoubleSide,
+    depthWrite: false,
+    shininess: 91,
+    specular: 0xaabbcb,
+  })
+  balustrade.forceSinglePass = true
+  function rail(x, y, z, w, angle, divisions = 3, height = 1.04, colour = graphite) {
+    put(panel, x, y + height * 0.51, z, w, height - 0.14, 1, 0xffffff, angle, balustrade)
+    block(x, y + height, z, w + 0.04, 0.061, 0.074, colour, angle)
+    block(x, y + 0.098, z, w, 0.049, 0.054, colour, angle)
+    for (let k = 0; k <= divisions; k++) {
+      const a = w * (k / divisions - 0.5)
+      block(x + cos(angle) * a, y + height * 0.5, z - sin(angle) * a, 0.043, height, 0.05, colour, angle)
+    }
+  }
+  function edges(points, y, colour) {
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1],
+        [X, Z] = points[i]
+      const len = Math.hypot(X - x, Z - z)
+      rail(
+        (x + X) / 2,
+        y,
+        (z + Z) / 2,
+        len,
+        Math.atan2(z - Z, X - x),
+        Math.max(1, Math.round(len / 1.35)),
+        1.035,
+        colour,
+      )
+    }
+  }
+  const forms = new Map()
+  function balcony(outline, x, y, z, c) {
+    if (!forms.has(outline)) {
+      const s = new T.Shape(outline.map(([a, b]) => new T.Vector2(a, -b)))
+      s.closePath()
+      const g = new T.ExtrudeGeometry(s, {
+        depth: 0.21,
+        bevelSegments: 1,
+        bevelSize: 0.019,
+        bevelThickness: 0.016,
+      })
+      g.rotateX(-PI / 2)
+      forms.set(outline, g)
+    }
+    put(forms.get(outline), x, y - 0.21, z, 1, 1, 1, c, 0, stucco)
+  }
+  function chair(x, y, z, turn) {
+    block(x, y + 0.4, z, 0.48, 0.075, 0.46, 0x957655, turn)
+    block(x + 0.2 * sin(turn), y + 0.65, z + 0.2 * cos(turn), 0.49, 0.51, 0.071, 0x5c4537, turn, matte, 0.11)
+    for (const dx of [-0.184, 0.184])
+      block(x + dx * cos(turn), y + 0.2, z - dx * sin(turn), 0.041, 0.42, 0.37, 0x463d33, turn)
+  }
+  function furniture(a, y, z, index) {
+    if (index % 9 === 2) return
+    chair(a - 0.84, y, z, 0.28)
+    if (index % 4 !== 1) chair(a + 0.86, y, z - 0.04, -0.32)
+    put(pole, a, y + 0.52, z, 0.31, 0.049, 0.31, 0xb6a28a)
+    put(pole, a, y + 0.25, z, 0.044, 0.5, 0.044, bronze)
+  }
+  function penthouse(x, y, z, width, depth, wall) {
+    slab(x, y + 1.5, z, width, 3, depth, wall)
+    slab(x, y + 3.06, z, width + 0.43, 0.16, depth + 0.41, 0xd0c8b8)
+    for (const dx of [-width * 0.36, width * 0.36]) {
+      for (let i = 0; i < 8; i++)
+        block(x + dx, y + 0.52 + 0.252 * i, z + depth / 2 + 0.03, 2.8, 0.18, 0.12, 0x606064)
+    }
+    for (let i = 0; i < 4; i++)
+      block(x - width * 0.21 + i * 2.5, y + 3.36, z + 0.44, 1.65, 0.57, 1.35, 0x8c8d8d)
+  }
+  function podium(width, stories, h, offset, step, finish) {
+    const tot = stories * h + 2.15
+    const band = (...args) => slab(0, ...args)
+    band(tot * 0.5, offset - 10, width, tot, 19.85, 0x433d37)
+    for (let j = 0; j < stories; j++) {
+      let y = 2.15 + h * j
+      band(y, offset - 0.75, width + 1.4, 0.47, 3.6, finish)
+      band(y + 0.36, offset + 0.22, width + 0.1, 0.33, 0.62, bronze)
+      for (let i = -width * 0.5 + step * 0.5; i < width * 0.5; i += step) {
+        window(i, y + h * 0.53, offset, step - 0.05, h - 0.85, lobby, 3, bronze)
+        block(i - step * 0.5, y + h * 0.52, offset + 0.18, 0.22, h, 0.48, finish)
+        block(i, y + h - 0.34, offset + 0.31, step * 0.95, 0.072, 0.077, 0x977e4a, 0, fixture)
+        block(i, y + h * 0.74, offset + 0.112, step, 0.064, 0.091, graphite)
+      }
+    }
+    slab(0, tot, offset - 9, width + 3, 0.61, 22, finish)
+    slab(
+      0,
+      tot + 0.41,
+      offset - 9,
+      width + 3.45,
+      0.16,
+      22.34,
+      stories === 2 && offset === 1 ? 0x96968c : bronze,
+    )
+    if (stories === 2 && offset === 1) {
+      // Planted border and servicing strips visible from both hotel roofs.
+      for (let j = 0; j < 7; j++) {
+        const x = (j - 3) * 8.7
+        slab(x, tot + 0.506, -5.71, 8.56, 0.046, 8.72, 0x607343)
+        for (const k of [-1, 1]) {
+          block(x + 2.08 * k, tot + 0.89, -14, 3.73, 0.78, 3.16, 0xd1cfc2)
+          put(pole, x + 2.08 * k, tot + 1.29, -14, 1.26, 0.05, 1.26, 0x626563)
+        }
+      }
+      for (const z of [-19.22, -10.78]) block(0, tot + 0.62, z, width + 0.2, 0.23, 0.28, 0xd2cdc1)
+    }
+    rail(0, tot + 0.5, offset + 1, width, 0, Math.ceil(width / 1.54), 1.2)
+    for (let i = -width * 0.5 + 2; i < width * 0.5 - 1; i += 4.4) {
+      block(i, tot + 0.86, offset - 0.2, 3.9, 0.67, 1.3, 0x665247)
+      for (let n = -2; n < 3; n++)
+        put(
+          ball,
+          i + 0.69 * n,
+          tot + 1.18,
+          offset - 0.17,
+          0.64,
+          0.41 + 0.13 * cos(i + n),
+          0.53,
+          n % 2 ? 0x3b5320 : 0x496624,
+        )
+    }
+  }
+  // Dusit Beach. The sea-facing end has four chamfered bays. Along the
+  // long wing each suite pairs an angled picture window with a recess.
+  function beach() {
+    const pose = face(76, -42, 0.192)
+    const sand = 0xe2bd8b,
+      light = 0xf5dfbb,
+      edge = 0xf0cf9a
+    const base = 12.2,
+      h = 3.29,
+      stories = 18,
+      H = base + stories * h
+    const width = 86,
+      depth = 22
+    pose()
+    slab(0, H / 2, 0, width, H, depth, sand)
+    slab(0, H + 0.46, 0, width + 0.25, 0.92, depth + 0.26, light)
+    slab(0, H + 1, 0, width + 0.42, 0.14, depth + 0.39, edge)
+    penthouse(6, H + 0.94, -3, 38, 9.5, sand)
+    podium(89, 2, 4.68, 22, 4.45, 0xbe936a)
+    // End wall turned toward the bay.
+    pose(-43, 0, -PI / 2)
+    const end = [
+      [-2.51, 0],
+      [-2.51, 1.14],
+      [-1.78, 1.99],
+      [1.71, 1.99],
+      [2.51, 1.14],
+      [2.51, 0],
+    ]
+    for (let i = 0; i < 4; i++) {
+      const a = (i - 1.5) * 5.27
+      slab(a - 2.6, (base + H) / 2, 0.34, 0.27, H - base, 1.22, light)
+      for (let j = 0; j < stories; j++) {
+        let y = base + h * j
+        if ((i === 1 || i === 2) && j >= stories - 2) continue
+        balcony(end, a, y, 0, light)
+        block(a, y + 2.966, 0.73, 4.98, 0.21, 1.35, 0x907357)
+        block(a, y + 0.092, 0.165, 4.86, 0.17, 0.29, 0x725137)
+        window(a, y + 1.42, 0.078, 4.62, 2.62, door, 3)
+        edges(
+          end.slice(1, -1).map(([x, z]) => [a + x, z - 0.055]),
+          y,
+          bronze,
+        )
+        for (const sign of [-1, 1]) rail(a + sign * 2.47, y, 0.62, 1.13, PI / 2, 1, 1.05, bronze)
+        furniture(a, y, 0.99, j + i * 7)
+      }
+    }
+    slab(0.025, H - 2.81, 1.06, 10.46, 7.12, 2.23, sand)
+    window(0.025, H - 3.04, 2.22, 10.08, 5.87, bay, 8, bronze)
+    block(0, H - 3.06, 2.34, 10.23, 0.105, 0.08, bronze)
+    slab(0.025, H + 0.68, 1.13, 10.75, 0.98, 2.46, light)
+    slab(0, 6.1, 1.11, 22.86, 12.1, 2.65, 0x5e4d3f)
+    for (let i = 0; i < 4; i++) window(12.74 + 2.54 * i, 6.26, 1.57, 2.38, 9.89, lobby, 2)
+    for (let j = 0; j < 2; j++) {
+      window(0, 4.34 + 4.8 * j, 2.51, 22.18, 4.51, lobby, 14)
+      slab(0, 6.68 + 4.8 * j, 2.46, 23.5, 0.36, 1.74, sand)
+    }
+    // Turned bay geometry. Solid cheek extends to the angled glass.
+    pose()
+    const unit = 4.41,
+      left = -36.9
+    const wing = [
+      [-1.44, 0],
+      [-1.44, 2.09],
+      [-0.72, 2.03],
+      [1.44, 1.14],
+      [1.44, 0],
+    ]
+    for (let j = 0; j < stories; j++) {
+      const y = base + j * h
+      for (const dx of [-41.56, -38.92])
+        window(dx, y + 1.69, 11.066, j > 15 ? 2.25 : 1.18, 1.85, bay, j > 15 ? 2 : 1, bronze)
+      if (j % 3 === 0) block(-40, y, 11.064, 6.03, 0.065, 0.077, 0x956f50)
+    }
+    for (let i = 0; i < 18; i++) {
+      let a = left + i * unit,
+        mid = a + 1.44
+      slab(a + 2.94, (H + base) * 0.5, 11.55, 0.21, H - base, 1.32, sand)
+      slab(a + 4.29, (H + base) * 0.5, 11.95, 0.22, H - base, 2.21, sand)
+      for (let j = 0; j < stories; j++) {
+        const y = base + j * h
+        if (j >= stories - 2 && (i === 8 || i === 9 || i === 10)) continue
+        balcony(wing, mid, y, 11, light)
+        block(mid, y + 2.96, 11.59, 2.87, 0.23, 1.14, 0x7a5e48)
+        block(mid, y + 0.108, 11.23, 2.77, 0.205, 0.32, 0x775536)
+        window(mid, y + 1.46, 11.065, 2.67, 2.61, door, 2, bronze)
+        edges(
+          [
+            [a + 0.025, 13.028],
+            [a + 0.74, 12.96],
+            [a + 2.85, 12.09],
+          ],
+          y,
+          bronze,
+        )
+        chair(mid + 0.25 * cos(j + i * 13), y, 11.86, 0.42 + 0.31 * sin(j * 19 + i))
+        // Narrow fixed bay looks diagonally across the lagoon.
+        const X = a + 3.63,
+          Z = 12.53,
+          rot = -0.638
+        slab(X, y + h * 0.5, Z, 1.9, h, 0.31, sand, rot)
+        block(X - 0.11, y + 1.7, Z + 0.151, 1.4, 1.98, 0.085, bronze, rot)
+        pane(X - 0.14, y + 1.7, Z + 0.194, 1.27, 1.86, bay, rot)
+        slab(X, y + 0.115, Z + 0.075, 1.95, 0.19, 0.32, light, rot)
+      }
+    }
+    // Protruding central double-height lounge, faceted curtain wall.
+    for (const i of [1, 5, 13, 16]) {
+      const mid = left + (i + 0.5) * unit
+      slab(mid, H - 3.35, 12.01, 8.85, 0.23, 2.84, edge)
+      rail(mid, H - 3.26, 13.38, 8.78, 0, 8)
+      slab(mid, H + 0.21, 12.19, 9.12, 0.49, 2.8, sand)
+    }
+    const center = left + 9.5 * unit
+    for (let k = 0; k < 15; k++) {
+      const theta = (k - 7) * 0.116,
+        dx = 8.72 * sin(theta),
+        dz = 8.72 * cos(theta)
+      const x = center + dx,
+        z = 7.81 + dz
+      pane(x, H - 2.85, z, 1.056, 5.23, lobby, theta)
+      block(x, H - 2.82, z + 0.014, 0.081, 5.33, 0.11, bronze, theta)
+      block(x, H - 1.36, z + 0.025, 1.06, 0.103, 0.115, metal, theta)
+      slab(x, H + 0.47, z, 1.14, 1.52, 1.07, light, theta)
+      slab(x, H - 6.12, z, 1.14, 1.3, 1.1, light, theta)
+    }
+    const lounge = new T.CylinderGeometry(8.85, 8.85, 0.28, 48)
+    for (const y of [H - 6.62, H + 1.16]) put(lounge, center, y, 7.85, 1, 1, 1, edge, 0, stucco)
+    for (let k = 0; k < 6; k++) slab(left + 6.615 + 13.23 * k, H + 0.52, 12.02, 13.32, 0.95, 2.15, light)
+    // North-facing wing, visible from the Reef end of the walk.
+    pose(0, -11, PI)
+    for (let i = 0; i < 19; i++) {
+      const a = (i - 9) * 4.4
+      slab(a - 2.18, (H + base) / 2, 0.69, 0.26, H - base, 1.48, light)
+      for (let j = 0; j < stories; j++) {
+        const y = base + j * h
+        slab(a, y, 0.81, 4.4, 0.22, 1.68, light)
+        window(a, y + 1.58, 0.072, 3.76, 2.6, door, 2)
+        rail(a, y + 0.09, 1.62, 4.25, 0, 3)
+      }
+    }
+    flush(scene, true)
+  }
+  function thani() {
+    // Single row of end-wall openings and a four-bay glazed club lounge.
+    const pose = face(81, 128, -1.94)
+    const wall = 0xf5f2e9,
+      white = 0xfffcf6,
+      edge = 0xd6c4ac
+    const base = 18.3,
+      h = 3.38,
+      n = 26,
+      H = base + n * h,
+      W = 69.3,
+      D = 24
+    pose()
+    slab(0, H * 0.5, 0, W, H, D, wall)
+    slab(0, H + 0.73, 0.75, W + 0.28, 1.49, D + 1.9, wall)
+    slab(0, H + 1.53, 0.75, W + 0.39, 0.15, D + 2.23, white)
+    penthouse(-5, H + 1.45, -0.84, 42, 11.85, 0xe8e3d9)
+    penthouse(1, H + 4.43, -2.22, 19.4, 8, 0xf4f2ec)
+    const half = [
+      [-2.46, 0],
+      [-2.46, 1.49],
+      [0.04, 2.38],
+      [2.46, 2.38],
+      [2.46, 0],
+    ]
+    const pair = [half, half.map(([x, y]) => [-x, y]).reverse()]
+    for (let i = 0; i <= 14; i++) {
+      const a = -W * 0.5 + 4.95 * i,
+        wide = i % 2 === 0
+      slab(a, (H + base) / 2, 12.88, wide ? 0.46 : 0.21, H - base, wide ? 2.61 : 3.08, wall)
+      if (wide) slab(a, (H + base) / 2, 14.13, 0.64, H - base, 0.25, 0xefe2c7)
+      if (i === 14) break
+      const floor = pair[i % 2]
+      for (let j = 0; j < n; j++) {
+        let c = a + 2.475,
+          y = base + h * j
+        if (j === n - 1 && i >= 5 && i < 9) continue
+        balcony(floor, c, y, 12, white)
+        // Separate the slab return from the deeply shaded balcony ceiling.
+        block(c, y - 0.237, 13.03, 4.74, 0.056, 1.84, 0x9c9fa0)
+        slab(c + (i % 2 ? -0.98 : 0.98), y - 0.108, 14.378, 2.77, 0.209, 0.066, white)
+        edges(
+          floor.slice(1, -1).map(([x, z]) => [c + x, 12 + z - 0.057]),
+          y,
+          graphite,
+        )
+        block(c - 0.36, y + h - 0.354, 12.54, 3.7, 0.24, 1.08, 0x62686c)
+        window(c - 0.36, y + 1.49, 12.076, 3.62, 2.77, door, 3, 0x465463)
+        slab(c + 1.66, y + 1.63, 12.15, 0.95, 3.16, 0.42, wall)
+        block(c + 1.07, y + 1.7, 12.46, 0.13, 0.43, 0.12, 0xb08968)
+        furniture(c - 0.09, y, 13.14, i + 13 * j)
+      }
+    }
+    window(0, H - 1.36, 14.47, 20.56, 4.14, lobby, 13)
+    slab(0, H - 3.56, 13.33, 21.02, 0.41, 3.12, wall)
+    slab(0, H + 0.84, 13.3, 21.03, 0.47, 3.37, wall)
+    block(0, H - 0.54, 14.59, 20.58, 0.065, 0.085, metal)
+    podium(74, 3, 4.71, 20, 3.7, 0x433735)
+    for (let k = 0; k < 20; k++) window(-35.15 + k * 3.7, 17.32, 12.08, 3.47, 1.53, lobby, 2)
+    for (const side of [-1, 1]) {
+      pose((side * W) / 2, 0, (side * PI) / 2)
+      const a = side * 5.86
+      for (let j = 0; j < n; j++) {
+        let y = base + h * j
+        window(a, y + 1.71, 0.067, 2.43, 2.09, bay, 2, 0x948873)
+        block(0, y - 0.032, 0.023, D + 0.09, 0.043, 0.069, 0xadafaf)
+      }
+      slab(-side * 11.97, (H + base) * 0.5, 0.078, 0.82, H - base, 0.22, white)
+      slab(0, H + 0.72, 0.18, 24.4, 1.48, 0.36, edge)
+      for (let j = 0; j < 3; j++) window(0, 4.59 + 4.69 * j, 0.17, 22.9, 4.12, lobby, 13)
+    }
+    flush(scene, true)
+  }
+
+  function glazedWing() {
+    // Outer facade above Tasi, the two exposed elevations share mullion spacing.
+    frame(45, 0, 146, -PI / 2)
+    slab(0, 18.03, 0, 23, 7.42, 26, 0x3b3b41)
+    for (let k of [-1, 1])
+      for (let j of [-1, 1]) slab(k < 0 ? -9.42 : 10.96, 9.25, j * 12.42, 0.72, 10.2, 0.72, 0xeadac3)
+    slab(0, 14.31, 0, 23.43, 0.49, 26.42, 0xe0c8a8)
+    slab(0, 21.99, 0, 23.71, 0.68, 26.6, 0xe4cba9)
+    for (const [x, z, a, w] of [
+      [32, 146, -PI / 2, 23],
+      [45, 134.5, PI, 26],
+      [45, 157.5, 0, 26],
+    ]) {
+      frame(x, 0, z, a)
+      window(0, 18.04, 0.06, w, 7.26, lobby, 11, bronze)
+      for (let h of [15.7, 19.31, 20.88]) block(0, h, 0.17, w, 0.12, 0.13, bronze)
+      rail(0, 22.31, -0.34, w, 0, 12, 1.08)
+    }
+    // Grass-covered upper slab and roof vents behind the two round lights.
+    frame(45, 0, 146, -PI / 2)
+    slab(0, 22.39, 0, 22.97, 0.13, 25.94, 0x687c3a)
+    for (let i = -1; i <= 1; i++) {
+      slab(i * 6.91, 22.53, 0.25, 1.35, 0.23, 0.96, 0xd8d3c0)
+      slab(i * 6.91, 22.69, 0.25, 1.04, 0.12, 0.64, 0x918a78)
+    }
+    frame(40, 0, 141.55, PI)
+    window(0, 6.5, 0, 19, 4.57, lobby, 10, bronze)
+    slab(0, 4.68, 0.35, 19, 1.05, 0.9, 0xc1a68a)
+    slab(0, 5.26, 0.35, 19, 0.13, 1.03, 0x674f3e)
+    flush(scene, true)
+  }
+  function terrace() {
+    const pose = face(65, 43, -PI / 2)
+    // One-storey service wing steps down behind the water garden.
+    pose(-17.6)
+    podium(66, 2, 4.23, 1, 4.4, 0xa7876a)
+    pose(33)
+    podium(35.2, 1, 4.23, 1, 4.4, 0xe1dcd4)
+    pose()
+    // Pale end bay seen beyond the cascade, with a short return wall.
+    // Keep the existing covered passage below the projecting upper floor.
+    slab(41.2, 7.68, -5.78, 18.5, 3.36, 14.82, 0xede8de)
+    slab(47.2, 8.38, 2.14, 6, 4.05, 1.74, 0xfffcf7)
+    for (let j = 0; j < 6; j++) window(33.1 + j * 1.98, 8.02, 1.68, 1.74, 1.27, bay, 2)
+    slab(38.5, 9.38, 1.71, 13.36, 0.18, 0.71, 0xfffef9)
+    flush(scene, true)
+  }
+  beach()
+  thani()
+  terrace()
+  glazedWing()
+  frame(0, 0, 0)
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Guam Digital Twin · 투몬만 두짓비치 산책</title>
+    <meta name="description" content="괌 투몬만 두짓비치 해변부터 리조트 수영장까지 걸어 보고, 하늘에서 해안선을 둘러보세요. WebGL 2로 구현한 3D 시뮬레이터입니다." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="괌 투몬만 두짓비치 해변 산책"></canvas>
+    <div id="loading">투몬만 해변을 불러오는 중…</div>
+    <div id="stick" hidden><span></span></div>
+    <div id="hud">
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 44 44" style="width: 44px; height: 44px">
+            <path
+              d="M2 28q5-3 10 0t10 0 10 0 10 0M6 34q4-2.5 9 0t9 0 10 0M11 23a11 11 0 0 1 22 0M22 3v4M8 9l3 3M36 9l-3 3M2 21h4M38 21h4"
+            />
+          </svg>
+          <div>
+            <h1>두짓비치</h1>
+            <span>TUMON BAY · GUAM</span>
+          </div>
+        </div>
+        <div class="tools">
+          <button id="aerial" aria-pressed="false" title="위에서 보기 · 다시 누르면 원래 위치">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM2 13l10 5 10-5M2 17l10 5 10-5"/></svg>
+            <span>항공뷰</span>
+          </button>
+          <button id="audio" aria-label="파도 소리 켜기" title="파도 소리">
+            <svg viewBox="0 0 24 24">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              <path id="noise" d="m16 10 5 5m0-5-5 5" />
+            </svg>
+          </button>
+          <button id="settings" aria-label="환경 설정" title="환경 설정">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+              <circle cx="9" cy="7" r="2.3" />
+              <circle cx="15" cy="17" r="2.3" />
+            </svg>
+          </button>
+          <button id="full" aria-label="전체 화면 전환" title="전체 화면">
+            <svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4" /></svg>
+          </button>
+        </div>
+      </header>
+      <section id="options" hidden>
+        <strong>환경 설정</strong>
+        <label>수중 광선추적<input type="checkbox" checked id="trace" /></label>
+        <label
+          >화질<select id="quality">
+            <option value=".7">절약</option>
+            <option selected value="1">표준</option>
+            <option value="1.5">높음</option>
+          </select></label
+        >
+        <label>시야각<input type="range" id="fov" min="5" max="85" value="64" /></label>
+        <label
+          ><span>자유 이동 <kbd>F</kbd></span
+          ><input type="checkbox" id="free"
+        /></label>
+        <label>수영장 물속 이동<input type="checkbox" id="wade" /></label>
+        <label>걸음 흔들림<input type="checkbox" checked id="bob" /></label>
+        <button id="hide">화면 안내 숨기기 <kbd>H</kbd></button>
+        <small
+          >해안선과 건물 위치 ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >OpenStreetMap 기여자</a
+          ></small
+        >
+      </section>
+      <div id="hint">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span
+        ><span
+          ><svg viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="7" />
+            <path d="M12 6v4" />
+          </svg>
+          드래그 또는 방향키로 둘러보기</span
+        ><span><kbd>Shift</kbd> 빠르게</span>
+      </div>
+      <button id="passage" hidden aria-live="polite"></button>
+      <footer>
+        <section id="places" hidden>
+          <div>
+            <strong>해변과 전망</strong>
+            <button data-place="0">두짓비치 앞</button>
+            <button data-place="1">두짓타니 앞</button>
+            <button data-place="2">투몬만 물가</button>
+            <button data-place="3">두 리조트 전망</button>
+            <button data-place="4">두짓비치 전경</button>
+            <button data-place="5">두짓타니 전경</button>
+            <button data-place="18">두짓타니 정면</button>
+            <button data-place="19">타씨그릴 테라스</button>
+            <button data-place="37">닛코와 채플</button>
+            <button data-place="38">북쪽 절벽 전망</button>
+            <button data-place="39">츠바키 타워</button>
+            <button data-place="40">북쪽 호텔 전경</button>
+            <button data-place="62">두짓타니와 백사장</button>
+            <button data-place="41">수영장과 투몬만 조감</button>
+            <button data-place="58">두짓비치 수영장 조감</button>
+            <button data-place="57">두짓타니 수영장 조감</button>
+            <button data-place="56">두 리조트와 산호초</button>
+          </div>
+          <div>
+            <strong>수영장 산책</strong>
+            <button data-place="59">두 수영장 연결 산책</button>
+            <button data-place="60">정원 돌담길</button>
+            <button data-place="61">두짓타니 미끄럼틀</button>
+            <button data-place="42">바다 전망 데크</button>
+            <button data-place="12">덮개 산책로</button>
+            <button data-place="43">정원 갈림길</button>
+            <button data-place="50">초록 지붕 쉼터로</button>
+            <button data-place="44">잔디 옆 산책로</button>
+            <button data-place="47">북쪽 덮개 길</button>
+            <button data-place="48">그늘막 사이로</button>
+            <button data-place="49">벽면 정원 · 별도 구간</button>
+            <button data-place="45">두짓비치 물속 이동</button>
+            <button data-place="46">두짓타니 미끄럼틀 풀</button>
+            <button data-place="71">미끄럼틀 야자수 · 사진 4</button>
+            <button data-place="72">카바나 꽃나무 · 사진 5</button>
+            <button data-place="69">카바나와 돌폭포</button>
+            <button data-place="70">중앙 섬 물가</button>
+            <button data-place="63">인피니티 풀 물속 이동</button>
+            <button data-place="34">두짓타니 인피니티 풀</button>
+            <button data-place="53">히비스커스와 초가 정자</button>
+            <button data-place="51">인피니티 풀 너머 바다</button>
+            <button data-place="36">물가에서 본 미끄럼틀</button>
+          </div>
+          <div>
+            <strong>두짓비치와 해안</strong>
+            <button data-place="6">두짓비치 해변 계단</button>
+            <button data-place="29">두짓비치 해변 산책로</button>
+            <button data-place="26">두짓비치 수영장 입구</button>
+            <button data-place="7">두짓비치 수영장</button>
+            <button data-place="17">두짓비치 폭포</button>
+            <button data-place="35">두짓비치 남쪽 풀사이드</button>
+            <button data-place="68">두짓비치 테라스에서 수영장으로</button>
+            <button data-place="13">두짓비치 건물 쪽 테라스</button>
+            <button data-place="15">두짓비치 바다 출구</button>
+            <button data-place="30">페달보트 옆 산책로</button>
+            <button data-place="16">두짓타니 바다 출구</button>
+            <button data-place="8">두짓타니 해변 계단</button>
+            <button data-place="54">두짓타니 물가</button>
+            <button data-place="21">해변에서 수영장으로</button>
+            <button data-place="33">다리에서 해변으로</button>
+          </div>
+          <div>
+            <strong>두짓타니</strong>
+            <button data-place="27">두짓타니 연못 · 수련과 잉어</button>
+            <button data-place="31">두짓타니 연못 · 분수</button>
+            <button data-place="32">수건 대여대</button>
+            <button data-place="23">두짓타니 건물 출입구</button>
+            <button data-place="24">출입구 옆 수로</button>
+            <button data-place="25">수로 끝 물벽</button>
+            <button data-place="14">두짓타니 건물 쪽 다리 입구</button>
+            <button data-place="22">바다 쪽 유리 다리</button>
+            <button data-place="28">섬에서 본 두 다리</button>
+            <button data-place="9">두짓타니 수영장 다리</button>
+            <button data-place="52">수로와 정원등</button>
+            <button data-place="20">다리에서 본 건물</button>
+            <button data-place="10">두짓타니 수영장 섬</button>
+            <button data-place="11">타씨그릴 내부</button>
+            <button data-place="64">타씨그릴 안내대</button>
+            <button data-place="65">바다 쪽 식탁</button>
+            <button data-place="66">수영장에서 유리문으로</button>
+            <button data-place="67">석조 문주와 정원등</button>
+            <button data-place="55">타씨그릴 바</button>
+          </div>
+        </section>
+        <nav>
+          <button id="place" aria-label="시작 위치 선택">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.7" /></svg
+            ><span>위치 이동</span>
+          </button>
+          <i></i>
+          <button id="auto">
+            <svg viewBox="0 0 24 24"><path id="play" fill="currentColor" d="M7 5 19 12 7 19Z" /></svg
+            ><span>자동 산책</span>
+          </button>
+          <i></i>
+          <button id="time">
+            <svg viewBox="0 0 24 24" id="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              /></svg
+            ><svg viewBox="0 0 24 24" id="moon">
+              <path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" /></svg
+            ><span>14:40</span><svg viewBox="0 0 24 24" class="switch"><path d="m6 10 6 6 6-6" /></svg>
+          </button>
+        </nav>
+        <section id="hours" hidden>
+          <div class="skyline">
+            <b>괌 시각</b><output id="hm" for="hour"></output><button id="now">현재 시각</button>
+          </div>
+          <input aria-label="괌 시각" id="hour" type="range" min="0" max="1439" step="1" />
+          <div class="skyline presets">
+            <button data-time="3">아침</button><button data-time="0">오후</button
+            ><button data-time="1">노을</button><button data-time="2">밤</button>
+          </div>
+          <div class="skyline">
+            <input type="date" id="date" aria-label="괌 날짜" />
+            <select id="speed" aria-label="시간 흐름">
+              <option value="0">시간 정지</option>
+              <option value="1">1배속</option>
+              <option value="60">60배속</option>
+              <option value="360">360배속</option>
+              <option value="1440">하루 1분</option>
+            </select>
+          </div>
+          <div class="skyline find"><button id="findSun"></button><button id="findMoon"></button></div>
+          <small><span id="phase"></span> · 건물이나 나무에 가릴 수 있습니다.</small>
+        </section>
+      </footer>
+    </div>
+    <button id="restore" aria-label="화면 안내 표시" hidden>H</button>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

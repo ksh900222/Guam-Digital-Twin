@@ -1,0 +1,19 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.log
+__pycache__/
+.venv/
+
+# Private references, comparison captures and local review pages.
+previews/
+public/*.html
+!public/index.html
+public/assets/*before-*
+public/assets/*after-*
+public/assets/*photo*
+public/assets/*review*
+public/assets/*.mp4
