@@ -949,8 +949,8 @@ rect(82,208,128,108,'#efdfc8',2,'none')
 txt(362,184,'자연석 테라스',17)
 rect(210,218,297,128,'#f0eadb',1,'none')
 windows(210,213,320)
-windows(82,316,128,4)
-gate(117,316,58)
+line('M82 329H117M175 329L210 316','#518690',6)
+gate(117,329,58)
 sub(146,300,'정면 문')
 line('M210 213V247M210 290V316','#518690',7)
 line('M210 247V290','#4facc1',3)
@@ -1001,7 +1001,7 @@ for (let dy of [0, 12, 24])
   line('M177 ' + (415 + dy) + 'Q365 ' + (504 + dy) + ' 535 ' + (404 + dy), '#99714e', 3)
 sub(354, 511, '푸른 곡면 아래 · 매장 앞 두 단')
 for(let i=0;i<2;i++)line('M384 '+(352+i*7)+'Q421 '+(351+i*7)+' 472 '+(317+i*7),'#a07d5a',3)
-dot(309,336,9,'#865d3d')
+dot(215,319,9,'#865d3d')
 line('M432 370C441 360 445 388 459 372','#bc8743',10)
 sub(202, 375, '원목 바닥')
 dot(499, 301, 22, '#865d3d')
@@ -1065,7 +1065,7 @@ point(
   368,
   818,
   '범선과 원목 기둥',
-  '카페에서 보면 범선 왼쪽 창 위로 조명 띠가 완만하게 휘고, 바 쪽 흰 천장은 무대 뒤 기둥에서 직각으로 꺾입니다. 정면 문은 범선 왼쪽 너머, 옆문은 카펫을 지나 꺾이는 유리벽에 있습니다.',
+  '카페에서 범선을 바라보면 왼쪽 정면 문에서 원목 기둥까지 유리벽이 비스듬히 이어집니다. 기둥 옆에서 창이 돌아가고 옆문 너머로 테라스가 보입니다. 위쪽 조명 띠는 완만한 곡선이고 바 쪽 천장은 직각입니다.',
   'fan-sail','','영상 · 곡률과 간격 추정',
 )
 point(
@@ -2771,8 +2771,8 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
   line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(fan.door-1.04)+
-    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(61.55)+'H'+X(19.73)+
-    'M'+X(22.28)+' '+Y(61.55)+'H'+X(26),'#418aa5',3)
+    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.gateZ)+' '+Y(fan.gateX)+
+    'M'+X(22.28)+' '+Y(fan.gateX)+'H'+X(26),'#418aa5',3)
   const {x,z,halfX,halfZ}=fan.pedestal
   modelBox(x-halfX,z-halfZ,2*halfX,2*halfZ,wood)
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')

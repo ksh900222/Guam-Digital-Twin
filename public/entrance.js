@@ -1289,10 +1289,10 @@ export function entrance(scene, u, kit) {
   wall(82, 18.69, 0.24, 2.45, cream, deck)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(71.78, 26, 20.48, 0.22, cream, deck)
-  facade(61.55, 22.28, 26, deck)
+  facade(fan.gateX, 22.28, 26, deck)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
-  box(61.75, deck + 0.015, 21, 1.31, 0.024, 2.26, ink, rug)
-  box(65.12, deck + 0.011, 20.95, 5.95, 0.021, 4.63, 0x524031, rug)
+  box(fan.gateX+.2, deck + 0.015, 21, 1.31, 0.024, 2.26, ink, rug)
+  box(65.58, deck + 0.011, 20.95, 4.92, 0.021, 4.63, 0x524031, rug)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing
   // full height all the way to the second pair of doors.
   box(59.8,terraceHead+.13,19.55,3.6,.26,12.9,cream)
@@ -1307,7 +1307,6 @@ export function entrance(scene, u, kit) {
   for (const x of [54.35, 57.19]) dining(x, 16.94, deck, 0xd3c7b6)
   planter(58.29, 23.45, 1.6, deck)
   for (const z of [19.72, 22.28]) {
-    wall(61.55, z, 0.136, 0.094, bronze, deck, 3.3, metal)
     planter(60.45, z + (z < 21 ? -0.53 : 0.58), z < 21 ? 0.59 : 0.73, deck)
   }
   // The existing terrace branch remains an independent seating bay.
@@ -1326,7 +1325,7 @@ export function entrance(scene, u, kit) {
   lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
     [75.44, 10.25],
-    [62.04, 22.45],
+    [63.41, 22.65],
     [69.72, 18.49],
     [75.44, 17.5],
   ]) {

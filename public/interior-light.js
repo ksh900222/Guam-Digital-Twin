@@ -120,7 +120,7 @@ export function interiorFinish(u, type, floor, rise) {
       bool northRoom=p.x>=82.&&p.x<107.74&&p.z< -11.25;
       bool reception=p.z<= -4.95&&p.x<82.;
       bool lower=beach&&!northRoom&&(timberCourt?p.y<7.16:p.x>=85.&&p.y<8.43);
-      bool salon=p.x>=52.45&&p.x<61.58&&p.z> -4.96&&p.z<11.81;
+      bool salon=p.x>=52.45&&p.x<61.58&&p.z> -4.96&&p.z<${fan.side}+.11;
       bool hall=beach&&!timberCourt&&!reception&&p.x<82.&&p.z<5.6;
       bool timberFloor=hall&&p.z> -4.92&&p.x<75.33&&p.x>61.72;
       if(beach)h=p.y-(northRoom||reception?7.23:lower?4.26:timberCourt?7.23+step(88.04,p.x)*1.36*clamp((-.73-p.z)/3.,0.,1.):p.x>=82.?8.59:timberFloor?6.99:hall&&!salon?7.23:6.75);
@@ -135,7 +135,8 @@ export function interiorFinish(u, type, floor, rise) {
       vec3 R=reflect(normalize(p-cameraPosition),n);
       float dayLight=1.-dusk;
       // Extents of the actual sea-facing bays, pond doors and vehicle court.
-      float windowX=beach?(salon||hall?52.55:61.55):57.36;
+      float terraceX=mix(${fan.hinge},${fan.gateX},clamp((p.z-${fan.side})/(${fan.gateZ}-${fan.side}),0.,1.));
+      float windowX=beach?(salon||hall?52.55:terraceX):57.36;
       float dz=beach?max((salon||hall?-4.95:4.)-p.z,0.):max(p.z-(level<.5?126.25:level>1.5?${dining.windowEnd}:${lobbyWindow.piers.at(-1)}),0.);
       if(level<.5&&!beach)dz=min(dz, max(abs(p.z-136.65)-1.22,0.));
       // The pond window continues along the reading room to the closed
@@ -402,12 +403,12 @@ export function interiorFinish(u, type, floor, rise) {
       }
       if(salon || hall){
         float endLight=exp(-.146*length(vec2(p.x-52.55,max(-4.95-p.z,0.))));
-        float sideLight=exp(-.216*length(vec2(max(p.x-61.55,0.),p.z-11.7)))*(1.-smoothstep(61.4,63.2,p.x));
+        float sideLight=exp(-.216*length(vec2(max(p.x-61.55,0.),p.z-${fan.side})))*(1.-smoothstep(61.4,63.2,p.x));
         light+=vec3(.48,.64,.83)*dayLight*(endLight*(1.-.56*n.x+.22*n.y)+sideLight*(.81+.61*n.z+.29*n.y));
         light+=vec3(.21,.18,.14)*(.64+.36*n.y);
         // The return behind the proa is open to the side windows.
         if(hall && p.z>0.){
-          float terrace=exp(-.156*length(vec2(max(p.x-61.55,0.),11.7-p.z)));
+          float terrace=exp(-.156*length(vec2(max(p.x-61.55,0.),${fan.side}-p.z)));
           light+=vec3(.56,.68,.82)*dayLight*terrace*smoothstep(0.,2.7,p.z)*(.72+.55*n.z+.24*n.y);
         }
         if(salon){

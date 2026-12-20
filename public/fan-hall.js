@@ -1,15 +1,15 @@
 import * as T from './three.module.min.js'
-import { fan, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, terraceGlassX, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall,center,width,end,run}=checkin
 const {front,side,door,mid,pedestal}=fan
 export const terraceHead=deck+6.03, crown=deck+7.42
 const tray=deck+6.34
-// The straight reveal ends at the window column. The left reveal
+// The straight reveal begins to bend before the window column. It
 // gradually deepens towards the café. Its curvature is fitted, not surveyed.
 const corner=fan.windowDrum[1], endZ=22.28
-const revealX=z=>61.89+.022*Math.max(0,z-corner)**2
+const revealX=z=>61.89+.022*Math.max(0,z-6.44)**2
 const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x58301e,
   drum=0xa06234, bronze=0x4a3024, shale=0x797370
 
@@ -17,7 +17,7 @@ const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x5830
 // the café, boat and carpet is independent of the check-in branch.
 export function fanHall(h, ceiling){
   const {box,wall,slab,wood,metal,lettering}=h
-  slab(front,61.55,-4.95,side,deck,false)
+  slab(front,fan.hinge,-4.95,fan.apron,deck,false)
   slab(61.55,78.75,-4.95,2.74,deck,false)
   slab(61.55,82,2.74,26,deck,false)
   landing(h)
@@ -168,12 +168,18 @@ function salon(h,ceiling){
   // One skin. There is no second set of mullions behind the couches.
   // Keep both leaves parked outside the opening.
   function bay(a,b,returning=false,open=false,plane=front){
-    const head=plane===front?top:returning?tray:terraceHead
+    const head=returning?tray:plane===front?top:terraceHead
+    const angle=Math.atan2(terraceGlassX(b)-terraceGlassX(a),b-a)
     function member(c,y,w,d,H,col,m){
       if(returning)wall(c,side,w,d,col,y,H,m)
-      else wall(plane,c,d,w,col,y,H,m)
+      else if(plane===front)wall(plane,c,d,w,col,y,H,m)
+      else box(terraceGlassX(c),y+H/2,c,d,H,w/Math.cos(angle),col,m,angle)
     }
     const c=(a+b)/2
+    if(!returning && plane!==front){
+      member(c,terraceHead-.136,b-a,.197,.136,ink,metal)
+      member(c,terraceHead,b-a,.23,ceiling-terraceHead,ivory)
+    }
     member(a,deck,.093,.179,head-deck,ink,metal)
     if(open){
       member(c,deck+2.66,b-a,.164,.122,ink,metal)
@@ -198,42 +204,56 @@ function salon(h,ceiling){
     for(const H of [open?null:0,3.16,5.46,7.35])
       if(H!==null&&deck+H<head)member(c,deck+H,b-a,.162,.088,ink,metal)
   }
-  for(let i=0;i<8;i++)bay(-4.95+i*2.08125,-4.95+(i+1)*2.08125)
-  const posts=[front,54.46,56.37,door-1.04,door+1.04,61.55]
+  const span=side+4.95, center=(side-4.95)/2
+  for(let i=0;i<8;i++)bay(-4.95+i*span/8,-4.95+(i+1)*span/8)
+  const posts=[front,54.46,56.37,door-1.04,door+1.04,fan.hinge]
   for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===4)
-  // Orthogonal returns visible together at 13:38 and 14:19.
-  // The far opening uses the existing terrace walk at z=21.
-  const panes=[side,13.7,15.7,17.7,19.73,22.28]
-  for(let i=1;i<panes.length;i++)bay(panes[i-1],panes[i],false,i===5,61.55)
-  wall(61.55,16.99,.23,10.58,ivory,terraceHead,ceiling-terraceHead)
-  box(61.55,terraceHead-.07,16.99,.197,.136,10.58,ink,metal)
-  wall(61.55,10.11,.22,3.18,ivory,top,ceiling-top)
-  wall(front,3.375,.27,16.65,ivory,top,ceiling-top)
+  // Keep the second door square to the terrace path. Only the five
+  // fixed lights turn, including their transoms and upper closure.
+  const pitch=(fan.gateZ-side)/5
+  for(let i=0;i<5;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
+  bay(fan.gateZ,endZ,false,true,fan.gateX)
+  wall(front,center,.27,span,ivory,top,ceiling-top)
   wall(57.05,side,9,.27,ivory,tray,ceiling-tray)
   // The cream parapet has a projecting cap and a recessed horizontal joint
   // above the head of the pool-side glass. Leave the interior soffit intact.
   for(const [y,d,H,c] of [[top,.056,ceiling-top,0xd7b685],[ceiling-.51,.12,.072,0x9b784f],[ceiling+.11,.23,.245,0xdfc595]]){
-    wall(front-.136-d/2,3.375,d,16.92+d,c,y,H)
+    wall(front-.136-d/2,center,d,span+.27+d,c,y,H)
     wall(57.05,side+.136+d/2,9.27+d,d,c,y,H)
   }
-  box(57.05,top+.083,3.375,9,.166,16.65,ivory)
-  box(57.19,deck+.008,3.375,9.19,.016,16.51,0x746054,rug)
-  box(door,deck+.022,10.87,2.06,.013,1.51,0x383836,rug)
+  box(57.05,top+.083,center,9,.166,span,ivory)
+  box(57.05,deck+.006,(side+fan.apron)/2,9,.012,fan.apron-side,0xcab89d,stone)
+  box(57.19,deck+.008,center,9.19,.016,span-.14,0x746054,rug)
+  box(door,deck+.022,side-.83,2.06,.013,1.51,0x383836,rug)
   box(door,deck-.073,12.82,2.26,.148,2.3,0xcab89d,stone)
-  box(door,deck+.02,11.7,2.02,.035,.123,brass,metal)
+  box(door,deck+.02,side,2.02,.035,.123,brass,metal)
   loungeSeats(h)
   stage(h)
+  // 13:53. Low freestanding menu at the carpet edge, flanked by pots.
   planter(60.87,9.19,.72,deck,1)
+  planter(...fan.glassPot,.84,deck,2)
+  const [x,z]=fan.windowDrum
+  box(x,deck+.072,z-.81,.68,.12,.24,bronze,metal)
+  box(x,deck+.786,z-.81,.64,1.32,.047,0xc6a16a,metal)
+  box(x,deck+.723,z-.837,.56,1.05,.016,0x55382b,h.wood)
+  h.lettering(x,deck+1.34,z-.842,.49,.078,pi,'BAMBU','#432823')
+  for(let i=0;i<5;i++)box(x,deck+.93-i*.102,z-.849,.35-i*.034,.012,.009,0xe1bd8a,metal)
 }
 
 function canopy(h,ceiling){
   const {box,wall,part,rod,wood,metal,sphere,glow,plaster,u}=h
   const [cx,cz]=fan.drum
   const shaft=new T.CylinderGeometry(1,1,1,56)
-  for(const [x,z,r] of [[cx,cz,.632],[...fan.windowDrum,.55]]){
-    part(shaft,x,(deck+ceiling)/2,z,r,ceiling-deck,r,drum,wood)
-    for(let i=0;i<12;i++)
-      part(shaft,x,deck+.106+i*.82,z,r+.009,i?.016:.19,r+.009,bronze,metal)
+  for(const [x,z,r] of [[cx,cz,.632],[...fan.windowDrum,fan.windowRadius]]){
+    const atGlass=x===fan.windowDrum[0]
+    part(shaft,x,(deck+ceiling)/2,z,r,ceiling-deck,r,atGlass?0x78442b:drum,wood)
+    if(atGlass){
+      // Light cladding wraps the side facing the stage.
+      const wrap=new T.CylinderGeometry(1,1,1,24,1,true,pi*.67,pi*.67)
+      part(wrap,x,(deck+ceiling)/2,z,r+.005,ceiling-deck,r+.005,0xcbb9a1,h.stone)
+    }
+    for(let y=.106;y<ceiling-deck;y+=atGlass?1.63:.82)
+      part(shaft,x,deck+y,z,r+.012,y<.2?.19:.016,r+.012,bronze,metal)
   }
   // Sector joints converge at the drums. Keep the ceiling over the
   // window seats lower than the high fans on the timber landing.
