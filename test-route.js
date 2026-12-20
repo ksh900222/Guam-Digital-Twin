@@ -1524,6 +1524,22 @@ try {
         throw Error('Expected one lounge side window at '+x+' got '+hits.map(h=>h.point.z))
     }
     await terraceView('aqua-hall')
+    // A larger upper storey and the open lounge terrace below must not
+    // introduce a second floor or parapet outside the dining room.
+    const wing=diningPlan.wing
+    for (const z of [wing.near+.6,diningPlan.buffetZ,wing.far-.6]) {
+      for (const x of [wing.front-.2,(wing.front+loungePlan.front)/2,loungePlan.front+.07]) {
+        if (isFinite(distance(point(x,z,.82),point(x,z,-.89)))) throw Error('Aqua ledge '+[x,z])
+      }
+    }
+    for (const x of diningPlan.bays) {
+      for (const z of [wing.near-.25,wing.far+.25,wing.far+3]) {
+        if (isFinite(distance(point(x,z,.82),point(x,z,-.25)))) throw Error('Aqua side slab '+[x,z])
+      }
+    }
+    const deckX=(loungePlan.front+loungePlan.glass)/2
+    const deckHit=distance(point(deckX,midZ,0),point(deckX,midZ,-rise-.1))
+    if (!(Math.abs(deckHit-rise)<.04)) throw Error('Expected open lounge deck below Aqua '+deckHit)
     // The adjoining restaurant divider and the outside glass remain.
     const outline = aquaOutline()
     if (outline.length !== 6 || outline.some(([x,z],i) => {

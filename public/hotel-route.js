@@ -269,8 +269,7 @@ export const diningPlan = {
   counter: [65.26, 133.66],
   stools: [133.02, 133.66, 134.3],
   buffetX:49, buffetZ:140.13,
-  // Leave the terrace outside the smaller dining room. The long left
-  // wall aligns with the bar side of the entrance, as on the sketch.
+  // The three glazed walls define the slab edge. The terrace is one level below.
   wing: { front:37.3, back:57.35, near:134.5, far:145.77 },
   rows:[135.82,144.46],
   bays:[39.18,42.94,46.7,50.46,54.22],

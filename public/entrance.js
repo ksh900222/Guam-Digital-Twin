@@ -1,4 +1,5 @@
 import {oceanLounge} from './ocean-lounge.js'
+import {ocean} from './ocean-plan.js'
 import { stairGuard } from './stair-guard.js'
 import {balcony,overlook} from './rail-plan.js'
 import {boutique,galleryCorner} from './boutique.js'
@@ -954,12 +955,25 @@ export function entrance(scene, u, kit) {
   // panes before its floor beam and line the recess on the dining side.
   facade(57.36, 109, diningPlan.windowEnd, third, 2.94)
   const wing = diningPlan.wing
-  // The structural plate continues over the lounge. Its uncovered margins
-  // are outside Aqua, with no second wall of glass behind the dining seats.
-  slab(32,wing.back,134.5,157.5,third)
-  box(44.675, third + 3.045, 146, 25.35, .23, 23, cream)
-  facade(wing.front, wing.near, wing.far, third, 2.94)
+  // The floor ends at all three panes. The larger storey above supplies
+  // the soffit, but its footprint must not be used for the dining floor.
+  slab(wing.front,wing.back,wing.near,wing.far,third)
   const span=wing.back-wing.front, count=Math.ceil(span/1.64)
+  // Only the room ceiling receives the indoor window wash.
+  box(wing.front+span/2,third+3.045,(wing.near+wing.far)/2,span,.23,wing.far-wing.near,cream)
+  box((32+wing.front)/2,third+3.045,146,wing.front-32,.23,23,cream,kit.matte)
+  box(wing.front+span/2,third+3.045,(wing.far+157.5)/2,span,.23,157.5-wing.far,cream,kit.matte)
+  // Close only the lower lounge bar beyond the side window. Its ceiling
+  // sits below the sill and stops at the bar wall, clear of the terrace.
+  const roofX=(ocean.glass+ocean.rear)/2, roofZ=(wing.far+ocean.far)/2
+  const width=ocean.rear-ocean.glass, depth=ocean.far-wing.far
+  box(roofX,second+3.86,roofZ,width,.12,depth,cream)
+  const pitch=Math.atan2(.11,depth), run=Math.hypot(.11,depth)
+  box(roofX,second+3.925,roofZ,width,.12,run,0x585f63,kit.matte,0,pitch)
+  const panels=Math.ceil(width/.55)
+  for(let i=1;i<panels;i++)
+    box(ocean.glass+i*width/panels,second+3.998,roofZ,.023,.032,run,0x838784,kit.matte,0,pitch)
+  facade(wing.front, wing.near, wing.far, third, 2.94)
   for (const z of [wing.near, wing.far]) {
     for (let i=0; i<count; i++) {
       const w=span/count, X=wing.front+i*w
@@ -968,11 +982,7 @@ export function entrance(scene, u, kit) {
     }
     for(const h of [.1,2.166,2.88])box(wing.front+span/2,third+h,z,span,.085,.1,bronze,metal)
   }
-  // Perimeter of the sheltered ledge below the projecting top storey.
-  for(const z of [134.54,157.46])wall((32+wing.front)/2,z,wing.front-32,.12,cream,third,.34,stone)
-  wall(32.07,146,.143,23,cream,third,.34,stone)
-  wall((wing.front+wing.back)/2,157.46,span,.12,cream,third,.34,stone)
-  wall(wing.back,151.635,.19,11.73,cream,third,2.94)
+  wall(wing.back,(wing.far+157.5)/2,.19,157.5-wing.far,cream,third,2.94)
   for (const z of [109, 146]) wall(70.17, z, 25.82, 0.21, cream, third, 2.95)
   for (const x of [79.61, 83]) wall(x, 127.5, 0.19, 36.8, cream, third, 2.95)
   restaurantFront(halls)

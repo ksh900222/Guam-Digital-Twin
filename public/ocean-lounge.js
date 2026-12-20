@@ -117,8 +117,7 @@ export function oceanLounge(h){
   }
   box(front+.1,y+1.13,(side+far)/2,.092,.055,far-side,ink,metal)
   box(front+.1,y+.064,(side+far)/2,.16,.13,far-side,ink,metal)
-  // Slots in the shade, with an open outlook between the deck and handrail.
-  for(let i=0;i<94;i++)box((front+glass)/2,y+3.63,side+.08+i*.16,glass-front,.146,.065,0xd7cbb9,metal)
+  // Open terrace below the dining room windows.
   for(let i=0;i<7;i++)box(front+.42+i*.76,y+.009,(side+far)/2,.752,.017,far-side,0x735342,wood)
   for(const [x,z] of o.palms)planter(x,z,.847,y,2)
   for(const z of o.outdoor){

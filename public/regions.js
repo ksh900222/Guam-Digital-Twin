@@ -1,6 +1,6 @@
 // All collision surfaces and architectural envelopes are resident. Streaming
 // owns only optional GPU detail; neither fetch nor upload can block movement.
-import {inDesk,inNorth} from './hotel-route.js'
+import {diningPlan,inDesk,inNorth} from './hotel-route.js'
 import * as T from './three.module.min.js'
 const plantRefs = new WeakMap(),
   finishes = new WeakMap()
@@ -201,7 +201,8 @@ export function regions(scene, renderer, u) {
       if (probe.lengthSq() < 1e-7) probe.set(front.x, 0, front.z)
       aim.addScaledVector(probe.normalize(), 12)
     }
-    const oceanHall=x>32 && x<57.72 && z>134.5 && z<157.5 && y>12.9 && y<16
+    const wing=diningPlan.wing
+    const oceanHall=x>wing.front && x<57.72 && z>wing.near && z<wing.far && y>12.9 && y<16
     const thani = oceanHall || x > 57.72 && x < 82.8 && z > 109.2 && z < 145.7 && y > 4 && y < 15.9
     const salon = x>52.55 && x<61.55 && z> -4.95 && z<11.7 && y>6.7 && y<14.2
     const reception = y>7 && (inDesk(x,z)||inNorth(x,z))
@@ -211,7 +212,7 @@ export function regions(scene, renderer, u) {
     // lobbies until the route leads back out towards the pool or terrace.
     const garden =
       !elevated && !gallery && !(thani && y > 7 && x > 64 && aim.x > 55) && !(beach && x > 70 && aim.x > 61)
-    u.indoorDepth = oceanHall ? Math.min(x-32,11.5-Math.abs(z-146)) : thani ? x - 57.36 : salon ? Math.min(x-52.55,11.7-z) : reception ? Math.hypot(Math.max(x-52.55,0),z+4.95) : beach ? x - (z<5.6?52.55:61.55) : gallery ? 25 : 0
+    u.indoorDepth = oceanHall ? Math.min(x-wing.front,z-wing.near,wing.far-z) : thani ? x - 57.36 : salon ? Math.min(x-52.55,11.7-z) : reception ? Math.hypot(Math.max(x-52.55,0),z+4.95) : beach ? x - (z<5.6?52.55:61.55) : gallery ? 25 : 0
     u.elevated = elevated
     stats.hidden = stats.proxy = 0
     active.length = 0

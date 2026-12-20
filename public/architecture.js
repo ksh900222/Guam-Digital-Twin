@@ -622,6 +622,9 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     // Outer facade above Tasi, the two exposed elevations share mullion spacing.
     frame(45, 0, 146, -PI / 2)
     slab(0, 18.93, 0, 23, 5.62, 26, 0x3b3b41)
+    // Perimeter piers carry the overhang past the recessed Aqua windows.
+    const soffit = 15.85
+    const pier = (x,z,foot) => slab(x,(foot+soffit)/2,z,.72,soffit-foot,.72,0xeadac3)
     for (let k of [-1, 1])
       for (let j of [-1, 1]) {
         if (k < 0 && j < 0) {
@@ -629,9 +632,9 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
           // the pier at the floor beam so both thresholds remain open.
           slab(-7.72, 6.145, -12.42, .72, 3.99, .72, 0xeadac3)
           slab(-8.54, 8.365, -12.42, 2.36, .45, .72, 0xeadac3)
-          slab(-9.36, 10.63, -12.42, .72, 4.08, .72, 0xeadac3)
+          pier(-9.36,-12.42,8.59)
         } else {
-          slab(k < 0 ? -8.98 : 10.96, 8.41, j*12.42, .72, 8.52, .72, 0xeadac3)
+          pier(k < 0 ? -8.98 : 10.96,j*12.42,4.15)
         }
       }
     // The occupied lower bay, including its soffit, is in entrance.js.
