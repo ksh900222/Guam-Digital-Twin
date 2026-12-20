@@ -51,6 +51,7 @@ export function oceanLounge(h){
       }
     }
   }
+  loungeEntry(h,leaf)
   // The upholstery in this room has a rolled edge. Avoid the repeating
   // ribs of the outdoor cushion, especially on narrow vertical backs.
   const cushion=new T.BoxGeometry(1,1,1,8,8,8)
@@ -559,4 +560,74 @@ function windowSeats({box,part,rod,cushion,stone,wood,metal,cloth,rug,second:y,l
         j%5?0x213920:0x406335,leaves,2.4*j+angle,.48-.04*j)
     }
   }
+}
+
+// 00:40 from the lobby, with the planter and easel seen from the aisle.
+// The glazed wing stops at the edge of the rug. Keep the ceiling continuous.
+function loungeEntry(h,leaf){
+  const {box,part,rod,panel,wood,metal,railPane,leaves,second:y}=h
+  for(const [i,[x,a,b]] of o.screens.entries()){
+    const mid=(a+b)/2,d=b-a,top=i?1.06:3.77,walnut=0x612f23
+    box(x,y+.068,mid,.154,.136,d,walnut,wood)
+    box(x,y+.137,mid,.155,.012,d,brass,metal)
+    box(x,y+top/2,mid,.018,top-.16,d-.12,0xcbd9d7,railPane)
+    for(const z of [a+.065,b-.065]){
+      box(x,y+top/2,z,.132,top,.13,walnut,wood)
+      box(x,y+.048,z,.139,.096,.136,brass,metal)
+    }
+    for(const v of i?[top-.04]:[1.38,top-.055]){
+      box(x,y+v,mid,.137,.103,d,walnut,wood)
+      box(x,y+v+.053,mid,.139,.009,d,brass,metal)
+    }
+  }
+  const urn=new T.LatheGeometry([[.22,0],[.24,.04],[.337,.27],[.346,.43],[.279,.55],
+    [.274,.62],[.312,.689],[.308,.718],[.27,.718],[.264,.67]].map(p=>new T.Vector2(...p)),32)
+  for(const [i,[x,z]] of o.entryPalms.entries()){
+    part(urn,x,y,z,1,1,1,0x61452d,metal)
+    rod(x,y+.683,z,.282,.032,0x392317,wood)
+    for(const [r,v] of [[.242,.043],[.287,.55],[.313,.696]])rod(x,y+v,z,r,.019,brass,metal)
+    for(let k=0;k<9;k++){
+      const direction=k*2.4+i*1.59,reach=.077+.146*sin(k*3.7+i)**2
+      const X=x+reach*sin(direction),Z=z+reach*cos(direction),tip=1.42+.133*k-.29*i+.106*sin(4*k+i)
+      rod(X,y+(tip+.68)/2,Z,.016,tip-.68,0x62582f,wood)
+      // Fan-shaped sprays with independent droop and changing orientation.
+      for(let j=-7;j<=7;j++){
+        const length=.7+.13*cos(direction)-.005*j*j+.086*sin(j*3+k)
+        part(leaf,X,y+tip,Z,.071,length*.81,length,
+          [0x32542b,0x476a2c,0x244628,0x617f32][(k+j+7)%4],leaves,
+          direction+j*.192,.254*sin(j*2+k)+.06-.058*k)
+      }
+    }
+  }
+
+  // A small timber easel turned towards arrivals, off the walking line.
+  const [x,z]=o.menu,a=PI/2+.17
+  for(const k of [-1,1])
+    box(x-k*.194*sin(.17),y+.56,z-k*.194*cos(.17),.034,1.135,.038,0x945229,wood,a,-.14,k*.087)
+  box(x-.2,y+.5,z+.035,.039,1.07,.039,0x864525,wood,a,.31)
+  box(x,y+.574,z,.659,.046,.126,0xb26b35,wood,a)
+  box(x-.052,y+1.039,z+.009,.622,.901,.035,ink,wood,a,-.12)
+  panel(x-.031,y+1.042,z+.005,.613,.89,a,c=>{
+    c.fillStyle='#211e21'
+    c.fillRect(0,0,768,768)
+    c.strokeStyle='#bb9259'
+    c.lineWidth=3
+    c.strokeRect(24,18,720,732)
+    c.textAlign='center'
+    c.fillStyle='#f9dcac'
+    c.font='36px Georgia, serif'
+    c.fillText('Dusit Thani',384,91)
+    c.font='italic 90px Georgia, serif'
+    c.fillText('Golden Hour',384,235)
+    c.font='28px sans-serif'
+    c.fillText('L O B B Y    L O U N G E',384,688)
+    c.scale(1,.69)
+    c.beginPath()
+    c.arc(384,602,135,0,PI*2)
+    c.fillStyle='#c28947'
+    c.fill()
+    c.strokeStyle='#fff4dc'
+    c.lineWidth=8
+    c.stroke(new Path2D('M235 552H533L384 707Z M384 707V830 M306 830H462 M384 625L530 455'))
+  },false,-.12)
 }

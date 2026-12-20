@@ -2561,7 +2561,7 @@ function revisedSheets({
   point('L29',X(129.36),Y(80.48),660,'화면 옆으로 이어지는 복도',
     '모니터가 있는 모서리와 살대 의자 사이로 복도가 이어집니다. 다음 컷의 연결로와 이 복도 사이 거리는 확인되지 않습니다.','lift-wing','','영상 · 배치 추정')
   point('L30',X(139.57),Y(62.6),157,'로비라운지 입구',
-    '프런트 쪽 기둥에 높은 의자 두 개와 업무석이 붙어 있습니다. 창이 꺾이는 곳의 작은 안내대를 지나면 파란 좌석과 바가 나옵니다. 두 데스크의 간격은 추정했습니다.',
+    '프런트 쪽 기둥에 높은 의자 두 개와 업무석이 붙어 있습니다. 창가 안내대를 지나면 반원 소파 뒤 유리와 화분 사이로 길이 좁아집니다. 파란 좌석부터 다시 넓어집니다. 입구 폭은 사진을 바탕으로 추정했습니다.',
     'lobby-lounge','','영상 · 배치 추정','5jEfop3gKG4')
   // The projecting dining wing extends outside the lobby sheet.
   // Keep the orientation of the lobby and fit the full 3F footprint.

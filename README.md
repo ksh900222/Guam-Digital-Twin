@@ -122,6 +122,10 @@ Three.js로 지형과 호텔을 그린다. GLSL에서 수면 법선을 따라 �
 
 ### 두짓타니 프런트 오른편의 로비라운지
 
+[입구에서 걷기](https://ksh900222.github.io/Guam-Digital-Twin/?place=lobby-lounge&auto=1&time=13:00&speed=0) · [입구 전후 비교](http://localhost:5000/aqua-entry/#fit-approach-turn)
+
+[영상 40초](https://youtu.be/5jEfop3gKG4?t=40)의 목재 테두리와 [방문 사진](https://enterthegrammy.blog.fc2.com/blog-entry-1554.html)의 화분과 메뉴판을 반원 소파 옆에 배치했다. 창가 안내대를 지나면 통로가 잠깐 좁아지고 첫 파란 좌석 옆에서 다시 열린다. 유리의 끝 위치와 양쪽 화분 간격은 추정했다.
+
 [현장 영상 2분 24~27초](https://youtu.be/7BPgmxhkBU4?t=144)에서는 중앙 러그 앞이 비어 있다. [공식 사진](https://www.dusit.com/dusitthani-guamresort/gallery/)에는 같은 자리에 흰 의자가 놓여 있다. 검은 상판과 낮은 연주석 옆에 짙은 의자와 둥근 협탁을 두고, [러그 앞에서 바까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=ocean-table&time=13:00&speed=0) 걸을 수 있게 했다. 연주 장비와 곡면 뒤 좌석, 입구 쪽 소파 구성은 영상에 보이는 부분과 [다른 각도의 사진](https://ameblo.jp/bambinos/entry-12425037930.html)을 바탕으로 추정했다.
 
 [두짓타니 라운지 바](https://ksh900222.github.io/Guam-Digital-Twin/?place=ocean-bar&time=13:00&speed=0)는 테라스 쪽 통로와 원형 러그를 기준으로 배치했다. 목재 수납장과 카운터 사이에 직원 공간이 있고 로비 쪽으로 낮은 테이블이 이어진다. 벽의 꺾이는 위치와 통로 폭은 사진에 맞춘 추정치다.

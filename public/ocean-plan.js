@@ -1,11 +1,15 @@
 // Facing the desk (+Z), the sea and the Lobby Lounge are on the right.
 // Keep the terrace and the buffet above it independent in plan and height.
 export const ocean = {
-  returnX:52.91, returnZ:145.88, front:32, glass:37.3, rear:57.35, side:137, far:152.05, entryEnd:144.71, crescent:[56.12,143.43],
+  returnX:52.91, returnZ:145.88, front:32, glass:37.3, rear:57.35, side:137, far:152.05, entryEnd:144.71, crescent:[56.34,143.59],
   passage:[139.88,141.62], transom:2.44, rug:[44.68,144.47], table:[44.13,145.66], bar:[44.13,150.05], barWidth:7.31,
   barSeats:[[50.71,147.61],[50.71,150.09]],
   // 00:41 / 02:30. One elbow where the lounge meets the lobby glass.
-  welcome:[58.89,138.23], deskAngle:.95, pots:[[50.64,137.55],[55.44,137.49],[57.99,132.91]],
+  welcome:[58.89,138.23], deskAngle:.95, pots:[[50.64,137.55],[57.99,132.91]],
+  // The glass behind the crescent ends before the palm. Stagger the low
+  // window-side return so the aisle opens again at the first blue chairs.
+  screens:[[54.12,141.68,145.78],[54.48,137.09,139.08]],
+  entryPalms:[[54.58,142.04],[54.94,138.78]], menu:[55.18,141.8],
   // Opposite faces of one freestanding reception island.
   concierge:[65.1,135.9], core:[65.1,136.95], work:[63.62,137.54], wings:[65.1,138.14],
   // 02:24–27, looking towards the terrace. The two stone consoles
@@ -28,6 +32,8 @@ export function bowX(z){
 }
 const {stageSeat,drum,keys,bay,coffee,bench,sofa,club,pouf,table}=ocean
 export const loungeFootprints=[
+  ...ocean.screens.map(([x,a,b])=>[[x,(a+b)/2],.077,(b-a)/2]),
+  ...ocean.entryPalms.map(p=>[p,.346,.346]),[ocean.menu,.225,.336],
   [table,.64,1.86],[keys,.54,.57],[drum,.305,.305],[stageSeat,.445,.425],
   [bay,.425,1.16],[coffee,.593,.334],[bench,.4,.751],[sofa,1.027,.44],
   [club,.474,.446],[pouf,.394,.398],
@@ -68,14 +74,14 @@ export function oceanPass(x,z,free,near) {
 }
 export const oceanPath=[
   [68.82,132.21],[68.82,133.28],[62.6,133.28],[62.6,139.57],
-  [55.23,140.87],[51.68,141.13],[45.5,140.75],[37.3,140.75],[35.72,140.75]
+  [53.18,140.62],[51.68,141.13],[45.5,140.75],[37.3,140.75],[35.72,140.75]
 ]
 // From check-in, circle the chair pair and follow the uninterrupted
 // cross aisle to the blue seats. Keep the landing and both desks clear.
 export const hostPath=[[66.23,141.16],[63.25,139.89],[60.77,139.78],[59.26,140.32],[56.86,140.26],[53.07,140.18]]
 export const oceanViews=[
   ['lobby-right','프런트에서 오른쪽으로',...oceanPath[0],2.58,-.055,1],
-  ['lobby-lounge','로비라운지 입구',...oceanPath[3],1.67,-.072,1],
+  ['lobby-lounge','로비라운지 입구',...oceanPath[3],1.67,-.072,1,57],
   ['ocean-bar','로비라운지 바와 조명',...oceanPath[4],2.113,-.081,1],
   ['ocean-table','원형 러그와 펜던트',...oceanPath[5],2.18,-.114,1,53],
   ['ocean-glass','바다가 보이는 통로',...oceanPath[6],1.64,-.05,1],

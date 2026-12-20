@@ -644,6 +644,8 @@ try {
       // A free path across the front of the rug to the counter and
       // back between the low bench and the performance area.
       [[[46,140.75],[46,148.03],[47.3,148.03],[47.3,140.75]],1,1],
+      // Both sides of the opening remain accessible in both directions.
+      ...[139.94,141.04].map(z=>[[[56,z],[53,z],[56,z]],1,1]),
       // Cross the former timber screen beside the crescent, both ways.
       [[[60,141.53],[56.5,141.53],[60,141.53]],1,1],
       [[[67.28,138.25],[67.28,136.56]],1,1],
@@ -1486,6 +1488,16 @@ try {
     for(const z of [137.64,138.28,139.42]){
       if(isFinite(distance(lobbyEye(58.08,z,1.64),lobbyEye(56.82,z,1.64))))
         throw Error('View above host desk blocked '+z)
+    }
+    // Check the actual staggered frame ends, then the clear central
+    // sightline from the host desk to the first blue seating group.
+    for(const [x,z] of [[54.12,141.75],[54.48,139.01]]){
+      if(!isFinite(distance(lobbyEye(x+.23,z,.8),lobbyEye(x-.23,z,.8))))
+        throw Error('Missing lounge entry post '+[x,z])
+    }
+    for(const dy of [.54,1.64,2.81]){
+      if(isFinite(distance(lobbyEye(56,140.55,dy),lobbyEye(53,140.55,dy))))
+        throw Error('Obstructed lounge entry '+dy)
     }
     // 02:37 from the check-in side and 00:42 from the escalator.
     for(const [x,z] of [hostPath[0],[68.54,132.84]]){

@@ -147,7 +147,7 @@ export const thaniDesk = {
 function atCheckin(x,z,near) {
   const {pier,display,queue,wallZ,counterZ}=thaniDesk
   if(near(...pier,1.12,.87)||near(...ocean.work,1.01,1.05)
-    ||near(...ocean.wings,1.44,.73)||near(...ocean.pots[2],.53,.53))return true
+    ||near(...ocean.wings,1.44,.73)||near(...ocean.pots.at(-1),.53,.53))return true
   if(near(...display,.36,.61))return true
   if(x<=65.44 && z>wallZ-.4)return true
   if(x>=65.44&&x<=74.97){
