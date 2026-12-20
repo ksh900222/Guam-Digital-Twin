@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 import {oceanLounge} from './ocean-lounge.js'
 import {ocean} from './ocean-plan.js'
 import { stairGuard } from './stair-guard.js'
@@ -193,8 +194,8 @@ export function entrance(scene, u, kit) {
   }
   function panel(x, y, z, w, h, a, paint, lit = false, pitch = 0) {
     const canvas = document.createElement('canvas')
-    canvas.width = 768
-    canvas.height = Math.min(1536, Math.round((768 * h) / w))
+    canvas.width = lite ? 256 : 768
+    canvas.height = Math.max(1, Math.min(canvas.width * 2, Math.round((canvas.width * h) / w)))
     const ctx = canvas.getContext('2d')
     ctx.scale(canvas.width / 768, canvas.height / 768)
     paint(ctx)

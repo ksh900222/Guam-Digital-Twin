@@ -27,8 +27,19 @@ body {
 #loading {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
   background: #124157;
   z-index: 3;
+}
+#loading a {
+  padding: 12px 18px;
+  color: #124157;
+  background: #acffea;
+  border-radius: 24px;
+  text-decoration: none;
 }
 #hud {
   pointer-events: none;

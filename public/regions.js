@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 // All collision surfaces and architectural envelopes are resident. Streaming
 // owns only optional GPU detail; neither fetch nor upload can block movement.
 import {diningPlan,inDesk,inNorth} from './hotel-route.js'
@@ -228,7 +229,7 @@ export function regions(scene, renderer, u) {
       if (plant || finish) {
         const asset = plant?.asset || finish
         asset.nearest = Math.min(asset.nearest, d)
-        if (garden && (d < 34 || far < 32))
+        if (!lite && garden && (d < 34 || far < 32))
           schedule(asset, Math.min(d + (inFrame ? 0 : 7), far + 5) + (finish ? 4 : 0))
       }
       // Room furnishings behind the separate hotel's shell or below its

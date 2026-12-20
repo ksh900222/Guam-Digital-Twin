@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
 import {localSouth} from './south-walk-plan.js'
 import {inArcade,atCorner} from './street-plan.js'
@@ -179,9 +180,9 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     return T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10))
   }
   const map = document.createElement('canvas')
-  map.width = map.height = 2048
+  map.width = map.height = lite ? 1024 : 2048
   const c = map.getContext('2d')
-  c.scale(2048 / 1280, 2048 / 1680)
+  c.scale(map.width / 1280, map.height / 1680)
   c.translate(180, 960)
   c.fillStyle = '#466038'
   c.fillRect(-180, -960, 1280, 1680)

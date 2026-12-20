@@ -1,3 +1,4 @@
+import { textureRoot } from './render-profile.js'
 import {pondBasin} from './pond-entry-plan.js'
 import {lilyCourt,landingCourt} from './pond-entry.js'
 import {buildJunction} from './palm-junction.js'
@@ -79,9 +80,9 @@ async function finishes() {
       const large = [1, 2, 6].includes(i)
       const relief = large || i === 0 || i === 4
       const [map, normalMap, roughnessMap] = await Promise.all([
-        loader.loadAsync('assets/' + id + '.jpg'),
-        relief ? loader.loadAsync('assets/' + id + '_nor_gl.jpg') : null,
-        relief ? loader.loadAsync('assets/' + id + '_rough_1k.jpg') : null,
+        loader.loadAsync(textureRoot + id + '.jpg'),
+        relief ? loader.loadAsync(textureRoot + id + '_nor_gl.jpg') : null,
+        relief ? loader.loadAsync(textureRoot + id + '_rough_1k.jpg') : null,
       ])
       map.wrapS = map.wrapT = T.RepeatWrapping
       map.colorSpace = T.SRGBColorSpace

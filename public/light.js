@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
 import { waterfall, flume, smallSlide, towelStand } from './layout.js'
 import { fixtures } from './banks.js'
@@ -93,7 +94,7 @@ export function poolField(wet, benches) {
 
 export function bounceLighting(scene, u, water) {
   const makeCube = () =>
-    new T.WebGLCubeRenderTarget(256, {
+    new T.WebGLCubeRenderTarget(lite ? 128 : 256, {
       generateMipmaps: true,
       minFilter: T.LinearMipmapLinearFilter,
       ...u.bufferFormat,

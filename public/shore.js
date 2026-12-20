@@ -1,3 +1,4 @@
+import { lite, textureRoot } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
 import {lowerFoot} from './beach-gate.js'
 import * as T from './three.module.min.js'
@@ -86,7 +87,7 @@ export async function shore(scene) {
       'damp_beach_sand_nor_gl',
       'lroc_color_2k',
     ].map(async (n) => {
-      let tx = await loader.loadAsync('assets/' + n + '.jpg')
+      let tx = await loader.loadAsync(textureRoot + n + '.jpg')
       tx.wrapS = tx.wrapT = T.RepeatWrapping
       tx.anisotropy = n.includes('sand') ? 8 : 2
       return tx
@@ -99,10 +100,11 @@ export async function shore(scene) {
   bay.minFilter = T.LinearMipmapLinearFilter
   bay.generateMipmaps = true
   bay.needsUpdate = true
-  const depth = new T.DepthTexture(3072, 768)
-  const atlas = new T.WebGLRenderTarget(3072, 768, { depthTexture: depth })
-  const northZ = new T.DepthTexture(2160, 540)
-  const northTarget = new T.WebGLRenderTarget(2160, 540, {
+  const scale = lite ? .5 : 1
+  const depth = new T.DepthTexture(3072 * scale, 768 * scale)
+  const atlas = new T.WebGLRenderTarget(3072 * scale, 768 * scale, { depthTexture: depth })
+  const northZ = new T.DepthTexture(2160 * scale, 540 * scale)
+  const northTarget = new T.WebGLRenderTarget(2160 * scale, 540 * scale, {
     depthTexture: northZ,
     generateMipmaps: true,
     minFilter: T.LinearMipMapLinearFilter,
@@ -614,10 +616,10 @@ export async function shore(scene) {
   })
   // Adjacent tiles share their edge samples and use the same world-space
   // waves. The camera can cull shore sectors behind it during a walk.
-  const shoreRows = 2380,
-    tileRows = 170
+  const tileRows = lite ? 96 : 170,
+    shoreRows = 14 * tileRows
   for (let first = 0; first < shoreRows; first += tileRows) {
-    const geometry = grid(230, tileRows, (a, b) => {
+    const geometry = grid(lite ? 138 : 230, tileRows, (a, b) => {
       const z = -230 + (500 * (first + Math.round(b * tileRows))) / shoreRows
       return [coast(z) + 3 - 48 * a * (0.32 + 0.68 * a), 0, z]
     })

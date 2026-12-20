@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
 import {boutiqueTours,boutiqueViews,boutiqueAngles} from './boutique-plan.js'
@@ -46,14 +47,36 @@ const canvas = $('world'),
   camera = new T.PerspectiveCamera(64, 1, 0.18, 6200)
 camera.layers.enable(1)
 const clamp = T.MathUtils.clamp
+// A discarded tab cannot recover in script. For a live page that lost
+// its graphics context, offer a fresh launch before any assets are decoded.
+let lost = false
 function fail() {
+  const link = document.createElement('a')
+  const url = new URL(location.href)
+  url.searchParams.set('lite', '1')
+  if (lite) {
+    url.searchParams.set('trace', '0')
+    url.searchParams.set('quality', 'low')
+  }
+  link.href = url.href
+  link.textContent = lite ? '절약 화질로 다시 열기' : '경량 모드로 다시 열기'
+  $('loading').replaceChildren(
+    lost ? '그래픽 연결이 끊겼습니다.' : '장면을 불러오지 못했습니다. 인터넷 연결과 WebGL 2 지원을 확인해 주세요.',
+    link,
+  )
   $('loading').hidden = false
-  $('loading').textContent =
-    '해변을 불러올 수 없습니다. WebGL 2와 하드웨어 가속을 확인한 뒤 새로고침해 주세요.'
 }
+canvas.addEventListener('webglcontextlost', () => {
+  lost = true
+  fail()
+})
 window.addEventListener('error', fail)
 window.addEventListener('unhandledrejection', fail)
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+const renderer = new T.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' })
+canvas.addEventListener('webglcontextrestored', () => {
+  lost = false
+  renderer.shadowMap.needsUpdate = true
+})
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
@@ -61,7 +84,7 @@ const hemi = new T.HemisphereLight(0xdbefff, 0xffeac9, 1.65)
 const sun = new T.DirectionalLight(0xfff4df, 2.82)
 sun.castShadow = true
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 68, bottom: -68, near: 1, far: 380 })
-sun.shadow.mapSize.set(4096, 4096)
+sun.shadow.mapSize.setScalar(lite ? 1536 : 4096)
 sun.shadow.bias = -0.000024
 sun.shadow.normalBias = 0.017
 scene.add(sun, sun.target, hemi)
@@ -76,12 +99,13 @@ const supported = (format) =>
   Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) || [])
 const depthSamples = supported(gl.DEPTH_COMPONENT24)
 const colorSamples = supported(hdr ? gl.RGBA16F : gl.SRGB8_ALPHA8)
-u.samples = Math.max(0, ...colorSamples.filter((n) => n <= 4 && depthSamples.includes(n)))
+u.samples = lite ? 0 : Math.max(0, ...colorSamples.filter((n) => n <= 4 && depthSamples.includes(n)))
 canvas.dataset.samples = String(u.samples)
 u.bufferFormat = hdr
   ? { type: T.HalfFloatType, colorSpace: T.LinearSRGBColorSpace }
   : { type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace }
 canvas.dataset.hdr = String(hdr)
+canvas.dataset.lite = String(lite)
 const grounds = await resorts(scene, u)
 await gardenLights(scene, u, site.bridges)
 lightThroughClouds(scene, u)
@@ -109,10 +133,14 @@ function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.fov = specialFov || +$('fov').value
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(
-    Math.min(devicePixelRatio * 1.15, Math.sqrt(1950000 / (innerWidth * innerHeight))) * +$('quality').value,
-  )
-  renderer.setSize(innerWidth, innerHeight, false)
+  const quality = +$('quality').value
+  const area = innerWidth * innerHeight
+  const ratio = lite
+    ? Math.min(1.6 * quality, Math.sqrt(Math.min(1200000, 720000 * quality ** 2) / area))
+    : Math.min(devicePixelRatio * 1.15, Math.sqrt(1950000 / area)) * quality
+  // Resize in one operation. Avoid a transient portrait-sized allocation
+  // at the new pixel ratio when the screen rotates.
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
 }
 resize()
 window.onresize = $('quality').onchange = resize
@@ -837,7 +865,7 @@ const landmarks = {
 }
 const query = new URLSearchParams(location.search)
 const initialFov = Number(query.get('fov'))
-if (query.get('trace') === '0') {
+if (query.get('trace') === '0' || (lite && query.get('trace') !== '1')) {
   $('trace').checked = false
   $('trace').onchange()
 }
@@ -999,6 +1027,10 @@ export function state() {
   }
 }
 function render(now) {
+  if (lost) {
+    requestAnimationFrame(render)
+    return
+  }
   const elapsed = Math.max(0, now - then)
   const dt = Math.min(0.07, elapsed / 1000)
   then = now
@@ -1150,7 +1182,7 @@ function render(now) {
   stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(draw)
-  $('loading').hidden = true
+  if (!lost) $('loading').hidden = true
   requestAnimationFrame(render)
 }
 requestAnimationFrame(render)

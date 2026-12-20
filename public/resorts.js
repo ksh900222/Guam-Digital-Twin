@@ -1,3 +1,4 @@
+import { textureRoot } from './render-profile.js'
 import {watch} from './tideline-plan.js'
 import {buildTideline} from './tideline.js'
 import { plantProxies } from './regions.js'
@@ -957,7 +958,7 @@ async function vegetation(name) {
       ])
       return decodePlants(gltf, buffer)
     }),
-    new T.TextureLoader().loadAsync(base + '_diff_1k.jpg'),
+    new T.TextureLoader().loadAsync(textureRoot + name + '_diff_1k.jpg'),
   ])
   map.flipY = false
   map.colorSpace = T.SRGBColorSpace
@@ -972,7 +973,7 @@ async function vegetation(name) {
   )
   if (detailed) {
     const [normal, arm, alpha] = await Promise.all(
-      ['nor_gl', 'arm', 'alpha'].map((t) => new T.TextureLoader().loadAsync(base + '_' + t + '_1k.jpg')),
+      ['nor_gl', 'arm', 'alpha'].map((t) => new T.TextureLoader().loadAsync(textureRoot + name + '_' + t + '_1k.jpg')),
     )
     normal.flipY = arm.flipY = alpha.flipY = false
     material.normalMap = normal
@@ -1021,10 +1022,10 @@ async function vegetation(name) {
 export async function resorts(scene, u) {
   ;[bark.map, bark.normalMap] = await Promise.all(
     ['palm_tree_bark', 'palm_tree_bark_nor_gl'].map((name) =>
-      new T.TextureLoader().loadAsync('assets/' + name + '.jpg'),
+      new T.TextureLoader().loadAsync(textureRoot + name + '.jpg'),
     ),
   )
-  bark.roughnessMap = await new T.TextureLoader().loadAsync('assets/palm_tree_bark_rough_1k.jpg')
+  bark.roughnessMap = await new T.TextureLoader().loadAsync(textureRoot + 'palm_tree_bark_rough_1k.jpg')
   bark.roughnessMap.wrapT = T.RepeatWrapping
   bark.roughnessMap.repeat.y = 0.48
   bark.normalMap.wrapT = T.RepeatWrapping
