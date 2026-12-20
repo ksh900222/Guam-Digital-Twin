@@ -1,4 +1,9 @@
-// Decide before decoding images or allocating the first drawing buffer.
-// A small split-view window is not evidence that a device is a phone.
-export const lite = new URLSearchParams(globalThis.location?.search).get('lite') === '1'
+// Choose once, before the first texture decode. Window width changes on
+// rotation and in iPad split view, so it must not select a different asset set.
+const override = new URLSearchParams(globalThis.location?.search).get('lite')
+const ua = globalThis.navigator?.userAgent || ''
+const phone = !/iPad|Macintosh/i.test(ua) && (
+  /iPhone|iPod|Android.*Mobile/i.test(ua) || globalThis.navigator?.userAgentData?.mobile === true
+)
+export const lite = override === '1' || (override !== '0' && phone)
 export const textureRoot = lite ? 'assets/m-' : 'assets/'

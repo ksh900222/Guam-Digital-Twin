@@ -6,7 +6,7 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 괌 투몬만의 두짓비치와 두짓타니 사이를 걷고, 수영과 항공뷰로 둘러보는 3D 시뮬레이터입니다. 브라우저에서 WebGL 2와 하드웨어 가속이 필요합니다. 첫 실행 시 지형과 재질, 조명 데이터를 내려받습니다.
 
-휴대폰이나 태블릿에서 페이지가 닫히면 [경량 모드로 열기](https://ksh900222.github.io/Guam-Digital-Twin/?lite=1)를 사용하세요. 주소에 `lite=1`을 넣으면 처음부터 작은 텍스처와 그림자 지도를 불러오고 수중 광선추적을 끕니다. 기존 주소에서는 iPad 분할 화면을 포함해 원래 화질이 유지됩니다.
+스마트폰에서는 처음부터 작은 텍스처와 그림자 지도를 사용하는 경량 모드가 열리고 수중 광선추적은 기본으로 꺼집니다. iPad와 PC에서는 원래 화질을 유지합니다. 화면을 회전하거나 분할해도 바뀌지 않습니다. 기기와 관계없이 [경량 모드](https://ksh900222.github.io/Guam-Digital-Twin/?lite=1)와 [기존 모드](https://ksh900222.github.io/Guam-Digital-Twin/?lite=0)를 직접 선택할 수도 있습니다.
 
 ## 호텔 실내 산책
 

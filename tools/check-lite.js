@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import { chromium, webkit, devices } from 'playwright-core'
 
 const base = process.env.SIMULATOR_URL || 'http://localhost:5000/'
-for (const [engine, device] of [[chromium, 'Pixel 7'], [webkit, 'iPad Pro 11']]) {
+for (const [engine, device, phone] of [
+  [chromium, 'Pixel 7', true],
+  [webkit, 'iPhone 14', true],
+  [webkit, 'iPad Pro 11', false],
+]) {
   const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {})
   try {
     const p = await browser.newPage(devices[device])
@@ -15,20 +19,24 @@ for (const [engine, device] of [[chromium, 'Pixel 7'], [webkit, 'iPad Pro 11']])
       if (r.status() >= 400) errors.push(r.url())
       files.add(r.url().split('/').pop())
     })
-    for (const lite of [true, false]) {
+    for (const lite of [phone, !phone]) {
       files = new Set()
       const url = new URL(base)
       url.search = 'place=lobby-lounge&time=13:00&speed=0'
-      if (lite) url.searchParams.set('lite', '1')
+      // First load the regular link. Then explicitly ask for the other profile.
+      if (lite !== phone) url.searchParams.set('lite', lite ? '1' : '0')
       await p.goto(url.href, { waitUntil: 'domcontentloaded' })
       await p.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
       const state = () => p.evaluate(async () => (await import('./main.js')).state())
       const start = await state()
+      assert.equal(await p.getAttribute('#world', 'data-lite'), String(lite))
       assert.equal(start.ray, lite ? 0 : 1)
       assert.equal(start.x, 62.6)
       const sky = 'kloofendal_48d_partly_cloudy_puresky.jpg'
       assert(files.has(lite ? 'm-' + sky : sky))
       if (!lite) {
+        await p.setViewportSize({width: 414, height: 834})
+        assert.equal(await p.getAttribute('#world', 'data-lite'), 'false')
         assert(![...files].some(name => name.startsWith('m-')))
         console.log(device, 'original textures and lighting passed')
         continue
