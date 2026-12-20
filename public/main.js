@@ -853,6 +853,7 @@ if (initialFov >= 5 && initialFov <= 85) {
 if (query.get('auto') === '1' && (swims[preset] || tours[preset])) walk(1)
 const lookAt = query.get('look')
 if (lookAt === 'moon') $('findMoon').click()
+if (lookAt === 'stars') $('findStar').click()
 if (lookAt === 'sun') $('findSun').click()
 for (const b of document.querySelectorAll('[data-place]'))
   b.onclick = () => {

@@ -442,6 +442,11 @@ a {
   color: #a6ffed;
   margin-left: 4px;
 }
+#hours #findStar {
+  width: 100%;
+  margin-bottom: 6px;
+  color: #d7f1ff;
+}
 #hours #now {
   width: auto;
   background: none;

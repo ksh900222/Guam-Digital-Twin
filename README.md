@@ -20,6 +20,12 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 [영상 10분 45초~52초](https://www.youtube.com/watch?v=JfYkAyXpAIc&t=645s)의 [라운지와 승강기 입구 비교](http://localhost:5000/pool-track/#aisleInset)에서 일곱 구도의 낮과 밤을 확인한다. [러그에서 출발](http://localhost:5000/?place=lounge-rug&time=13:00&speed=0&auto=1&fov=70)하면 기둥 옆 진열장과 두 화분 사이의 벤치를 지나 오른쪽 승강기 홀에 들어선다. [입구에서 돌아보기](http://localhost:5000/?place=lounge-back&time=13:00&speed=0&auto=1&fov=70)와 [L층 지도](http://localhost:5000/atlas/#L-L25)도 볼 수 있다. 눈높이 1.64m와 세로 화각 70°는 화면을 맞추기 위한 추정값이다. [기존 57° 구도](http://localhost:5000/?place=lounge-648&time=13:00&speed=0&fov=57)도 유지했다.
 
+## 괌 밤하늘
+
+[해변에서 시리우스 보기](https://ksh900222.github.io/Guam-Digital-Twin/?place=beach&time=03:40&look=stars&speed=0&fov=75)에서 괌 시각을 열고 시간 배속을 선택하면 별이 하늘을 가로지른다. 밤에는 **밝은 별 보기**로 고도와 달의 방향을 고려해 밝은 별 쪽으로 한 번 시선을 돌릴 수 있다. 건물이나 수목은 별을 가릴 수 있다.
+
+[예일 밝은별 목록 제5판의 NASA HEASARC 자료](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)에서 겉보기 V등급이 2.0 이하인 49개 항목의 적경, 적위, 밝기와 색지수를 사용했다. [북쪽왕관자리 T](https://heasarc.gsfc.nasa.gov/docs/tess/tess-special-bulletin-may-15th.html)의 폭발 시 등급은 제외했다. 가까운 쌍성은 한 점처럼 겹쳐 보일 수 있다. J2000 좌표에 세차를 적용하고 [지방항성시](https://aa.usno.navy.mil/faq/GAST)와 [지평좌표](https://aa.usno.navy.mil/faq/alt_az)를 이용해 태양과 같은 기준으로 모델의 방위에 맞췄다. 대기 굴절, 별의 고유운동과 변광은 생략했다.
+
 ## 조작법
 
 - WASD로 이동하고 Shift를 함께 누르면 빨리 걷는다. 방향키 또는 드래그로 시선을 돌리고 스크롤로 시야각을 조절한다. 터치 화면에서는 이동 패드와 드래그를 쓴다.

@@ -22,6 +22,17 @@ try {
   await p.goto(base + '/?place=bay&time=night&look=moon&speed=0')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
   const read = () => p.evaluate(() => window.readScene())
+  const starState = () => p.evaluate(() => {
+    const stars = window.testScene.getObjectByName('Bright stars')
+    const rotation = stars.material.uniforms.rotation.value
+    const positions = stars.geometry.attributes.position
+    const first = stars.position.clone().fromBufferAttribute(positions, 0).applyMatrix4(rotation)
+    return { active: stars.visible, direction: first.toArray(), count: positions.count }
+  })
+  const initialSky = await starState()
+  assert(initialSky.active && initialSky.count === 49)
+  // Sirius is low over the sea at 05:18 on the default Guam date.
+  assert(initialSky.direction[0] < -.6 && Math.abs(initialSky.direction[1] - .325) < .002)
   const a = await read()
   assert(Math.abs(Math.sin(a.pitch) - a.moon[1]) < 0.001 && a.moonAlt > 0 && a.sunAlt < 0 && a.phase > 0.97)
   await p.click('#aerial')
@@ -33,15 +44,22 @@ try {
   await p.click('#time')
   await p.waitForTimeout(270)
   assert.equal(a.utc, (await read()).utc)
+  assert.deepEqual(await starState(), initialSky)
+  await p.click('#findStar')
+  assert(Math.sin((await read()).pitch) > .35)
+  await p.click('#time')
   await p.selectOption('#speed', '1440')
   await p.waitForFunction((time) => window.readScene().utc > time + 1200000, a.utc)
   const b = await read()
   assert(b.moonAlt < a.moonAlt - 2 && b.sunAlt > a.sunAlt + 2)
+  assert((await starState()).direction[1] < initialSky.direction[1] - .045)
   await p.selectOption('#speed', '0')
   await p.click('[data-time="1"]')
   await p.waitForFunction(() => window.readScene().sunAlt > 0)
   await p.click('#time')
   await p.click('#findSun')
+  assert(!(await starState()).active)
+  assert(await p.locator('#findStar').isHidden())
   const c = await read()
   assert(Math.abs(Math.sin(c.pitch) - c.sun[1]) < 0.001 && c.daylight > 0.95)
   await p.click('#time')
@@ -50,7 +68,7 @@ try {
   await p.click('#now')
   await p.waitForFunction(() => window.readScene().speed === 1)
   assert(Math.abs(Date.now() - (await read()).utc) < 3000)
-  console.log('Local time, pause, date, moving sun and moon, illumination and focus passed')
+  console.log('Local time, pause, date, moving sun, moon and stars, illumination and focus passed')
   const crossings = await p.evaluate(async () => {
     const { bridges } = await import('./layout.js')
     const { allowed, inPool, slideBridge } = grounds

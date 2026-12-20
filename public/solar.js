@@ -1,20 +1,23 @@
 // SunCalc 1.9.0, UTC instants throughout. Guam uses UTC+10 year round.
 // The model's local -X points out to sea. Its heading is approximate.
+import { starField } from './stars.js'
 import ephemeris from './suncalc.js'
 import * as T from './three.module.min.js'
 const offset = 10 * 3600000,
   latitude = 13.515,
-  longitude = 144.805
+  longitude = 144.805,
+  heading = .39
 const params = new URLSearchParams(location.search)
 const $ = (id) => document.getElementById(id)
 const smooth = T.MathUtils.smoothstep
 const toDeg = (x) => (x * 180) / Math.PI
 function direction(out, { azimuth, altitude }) {
-  const a = azimuth - 0.39,
+  const a = azimuth - heading,
     c = Math.cos(altitude)
   out.set(-Math.sin(a) * c, Math.sin(altitude), Math.cos(a) * c)
 }
 export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
+  const stars = starField(scene, u, latitude, longitude, heading)
   const speeds = [0, 1, 60, 360, 1440]
   u.probeReset = u.probeVersion = u.shadowVersion = 0
   let speed = Number(params.get('speed') ?? 60)
@@ -52,6 +55,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     const phase = ephemeris.getMoonIllumination(date)
     direction(u.sunDir.value, star)
     direction(u.moonDir.value, moon)
+    stars.update(instant)
     u.moonRoll.value = moon.parallacticAngle
     u.lunar.value = phase.fraction
     sunAlt = toDeg(star.altitude)
@@ -119,6 +123,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
         $(id).disabled = alt < 0
         $(id).textContent = name + (alt < 0 ? ' · 지평선 아래' : ' ' + Math.round(alt) + '° 보기')
       }
+      $('findStar').hidden = sunAlt > -7
       $('phase').textContent = '달의 밝은 면 ' + Math.round(phase.fraction * 100) + '%'
     }
   }
@@ -147,6 +152,10 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     change(Date.now())
   }
   $('findSun').onclick = () => look(u.sunDir.value)
+  $('findStar').onclick = () => {
+    const target = stars.focus()
+    if (target) look(target)
+  }
   $('findMoon').onclick = () => look(u.moonDir.value)
   return {
     advance(elapsed, pos, force = false, x = 21) {
