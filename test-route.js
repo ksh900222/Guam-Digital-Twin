@@ -492,7 +492,14 @@ try {
     }
     // A free lap around all four faces of the proa, including the old
     // plinth and partition. No unmodelled step at the two floor joins.
-    const lap=[[61,1.92],[67.5,1.92],[67.5,8],[61,8],[61,1.92]]
+    const lap=[[63,1.92],[67.5,1.92],[67.5,9.15],[63,9.15],[63,1.92]]
+    for(const x of [63.47,68.34]){
+      for(let i=1;i<=170;i++){
+        const z=-2.6-i*.02
+        if(!grounds.allowed(x,z,x,z+.02,false,1) || Math.abs(grounds.height(x,z,1)-grounds.height(x,z+.02,1))>.01)
+          throw Error('Blocked gap between bamboo beds '+[x,z])
+      }
+    }
     for(let i=1;i<lap.length;i++){
       const [x,z]=lap[i-1], [X,Z]=lap[i]
       let a=x,b=z
@@ -1212,15 +1219,22 @@ try {
       throw Error('Missing stage pier')
     // From the timber floor one ray passes through the translucent sail,
     // another clears the bow. Both must reach the exterior glazing.
-    for(const z of [4.12,6.5]){
+    for(const z of [5.15,3.44]){
       ray.set(new T.Vector3(68.8,9.13,z),new T.Vector3(-1,0,0))
       ray.far=16.48
       const hits=ray.intersectObjects(solids,false)
       const screen=hits.filter(h=>h.point.x>53)
       if(!hits.some(h=>Math.abs(h.point.x-52.55)<.025) ||
-          screen.length!==(z===4.12?1:0) ||
+          screen.length!==(z===5.15?1:0) ||
           screen.some(h=>!h.object.material.transparent || h.object.material.opacity>.7))
         throw Error('Partition across proa sightline '+z)
+    }
+    // From the shops, the peak is on the left (+Z), opposite the till.
+    for(const z of [6.14,4.94]){
+      ray.set(new T.Vector3(69,9.97,z),new T.Vector3(-1,0,0))
+      ray.far=4.4
+      const canvas=ray.intersectObjects(solids,false).some(h=>h.object.material.transparent)
+      if(canvas!==(z>5.54))throw Error('Reversed sail '+z)
     }
     const barView=distance(new T.Vector3(59.11,8.39,10.78),new T.Vector3(58.02,8.1,-3.87))
     if(isFinite(barView))throw Error('Bambu hidden from the terrace '+barView)

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { fan, checkin, bow, retailLip, carpetLip } from './hotel-route.js'
+import { fan, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall,center,width,end,run}=checkin
@@ -23,26 +23,30 @@ export function fanHall(h, ceiling){
   // The blue canopy continues above the opening to check-in, but its
   // backing must stop above eye level. Keep a curb behind the bamboo.
   wall(70.98,-4.93,12.14,.16,ivory,6.26,ceiling-6.26)
-  wall(67.27,-4.93,4.72,.16,walnut,deck,.67,wood)
+  wall(65.95,-4.93,2,.16,walnut,deck,.67,wood)
   wall(63.73,-4.93,2.36,.16,walnut,hall+3.28,ceiling-hall-3.28,wood)
-  for(let i=0;i<2;i++){
-    wall(63.8,-4.23-i*.48,2.5,.48,shale,mid,(i+1)*.12,h.stone)
-    box(63.8,mid+.122+i*.12,-4.03-i*.48,2.5,.009,.062,brass,metal)
+  for(const [a,b] of deskGaps)for(let i=0;i<2;i++){
+    wall((a+b)/2,-4.23-i*.48,b-a,.48,shale,mid,(i+1)*.12,h.stone)
+    box((a+b)/2,mid+.122+i*.12,-4.03-i*.48,b-a,.009,.062,brass,metal)
   }
   wall(79.39,-4.82,5.42,.18,drum,hall+3.46,ceiling-hall-3.46,wood)
   lettering(77.97,hall+3.75,-4.708,1.92,.176,0,'DUSIT PLACE   /   NORTH','#fff5d8')
   box(71.77,ceiling+.12,1.91,20.51,.24,13.94,ivory)
   box(57.05,ceiling+.12,3.375,9,.24,16.65,ivory)
-  // The column and overhead return frame a clear view to the terrace.
-  wall(61.55,10.11,.22,3.18,walnut,deck+3.8,ceiling-deck-3.8,wood)
-  // Above the covered reception bay the return is exposed to daylight.
-  for(let i=0;i<5;i++){
-    const x=62.43+i*1.76
-    wall(x,8.52,1.76,.052,0xbedbea,6.41,3.62,h.windowPane)
-    wall(x-.88,8.52,.092,.154,ink,6.41,3.62,metal)
+  // The lower ceiling stops short of the sail. Continue the high bay
+  // up to its return, keeping the terrace door in the lateral glazing.
+  box(65.925,ceiling+.12,12.29,8.77,.24,6.84,ivory)
+  const soffit=deck+5.26
+  box(65.925,soffit+.055,12.09,8.77,.11,7.22,ivory)
+  wall(65.925,8.47,8.77,.18,ivory,soffit,ceiling-soffit)
+  box(65.925,soffit+.11,8.37,8.77,.039,.048,bronze,metal)
+  for(let i=0;i<7;i++)h.rod(62.15+i*1.25,soffit-.041,8.56,.057,.082,silk,h.glow)
+  wall(70.31,12.11,.18,7.18,ivory,deck+3.79,ceiling-deck-3.79)
+  wall(65.93,15.7,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
+  for(const z of [10.1,13.6])for(const x of [62.37,65.5,68.64]){
+    h.rod(x,soffit-.035,z,.087,.07,silk,h.glow)
+    h.u.roomLights.add(x,soffit-.11,z)
   }
-  box(65.95,8.16,8.52,8.8,.087,.154,ink,metal)
-  wall(65.95,8.52,8.8,.23,ivory,10.03,ceiling-10.03)
   salon(h,ceiling)
   canopy(h,ceiling)
   proa(h)
@@ -66,6 +70,7 @@ function landing(h){
     g.computeVertexNormals()
     part(g,cross?a:b,top-depth/2,cross?b:a,1,1,1,color,material)
   }
+  sweep(()=>61.78,carpetLip,deck+.016,.016,0x746054,h.rug)
   for(const [lip,y] of [[carpetLip,deck],[retailLip,mid]]){
     for(let i=0;i<2;i++){
       const edge=z=>lip(z)+i*fan.run/2
@@ -104,10 +109,10 @@ function salon(h,ceiling){
   const top=deck+7.42
   // One skin. There is no second set of mullions behind the couches.
   // Keep both leaves parked outside the opening.
-  function bay(a,b,returning=false,open=false){
+  function bay(a,b,returning=false,open=false,plane=front){
     function member(c,y,w,d,H,col,m){
       if(returning)wall(c,side,w,d,col,y,H,m)
-      else wall(front,c,d,w,col,y,H,m)
+      else wall(plane,c,d,w,col,y,H,m)
     }
     const c=(a+b)/2
     member(a,deck,.093,.179,top-deck,ink,metal)
@@ -129,6 +134,10 @@ function salon(h,ceiling){
   for(let i=0;i<8;i++)bay(-4.95+i*2.08125,-4.95+(i+1)*2.08125)
   const posts=[front,54.46,56.37,door-1.04,door+1.04,61.55]
   for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===4)
+  for(const z of [side,side+2])bay(z,z+2,false,false,61.55)
+  wall(61.55,15.7,.13,.13,ink,deck,top-deck,metal)
+  wall(61.55,13.7,.23,4,ivory,top,ceiling-top)
+  wall(61.55,10.11,.22,3.18,ivory,top,ceiling-top)
   wall(front,3.375,.27,16.65,ivory,top,ceiling-top)
   wall(57.05,side,9,.27,ivory,top,ceiling-top)
   // The cream parapet has a projecting cap and a recessed horizontal joint
@@ -218,14 +227,11 @@ function proa(h){
   layer(0,.679,.064,shale,stone)
   layer(.123,.743,.026,0x433529,stone)
   for(const sign of [-1,1]){
-    for(let j=-24;j<=24;j++)box(x+sign*(w-.06),deck+.399,z+j*.083,.015,.549,.012,bronze,wood)
-    for(let j=-7;j<=7;j++)box(x+j*.085,deck+.399,z+sign*(d-.06),.012,.549,.015,bronze,wood)
-    const X=x+sign*.26,Z=z+sign*1.992
+    for(let j=-27;j<=27;j++)box(x+sign*(w-.06),deck+.399,z+j*(d-r)/27,.015,.549,.012,bronze,wood)
+    for(let j=-5;j<=5;j++)box(x+j*.085,deck+.399,z+sign*(d-.06),.012,.549,.015,bronze,wood)
+    const X=x+sign*.06,Z=z+sign*(d-.52)
     part(new T.CylinderGeometry(.22,.145,.99,4),X,deck+1.261,Z,1,1,1,ink,metal,pi/4)
-    for(let j=0;j<11;j++){
-      const a=j*2.4,t=.28+(j%4)*.23
-      part(blade,X+.18*sin(t)*sin(a),deck+1.825+.14*cos(t),Z+.18*sin(t)*cos(a),.17,.56,.26,j%2?0x597331:0x325125,leaves,a,t)
-    }
+    h.planter(X,Z,.58,deck+1.38,0,true)
   }
   let seed=819
   const sample=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -239,14 +245,16 @@ function proa(h){
       part(blade,x+side*.575+.07*sin(a),deck+.882,z+dz+.07*cos(a),.091,.32,.123,j%2?0x627834:0x436432,leaves,a,.36+.19*(j%6))
     }
   }
-  const a=-1.411,y=deck+.793,scale=.792
+  // Looking towards the sea (-X), +Z is screen left. The short yard
+  // and high end of the sail are opposite the terminal (13:24).
+  const a=pi/2+.035,y=deck+.81,scale=.965
   // The raised ends and the two yards are visible in profile at 13:38.
   const hull=new T.BoxGeometry(4.01,.478,.559,42,1,4)
   const pos=hull.attributes.position
   for(let i=0;i<pos.count;i++){
     const t=pos.getX(i)/2, low=pos.getY(i)<0
     pos.setZ(i,pos.getZ(i)*(1.02-t*t)*(low?.38:1))
-    pos.setY(i,(low?0:.466)+(low?.818:.381)*t**4)
+    pos.setY(i,(low?0:.42)+(low?.818:.445)*t**4+.081*t)
   }
   hull.computeVertexNormals()
   part(hull,x,y,z,scale,scale,scale,0x6a3921,wood,a)
@@ -256,16 +264,16 @@ function proa(h){
     const p=pt(A),q=pt(B),v=q.clone().sub(p),C=p.lerp(q,.5),len=v.length()
     part(line,C.x,C.y,C.z,r,len,r,c,wood,new T.Quaternion().setFromUnitVectors(up,v.normalize()))
   }
-  const peak=[-.51,3.31], clew=[-1.97,.84], tack=[1.92,.83]
-  stay([-.24,.32],peak,.028)
+  const peak=[-.68,3.47], clew=[-1.83,.84], tack=[1.92,.83]
+  stay([-.24,.32],[-.24,3.49],.021)
   stay(peak,clew,.011)
-  stay(peak,tack,.031)
+  stay([-.89,3.68],tack,.031)
   stay(clew,tack,.027)
-  stay([-.24,2.95],[1.98,.84],.008)
+  stay([-1.36,2.09,-.16],[1.98,.84,-.16],.016)
   const g=new T.PlaneGeometry(1,1,16,10),v=g.attributes.position
   for(let i=0;i<v.count;i++){
     const t=.5+v.getX(i), b=.5+v.getY(i)
-    v.setXYZ(i,(-1.92+3.81*t)*(1-b)-.51*b,.86+b*2.42,-.048-.24*sin(t*pi)*(1-b))
+    v.setXYZ(i,(-1.83+3.75*t)*(1-b)-.68*b,.86+b*2.61,-.048-.24*sin(t*pi)*(1-b))
   }
   g.computeVertexNormals()
   // Curved double-sided canvas, with narrow sewn panels.
@@ -280,9 +288,11 @@ function proa(h){
   part(g,x,y,z,scale,scale,scale,0xf4e5bd,sail,a)
   for(let j=1;j<8;j++){
     const t=j/8
-    stay([-1.92+3.81*t,.86,-.052-.24*sin(t*pi)],[-.51,3.28,-.052],.005,0xc4ac81)
+    stay([-1.83+3.75*t,.86,-.052-.24*sin(t*pi)],[-.68,3.47,-.052],.005,0xc4ac81)
   }
-  const kioskX=x-.56,kioskZ=z-d+.31
+  const kioskX=x-.46,kioskZ=z-d+.28
+  box(kioskX,deck+.813,kioskZ,.434,.09,.366,ink,metal,-2.18)
+  box(kioskX,deck+.855,kioskZ,.382,.02,.31,shale,metal,-2.18)
   rod(kioskX,deck+.883,kioskZ,.062,.282,ink)
   box(kioskX,deck+1.067,kioskZ,.432,.291,.06,ink,metal,-2.18,-.6)
   box(kioskX-.028,deck+1.095,kioskZ-.021,.389,.25,.023,0x53737b,metal,-2.18,-.6)
@@ -292,9 +302,22 @@ function bar(h){
   const {wall,rod,box,part,wood,metal,stone,seat,planter,sphere,u,glow}=h
   bambu(h)
   // Keep the passage to reception open beyond the end of the bar.
-  wall(67.54,-4.29,3.94,.72,walnut,mid,.88,wood)
-  for(const x of [65.95,67.51,69.05])planter(x,-4.29,.68,mid+.88,1)
-  seat(67.46,-3.59,0,mid,0xbeb4a7,3.54)
+  wall(65.95,-4.29,2,.72,walnut,mid,.88,wood)
+  for(const x of [65.42,66.46])planter(x,-4.29,.68,mid+.88,1)
+  // Low serpentine seat between the two approaches to reception.
+  for(const [base,height,radius,color,mat] of [
+    [0,.085,.33,bronze,metal],[.085,.28,.416,0xb27236,wood],
+    [.27,.023,.42,0x76442a,wood],[.365,.1,.44,0xd29a51,h.cloth]
+  ]){
+    const g=new T.BoxGeometry(1,height,1,48,1,1),v=g.attributes.position
+    for(let i=0;i<v.count;i++){
+      const x=v.getX(i)*2.2+65.95
+      const cap=Math.max(0,Math.abs(x-65.95)-.68)/.42
+      v.setXYZ(i,x-65.95,v.getY(i),benchAxis(x)+3.19+v.getZ(i)*2*radius*Math.sqrt(Math.max(.001,1-cap*cap)))
+    }
+    g.computeVertexNormals()
+    part(g,65.95,mid+base+height/2,-3.19,1,1,1,color,mat)
+  }
   wall(72.63,-1.971,5.71,1.36,walnut,mid,.989,wood)
   box(72.63,mid+.996,-1.971,5.764,.052,1.41,bronze,wood)
   for(const X of [70.34,71.69,73.78,74.82])planter(X,-1.94,.614,mid+1.003,1)

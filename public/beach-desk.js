@@ -370,7 +370,7 @@ function cafe(h, spot, line) {
   // ribbed ceiling are still legible from the return walk.
   for (const [a, b, z] of [
     [52.61, 62.33, -5.64],
-    [64.95, 69.22, -5.59],
+    [64.95, 66.95, -5.59],
   ]) {
     wall((a + b) / 2, z, b - a, 0.94, coffee, y, 0.48, wood)
     box((a + b) / 2, y + 0.51, z, b - a + 0.087, 0.065, 1.046, 0x895134, wood)

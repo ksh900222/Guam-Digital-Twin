@@ -1281,12 +1281,15 @@ export function entrance(scene, u, kit) {
   wall(82,14.62,.024,5.7,0xabc7d1,deck+.42,2.91,windowPane)
   for(let i=0;i<=5;i++)wall(82,11.83+i*1.114,.132,.075,ink,deck+.42,2.91,metal)
   for(const h of [.44,2.51,3.32])box(82,deck+h,14.62,.136,.059,5.7,ink,metal)
-  box(71.77, deck + 3.91, 17.24, 20.46, 0.22, 17.58, cream)
+  // The high window behind the proa returns into the deeper salon.
+  // Keep the lower roof over the reception branch and terrace walkway.
+  box(76.18,deck+3.91,17.24,11.75,.22,17.58,cream)
+  box(65.925,deck+3.91,20.865,8.77,.22,10.33,cream)
   wall(76.18, 8.52, 11.75, 0.18, oak, deck + 3.79, ceiling - deck - 3.79, wood)
   wall(82, 18.69, 0.24, 2.45, cream, deck)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(71.78, 26, 20.48, 0.22, cream, deck)
-  facade(61.55, 11.7, 19.73, deck)
+  facade(61.55, 15.7, 19.73, deck)
   facade(61.55, 22.28, 26, deck)
   box(61.55, deck + 3.2, 21, 0.24, 1.23, 2.6, bronze, metal)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
@@ -1322,7 +1325,8 @@ export function entrance(scene, u, kit) {
     rod(x,deck+.481,benchZ-1.11,.376,.058,oak,wood)
     rod(x,deck+.233,benchZ-1.11,.072,.466,bronze)
   }
-  lamps(62, 82, 9, 26, deck)
+  lamps(70.31,82,9,26,deck)
+  lamps(62,70.31,15.7,26,deck)
   for (const [x, z] of [
     [69.37, 11.81],
     [75.44, 10.25],
