@@ -927,7 +927,6 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (near(66.23,fan.benchZ,.55,.55) || fan.benches.some(X=>
       near(X,fan.benchZ,1.58,.72) || near(X,fan.benchZ-1.11,.65,.65)))return false
     for (const [a, b] of [
-      [70.35, 9.96],
       [75.44, 10.25],
       [62.04, 22.45],
       [69.72, 18.49],

@@ -4,6 +4,12 @@ import { fan, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOff
 const { PI:pi, sin,cos }=Math
 const {deck,hall,center,width,end,run}=checkin
 const {front,side,door,mid,pedestal}=fan
+export const terraceHead=deck+6.03, crown=deck+7.42
+const tray=deck+6.34
+// The straight reveal ends at the window column. The left reveal
+// gradually deepens towards the café. Its curvature is fitted, not surveyed.
+const corner=fan.windowDrum[1], endZ=22.28
+const revealX=z=>61.89+.022*Math.max(0,z-corner)**2
 const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x58301e,
   drum=0xa06234, bronze=0x4a3024, shale=0x797370
 
@@ -31,26 +37,84 @@ export function fanHall(h, ceiling){
   }
   wall(79.39,-4.82,5.42,.18,drum,hall+3.46,ceiling-hall-3.46,wood)
   lettering(77.97,hall+3.75,-4.708,1.92,.176,0,'DUSIT PLACE   /   NORTH','#fff5d8')
-  box(71.77,ceiling+.12,1.91,20.51,.24,13.94,ivory)
-  box(57.05,ceiling+.12,3.375,9,.24,16.65,ivory)
-  // The lower ceiling stops short of the sail. Continue the high bay
-  // up to its return, keeping the terrace door in the lateral glazing.
-  box(65.925,ceiling+.12,12.29,8.77,.24,6.84,ivory)
-  const soffit=deck+5.26
-  box(65.925,soffit+.055,15.38,8.77,.11,13.8,ivory)
-  wall(65.925,8.47,8.77,.18,ivory,soffit,ceiling-soffit)
-  box(65.925,soffit+.11,8.37,8.77,.039,.048,bronze,metal)
-  for(let i=0;i<7;i++)h.rod(62.15+i*1.25,soffit-.041,8.56,.057,.082,silk,h.glow)
-  wall(70.31,15.4,.18,13.76,ivory,deck+3.79,ceiling-deck-3.79)
-  wall(65.93,22.28,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
-  for(const z of [10.1,13.6,17.1,20.6])for(const x of [62.37,65.5,68.64]){
-    h.rod(x,soffit-.035,z,.087,.07,silk,h.glow)
-    h.u.roomLights.add(x,soffit-.11,z)
-  }
+  ceilingBays(h,ceiling)
   salon(h,ceiling)
   canopy(h,ceiling)
   proa(h)
   bar(h)
+}
+
+// 13:37–40, 13:51 and 14:47. The bar-side tray has a straight
+// return to the stage pier. The lit band changes direction on its left.
+function ceilingBays(h,ceiling){
+  const {box,wall,part,rod,metal,glow,u}=h
+  const edge=fan.stage[1], face=61.55, head=terraceHead
+  box(71.77,ceiling+.12,5.9,20.51,.24,21.92,ivory)
+  box(57.05,ceiling+.12,3.375,9,.24,16.65,ivory)
+  box(65.93,ceiling+.12,19.56,8.79,.24,5.5,ivory)
+  box(71.77,crown+.083,5.9,20.51,.166,21.92,ivory)
+  box(65.925,crown+.083,19.56,8.77,.166,5.5,ivory)
+  wall(70.31,19.54,.18,5.56,ivory,deck+3.79,ceiling-deck-3.79)
+  wall(65.93,endZ,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
+  wall(82,11.45,.17,10.87,ivory,deck+3.8,ceiling-deck-3.8)
+  // Rectangular white inset over the window seats. The outer corner
+  // lines up with the dark post behind the instruments.
+  const W=face-front
+  box((front+face)/2,tray+.06,(side+edge)/2,W,.12,side-edge,ivory)
+  wall((front+face)/2,edge,W,.215,ivory,head,crown-head)
+  box((front+face)/2,head+.057,edge+.205,W,.114,.31,ivory)
+  wall(face,(side+edge)/2,.18,side-edge,ivory,tray,crown-tray)
+  // Seal the lowered inset against the glazing on both outside edges.
+  box(front+.034,tray-.054,(side+edge)/2,.174,.109,side-edge,ink,metal)
+  box((front+face)/2,tray-.054,side-.039,W,.109,.177,ink,metal)
+  box((front+face)/2,head+.125,edge+.363,W,.018,.027,bronze,metal)
+  for(const x of [54.15,57.1,60.05])for(const z of [4.32,9.25]){
+    box(x,tray-.014,z,.38,.032,.38,0xc0bcaf,metal)
+    box(x,tray-.034,z,.299,.018,.299,bronze,metal)
+    rod(x,tray-.05,z,.087,.026,silk,glow)
+  }
+  // Shallow, perpendicular return between the dark pier and the bar.
+  const barZ=(-3.15+edge)/2
+  box(front+.325,head+.38,barZ,.66,.76,edge+3.15,ivory)
+  box(front+.36,head+.726,barZ,.84,.094,edge+3.15,ivory)
+  wall(front+.59,barZ,.14,edge+3.15,ivory,head+.76,crown-head-.76)
+  for(let i=0;i<4;i++){
+    const z=edge-.66-1.22*i
+    rod(front+.69,head+.668,z,.052,.034,silk,glow)
+    u.roomLights.add(front+.69,head+.623,z,.82)
+  }
+  for(let i=0;i<15;i++)box(57.45,crown-.051,edge-.25-i*.319,7.68,.101,.295,0x735445,h.wood)
+  // Profile the soffit, shadow gap, and vent slots from one boundary.
+  // Rendering the curve as a strip keeps its edges joined at every height.
+  function strip(a,b,left,right,y,H,color,material,n=32){
+    const g=new T.BoxGeometry(1,H,1,1,1,n)
+    const v=g.attributes.position, mz=(a+b)/2, mx=(left(mz)+right(mz))/2
+    for(let i=0;i<v.count;i++){
+      const z=mz+v.getZ(i)*(b-a)
+      v.setXYZ(i,(v.getX(i)<0?left:right)(z)-mx,v.getY(i),z-mz)
+    }
+    g.computeVertexNormals()
+    part(g,mx,y+H/2,mz,1,1,1,color,material)
+  }
+  const offset=d=>z=>revealX(z)+d
+  const start=fan.drum[1]
+  strip(start,endZ,()=>face-.01,offset(0),head,tray-head,ivory)
+  strip(start,endZ,offset(-.16),offset(0),tray,crown-tray,0xe4d8c6)
+  for(const [a,b] of [[start+.57,corner-.48],[corner+.48,endZ]]){
+    strip(a,b,offset(-.01),offset(.47),head+.49,.125,ivory)
+    strip(a,b,offset(.0),offset(.07),head+.45,.039,bronze,metal)
+  }
+  for(let i=0;i<10;i++){
+    const a=start+.13+i*2.4
+    strip(a,a+2.12,offset(.98),offset(1.14),crown-.025,.028,ink,metal,5)
+  }
+  for(let i=0;i<18;i++){
+    const z=start+.78+1.34*i, x=revealX(z)+.31
+    if(Math.abs(z-corner)<.57)continue
+    rod(x,head+.467,z,.082,.048,bronze,metal)
+    rod(x,head+.439,z,.058,.018,silk,glow)
+    u.roomLights.add(x,head+.38,z,1.17)
+  }
 }
 
 function landing(h){
@@ -100,11 +164,11 @@ function landing(h){
 
 function salon(h,ceiling){
   const {wall,box,rod,windowPane,metal,stone,rug,planter,glow}=h
-  const top=deck+7.42
+  const top=crown
   // One skin. There is no second set of mullions behind the couches.
   // Keep both leaves parked outside the opening.
   function bay(a,b,returning=false,open=false,plane=front){
-    const head=plane===front?top:deck+5.26
+    const head=plane===front?top:returning?tray:terraceHead
     function member(c,y,w,d,H,col,m){
       if(returning)wall(c,side,w,d,col,y,H,m)
       else wall(plane,c,d,w,col,y,H,m)
@@ -141,11 +205,11 @@ function salon(h,ceiling){
   // The far opening uses the existing terrace walk at z=21.
   const panes=[side,13.7,15.7,17.7,19.73,22.28]
   for(let i=1;i<panes.length;i++)bay(panes[i-1],panes[i],false,i===5,61.55)
-  wall(61.55,16.99,.23,10.58,ivory,deck+5.26,ceiling-deck-5.26)
-  box(61.55,deck+5.19,16.99,.197,.136,10.58,ink,metal)
+  wall(61.55,16.99,.23,10.58,ivory,terraceHead,ceiling-terraceHead)
+  box(61.55,terraceHead-.07,16.99,.197,.136,10.58,ink,metal)
   wall(61.55,10.11,.22,3.18,ivory,top,ceiling-top)
   wall(front,3.375,.27,16.65,ivory,top,ceiling-top)
-  wall(57.05,side,9,.27,ivory,top,ceiling-top)
+  wall(57.05,side,9,.27,ivory,tray,ceiling-tray)
   // The cream parapet has a projecting cap and a recessed horizontal joint
   // above the head of the pool-side glass. Leave the interior soffit intact.
   for(const [y,d,H,c] of [[top,.056,ceiling-top,0xd7b685],[ceiling-.51,.12,.072,0x9b784f],[ceiling+.11,.23,.245,0xdfc595]]){
@@ -153,10 +217,6 @@ function salon(h,ceiling){
     wall(57.05,side+.136+d/2,9.27+d,d,c,y,H)
   }
   box(57.05,top+.083,3.375,9,.166,16.65,ivory)
-  for(const x of [53.62,56.22,59.76])for(const z of [-3.2,.45,4.1,7.75,10.72]){
-    rod(x,top-.02,z,.102,.04,bronze)
-    rod(x,top-.044,z,.068,.016,silk,glow)
-  }
   box(57.19,deck+.008,3.375,9.19,.016,16.51,0x746054,rug)
   box(door,deck+.022,10.87,2.06,.013,1.51,0x383836,rug)
   box(door,deck-.073,12.82,2.26,.148,2.3,0xcab89d,stone)
@@ -177,11 +237,11 @@ function canopy(h,ceiling){
   }
   // Sector joints converge at the drums. Keep the ceiling over the
   // window seats lower than the high fans on the timber landing.
-  for(const [x,z,angle,sweep,r] of [[cx,cz,-.21,2.28,6.48],[78.56,3.646,-2.65,1.94,5.54]]){
+  for(const [x,z,angle,sweep,r] of [[cx,cz,-.21,2.28,7.96],[78.56,3.646,-2.65,1.94,5.54]]){
     const n=24,L=sweep/n
     const sector=new T.CylinderGeometry(r,r,.138,4,1,false,0,L+.0003)
     for(let i=0;i<n;i++){
-      const a=angle+i*L, y=ceiling-1.94-.014*(i%6)
+      const a=angle+i*L, y=crown-.11-.014*(i%6)
       part(sector,x,y,z,1,1,1,i%6===0?0x392725:0x4a3531,wood,a)
       box(x+sin(a)*r/2,y-.124,z+cos(a)*r/2,.058,.207,r,ink,wood,a)
       if(i%4===1)rod(x+sin(a+.05)*r*.85,y-.1,z+cos(a+.05)*r*.85,.063,.06,silk,glow)

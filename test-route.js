@@ -490,6 +490,8 @@ try {
     for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.benches.map(x=>[x,fan.benchZ]),fan.bar,fan.stage,...fan.rows.flatMap(x=>fan.tables.map(z=>[x,z])),[72.54,-.887]]){
       if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked through hall glazing or furniture '+[x,z])
     }
+    if(!grounds.allowed(70.35,9.96,70.32,9.96,false,1))
+      throw Error('Former post still obstructs café sightline')
     // A free lap around all four faces of the proa, including the old
     // plinth and partition. No unmodelled step at the two floor joins.
     const lap=[[63,1.92],[67.5,1.92],[67.5,9.15],[63,9.15],[63,1.92]]
@@ -745,7 +747,7 @@ try {
       [68.71, 108.43, 0],[...drivePoint(...crossing.van),0],[74.59,101.47,0],[64,103.49,0],
       [65.14, 115.11, 0],
       [74, 137, 2], [78.15,115,1], [97.32,-33.4,1],[97.14,-23.82,1],[96.04,-35.29,1],[...kiosk.rest,1],[...kiosk.tables[0],1], [...northPoint(78,-14),1], [...northPoint(65.5,-14),2], [76.92,137,1],
-      [70.35, 9.96, 1],
+      [75.44, 10.25, 1],
       ...desk.belts.map(x=>[x,-14.46,1]),[desk.palm,-8.53,1], [60.84,-20,1], [68,-20.17,1],
       ...desk.piers.map(p=>[...p,1]),
       [104.75, 63, 1],
@@ -1204,6 +1206,21 @@ try {
     await selectLobby('fan-window')
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh)solids.push(o)})
+    // B2, 13:38. Sample the actual high fascia from the café side.
+    // The bar end is straight, then the face sweeps back across the
+    // terrace. A low external podium slab used to hide the entire turn.
+    const edgeX=z=>68-distance(new T.Vector3(68,13.68,z),new T.Vector3(60,13.68,z))
+    const [s0,s1,a,b,c]=[1,4,10,14,18].map(edgeX)
+    if(!(Math.abs(s0-s1)<.03 && a>s1+.12 && b>a+.65 && c>b+1.25 && c<66))
+      throw Error('Lounge soffit lost straight or curved section '+[s0,s1,a,b,c])
+    const underside=(x,z)=>10+distance(new T.Vector3(x,10,z),new T.Vector3(x,15,z))
+    for(const z of [10,14,18]){
+      if(Math.abs(underside(68,z)-14.17)>.08)throw Error('Roof intersects café bay '+z)
+    }
+    for(const x of [55,59]){
+      if(Math.abs(underside(x,3.6)-13.09)>.05 || !(underside(x,1)>13.95 && underside(x,1)<14.22))
+        throw Error('Missing right-angle return at stage '+x)
+    }
     const throughDoor=x=>distance(new T.Vector3(x,8.39,10.8),new T.Vector3(x,8.39,13.06))
     if(isFinite(throughDoor(59.32)) || !isFinite(throughDoor(58.28)))
       throw Error('Corner door or jamb missing')

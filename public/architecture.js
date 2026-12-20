@@ -314,7 +314,9 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     }
     // The double-height hall replaces the north end of the roof slab.
     const hall = stories === 2 && offset === 1
-    const gap = hall ? 18.1 : 0
+    // In the terrace frame local X advances along world Z from 25.4.
+    // The high bay must clear the full curved reveal, not just the bar.
+    const gap = hall ? 31.8 : 0
     // The north arcade cuts into the angled podium, including its roof.
     const arcade = offset === 22
     if (arcade) {
@@ -330,15 +332,15 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     course(gap / 2, tot + 0.41, offset - 9, width + 3.45 - gap, 0.16, 22.34, hall ? 0x96968c : bronze)
     }
     if (hall) {
-      slab(-25.5, 17.14, -8, 18.1, 0.57, 22, finish)
-      slab(-25.5, 14.58, -18.86, 18.1, 5.25, 0.21, finish)
-      // Leave the upper west window bay unobstructed behind its grid.
-      slab(-25.5,16.81,2.86,18.1,.79,.21,finish)
-      for (const x of [-34.42, -16.56]) slab(x, 14.58, -8, 0.21, 5.25, 22, finish)
+      const start=-(width+3)/2, center=start+gap/2
+      slab(center,17.14,-8,gap,.57,22,finish)
+      slab(center,14.58,-18.86,gap,5.25,.21,finish)
+      slab(center,16.81,2.86,gap,.79,.21,finish)
+      for(const x of [start+.08,start+gap-.11])slab(x,14.58,-8,.21,5.25,22,finish)
       // Planted border and servicing strips visible from both hotel roofs.
       for (let j = 0; j < 7; j++) {
-        if (j < 2) continue
         const x = (j - 3) * 8.7
+        if (x-4.28 < start+gap) continue
         slab(x, tot + 0.506, -5.71, 8.56, 0.046, 8.72, 0x607343)
         for (const k of [-1, 1]) {
           block(x + 2.08 * k, tot + 0.89, -14, 3.73, 0.78, 3.16, 0xd1cfc2)
