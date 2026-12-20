@@ -243,21 +243,27 @@ const ratio = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
 // 13:24, 13:49 and 14:48. The proa sits on a narrow island at the
 // end of the two carpet steps. The level changes terminate against it.
 export const fan = {
-  front:52.55, side:9.96, apron:11.7, door:59.32, hinge:61.55, gateX:62.88, gateZ:19.73, mid:2.73, run:.8,
-  drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.32,10.55], pier:[70.24,13.29],
+  front:52.55, side:9.96, apron:11.7, door:59.32, hinge:61.55, gateX:68.94, gateZ:19.73, returnEnd:22.28, mid:2.73, run:.8,
+  drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.56,10.44], pier:[70.24,13.29],
   boat:[pedestal.x,pedestal.z], pedestal,
-  benches:[64.38,68.08],benchZ:12.16,
+  glassPlants:[12.62,15.08,17.56], lowRow:62.13, lowTables:[3.94,6.24],
   // 14:52. The seats turn towards the till, away from the shop window.
   screen:[72.26,-1.31,-.31],
   // 14:45–47, from the terrace. The stage and both banks of chairs
   // share the lower carpet with the bar. Leave the aisle to the boat.
   bar:[58.02,-2.69], barWidth:6.48, stage:[53.51,2.04],
-  rows:[55.61,57.88], tables:[2.52,5.39,8.26],
+  rows:[55.55,57.8], tables:[2.28,4.38,6.48,8.58],
+  // 14:47, facing the bar. Short ivory bank beside the aisle.
+  aisleRow:60.74, aisleTables:[3.94,6.24],
   windowSeats:[6.06,8.57],
 }
 // 13:24, 13:53, 14:38. Fit the angled glass between the timber
 // column and the second portal. The outer slab retains its full depth.
-export const terraceGlassX = z => fan.hinge+(fan.gateX-fan.hinge)*ratio(z,fan.side,fan.gateZ)
+export const terraceGlassX = z => fan.hinge+(fan.gateX-fan.hinge)*ratio(z,fan.side,fan.returnEnd)
+export const salonGroups = [
+  ...fan.rows.flatMap((x,row)=>fan.tables.map(z=>[x,z,row])),
+  ...fan.aisleTables.map(z=>[fan.aisleRow,z,2])
+]
 function atProa(x,z,clearance=.26){
   const p=fan.pedestal
   const dx=Math.max(0,Math.abs(x-p.x-islandOffset(Math.max(-p.halfZ,Math.min(p.halfZ,z-p.z))))-p.halfX+p.radius)
@@ -282,14 +288,14 @@ export const deskGaps = [[62.55,64.95],[66.95,arcade.left]]
 const deskOpening = x => deskGaps.some(([a,b])=>between(x,a+.39,b-.39))
 const corner = (x,z) => x>fan.front-.22 && x<62.05 && z> -4.95 && z<fan.side+.3
 const portal = (x,z) => Math.abs(x-fan.door)<1.1 && between(z,fan.side,fan.apron+.42)
-export const fanWalk = [[76.46,1.28],[76.73,1.99],[72.4,1.51],[68.63,.82],[64.23,.79],[62.22,.94],[61.08,2.69],[59.45,4.4],[59.46,8.58],[fan.door,fan.side],[fan.door,15.27]]
+export const fanWalk = [[76.46,1.28],[76.73,1.99],[72.4,1.51],[68.63,.82],[64.23,.79],[62.22,.94],[59.34,1.89],[59.32,4.4],[59.46,8.58],[fan.door,fan.side],[fan.door,15.27]]
 // Alternative crossing on the terrace side of the sculpture. Keep the
 // direct walk and its reverse on the timber side for the video views.
 export const proaWalk = [
   fanWalk[3],[68.1,3.09],[68,6.54],[67.62,8.94],[66.2,9.15],
   [63.52,9.15],[63.21,8.12],[61.66,7.91],[60.48,8.09],...fanWalk.slice(8,-1),[fan.door,15.27],
 ]
-export const fanReturn = [fanWalk.at(-1),fanWalk.at(-2),[fan.door,fan.side-.92],[59.83,1.75],[62.22,.79],[64.56,.67],[66.31,.65],[69.64,.69],[72.18,1.35],[76.55,1.21]]
+export const fanReturn = [fanWalk.at(-1),fanWalk.at(-2),[fan.door,fan.side-.92],[fan.door,1.75],[62.22,.79],[64.56,.67],[66.31,.65],[69.64,.69],[72.18,1.35],[76.55,1.21]]
 
 // Aqua, looking from the landing toward -X. +Z is to the left.
 // The entrance and left turn follow the guest sketch. Distances are inferred from
@@ -756,6 +762,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (atProa(x,z) || Math.hypot(x-columnX,z-columnZ)<fan.windowRadius+.25 ||
         near(columnX,columnZ-.81,.59,.36) || near(...fan.glassPot,.54,.54) ||
         near(60.87,9.19,.47,.47))return false
+    if (fan.lowTables.some(b=>near(fan.lowRow,b,.81,1.28)))return false
     if (portal(x,z) || corner(x,z)) {
       if(z>fan.side-.37 && x<61.86) return Math.abs(x-fan.door)<.76
       if(x<fan.front+.38 || z< -4.49) return false
@@ -764,7 +771,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       if(z<fan.bar[1]+1.44 && Math.abs(x-fan.bar[0])<fan.barWidth/2+.26)return false
       if(near(61.51,-1.42,.51,.55)||near(53.65,-3.52,.58,.6))return false
       if(fan.windowSeats.some(b=>near(53.55,b,.89,1.39)))return false
-      return !fan.rows.some(a=>fan.tables.some(b=>near(a,b,1.24,1.36)))
+      return !salonGroups.some(([a,b])=>near(a,b,1.27,1.35))
     }
     if(level===1 && inStreet(x,z) && (x>100.42 || z< -41))return streetPass(x,z)
     if(inNorth(x,z))return northPass(...northLocal(x,z),level,...northLocal(px,pz))
@@ -931,16 +938,15 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     }
     if (rect(landing.counter[0]-.3, 82, 4, landing.counter[3]+.33)) return false
     if (free) return true
-    if (near(66.23,fan.benchZ,.55,.55) || fan.benches.some(X=>
-      near(X,fan.benchZ,1.58,.72) || near(X,fan.benchZ-1.11,.65,.65)))return false
+    if (fan.glassPlants.some(b=>near(terraceGlassX(b)+.6,b,.48,.48)))return false
     for (const [a, b] of [
       [75.44, 10.25],
-      [63.41, 22.65],
+      [69.52, 22.75],
       [69.72, 18.49],
       [75.44, 17.5],
     ])
       if (near(a, b, 0.68, 0.68)) return false
-    return !near(65.98, 15.78, 2.64, 2.06) && !near(76.59, 12.76, 2.66, 2.1) && !rect(64, 77.5, 23, 24.77)
+    return !near(76.59, 12.76, 2.66, 2.1) && !rect(70, 77.5, 23, 24.77)
   }
   if (!level && rect(53.18, 57.75, 135.83, 137.47)) return true
   if(level===1 && z>130 && z<146){
@@ -1641,7 +1647,7 @@ export const hotelViews = [
   ['arcade', '두짓비치 · 로비 진입', 89.31, 1.75, 1.57, -0.09, 1],
   ['beach-lobby', '두짓비치 · 로비', 71.21,-8.73,.367,-.099, 1],
   ['palm-cafe', '두짓비치 · 팜 카페', 55.25,-8.63,1.56,-.041, 1],
-  ['beach-terrace', '두짓비치 · 테라스', 63.52, 20.98, 1.57, -0.08, 1],
+  ['beach-terrace', '두짓비치 · 테라스', fan.gateX+1.6, 20.98, 1.57, -0.08, 1],
   ['link-stairs', '연결로 · 하층 계단', 103.61, 22.05, 0.246, -0.319, 1],
   ['place-entry', '두짓 플레이스 · 진입 홀', 94.4, 7.62, -.018, -.044, 1],
   ['aquarium', '아쿠아리움 · 상가 아트리움', 117.04, -1.88, -2.03, -.31, 1],
@@ -1727,13 +1733,13 @@ export const hotelViews = [
   ['landing-palm','두짓비치 · 라운지 화단',85.04,1.55,1.862,-.081,1],
   ['landing-turn','두짓비치 · 에스컬레이터 상단',76.18,.27,-1.63,.06,1],
   ['fan-boat','두짓비치 · 돛단배 홀',76.46,1.28,1.78,.055,1],
-  ['fan-window','두짓비치 · 창가 살롱',61.08,2.69,1.898,.023,1],
+  ['fan-window','두짓비치 · 창가 살롱',...fanWalk[6],1.898,.023,1],
   ['fan-door','두짓비치 · 창가 테라스 문',59.46,8.58,2.877,-.04,1],
   ['fan-back','두짓비치 · 테라스에서 홀로',fan.door,15.27,.13,.141,0],
   ['fan-timber','두짓비치 · 원목 단과 곡면 발코니',63.41,3.46,-1.46,.088,1],
   ['fan-cafe','두짓비치 · 카페 앞 두 단',72.18,1.35,-1.682,-.027,1],
   ['fan-sail','두짓비치 · 돛과 원목 기둥',...fanWalk[1],1.865,-.043,1],
-  ['fan-bar','두짓비치 · 뱀부 바',58.06,.89,.012,.008,1],
+  ['fan-bar','두짓비치 · 뱀부 바',59.41,.59,.18,.008,1],
   ['fan-profile','두짓비치 · 범선 뒤로 돌아 테라스까지',...proaWalk[0],2.366,-.046,1],
   ['fan-arc','두짓비치 · 곡면 아래 좌석',66.31,.65,-1.66,.39,1],
   ['fan-doorway','두짓비치 · 문 안쪽에서',fan.door,fan.side-.92,.19,.011,1],

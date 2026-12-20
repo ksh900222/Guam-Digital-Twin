@@ -9,7 +9,7 @@ import { readingBay } from './reading.js'
 import {threshold} from './pond-entry-plan.js'
 import {beachCourt} from "./rotunda.js"
 import { street } from './street.js'
-import { fan, upperCourt } from "./hotel-route.js"
+import { fan, terraceGlassX, upperCourt } from "./hotel-route.js"
 import { northShops } from './north-shops.js'
 import { beachDesk } from './beach-desk.js'
 import { fanHall, crown, terraceHead } from './fan-hall.js'
@@ -1291,8 +1291,8 @@ export function entrance(scene, u, kit) {
   wall(71.78, 26, 20.48, 0.22, cream, deck)
   facade(fan.gateX, 22.28, 26, deck)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
-  box(fan.gateX+.2, deck + 0.015, 21, 1.31, 0.024, 2.26, ink, rug)
-  box(65.58, deck + 0.011, 20.95, 4.92, 0.021, 4.63, 0x524031, rug)
+  box(fan.gateX-.54, deck + 0.015, 21, 1.31, 0.024, 2.49, ink, rug,.54)
+  box(70.04, deck + 0.011, 20.95, 2.16, 0.021, 4.63, 0x524031, rug)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing
   // full height all the way to the second pair of doors.
   box(59.8,terraceHead+.13,19.55,3.6,.26,12.9,cream)
@@ -1312,27 +1312,23 @@ export function entrance(scene, u, kit) {
   // The existing terrace branch remains an independent seating bay.
   // Reception is beyond the bar, on the other side of the fan.
   const reflectShell=beachDesk({scene,base,flight,frame:kit.frame,rail,...halls,slab,sphere,windowPane,floor,blade,leaves})
-  // The café-side seats now share the tall bay with the curved reveal.
-  const {benches,benchZ}=fan
+  // The oblique window run is clear of sofas at 13:52. Place the
+  // slender pots against the jambs and keep the route to the door open.
   wall(...fan.pier,.58,.66,oak,deck,crown-deck,wood)
-  planter(66.23,benchZ,.91,deck)
-  for(const x of benches){
-    seat(x,benchZ,pi,deck,x===benches[0]?0xb7a98d:0xa49582,2.54)
-    rod(x,deck+.481,benchZ-1.11,.376,.058,oak,wood)
-    rod(x,deck+.233,benchZ-1.11,.072,.466,bronze)
-  }
+  for(const z of fan.glassPlants)planter(terraceGlassX(z)+.6,z,.74,deck,2)
   lamps(70.31,82,16.95,26,deck)
   lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
     [75.44, 10.25],
-    [63.41, 22.65],
+    [69.52, 22.75],
     [69.72, 18.49],
     [75.44, 17.5],
   ]) {
     wall(x,z,.774,.74,oak,deck,(z<16.8 || (x<70.31 && z<22.28)) ? crown-deck : 3.8,wood)
     for (const h of [0.18, 1.89, 3.57]) box(x, deck + h, z, 0.81, 0.062, 0.79, bronze, metal)
   }
-  lounge(65.98,15.36,deck)
+  // Terrace café tables, outside the diagonal. Keep the door axis clear.
+  dining(63.12,16.88,deck,0xd3c7b6)
   lounge(76.59, 12.76, deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
   wall(82,22.76,.24,5.75,cream,deck)

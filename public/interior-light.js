@@ -135,7 +135,7 @@ export function interiorFinish(u, type, floor, rise) {
       vec3 R=reflect(normalize(p-cameraPosition),n);
       float dayLight=1.-dusk;
       // Extents of the actual sea-facing bays, pond doors and vehicle court.
-      float terraceX=mix(${fan.hinge},${fan.gateX},clamp((p.z-${fan.side})/(${fan.gateZ}-${fan.side}),0.,1.));
+      float terraceX=mix(${fan.hinge},${fan.gateX},clamp((p.z-${fan.side})/(${fan.returnEnd}-${fan.side}),0.,1.));
       float windowX=beach?(salon||hall?52.55:terraceX):57.36;
       float dz=beach?max((salon||hall?-4.95:4.)-p.z,0.):max(p.z-(level<.5?126.25:level>1.5?${dining.windowEnd}:${lobbyWindow.piers.at(-1)}),0.);
       if(level<.5&&!beach)dz=min(dz, max(abs(p.z-136.65)-1.22,0.));
@@ -419,7 +419,8 @@ export function interiorFinish(u, type, floor, rise) {
           if(h<.18){
             vec2 pitch=vec2(${(fan.rows[1]-fan.rows[0]).toFixed(3)},${(fan.tables[1]-fan.tables[0]).toFixed(3)});
             vec2 seat=abs(mod(p.xz-vec2(${fan.rows[0]},${fan.tables[0]})+.5*pitch,pitch)-.5*pitch);
-            if(p.x>54.48&&p.x<59.015&&p.z>1.085&&p.z<9.695)
+            if(p.x>59.9)seat=abs(mod(p.xz-vec2(${fan.aisleRow},${fan.aisleTables[0]})+.5*pitch,pitch)-.5*pitch);
+            if((p.x>54.48&&p.x<59.015&&p.z>.86&&p.z<9.55)||(p.x>59.94&&p.x<61.58&&p.z>1.15&&p.z<7.52))
               light*=.59+.41*smoothstep(.49,1.185,length(seat));
           }
         }

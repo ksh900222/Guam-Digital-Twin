@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { fan, terraceGlassX, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, terraceGlassX, salonGroups, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall,center,width,end,run}=checkin
@@ -8,8 +8,11 @@ export const terraceHead=deck+6.03, crown=deck+7.42
 const tray=deck+6.34
 // The straight reveal begins to bend before the window column. It
 // gradually deepens towards the café. Its curvature is fitted, not surveyed.
-const corner=fan.windowDrum[1], endZ=22.28
-const revealX=z=>61.89+.022*Math.max(0,z-6.44)**2
+const corner=fan.windowDrum[1], endZ=fan.returnEnd
+// Leave a curved reveal over the café. At the drum the cove turns
+// with the glass, retaining a strip of plaster over all seven lights.
+const revealX=z=>z<corner ? 61.89+.022*Math.max(0,z-6.44)**2 :
+  62.093+.612*(z-corner)+.002*(z-corner)**2
 const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x58301e,
   drum=0xa06234, bronze=0x4a3024, shale=0x797370
 
@@ -185,11 +188,11 @@ function salon(h,ceiling){
       member(c,deck+2.66,b-a,.164,.122,ink,metal)
       for(const sign of [-1,1]){
         if(!returning){
-          const z=c+sign*1.116
-          wall(plane-.54,z,1.08,.032,0xb0d5e0,deck,2.65,windowPane)
-          for(const h of [.059,2.591])box(plane-.54,deck+h,z,1.1,.118,.09,ink,metal)
-          wall(plane-1.08,z,.095,.097,ink,deck,2.65,metal)
-          box(plane-.86,deck+1.18,z-sign*.112,.043,.69,.048,brass,metal)
+          const z=c+sign*1.116, hinge=terraceGlassX(z)
+          wall(hinge-.54,z,1.08,.032,0xb0d5e0,deck,2.65,windowPane)
+          for(const h of [.059,2.591])box(hinge-.54,deck+h,z,1.1,.118,.09,ink,metal)
+          wall(hinge-1.08,z,.095,.097,ink,deck,2.65,metal)
+          box(hinge-.86,deck+1.18,z-sign*.112,.043,.69,.048,brass,metal)
           continue
         }
         const x=c+sign*1.024
@@ -205,13 +208,13 @@ function salon(h,ceiling){
       if(H!==null&&deck+H<head)member(c,deck+H,b-a,.162,.088,ink,metal)
   }
   const span=side+4.95, center=(side-4.95)/2
-  for(let i=0;i<8;i++)bay(-4.95+i*span/8,-4.95+(i+1)*span/8)
-  const posts=[front,54.46,56.37,door-1.04,door+1.04,fan.hinge]
-  for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===4)
-  // Keep the second door square to the terrace path. Only the five
-  // fixed lights turn, including their transoms and upper closure.
-  const pitch=(fan.gateZ-side)/5
-  for(let i=0;i<5;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
+  for(let i=0;i<9;i++)bay(-4.95+i*span/9,-4.95+(i+1)*span/9)
+  const posts=[front,53.98,55.41,56.84,door-1.04,door+1.04,fan.hinge]
+  for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===5)
+  // 13:38. Six mullion intervals lead into the double door. The two
+  // open leaves have independent hinges along the same diagonal.
+  const pitch=(fan.gateZ-side)/6
+  for(let i=0;i<6;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
   bay(fan.gateZ,endZ,false,true,fan.gateX)
   wall(front,center,.27,span,ivory,top,ceiling-top)
   wall(57.05,side,9,.27,ivory,tray,ceiling-tray)
@@ -224,6 +227,18 @@ function salon(h,ceiling){
   box(57.05,top+.083,center,9,.166,span,ivory)
   box(57.05,deck+.006,(side+fan.apron)/2,9,.012,fan.apron-side,0xcab89d,stone)
   box(57.19,deck+.008,center,9.19,.016,span-.14,0x746054,rug)
+  // Continue the carpet past both faces of the column. Clip its outer
+  // edge to the glass so the outdoor paving stays visible on the terrace.
+  box(62.47,deck+.008,6.23,1.37,.016,7.34,0x746054,rug)
+  const edge=new T.Shape()
+  edge.moveTo(fan.hinge+.12,0)
+  edge.lineTo(68.36,0)
+  edge.lineTo(68.36,-6.1)
+  edge.lineTo(terraceGlassX(side+6.1)+.12,-6.1)
+  edge.closePath()
+  const runner=new T.ShapeGeometry(edge)
+  runner.rotateX(-pi/2)
+  h.part(runner,0,deck+.016,side,1,1,1,0x746054,rug)
   box(door,deck+.022,side-.83,2.06,.013,1.51,0x383836,rug)
   box(door,deck-.073,12.82,2.26,.148,2.3,0xcab89d,stone)
   box(door,deck+.02,side,2.02,.035,.123,brass,metal)
@@ -249,7 +264,7 @@ function canopy(h,ceiling){
     part(shaft,x,(deck+ceiling)/2,z,r,ceiling-deck,r,atGlass?0x78442b:drum,wood)
     if(atGlass){
       // Light cladding wraps the side facing the stage.
-      const wrap=new T.CylinderGeometry(1,1,1,24,1,true,pi*.67,pi*.67)
+      const wrap=new T.CylinderGeometry(1,1,1,24,1,true,pi*.78,pi*.56)
       part(wrap,x,(deck+ceiling)/2,z,r+.005,ceiling-deck,r+.005,0xcbb9a1,h.stone)
     }
     for(let y=.106;y<ceiling-deck;y+=atGlass?1.63:.82)
@@ -438,21 +453,48 @@ function loungeSeats(h){
   const {part,rod,cloth,wood,metal,cushion,seat,glow}=h
   const foot=new T.CylinderGeometry(.25,.166,1,24)
   const y=deck+.018
-  for(const [i,x] of fan.rows.entries())for(const z of fan.tables){
+  for(const [x,z,i] of salonGroups){
     rod(x,y+.038,z,.34,.047,shale)
     part(foot,x,y+.263,z,1,.42,1,0x93522e,wood)
     rod(x,y+.488,z,.467,.047,0x201d22,metal)
-    const c=i?0xd5ccbb:0x413b44
-    for(const a of [.18,pi+.17,i?1.58:-1.58]){
+    const c=i?0xdcd7c9:0x403a42
+    for(const a of [.085,pi+.085,i?1.58:-1.58]){
       const pad=(dx,H,dz,w,b,d,color,m,tilt=0)=>
-        part(cushion,x+dx*cos(a)+(dz-.838)*sin(a),y+H,z+(dz-.838)*cos(a)-dx*sin(a),w,b,d,color,m,a,tilt)
+        part(cushion,x+dx*cos(a)+(dz-.73)*sin(a),y+H,z+(dz-.73)*cos(a)-dx*sin(a),w,b,d,color,m,a,tilt)
       for(const k of [-1,1])for(const j of [-1,1])
-        pad(.258*k,.135,.235*j,.028,.267,.042,shale,metal,j*.24)
-      pad(0,.354,0,.646,.171,.63,c,cloth)
-      pad(0,.64,-.287,.64,.633,.14,c,cloth,-.145)
+        pad(.258*k,.135,.204*j,.028,.267,.042,shale,metal,j*.24)
+      pad(0,.354,0,.646,.171,.555,c,cloth)
+      pad(0,.631,-.237,.64,.62,.108,c,cloth,-.095)
+      pad(0,.385,.011,.59,.134,.492,c,cloth)
+      for(const side of [-1,1])pad(side*.296,.477,-.028,.052,.152,.386,c,cloth)
     }
-    rod(x+(i?.745:-.745),y+.052,z+.21,.218,.072,shale)
-    rod(x+(i?.745:-.745),y+.25,z+.21,.235,.357,0x473b3b,cloth)
+    if(i===2)continue
+    rod(x+(i===1?.745:-.745),y+.052,z+.21,.218,.072,shale)
+    rod(x+(i===1?.745:-.745),y+.25,z+.21,.235,.357,0x473b3b,cloth)
+  }
+  // 13:52. Two low three-seat groups along the open edge of the carpet.
+  const horseshoe=new T.Shape()
+  horseshoe.absarc(0,0,.328,.08*pi,.92*pi,false)
+  horseshoe.absarc(0,0,.289,.92*pi,.08*pi,true)
+  horseshoe.closePath()
+  const back=new T.ExtrudeGeometry(horseshoe,{depth:.114,bevelThickness:.006,bevelSize:.005,bevelSegments:2})
+  back.rotateX(-pi/2)
+  for(const z of fan.lowTables){
+    const x=fan.lowRow
+    rod(x,y+.458,z,.362,.038,ink,metal)
+    rod(x,y+.236,z,.051,.446,bronze)
+    rod(x+.519,y+.202,z,.214,.36,ink,cloth)
+    for(const k of [-1,1]){
+      const Z=z+.727*k
+      for(const i of [-1,1])for(const j of [-1,1])
+        rod(x+i*.183,y+.153,Z+j*.18,.019,.304,ink)
+      rod(x,y+.289,Z,.295,.048,ink,wood)
+      part(cushion,x,y+.375,Z,.552,.154,.521,0xdcd1bf,cloth,-k*.52)
+      const yaw=-k*2.56
+      for(const a of [-.84,.84])
+        rod(x-.305*sin(yaw+a),y+.448,Z-.305*cos(yaw+a),.024,.321,ink)
+      part(back,x,y+.558,Z,1,1,1,ink,wood,yaw)
+    }
   }
   for(const z of fan.windowSeats){
     seat(53.04,z,pi/2,y,0xd8bfa4,2.18,0xdccbb2)

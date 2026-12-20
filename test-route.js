@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, salonGroups,
       well,
       mall,
       checkin,
@@ -487,12 +487,12 @@ try {
       if(Math.abs(wood-grounds.height(x,z,1)-.24)>.001 || Math.abs(shop-wood-.24)>.001)
         throw Error('Missing one pair of hall steps '+[x,z])
     }
-    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.benches.map(x=>[x,fan.benchZ]),fan.bar,fan.stage,...fan.rows.flatMap(x=>fan.tables.map(z=>[x,z])),[72.54,-.887]]){
+    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.glassPlants.map(z=>[terraceGlassX(z)+.6,z]),fan.bar,fan.stage,...salonGroups,[72.54,-.887]]){
       if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked through hall glazing or furniture '+[x,z])
     }
     if(Math.hypot(fan.windowDrum[0]-fan.hinge,fan.windowDrum[1]-fan.side)>fan.windowRadius ||
-        terraceGlassX(18)-terraceGlassX(12)<.5)throw Error('Disconnected drum or squared glazing')
-    for(const z of [12.95,18.28]){
+        terraceGlassX(18)-terraceGlassX(12)<3)throw Error('Disconnected drum or squared glazing')
+    for(const z of [13.35,18.28]){
       const x=terraceGlassX(z)
       if(grounds.allowed(x,z,x+.04,z,false,1) || !grounds.allowed(x+.7,z,x+.74,z,false,1))
         throw Error('Sloping terrace boundary '+[x,z])
@@ -1216,21 +1216,21 @@ try {
     // B2, 13:38. Sample the actual high fascia from the café side.
     // The bar end is straight, then the face sweeps back across the
     // terrace. A low external podium slab used to hide the entire turn.
-    const edgeX=z=>68-distance(new T.Vector3(68,13.68,z),new T.Vector3(60,13.68,z))
+    const edgeX=z=>69-distance(new T.Vector3(69,13.68,z),new T.Vector3(60,13.68,z))
     const [s0,s1,a,b,c]=[1,4,11,14,18].map(edgeX)
-    if(!(Math.abs(s0-s1)<.03 && a>s1+.12 && b>a+.65 && c>b+1.25 && c<66))
+    if(!(Math.abs(s0-s1)<.03 && a>s1+.12 && b>a+.65 && c>b+1.25 && c<68))
       throw Error('Lounge soffit lost straight or curved section '+[s0,s1,a,b,c])
     const underside=(x,z)=>10+distance(new T.Vector3(x,10,z),new T.Vector3(x,15,z))
     for(const z of [10,14,18]){
-      if(Math.abs(underside(68,z)-14.17)>.08)throw Error('Roof intersects café bay '+z)
+      if(Math.abs(underside(69,z)-14.17)>.08)throw Error('Roof intersects café bay '+z)
     }
     for(const x of [55,59]){
       if(Math.abs(underside(x,3.6)-13.09)>.05 || !(underside(x,1)>13.95 && underside(x,1)<14.22))
         throw Error('Missing right-angle return at stage '+x)
     }
     const {fan:salonPlan,terraceGlassX}=await import('/hotel-route.js')
-    for(const z of [12.95,18.28]){
-      const hit=65-distance(new T.Vector3(65,10.53,z),new T.Vector3(60,10.53,z))
+    for(const z of [13.35,18.28]){
+      const hit=69-distance(new T.Vector3(69,10.53,z),new T.Vector3(60,10.53,z))
       if(!(Math.abs(hit-terraceGlassX(z))<.04))throw Error('Terrace glass position '+[z,hit])
     }
     const throughDoor=x=>distance(new T.Vector3(x,8.39,salonPlan.side-.72),new T.Vector3(x,8.39,13.06))

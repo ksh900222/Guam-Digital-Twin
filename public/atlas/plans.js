@@ -949,8 +949,8 @@ rect(82,208,128,108,'#efdfc8',2,'none')
 txt(362,184,'자연석 테라스',17)
 rect(210,218,297,128,'#f0eadb',1,'none')
 windows(210,213,320)
-line('M82 329H117M175 329L210 316','#518690',6)
-gate(117,329,58)
+line('M82 364H117M175 338L210 316','#518690',6)
+line('M117 364L175 338','#4facc1',3)
 sub(146,300,'정면 문')
 line('M210 213V247M210 290V316','#518690',7)
 line('M210 247V290','#4facc1',3)
@@ -958,7 +958,7 @@ sub(113,256,'옆문')
 rect(246,220,95,22,'#463e40',2,'none')
 txt(293,236,'창가 무대',13,'#fff')
 for(const y of [258,284]){
-  for(const x of [269,319,369]){
+  for(const x of [253,296,339,382]){
     dot(x,y,10,'#805333')
     for(const side of [-1,1])dot(x+side*17,y,6,y===258?'#463e40':'#fff','#97785d')
   }
@@ -967,7 +967,7 @@ rect(421,232,30,91,'#a46532',3)
 rect(476,232,11,91,wood,0)
 for(let i=0;i<5;i++)dot(410,242+17*i,5,'#3b2b23')
 txt(462,200,'뱀부 바',15)
-txt(158, 347, '창가 라운지', 15)
+txt(137, 325, '창가 라운지', 15)
 // 15:27–16:38. The counter, Palm doorway and North approach are
 // distinct sides of a single loop. This sheet is a landmark diagram.
 room(580,68,211,80,'팜 카페',shop)
@@ -1001,6 +1001,7 @@ for (let dy of [0, 12, 24])
   line('M177 ' + (415 + dy) + 'Q365 ' + (504 + dy) + ' 535 ' + (404 + dy), '#99714e', 3)
 sub(354, 511, '푸른 곡면 아래 · 매장 앞 두 단')
 for(let i=0;i<2;i++)line('M384 '+(352+i*7)+'Q421 '+(351+i*7)+' 472 '+(317+i*7),'#a07d5a',3)
+for(const x of [292,336])dot(x,311,9,'#805333')
 dot(215,319,9,'#865d3d')
 line('M432 370C441 360 445 388 459 372','#bc8743',10)
 sub(202, 375, '원목 바닥')
@@ -2750,7 +2751,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, terraceGlassX, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2771,8 +2772,10 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
   line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(fan.door-1.04)+
-    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.gateZ)+' '+Y(fan.gateX)+
+    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.gateZ)+' '+Y(terraceGlassX(fan.gateZ))+
     'M'+X(22.28)+' '+Y(fan.gateX)+'H'+X(26),'#418aa5',3)
+  for(const [x,z,row] of salonGroups)dot(X(z),Y(x),2.6,row?'#b08c67':'#403a42')
+  for(const z of fan.lowTables)dot(X(z),Y(fan.lowRow),2.1,'#544332')
   const {x,z,halfX,halfZ}=fan.pedestal
   modelBox(x-halfX,z-halfZ,2*halfX,2*halfZ,wood)
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')

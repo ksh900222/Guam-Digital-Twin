@@ -25,7 +25,7 @@ import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
   wellWalk,
-  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
+  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fan, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
@@ -326,7 +326,7 @@ const tours = {
   177: [[76.18,.27],...courtWalk],
   178: fanWalk, 179: fanWalk.slice(6), 180: fanWalk.slice(8),
   181: fanReturn, 182: [[63.41,3.46],...fanReturn.slice(5)], 183: fanReturn.slice(8),
-  184: fanWalk.slice(1), 185: [[58.06,.89],[59.83,.79],...fanReturn.slice(4)], 186: proaWalk,
+  184: fanWalk.slice(1), 185: [[59.41,.59],[59.83,.79],...fanReturn.slice(4)], 186: proaWalk,
   187: fanReturn.slice(6), 188: fanReturn.slice(2),
   92: palmWalk, 93: palmWalk.slice(6),
   189: deskWalk, 190: deskReturn.slice(8), 191: deskReturn, 192: deskCross,
@@ -348,7 +348,7 @@ const tours = {
   227:shopReturn,228:shopBranch,229:[[86.85,-16.28],...shopReturn.slice(-3)],
   230:northClimb.slice(4),231:[[97.73,-32.59],...northClimb.slice(0,7).reverse()],
   94: [
-    [63.52, 20.98],
+    [fan.gateX+1.6, 20.98],
     [58.64, 20.99],
   ],
   95: [...wellWalk, ...wellWalk.slice(0, -1).reverse()],
