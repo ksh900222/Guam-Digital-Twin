@@ -1,9 +1,9 @@
 import * as T from './three.module.min.js'
-import { fan, checkin, bow, retailLip, carpetLip, bedLip } from './hotel-route.js'
+import { fan, checkin, bow, retailLip, carpetLip } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall,center,width,end,run}=checkin
-const {front,side,door,mid}=fan
+const {front,side,door,mid,pedestal}=fan
 const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x58301e,
   drum=0xa06234, bronze=0x4a3024, shale=0x797370
 
@@ -30,9 +30,9 @@ export function fanHall(h, ceiling){
   lettering(79.52,hall+3.78,-4.708,3.32,.24,0,'DUSIT PLACE   /   NORTH','#fff5d8')
   box(71.77,ceiling+.12,1.91,20.51,.24,13.94,ivory)
   box(57.05,ceiling+.12,3.375,9,.24,16.65,ivory)
-  wall(61.55,8.04,.22,7.34,walnut,deck,ceiling-deck,wood)
+  // The column and overhead return frame a clear view to the terrace.
+  wall(61.55,10.11,.22,3.18,walnut,deck+3.8,ceiling-deck-3.8,wood)
   // Above the covered reception bay the return is exposed to daylight.
-  wall(65.93,5.63,8.8,.19,0xcebda4,deck,3.66,h.stone)
   for(let i=0;i<5;i++){
     const x=62.43+i*1.76
     wall(x,8.52,1.76,.052,0xbedbea,6.41,3.62,h.windowPane)
@@ -40,8 +40,6 @@ export function fanHall(h, ceiling){
   }
   box(65.95,8.16,8.52,8.8,.087,.154,ink,metal)
   wall(65.95,8.52,8.8,.23,ivory,10.03,ceiling-10.03)
-  for(let i=0;i<22;i++)
-    wall(61.405,4.68+i*.317,.08,.067,bronze,deck,ceiling-deck,metal)
   salon(h,ceiling)
   canopy(h,ceiling)
   proa(h)
@@ -54,7 +52,8 @@ function landing(h){
   function sweep(left,right,top,depth,color,material,cross=false){
     const g=new T.BoxGeometry(1,depth,1,cross?64:1,1,cross?1:64)
     const v=g.attributes.position
-    const coordinate=t=>cross ? center+t*width : -1.105+t*7.69
+    const start=pedestal.x+pedestal.halfX
+    const coordinate=t=>cross ? start+(t+.5)*(center+width/2-start) : -1.105+t*7.69
     const a=coordinate(0), b=(left(a)+right(a))/2
     for(let i=0;i<v.count;i++){
       const p=coordinate(cross?v.getX(i):v.getZ(i))
@@ -81,7 +80,6 @@ function landing(h){
     sweep(i?x=>edge(x)-run/2:()=>2.74,edge,top,top-deck,i?0xada296:0xe8c195,i?stone:floor,true)
     sweep(x=>edge(x)-.075,edge,top+.004,.01,bronze,metal,true)
   }
-  wall(64.425,3.65,5.75,1.82,walnut,deck,.24,wood)
   wall(78.425,3.49,.65,1.5,drum,deck,.48,wood)
   // At the coffee drum the dark bands on the upper landing stay
   // visible across the corner. Only the step edge needs a fascia.
@@ -99,7 +97,7 @@ function landing(h){
 }
 
 function salon(h,ceiling){
-  const {wall,box,rod,windowPane,metal,wood,stone,seat,part,cushion,rug,cloth,planter,glow,u}=h
+  const {wall,box,rod,windowPane,metal,stone,rug,planter,glow}=h
   const top=deck+7.42
   // One skin. There is no second set of mullions behind the couches.
   // Keep both leaves parked outside the opening.
@@ -147,15 +145,14 @@ function salon(h,ceiling){
   box(door,deck+.02,11.7,2.02,.035,.123,brass,metal)
   loungeSeats(h)
   stage(h)
-  planter(61.11,5.01,1.03,deck,1)
-  planter(60.85,5.52,.66,deck,2)
+  planter(60.87,9.19,.72,deck,1)
 }
 
 function canopy(h,ceiling){
   const {box,wall,part,rod,wood,metal,sphere,glow,plaster,u}=h
   const [cx,cz]=fan.drum
   const shaft=new T.CylinderGeometry(1,1,1,56)
-  for(const [x,z,r] of [[cx,cz,.632],[61.61,4.73,.55]]){
+  for(const [x,z,r] of [[cx,cz,.632],[...fan.windowDrum,.55]]){
     part(shaft,x,(deck+ceiling)/2,z,r,ceiling-deck,r,drum,wood)
     for(let i=0;i<12;i++)
       part(shaft,x,deck+.106+i*.82,z,r+.009,i?.016:.19,r+.009,bronze,metal)
@@ -198,45 +195,48 @@ function canopy(h,ceiling){
 }
 
 function proa(h){
-  const {box,rod,wall,wood,metal,stone,part,leaves,blade,cloth}=h
-  const [x,z]=fan.boat
-  // Tie the cantilevered cap to the lower floor at the check-in return.
-
-  // Bowed slatted plinth, polished cap and recessed bed.
-  for(const [H,D,W,B,c,m] of [[.109,.298,7.48,1.51,bronze,wood],[.336,.645,7.64,1.74,walnut,wood],[.665,.065,7.713,1.899,shale,stone],[.707,.022,7.53,1.72,0x433529,stone]]){
-    const g=new T.BoxGeometry(W,D,B,48)
-    const p=g.attributes.position
-    for(let i=0;i<p.count;i++)
-      p.setZ(i,(p.getZ(i)<0?bedLip(66+p.getX(i))-(B-1.74)/2:5.47)-3.46)
-    g.computeVertexNormals()
-    part(g,66,mid+H,3.46,1,1,1,c,m)
+  const {box,rod,wood,metal,stone,part,leaves,blade,cloth}=h
+  const {x,z,halfX:w,halfZ:d,radius:r}=pedestal
+  // The stone cap and the collision shape have the same rounded corners.
+  function layer(inset,bottom,height,color,material){
+    const X=w-inset,Z=d-inset,R=r-inset
+    const outline=new T.Shape()
+    outline.moveTo(-X+R,-Z)
+    outline.lineTo(X-R,-Z).absarc(X-R,-Z+R,R,-pi/2,0)
+    outline.lineTo(X,Z-R).absarc(X-R,Z-R,R,0,pi/2)
+    outline.lineTo(-X+R,Z).absarc(-X+R,Z-R,R,pi/2,pi)
+    outline.lineTo(-X,-Z+R).absarc(-X+R,-Z+R,R,pi,1.5*pi)
+    const g=new T.ExtrudeGeometry(outline,{depth:height,bevelEnabled:false,curveSegments:6})
+    g.rotateX(-pi/2)
+    part(g,x,deck+bottom,z,1,1,1,color,material)
   }
-  for(let j=-43;j<=43;j++){
-    const dx=j*.086
-    box(66+dx,mid+.34,bedLip(66+dx)-.008,.019,.591,.027,bronze,wood,-Math.atan(.18*(1.92+dx)))
-  }
-  for(const [X,Z] of [[63.12,1.89],[66.74,4.92]]){
-    part(new T.CylinderGeometry(.212,.145,1,8),X,mid+1.226,Z,.99,1.026,.99,ink,metal)
-    for(let i=0;i<13;i++){
-      const a=i*2.4,t=.25+(i%5)*.21
-      part(blade,X+.22*sin(t)*sin(a),mid+1.72+.23*cos(t),Z+.22*sin(t)*cos(a),.144,.61,.234,i%2?0x597331:0x325125,leaves,a,t)
+  layer(.114,0,.12,bronze,wood)
+  layer(.062,.12,.559,0x8b4f2b,wood)
+  layer(0,.679,.064,shale,stone)
+  layer(.123,.743,.026,0x433529,stone)
+  for(const sign of [-1,1]){
+    for(let j=-24;j<=24;j++)box(x+sign*(w-.06),deck+.399,z+j*.083,.015,.549,.012,bronze,wood)
+    for(let j=-7;j<=7;j++)box(x+j*.085,deck+.399,z+sign*(d-.06),.012,.549,.015,bronze,wood)
+    const X=x+sign*.26,Z=z+sign*1.992
+    part(new T.CylinderGeometry(.22,.145,.99,4),X,deck+1.261,Z,1,1,1,ink,metal,pi/4)
+    for(let j=0;j<11;j++){
+      const a=j*2.4,t=.28+(j%4)*.23
+      part(blade,X+.18*sin(t)*sin(a),deck+1.825+.14*cos(t),Z+.18*sin(t)*cos(a),.17,.56,.26,j%2?0x597331:0x325125,leaves,a,t)
     }
   }
-  const a=-1.032, y=mid+.724
-  // Decorrelate positions across the two axes to avoid rows on the bed.
   let seed=819
   const sample=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  for(let i=0;i<346;i++){
-    const X=62.43+sample()*7.14, Z=bedLip(X)+.094+sample()*(5.23-bedLip(X))
-    part(h.sphere,X,mid+.719,Z,.04+sample()*.049,.02+sample()*.02,.06,[0x827069,0x694e43,0x947767][i%3],stone)
+  for(let i=0;i<148;i++){
+    const X=x+(sample()-.5)*1.41,Z=z+(sample()-.5)*4.1
+    part(h.sphere,X,deck+.774,Z,.04+sample()*.049,.02+sample()*.02,.06,[0x827069,0x694e43,0x947767][i%3],stone)
   }
-  for(const X of [62.96,64.72,65.37,67.1,67.68,68.21,68.88,69.32]){
-    const Z=bedLip(X)+.17
+  for(const side of [-1,1])for(const dz of [-1.22,.17,1.43]){
     for(let j=0;j<11;j++){
       const a=j*2.4
-      part(blade,X+.087*sin(a),mid+.84,Z+.087*cos(a),.091,.32,.123,j%2?0x627834:0x436432,leaves,a,.36+.19*(j%6))
+      part(blade,x+side*.575+.07*sin(a),deck+.882,z+dz+.07*cos(a),.091,.32,.123,j%2?0x627834:0x436432,leaves,a,.36+.19*(j%6))
     }
   }
+  const a=-1.411,y=deck+.793,scale=.792
   // The raised ends and the two yards are visible in profile at 13:38.
   const hull=new T.BoxGeometry(4.01,.478,.559,42,1,4)
   const pos=hull.attributes.position
@@ -246,8 +246,8 @@ function proa(h){
     pos.setY(i,(low?0:.466)+(low?.818:.381)*t**4)
   }
   hull.computeVertexNormals()
-  part(hull,x,y,z,1,1,1,0x6a3921,wood,a)
-  const pt=([X,Y,Z=0])=>new T.Vector3(x+X*cos(a)+Z*sin(a),y+Y,z-X*sin(a)+Z*cos(a))
+  part(hull,x,y,z,scale,scale,scale,0x6a3921,wood,a)
+  const pt=([X,Y,Z=0])=>new T.Vector3(x+scale*(X*cos(a)+Z*sin(a)),y+Y*scale,z+scale*(-X*sin(a)+Z*cos(a)))
   const up=new T.Vector3(0,1,0), line=new T.CylinderGeometry(1,1,1,8)
   function stay(A,B,r,c=bronze){
     const p=pt(A),q=pt(B),v=q.clone().sub(p),C=p.lerp(q,.5),len=v.length()
@@ -270,14 +270,19 @@ function proa(h){
   sail.onBeforeCompile=cloth.onBeforeCompile
   sail.customProgramCacheKey=cloth.customProgramCacheKey
   sail.side=T.DoubleSide
-  part(g,x,y,z,1,1,1,0xf4e5bd,sail,a)
+  // In the backlit approach the mullions remain visible through the cloth.
+  sail.transparent=true
+  sail.depthWrite=false
+  sail.opacity=.53
+  part(g,x,y,z,scale,scale,scale,0xf4e5bd,sail,a)
   for(let j=1;j<8;j++){
     const t=j/8
     stay([-1.92+3.81*t,.86,-.052-.24*sin(t*pi)],[-.51,3.28,-.052],.005,0xc4ac81)
   }
-  rod(62.56,mid+.914,1.89,.079,.43,ink)
-  box(62.56,mid+1.13,1.89,.512,.364,.071,ink,metal,-2.18,-.6)
-  box(62.52,mid+1.15,1.86,.47,.326,.026,0x7595a5,metal,-2.18,-.6)
+  const kioskX=x-.56,kioskZ=z-d+.31
+  rod(kioskX,deck+.883,kioskZ,.062,.282,ink)
+  box(kioskX,deck+1.067,kioskZ,.432,.291,.06,ink,metal,-2.18,-.6)
+  box(kioskX-.028,deck+1.095,kioskZ-.021,.389,.25,.023,0x53737b,metal,-2.18,-.6)
 }
 
 function bar(h){
@@ -338,9 +343,6 @@ function loungeSeats(h){
     rod(52.94,y+1.56,z-1.25,.23,.3,silk,glow)
     h.u.roomLights.add(52.94,y+1.54,z-1.25,1.15)
   }
-  seat(60.85,7.84,-pi/2,y,ivory,1.96,0xb59068)
-  rod(60.23,y+.247,7.84,.04,.47,bronze)
-  rod(60.23,y+.487,7.84,.31,.047,drum,wood)
 }
 
 function stage(h){

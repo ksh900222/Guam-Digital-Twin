@@ -404,6 +404,11 @@ export function interiorFinish(u, type, floor, rise) {
         float sideLight=exp(-.216*length(vec2(max(p.x-61.55,0.),p.z-11.7)))*(1.-smoothstep(61.4,63.2,p.x));
         light+=vec3(.48,.64,.83)*dayLight*(endLight*(1.-.56*n.x+.22*n.y)+sideLight*(.81+.61*n.z+.29*n.y));
         light+=vec3(.21,.18,.14)*(.64+.36*n.y);
+        // The return behind the proa is open to the side windows.
+        if(hall && p.z>0.){
+          float terrace=exp(-.156*length(vec2(max(p.x-61.55,0.),11.7-p.z)));
+          light+=vec3(.56,.68,.82)*dayLight*terrace*smoothstep(0.,2.7,p.z)*(.72+.55*n.z+.24*n.y);
+        }
         if(salon){
           float back=max(0.,abs(p.x-${fan.bar[0]})-3.04);
           float wash=exp(-back*3.-1.52*abs(p.z+4.42)-1.7*abs(h-2.38));
@@ -1025,7 +1030,13 @@ export function interiorFinish(u, type, floor, rise) {
           }else if(p.x>61.5&&band<.54)outgoingLight*=vec3(.43,.342,.287);
           if(abs(p.x-67.96)<6.48&&abs(bow)<.119)outgoingLight*=vec3(.31,.26,.23);
         }
-        if(hall)outgoingLight*=vec3(.38,.312,.282)*(.93+.07*sin(84.*p.x+sin(6.*p.z)));
+        if(hall && p.y>6.78){
+          vec2 board=p.xz/vec2(.159,1.42);
+          board.y+=cellHash(vec2(floor(board.x),.31));
+          float joint=max(abs(fract(board.x)-.5),abs(fract(board.y)-.5));
+          float tone=.89+.19*cellHash(floor(board))+.045*sin(84.*p.x+sin(6.*p.z));
+          outgoingLight*=vec3(.38,.312,.282)*tone*(1.-.15*smoothstep(.477,.5,joint));
+        }
 
         if(level>1.5&&p.x<74.19&&p.z<=${dining.neighbour[1]}&&p.z>109.){
           vec2 tile=abs(fract(p.xz*2.32)-.5);

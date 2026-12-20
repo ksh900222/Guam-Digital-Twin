@@ -118,6 +118,8 @@ Three.js로 지형과 호텔을 그린다. GLSL에서 수면 법선을 따라 �
 
 [창가에서 본 라운지](https://ksh900222.github.io/Guam-Digital-Twin/?place=fan-doorway&time=13:00&speed=0)와 [카운터 정면](https://ksh900222.github.io/Guam-Digital-Twin/?place=fan-bar&time=13:00&speed=0)을 [B4a 지도](https://ksh900222.github.io/Guam-Digital-Twin/atlas/#B-B4a)에서 찾을 수 있다. [테라스에서 홀을 본 영상](https://youtu.be/JfYkAyXpAIc?t=887)과 [호텔 사진](https://www.dusit.com/dusitbeach-resortguam/wp-content/uploads/sites/48/2023/09/dusit-beach-resort-guam-dining-bambu-bar-scaled.jpg), [창가를 향한 사진](https://karinnorin.jp/kaigai/guam/dusit-beach-resort/room/)을 참고했다. 카운터와 무대 사이의 좌석은 같은 높이에 있고 두 단을 오르면 범선이 있는 원목 바닥이 나온다. 가구 간격과 카운터 길이는 추정했다.
 
+[범선 앞을 지나는 길](https://ksh900222.github.io/Guam-Digital-Twin/?place=fan-boat&time=13:00&speed=0&auto=1)과 [범선 뒤로 돌아 테라스로 가는 길](https://ksh900222.github.io/Guam-Digital-Twin/?place=fan-profile&time=13:00&speed=0&auto=1)을 걸을 수 있다. [13분 24초](https://youtu.be/JfYkAyXpAIc?t=804)에 보이는 돛 너머 창과 [14분 48초](https://youtu.be/JfYkAyXpAIc?t=888)의 두 단 끝에 놓인 단말기를 기준으로 받침 방향을 맞췄다. 받침 크기와 뒤쪽 통로 폭은 영상과 사용자 설명에 맞춘 추정치다.
+
 ### 두짓타니 프런트 오른편의 로비라운지
 
 [두짓타니 라운지 바](https://ksh900222.github.io/Guam-Digital-Twin/?place=ocean-bar&time=13:00&speed=0)는 테라스 쪽 통로와 원형 러그를 기준으로 배치했다. 목재 수납장과 카운터 사이에 직원 공간이 있고 로비 쪽으로 낮은 테이블이 이어진다. 벽의 꺾이는 위치와 통로 폭은 사진에 맞춘 추정치다.

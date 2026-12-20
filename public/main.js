@@ -24,7 +24,7 @@ import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
   wellWalk,
-  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, fanReturn, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
+  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, proaWalk, fanReturn, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
@@ -296,7 +296,7 @@ const tours = {
   177: [[76.18,.27],...courtWalk],
   178: fanWalk, 179: fanWalk.slice(6), 180: fanWalk.slice(8),
   181: fanReturn, 182: fanReturn.slice(3), 183: fanReturn.slice(8),
-  184: fanWalk.slice(1), 185: [[58.06,.89],[59.83,.79],...fanReturn.slice(4)], 186: fanWalk.slice(3),
+  184: fanWalk.slice(1), 185: [[58.06,.89],[59.83,.79],...fanReturn.slice(4)], 186: proaWalk,
   187: fanReturn.slice(6), 188: fanReturn.slice(2),
   92: palmWalk, 93: palmWalk.slice(6),
   189: deskWalk, 190: deskReturn.slice(8), 191: deskReturn, 192: deskCross,

@@ -8,7 +8,7 @@ import { readingBay } from './reading.js'
 import {threshold} from './pond-entry-plan.js'
 import {beachCourt} from "./rotunda.js"
 import { street } from './street.js'
-import { upperCourt } from "./hotel-route.js"
+import { fan, upperCourt } from "./hotel-route.js"
 import { northShops } from './north-shops.js'
 import { beachDesk } from './beach-desk.js'
 import { fanHall } from './fan-hall.js'
@@ -1312,17 +1312,14 @@ export function entrance(scene, u, kit) {
   // The existing terrace branch remains an independent seating bay.
   // Reception is beyond the bar, on the other side of the fan.
   const reflectShell=beachDesk({scene,base,flight,frame:kit.frame,rail,...halls,slab,sphere,windowPane,floor,blade,leaves})
-  wall(65.98,6.02,8.87,.18,walnut,deck,3.61,wood)
-  wall(70.39,6.88,.15,1.69,oak,deck,3.36,wood)
-  box(65.98,deck+3.6,7.04,8.89,.514,3.35,cream)
-  seat(64.14,6.75,0,deck,0xb7a98d,2.91)
-  seat(68.09,6.75,0,deck,0xa49582,2.91)
-  planter(66.03,6.89,.91,deck)
-  for(const x of [64.14,68.09]){
-    rod(x,deck+.481,7.86,.376,.058,oak,wood)
-    rod(x,deck+.233,7.86,.072,.466,bronze)
-    rod(x,deck+3.331,7.57,.074,.036,silk,glow)
-    u.roomLights.add(x,deck+3.26,7.57)
+  // Loose seats under the low return, behind the open crossing to the salon.
+  const {benches,benchZ}=fan
+  wall(70.39,6.88,.58,.66,oak,deck,ceiling-deck,wood)
+  planter(66.23,benchZ,.91,deck)
+  for(const x of benches){
+    seat(x,benchZ,pi,deck,x===benches[0]?0xb7a98d:0xa49582,2.54)
+    rod(x,deck+.481,benchZ-1.11,.376,.058,oak,wood)
+    rod(x,deck+.233,benchZ-1.11,.072,.466,bronze)
   }
   lamps(62, 82, 9, 26, deck)
   for (const [x, z] of [

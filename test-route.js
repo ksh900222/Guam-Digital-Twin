@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, fanReturn, fan,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan,
       well,
       mall,
       checkin,
@@ -487,8 +487,22 @@ try {
       if(Math.abs(wood-grounds.height(x,z,1)-.24)>.001 || Math.abs(shop-wood-.24)>.001)
         throw Error('Missing one pair of hall steps '+[x,z])
     }
-    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.boat,fan.bar,fan.stage,...fan.rows.flatMap(x=>fan.tables.map(z=>[x,z])),[72.54,-.887]]){
+    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.benches.map(x=>[x,fan.benchZ]),fan.bar,fan.stage,...fan.rows.flatMap(x=>fan.tables.map(z=>[x,z])),[72.54,-.887]]){
       if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked through hall glazing or furniture '+[x,z])
+    }
+    // A free lap around all four faces of the proa, including the old
+    // plinth and partition. No unmodelled step at the two floor joins.
+    const lap=[[61,1.92],[67.5,1.92],[67.5,8],[61,8],[61,1.92]]
+    for(let i=1;i<lap.length;i++){
+      const [x,z]=lap[i-1], [X,Z]=lap[i]
+      let a=x,b=z
+      for(let j=1;j<=130;j++){
+        const u=x+(X-x)*j/130,v=z+(Z-z)*j/130
+        if(!grounds.allowed(u,v,a,b,false,1) ||
+           Math.abs(grounds.height(a,b,1)-grounds.height(u,v,1))>.026)
+          throw Error('Obstruction beside proa '+[u,v])
+        a=u;b=v
+      }
     }
     const rise = shop - grounds.height(checkin.center, 6, 1)
     if (Math.abs(rise - 0.48) > 0.001) throw Error('Unexpected retail step rise')
@@ -569,7 +583,7 @@ try {
       [upperWalk,2,2],[upperLoop,2,2],[agencyVisit,2,2],
       [coffeeRise,1,2],[coffeeWalk,1,1],[courtLoop,1,1],[sideAisle,1,1],[shopSteps,1,1],[shopLine,1,1],[shopReturn,1,1],[shopBranch,1,1],
       [directoryWalk,1,1],[plazaDown,1,0],[plazaWalk,1,1],[deskWalk,1,1],[deskReturn,1,1],[palmWalk,1,1],[deskCross,1,0],
-      [fanWalk,1,0],[fanReturn,0,1],[courtWalk,1,1],[courtWalk.slice(0,6),1,0],[seatsWalk,1,1],
+      [fanWalk,1,0],[fanReturn,0,1],[proaWalk,1,0],[[...proaWalk].reverse(),0,1],[courtWalk,1,1],[courtWalk.slice(0,6),1,0],[seatsWalk,1,1],
       [wellWalk, 1, 0],
       ...[...bayTours,...hallTours,...reefTours,...voidTours,...trenchTours,...coffeeCornerTours].flatMap(path=>[[path,1,1],[[...path].reverse(),1,1]]),
       ...wellTours.slice(0,-2).map(path=>[path,1,1]),
@@ -1018,7 +1032,7 @@ try {
     console.log('South junction, two openings, ATM and four single-pane sightlines passed')
     // 11:46–12:46. The route branches here. Check both the raised gallery
     // and the physical clearance under the balcony on the return flight.
-    const {upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,shopLine,shopSteps,shopReturn,shopBranch,plazaWalk,directoryWalk,aquariumWalk,aquariumReturn,shopWalk,southTour,mall,linkWalk,northWalk,courtWalk,seatsWalk,landingWalk,fanWalk,fanReturn,deskWalk,deskReturn,palmWalk,deskCross,deskFace,advanceFloor} = await import('./hotel-route.js')
+    const {upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,shopLine,shopSteps,shopReturn,shopBranch,plazaWalk,directoryWalk,aquariumWalk,aquariumReturn,shopWalk,southTour,mall,linkWalk,northWalk,courtWalk,seatsWalk,landingWalk,fanWalk,proaWalk,fanReturn,deskWalk,deskReturn,palmWalk,deskCross,deskFace,advanceFloor} = await import('./hotel-route.js')
     {
       // 12:01–12:19. The first run faces down the aisle, the shop stays
       // open past the post, and the curved display has no second glass wall.
@@ -1136,7 +1150,7 @@ try {
       ['cafe-turn',coffeeWalk],['coffee',coffeeRise],['cafe-rest',courtLoop],['cafe-givenchy',sideAisle],['north-steps',shopSteps],['north-door',shopLine],['north-back',shopReturn],['north-side',shopBranch],
       ['plaza-silver',directoryWalk],['plaza-down',plazaWalk],
       ['desk-approach',deskWalk],['palm-return',deskReturn],['desk-cross',deskCross],['beach-lobby',palmWalk],
-      ['fan-boat',fanWalk],['fan-back',fanReturn],['landing-esc',courtWalk],['landing-seats',seatsWalk],['north-fork',northWalk],
+      ['fan-boat',fanWalk],['fan-profile',proaWalk],['fan-back',fanReturn],['landing-esc',courtWalk],['landing-seats',seatsWalk],['north-fork',northWalk],
       ...hallTours.map((path,i)=>[hallViews[i][0],path]),
       ...reefTours.map((path,i)=>[reefViews[i][0],path]),
       ...trenchTours.map((path,i)=>[trenchViews[i][0],path]),
@@ -1191,6 +1205,18 @@ try {
     }
     if(Math.abs(overSeats(61.91,52.74,1.56)-(61.91-52.85))>.05)
       throw Error('Missing stage pier')
+    // From the timber floor one ray passes through the translucent sail,
+    // another clears the bow. Both must reach the exterior glazing.
+    for(const z of [4.12,6.5]){
+      ray.set(new T.Vector3(68.8,9.13,z),new T.Vector3(-1,0,0))
+      ray.far=16.48
+      const hits=ray.intersectObjects(solids,false)
+      const screen=hits.filter(h=>h.point.x>53)
+      if(!hits.some(h=>Math.abs(h.point.x-52.55)<.025) ||
+          screen.length!==(z===4.12?1:0) ||
+          screen.some(h=>!h.object.material.transparent || h.object.material.opacity>.7))
+        throw Error('Partition across proa sightline '+z)
+    }
     const barView=distance(new T.Vector3(59.11,8.39,10.78),new T.Vector3(58.02,8.1,-3.87))
     if(isFinite(barView))throw Error('Bambu hidden from the terrace '+barView)
     await selectLobby('landing-void')

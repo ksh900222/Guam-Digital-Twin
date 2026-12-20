@@ -1001,7 +1001,7 @@ for (let j = 0; j < 19; j++) {
 }
 dot(499, 301, 19, '#835837')
 sub(596, 290, '목재 기둥')
-line('M310 365Q348 343 398 365Q361 389 310 365', '#765438', 2, wood)
+line('M311 365Q342 351 376 365Q345 379 311 365', '#765438', 2, wood)
 sub(355, 404, '배 모형')
 stair(567, 454, 116, 57, true)
 room(704, 451, 67, 113, '실버', shop,16)
@@ -1042,7 +1042,7 @@ point(
   350,
   806,
   '배 모형과 큰 기둥',
-  '검은 격자 외창, 배 모형과 진한 천장 부재가 보이는 위치입니다.',
+  '범선 앞의 원목 바닥을 따라가거나, 옆의 두 단을 내려가 받침 뒤로 돌아 창가로 갈 수 있습니다.',
   'fan-sail',
 )
 point(
@@ -2721,7 +2721,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, fanWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2742,7 +2742,9 @@ function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, di
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
   line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(61.55),'#418aa5',3)
-  modelBox(62.2,1.68,7.6,3.68,wood)
+  const {x,z,halfX,halfZ}=fan.pedestal
+  modelBox(x-halfX,z-halfZ,2*halfX,2*halfZ,wood)
+  dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')
   dot(X(fan.drum[1]),Y(fan.drum[0]),4,'#8d582e')
   modelBox(45.8,-22.44,36.2,17.49,floor)
   modelBox(45.8,-12.9,3.81,7.95,shop)
@@ -2807,7 +2809,7 @@ function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, di
     'M3　커피 매장과 아쿠아리움의 분리',
   ].entries())
     txt(553, 181 + i * 43, t, 17, '#576c68', 500)
-  for (let path of [linkWalk, fanWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
+  for (let path of [linkWalk, fanWalk, proaWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
     route('M' + path.map(([x, z]) => X(z) + ' ' + Y(x)).join('L'), 'sim')
   // C9 enlarged in the same orientation. The shaded area is visible
   // from the upper path. The descent is a branch, not a mandatory step.
