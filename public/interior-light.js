@@ -1031,7 +1031,10 @@ export function interiorFinish(u, type, floor, rise) {
           }else if(p.x>61.5&&band<.54)outgoingLight*=vec3(.43,.342,.287);
           if(abs(p.x-67.96)<6.48&&abs(bow)<.119)outgoingLight*=vec3(.31,.26,.23);
         }
-        if(hall && p.y>6.78){
+        // Follow the height of the curved timber landing around the
+        // proa, including the section that reaches beyond the salon.
+        if(hall && p.y>6.78 || beach && abs(p.y-6.99)<.015 &&
+           p.x>66.8 && p.x<73. && p.z>=5.6 && p.z<8.47){
           vec2 board=p.xz/vec2(.159,1.42);
           board.y+=cellHash(vec2(floor(board.x),.31));
           float joint=max(abs(fract(board.x)-.5),abs(fract(board.y)-.5));

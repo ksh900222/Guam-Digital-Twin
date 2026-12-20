@@ -942,24 +942,32 @@ rect(46, 66, 980, 506, floor, 10)
 rect(49, 69, 529, 128, park, 2, 'none')
 line('M53 72H559Q487 145 265 116T53 160Z', '#67aead', 2, sea)
 txt(196, 104, '야외 풀')
-room(89, 149, 438, 63, '자연석 테라스', '#efdfc8')
-windows(80, 213, 450)
-gate(305, 213, 65)
-rect(81, 219, 426, 142, '#f0eadb', 1, 'none')
-// 14:47, looking across the carpet from the terrace entrance.
-rect(139,220,95,22,'#463e40',2,'none')
-txt(186,236,'창가 무대',13,'#fff')
-for(const y of [263,297]){
-  for(const x of [131,192,253]){
+// 13:38 / 14:19. The terrace turns around the stage wing.
+// The walk in the film crosses the short side, not the far pair of doors.
+rect(82,149,446,63,'#efdfc8',2,'none')
+rect(82,208,128,108,'#efdfc8',2,'none')
+txt(362,184,'자연석 테라스',17)
+rect(210,218,297,128,'#f0eadb',1,'none')
+windows(210,213,320)
+windows(82,316,128,4)
+gate(117,316,58)
+sub(146,300,'정면 문')
+line('M210 213V247M210 290V316','#518690',7)
+line('M210 247V290','#4facc1',3)
+sub(113,256,'옆문')
+rect(246,220,95,22,'#463e40',2,'none')
+txt(293,236,'창가 무대',13,'#fff')
+for(const y of [258,284]){
+  for(const x of [269,319,369]){
     dot(x,y,10,'#805333')
-    for(const side of [-1,1])dot(x+side*17,y,6,y===263?'#463e40':'#fff','#97785d')
+    for(const side of [-1,1])dot(x+side*17,y,6,y===258?'#463e40':'#fff','#97785d')
   }
 }
 rect(421,232,30,91,'#a46532',3)
 rect(476,232,11,91,wood,0)
 for(let i=0;i<5;i++)dot(410,242+17*i,5,'#3b2b23')
-txt(443,200,'뱀부 바',15)
-txt(190, 349, '창가 라운지', 16)
+txt(462,200,'뱀부 바',15)
+txt(158, 347, '창가 라운지', 15)
 // 15:27–16:38. The counter, Palm doorway and North approach are
 // distinct sides of a single loop. This sheet is a landmark diagram.
 room(580,68,211,80,'팜 카페',shop)
@@ -993,7 +1001,7 @@ for (let dy of [0, 12, 24])
   line('M177 ' + (415 + dy) + 'Q365 ' + (504 + dy) + ' 535 ' + (404 + dy), '#99714e', 3)
 sub(354, 511, '푸른 곡면 아래 · 매장 앞 두 단')
 for(let i=0;i<2;i++)line('M384 '+(352+i*7)+'Q421 '+(351+i*7)+' 472 '+(317+i*7),'#a07d5a',3)
-dot(318,312,10,'#865d3d')
+dot(309,336,9,'#865d3d')
 line('M432 370C441 360 445 388 459 372','#bc8743',10)
 sub(202, 375, '원목 바닥')
 dot(499, 301, 22, '#865d3d')
@@ -1007,7 +1015,12 @@ rect(300,350,88,26,'#b08154',7)
 line('M310 363Q339 349 372 363Q342 377 310 363', '#65482d', 2, wood)
 line('M331 356L369 363L331 367Z','#785636',1,'#fff3db')
 rect(376,352,10,7,'#263c45',1)
-sub(345, 402, '범선 · 오른쪽 단말기')
+sub(345, 400, '범선 · 오른쪽 단말기')
+rect(267,417,71,23,'#8f664d',3,'none')
+txt(303,434,'카페',14,'#fff')
+line('M340 439V419H355','#418aa5',4)
+line('M466 376L513 356','#af8256',9)
+for(let i=0;i<3;i++)dot(475+14*i,381-6*i,6,'#fff','#97785d')
 // The two windows face one another across the walk to reception.
 room(523,330,99,48,'코치',shop,15)
 line('M525 377H621V333','#418aa5',3)
@@ -1030,8 +1043,8 @@ line('M47 362V448', floor, 8)
 line('M1025 353V430', floor, 8)
 txt(129, 547, '← 남관에서', 16)
 txt(997, 437, '북관 ↓', 16)
-route('M52 400L212 390L274 368L321 274L324 169')
-route('M363 164L366 275L390 318L419 373L520 407')
+route('M52 400L212 390L274 368L276 311L224 260H173V169H315')
+route('M315 150H148V278H231L300 311L367 315L419 373L520 407')
 route('M551 410L716 398L732 327L858 327')
 route('M732 325L656 276L637 194L728 180L728 124')
 route('M726 159L781 207L847 213L917 208L890 280L894 345L862 385', 'gap')
@@ -1050,15 +1063,15 @@ point(
   'B2',
   274,
   368,
-  804,
+  818,
   '범선과 원목 기둥',
-  '매장에서 창을 보면 왼쪽에 테라스 문, 범선 오른쪽에 단말기와 카펫으로 내려가는 두 단이 있습니다. 기둥 너머로 창가 좌석과 뱀부 바가 이어집니다.',
-  'fan-sail',
+  '카페에서 보면 범선 왼쪽 너머에 정면 문이 있습니다. 범선 오른쪽 단말기를 지나 카펫으로 내려가면 유리벽이 꺾이는 곳에 옆문이 있습니다. 문의 간격은 추정했습니다.',
+  'fan-sail','','영상 · 간격 추정',
 )
 point(
   'B3',
-  325,
-  273,
+  276,
+  311,
   834,
   '라운지 창가',
   '높은 유리창 앞의 좌석을 지나 바깥 출입문으로 갑니다.',
@@ -1066,19 +1079,19 @@ point(
 )
 point(
   'B4',
-  347,
-  134,
+  315,
+  150,
   877,
   '테라스와 풀',
   '석재 바닥, 화단, 풀과 해안이 보입니다. 14:40 무렵 유리문으로 돌아옵니다.',
   'fan-back',
   'E',
 )
-point('B4a',367,293,887,'테라스에서 본 뱀부 바',
+point('B4a',231,278,887,'테라스에서 본 뱀부 바',
   '두 줄로 이어진 좌석 옆에 창가 무대가 있습니다. 테라스 문에서 바까지 같은 높이입니다. 목재 단은 범선 쪽에 있습니다.',
   'fan-doorway','','영상 · 사진 · 배치 추정')
-point('B4b',390,318,888,'테라스에서 매장 방향',
-  '창가에서 돌아보면 단말기와 범선이 오른쪽입니다. 나무 바닥 건너편 화단 사이로 두 단 올라가면 프런트 쪽으로 이어집니다.',
+point('B4b',367,315,890,'테라스에서 매장 방향',
+  '매장 쪽을 보면 단말기와 범선이 오른쪽에 있습니다. 계단을 사이에 두고 왼쪽에는 화단과 의자, 오른쪽에는 카페 진열장이 있습니다.',
   'fan-timber','','영상 · 거리 추정')
 point(
   'B5',
@@ -2757,7 +2770,9 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
 
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
-  line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(61.55),'#418aa5',3)
+  line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(fan.door-1.04)+
+    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(61.55)+'H'+X(19.73)+
+    'M'+X(22.28)+' '+Y(61.55)+'H'+X(26),'#418aa5',3)
   const {x,z,halfX,halfZ}=fan.pedestal
   modelBox(x-halfX,z-halfZ,2*halfX,2*halfZ,wood)
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')

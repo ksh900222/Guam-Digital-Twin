@@ -1284,25 +1284,22 @@ export function entrance(scene, u, kit) {
   // The high window behind the proa returns into the deeper salon.
   // Keep the lower roof over the reception branch and terrace walkway.
   box(76.18,deck+3.91,17.24,11.75,.22,17.58,cream)
-  box(65.925,deck+3.91,20.865,8.77,.22,10.33,cream)
+  box(65.925,deck+3.91,24.155,8.77,.22,3.75,cream)
   wall(76.18, 8.52, 11.75, 0.18, oak, deck + 3.79, ceiling - deck - 3.79, wood)
   wall(82, 18.69, 0.24, 2.45, cream, deck)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(71.78, 26, 20.48, 0.22, cream, deck)
-  facade(61.55, 15.7, 19.73, deck)
   facade(61.55, 22.28, 26, deck)
-  box(61.55, deck + 3.2, 21, 0.24, 1.23, 2.6, bronze, metal)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
   box(61.75, deck + 0.015, 21, 1.31, 0.024, 2.26, ink, rug)
   box(65.12, deck + 0.011, 20.95, 5.95, 0.021, 4.63, 0x524031, rug)
-  for (const z of [19.58, 22.42]) {
-    wall(61.66, z, 0.34, 0.185, ink, deck, 3.78, metal)
-    wall(58.86, z + (z < 21 ? -1.13 : 1.13), 0.47, 0.53, 0xcab290, deck, 3.87, stone)
-  }
-  box(59.88, deck + 3.91, 20.94, 3.7, 0.308, 13.72, cream)
-  for (const z of [16.62, 19.67, 22.85, 25.03]) {
-    rod(59.6, deck + 3.749, z, 0.08, 0.025, silk, glow)
-    u.roomLights.add(59.6, deck + 3.75, z)
+  // Covered terrace, seen in reverse at 14:16. Keep the glazing
+  // full height all the way to the second pair of doors.
+  box(59.8,deck+5.39,19.55,3.6,.26,12.9,cream)
+  for(const z of [17.84,23.62])wall(58.32,z,.41,.47,0xcab290,deck,5.26,stone)
+  for (const z of [14.28,16.62,19.67,22.85,25.03]) {
+    rod(59.6,deck+5.23,z,.08,.04,silk,glow)
+    u.roomLights.add(59.6,deck+5.17,z)
   }
   const pavilion = new T.CylinderGeometry(0.14, 1, 1, 4, 1, false, pi / 4)
   part(pavilion, 55.67, deck + 3.027, 16.91, 4.02, 1.06, 4.13, 0xf9f6e9, cloth)
@@ -1318,7 +1315,7 @@ export function entrance(scene, u, kit) {
   const reflectShell=beachDesk({scene,base,flight,frame:kit.frame,rail,...halls,slab,sphere,windowPane,floor,blade,leaves})
   // Loose seats under the low return, behind the open crossing to the salon.
   const {benches,benchZ}=fan
-  wall(70.39,6.88,.58,.66,oak,deck,ceiling-deck,wood)
+  wall(...fan.pier,.58,.66,oak,deck,5.26,wood)
   planter(66.23,benchZ,.91,deck)
   for(const x of benches){
     seat(x,benchZ,pi,deck,x===benches[0]?0xb7a98d:0xa49582,2.54)
@@ -1326,18 +1323,18 @@ export function entrance(scene, u, kit) {
     rod(x,deck+.233,benchZ-1.11,.072,.466,bronze)
   }
   lamps(70.31,82,9,26,deck)
-  lamps(62,70.31,15.7,26,deck)
+  lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
-    [69.37, 11.81],
+    [70.35, 9.96],
     [75.44, 10.25],
-    [63.77, 17.5],
-    [68.22, 17.5],
+    [62.04, 22.45],
+    [69.72, 18.49],
     [75.44, 17.5],
   ]) {
-    wall(x, z, 0.774, 0.74, oak, deck, 3.8, wood)
+    wall(x,z,.774,.74,oak,deck,x<70.31&&z<22.28?5.26:3.8,wood)
     for (const h of [0.18, 1.89, 3.57]) box(x, deck + h, z, 0.81, 0.062, 0.79, bronze, metal)
   }
-  lounge(65.98, 14.44, deck)
+  lounge(65.98,15.36,deck)
   lounge(76.59, 12.76, deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
   wall(82,22.76,.24,5.75,cream,deck)

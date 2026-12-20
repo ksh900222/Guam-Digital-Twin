@@ -342,6 +342,28 @@ function kiosk(h){
   }
   showcase((cold+till)/2,z+.035,till-cold,false)
   showcase(a+.006,4.634,1.059,true)
+  // From the timber landing at 14:52 the café returns towards the
+  // handrail, with the corner column behind the end of the food case.
+  const tip=l.coffeeEnd, span=a-tip, center=(tip+a)/2
+  wall(center,3.803,span,2.13,graphite,checkin.deck,y-checkin.deck,stone)
+  box(center,y+.05,3.81,span,.1,2.095,steel,metal)
+  wall(center,4.196,span,.983,graphite,y+.1,.79,stone)
+  box(center,y+.924,4.196,span+.04,.068,1.02,ivory,stone)
+  showcase(center,3.025,span-.04,false)
+  for(let j=0;j<3;j++){
+    const x=tip+.42+.56*j
+    rod(x,y+1.021,4.32,.11,.136,espresso,metal)
+    rod(x,y+1.202,4.32,.084,.257,0xccb68e,railPane)
+    rod(x,y+1.338,4.32,.104,.026,steel,metal)
+  }
+  for(const x of [tip+.2,a-.21])wall(x,4.39,.056,.056,charcoal,y+.946,1.85,metal)
+  box(center,y+2.717,4.39,span,.17,.094,charcoal,metal)
+  for(let i=1;i<=10;i++){
+    const x=78.002-i*.262
+    box(x,y+2.862,3.963,.116,.185,2.748,charcoal,metal)
+    if(i%3===1)rod(x,y+2.756,3.21,.055,.035,lit,glow)
+  }
+  h.planter(tip+.11,4.38,.468,y+.957,0)
   // Shallow display niches continue around the warm side.
   wall(a+.492,5.58,.243,.823,0x746453,y+.47,.57,wood)
   box(a+.36,y+1.027,5.612,.75,.045,.90,ivory,stone)
