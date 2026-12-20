@@ -152,7 +152,7 @@ try {
       mall,
       checkin,
     } = await import('./hotel-route.js')
-    const {ocean,oceanTours,seaWalk,oceanLook}=await import('./ocean-plan.js')
+    const {ocean,oceanTours,seaWalk,oceanLook,loungeFootprints}=await import('./ocean-plan.js')
     for(const [x,z] of seaWalk){
       const aim=oceanLook(x,z,seaWalk.at(-1))
       if(!aim?.every(Number.isFinite)||aim[0]>=x)throw Error('Invalid terrace camera at '+[x,z])
@@ -641,6 +641,9 @@ try {
       [aquaAisle,2,2],
       ...oceanTours.map(path=>[path,1,1]),
       [seaWalk,1,1],[seaWalk.slice().reverse(),1,1],
+      // A free path across the front of the rug to the counter and
+      // back between the low bench and the performance area.
+      [[[46,140.75],[46,148.03],[47.3,148.03],[47.3,140.75]],1,1],
       // Cross the former timber screen beside the crescent, both ways.
       [[[60,141.53],[56.5,141.53],[60,141.53]],1,1],
       [[[67.28,138.25],[67.28,136.56]],1,1],
@@ -722,7 +725,7 @@ try {
       [59.85,134.43,1],[57.35,142.11,1],[37.3,142.5,1],[32.14,140,1],[39,ocean.far-.04,1],
       [...ocean.windowTable,1],[...ocean.urn,1],
       ...ocean.passage.map(z=>[ocean.glass-.61,z,1]),
-      ...[ocean.welcome,ocean.work,ocean.bar,...ocean.barSeats,ocean.table,...ocean.pots,...ocean.consoles,ocean.wings,ocean.core,ocean.crescent,[51,ocean.side],[ocean.rear,136.22],[54,136.22],...ocean.pairs,...ocean.clubs,...ocean.palms].map(p=>[...p,1]),[65.69,137.65,1],
+      ...[ocean.welcome,ocean.work,ocean.bar,...ocean.barSeats,ocean.table,...ocean.pots,...ocean.consoles,ocean.wings,ocean.core,ocean.crescent,[51,ocean.side],[ocean.rear,136.22],[54,136.22],...loungeFootprints.map(([center])=>center),...ocean.clubs,...ocean.palms].map(p=>[...p,1]),[65.69,137.65,1],
       [lobbyEsc.x,124,0], [lobbyEsc.x,128,1],
       [80, 109, 0],
       [...thaniDesk.pier, 1],
@@ -1519,6 +1522,10 @@ try {
       const pt=([x,z])=>new T.Vector3(x,floor+dy,z)
       const hit=distance(pt(oceanPath[i-1]),pt(oceanPath[i]))
       if(isFinite(hit))throw Error('Lounge aisle obstruction '+[i,dy,hit])
+    }
+    for(const x of [46,47.3])for(const dy of [.28,.56,.82,1.64]){
+      const hit=distance(lobbyEye(x,140.75,dy),lobbyEye(x,148.03,dy))
+      if(isFinite(hit))throw Error('Furniture across open lounge rug '+[x,dy,hit])
     }
     // The PC and chairs belong to reception. Walk past the other desk
     // to the lounge and verify the single, continuous window line.

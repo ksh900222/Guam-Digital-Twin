@@ -1,4 +1,4 @@
-import {ocean} from './ocean-plan.js'
+import {ocean,loungeFootprints} from './ocean-plan.js'
 import {stairLounge as suite,overlook} from './rail-plan.js'
 import {artBay} from './boutique-plan.js'
 import {spaPlan as spa, spaDeck} from './spa-plan.js'
@@ -254,7 +254,7 @@ export function interiorFinish(u, type, floor, rise) {
         float northern=piers*exp(-depth*.30)*(.64-.51*n.z+.27*n.y);
         float terrace=exp(-sea*.217)*(.81-.55*n.x+.32*n.y);
         vec3 daylight=dayLight*(vec3(.8,.89,1.)*northern+vec3(.68,.81,.94)*terrace);
-        float tableRadius=length(p.xz-vec2(${ocean.table.join(',')}));
+        float tableRadius=length(p.xz-vec2(${ocean.rug.join(',')}));
         float barGlow=exp(-abs(p.z-${(ocean.far-.33).toFixed(2)})*2.31-max(0.,abs(p.x-${ocean.bar[0]})-4.1));
         float rail=exp(-3.8*abs(p.z-${(ocean.bar[1]-.36).toFixed(2)})-1.8*abs(h-1.)-max(0.,abs(p.x-${ocean.bar[0]})-3.54));
         float cove=exp(-4.7*abs(tableRadius-3.01)-abs(top)*3.6);
@@ -264,7 +264,8 @@ export function interiorFinish(u, type, floor, rise) {
         local+=vec3(.96,.63,.39)*(1.76*cove+.59*rail+barGlow*(.32+.72*max(-n.z,0.)));
         if(h<.25){
           float seatDist=15.;
-          ${[ocean.welcome,ocean.work,ocean.windowTable,...ocean.barSeats,...ocean.clubs,...ocean.pairs].map(([x,z])=>`seatDist=min(seatDist,length(max(abs(p.xz-vec2(${x.toFixed(2)},${z}))-vec2(.91,.48),0.)));`).join('\n')}
+          ${[ocean.welcome,ocean.work,ocean.windowTable,...ocean.barSeats,...ocean.clubs].map(([x,z])=>`seatDist=min(seatDist,length(max(abs(p.xz-vec2(${x.toFixed(2)},${z}))-vec2(.91,.48),0.)));`).join('\n')}
+          ${loungeFootprints.map(([[x,z],w,d])=>`seatDist=min(seatDist,length(max(abs(p.xz-vec2(${x.toFixed(3)},${z.toFixed(3)}))-vec2(${w},${d}),0.)));`).join('\n')}
           local*=(.59+.41*smoothstep(1.65,3.04,tableRadius))*(.45+.55*smoothstep(.06,.94,seatDist));
         }
         light=mix(local,light,smoothstep(55.1,57.4,p.x));
@@ -908,14 +909,14 @@ export function interiorFinish(u, type, floor, rise) {
             vec2 q=p.xz*vec2(147.,224.);
             float yarn=sin(q.x)*sin(q.y)/(1.+length(fwidth(q)));
             outgoingLight*=.79+.43*marble(p.xz*53.)+.19*yarn;
-          }else if(oceanRoom && p.z>141.){
-            vec2 q=fract((p.xz-vec2(${ocean.table}))/1.67+.5)-.5;
+          }else if(oceanRoom && distance(p.xz,vec2(${ocean.rug}))<3.18){
+            vec2 q=fract((p.xz-vec2(${ocean.rug}))/1.54+.5)-.5;
             float r=length(q);
             vec2 polar=vec2(atan(q.y,q.x+.00001)*6.37,r*14.);
             vec2 dots=fract(polar)-.5;
             float bead=1.-smoothstep(.13,.25+min(.25,fwidth(polar.y)),length(dots));
             float ring=bead*smoothstep(.122,.151,r)*(1.-smoothstep(.42,.49,r));
-            outgoingLight=mix(.73*outgoingLight,vec3(.33,.43,.59)*light,.68*ring);
+            outgoingLight=mix(.73*outgoingLight,vec3(.26,.32,.44)*light,.46*ring);
           }
           vec2 weave=faceUV*vec2(1.6,1.26);
           float petals=abs(sin(3.14*weave.x+1.12*sin(weave.y*6.28))*cos(3.14*weave.y));

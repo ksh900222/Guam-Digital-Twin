@@ -122,6 +122,8 @@ Three.js로 지형과 호텔을 그린다. GLSL에서 수면 법선을 따라 �
 
 ### 두짓타니 프런트 오른편의 로비라운지
 
+[현장 영상 2분 24~27초](https://youtu.be/7BPgmxhkBU4?t=144)에서는 중앙 러그 앞이 비어 있다. [공식 사진](https://www.dusit.com/dusitthani-guamresort/gallery/)에는 같은 자리에 흰 의자가 놓여 있다. 검은 상판과 낮은 연주석 옆에 짙은 의자와 둥근 협탁을 두고, [러그 앞에서 바까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=ocean-table&time=13:00&speed=0) 걸을 수 있게 했다. 연주 장비와 곡면 뒤 좌석, 입구 쪽 소파 구성은 영상에 보이는 부분과 [다른 각도의 사진](https://ameblo.jp/bambinos/entry-12425037930.html)을 바탕으로 추정했다.
+
 [두짓타니 라운지 바](https://ksh900222.github.io/Guam-Digital-Twin/?place=ocean-bar&time=13:00&speed=0)는 테라스 쪽 통로와 원형 러그를 기준으로 배치했다. 목재 수납장과 카운터 사이에 직원 공간이 있고 로비 쪽으로 낮은 테이블이 이어진다. 벽의 꺾이는 위치와 통로 폭은 사진에 맞춘 추정치다.
 
 [에스컬레이터에서 내린 자리](http://localhost:5000/?place=lobby-right&auto=1&time=13:00&speed=0)에서 프런트를 향하다 오른쪽으로 돌면 [L30 입구](http://localhost:5000/atlas/#L-L30)가 나온다. [호텔 사진](https://www.dusit.com/dusitthani-guamresort/dining/lobby-lounge/)과 [방문 사진](https://love-super-travel.net/guam-etc/guam/40674/)을 참고해 바다를 보는 방향의 왼쪽에 긴 바를 두고 오른편에 파란 좌석을 두었다. [밤의 중앙 테이블](http://localhost:5000/?place=ocean-table&time=20:00&speed=0)과 [테라스에서 돌아오는 길](http://localhost:5000/?place=ocean-terrace&auto=1&time=13:00&speed=0)에서도 확인할 수 있다.

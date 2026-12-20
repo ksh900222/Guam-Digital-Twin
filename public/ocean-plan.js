@@ -2,7 +2,7 @@
 // Keep the terrace and the buffet above it independent in plan and height.
 export const ocean = {
   returnX:52.91, returnZ:145.88, front:32, glass:37.3, rear:57.35, side:137, far:152.05, entryEnd:144.71, crescent:[56.12,143.43],
-  passage:[139.88,141.62], transom:2.44, table:[44.68,144.47], bar:[44.13,150.05], barWidth:7.31,
+  passage:[139.88,141.62], transom:2.44, rug:[44.68,144.47], table:[44.13,145.66], bar:[44.13,150.05], barWidth:7.31,
   barSeats:[[50.71,147.61],[50.71,150.09]],
   // 00:41 / 02:30. One elbow where the lounge meets the lobby glass.
   welcome:[58.89,138.23], deskAngle:.95, pots:[[50.64,137.55],[55.44,137.49],[57.99,132.91]],
@@ -10,13 +10,30 @@ export const ocean = {
   concierge:[65.1,135.9], core:[65.1,136.95], work:[63.62,137.54], wings:[65.1,138.14],
   // 02:24–27, looking towards the terrace. The two stone consoles
   // separate the pale group by the doors from the blue seats on one rug.
-  consoles:[[42.48,142.42],[42.48,138.38]], consoleLengths:[2.19,1.38],
-  clubs:[[45.05,138.73],[47.47,138.73],[52.97,138.28]],
-  windowTable:[40.05,138.78], urn:[43.29,137.41],
-  pairs:[[40.62,145.08],[52.2,144.07]],
+  consoles:[[42.48,142.42],[42.48,138.38],[42.48,147.58]], consoleLengths:[2.19,1.94,1.24],
+  clubs:[[44.68,139.02],[47.17,139.02],[52.97,138.46]],
+  windowTable:[40.05,138.86], urn:[43.29,137.49],
+  // Low furniture on either side of the open carpet. Half extents are
+  // shared by the model, floor shading and pedestrian clearance.
+  stageSeat:[44.74,142.42], drum:[44.37,143.25], keys:[43.29,145.66],
+  bay:[40.1,145.23], coffee:[49.88,143.55], bench:[48.65,143.82],
+  sofa:[50.46,144.82], club:[50.25,142.43], pouf:[51.58,143.64],
   palms:[[32.84,138.03],[32.84,144.37],[32.84,151.02]],
   outdoor:[139.07,141.9,146.08,149.08],
 }
+// The shallow bow returns towards the two stone display ends. A bench
+// sits against its seaward face. Three chords approximate the bend for feet.
+export function bowX(z){
+  return 41.79+.69*((z-145.2375)/1.7225)**2
+}
+const {stageSeat,drum,keys,bay,coffee,bench,sofa,club,pouf,table}=ocean
+export const loungeFootprints=[
+  [table,.64,1.86],[keys,.54,.57],[drum,.305,.305],[stageSeat,.445,.425],
+  [bay,.425,1.16],[coffee,.593,.334],[bench,.4,.751],[sofa,1.027,.44],
+  [club,.474,.446],[pouf,.394,.398],
+  ...[-1,1].map(k=>[[bay[0]-.892,bay[1]+.68*k],.405,.414]),
+  ...[-1,0,1].map(k=>[[bowX(145.24+k*1.08)-.245,145.24+k*1.08],.465,.66]),
+]
 // The footage shows the meeting stiles at rest. Use a proximity swing
 // for walking, keeping both leaves clear even on a diagonal approach.
 export function terraceAngle(x,z,h) {
@@ -36,15 +53,16 @@ export function oceanPass(x,z,free,near) {
     o.passage.some(jamb=>Math.abs(z-jamb)<.29))return false
   if(x>o.returnX-.34 && z>o.returnZ-.34)return false
   const [bx,bz]=o.bar
-  if(near(bx,bz,o.barWidth/2+.26,.72)||near(...o.table,1.12,2.23))return false
+  if(near(bx,bz,o.barWidth/2+.26,.72))return false
   if(near(bx+o.barWidth/2-.3,bz+1,.58,.96)||near(bx+.307,o.far-.34,5.01,.65))return false
   if(o.barSeats.some(p=>near(...p,free?.77:1.51,.81)))return false
   if(near(...o.urn,.56,.56)||near(...o.windowTable,1.24,.72))return false
   if(o.consoles.some(([cx,cz],i)=>near(cx,cz,.57,o.consoleLengths[i]/2+.295)))return false
+  if(loungeFootprints.some(([[cx,cz],w,d])=>near(cx,cz,w+.27,d+.27)))return false
   if(free)return true
-  return !near(bx,bz-.83,3.12,.62)&&!near(...o.table,1.84,2.23)
-    && !near(...o.windowTable,1.83,1.17)
-    && !o.clubs.some(([x,z])=>near(x,z,1.22,1.19)) && !o.pairs.some(p=>near(...p,1.58,1.43))
+  return !near(bx,bz-.83,3.12,.62)
+    && !near(...o.windowTable,1.88,1.39)
+    && !o.clubs.some(([x,z])=>near(x,z,1.25,1.28))
     && !o.palms.some(p=>near(...p,.73,.69)) && !o.outdoor.some(t=>near(33.23,t,.92,1.14))
     && !near(36.24,145.88,.84,1.96)
 }
@@ -59,7 +77,7 @@ export const oceanViews=[
   ['lobby-right','프런트에서 오른쪽으로',...oceanPath[0],2.58,-.055,1],
   ['lobby-lounge','로비라운지 입구',...oceanPath[3],1.67,-.072,1],
   ['ocean-bar','로비라운지 바와 조명',...oceanPath[4],2.113,-.081,1],
-  ['ocean-table','원형 러그와 펜던트',...oceanPath[5],2.18,.03,1],
+  ['ocean-table','원형 러그와 펜던트',...oceanPath[5],2.18,-.114,1,53],
   ['ocean-glass','바다가 보이는 통로',...oceanPath[6],1.64,-.05,1],
   ['ocean-terrace','바다 테라스에서 로비로',...oceanPath[8],1.85,-.13,1],
   ['lounge-host','라운지 안내대와 업무석',...hostPath[0],.831,-.07,1,46],
