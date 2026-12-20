@@ -1,3 +1,4 @@
+import {nose} from './island-deck-plan.js'
 import * as T from './three.module.min.js'
 import * as site from './layout.js'
 const { sin, cos, PI } = Math
@@ -55,7 +56,10 @@ export function courts({
   // An S-shaped planter is nested inside the large island. Leave the
   // radial seating area and the two bridge landings free of greenery.
   solid(loop(site.kidney), D, 0.24, grit, 0x56442b)
-  border(site.kidney, true, 0.26, 0.17, 0x9c6b45, true)
+  border(site.kidney, true, 0.36, 0.31, 0xa46445, true)
+  // 05:06. Turn around the planted nose between the bridge mats.
+  solid(loop(nose),D,.17,grit,0x534033)
+  border(nose,true,.19,.138,0x897968)
   const beds = [
     site.islandBorder,
     site.islandRim,
@@ -67,7 +71,8 @@ export function courts({
     ],
   ]
   for (const bed of beds) {
-    const p = border(bed, false, 0.21, 0.27, 0x8d6539)
+    const p = bed===beds[2] ? new T.CatmullRomCurve3(bed.map(([x,z])=>new V(x,D,z))) :
+      border(bed, false, 0.21, 0.27, 0x8d6539)
     p.getSpacedPoints(12).forEach(({ x, z }, j) => {
       clump(x, D + 0.12, z, 0.65, 0.54 + 0.25 * sin(j))
       fern(x, D + 0.22, z, 1.47, j * 2.4)
@@ -132,10 +137,10 @@ export function courts({
   for (const [x, z, h] of [
     [44.3, 104.6, 5.6],
     [45.3, 105.9, 7.2],
-    [46.8, 101.5, 5.6],
-    [49.3, 100.3, 5.4],
-    [49.3, 106, 7.6],
-    [50, 111.5, 8.7],
+    [44.97, 103.2, 5.6],
+    [44.37, 103.42, 5.4],
+    [45.35, 106.37, 7.6],
+    [50.62, 109.41, 8.7],
     [40.71, 85.27, 6.9],
     [27, 88, 8.9],
     [22.1, 91.3, 7.8],
@@ -155,16 +160,16 @@ export function courts({
   }
   world()
   stop(54.94, 103.06, 4.05, 7.1)
-  frame(47.88, D, 91.18, -0.23)
+  frame(47.25, D, 91.18, -0.23)
   block(0, 1.03, 0, 8.1, 2.06, 0.34, 0xad8261)
   block(0, 1.99, 0, 8.14, 0.51, 0.41, 0x605653)
   for (const x of [-3.07, 2.82]) block(x, 0.91, -0.21, 0.07, 1.81, 0.07, 0x765643)
   world()
   for (let i = 0; i < 12; i++) {
-    const x = 44.05 + 0.68 * i,
-      z = 91.19 + 0.235 * (x - 47.88)
+    const x = 43.42 + 0.68 * i,
+      z = 91.19 + 0.235 * (x - 47.25)
     stop(x, z, 0.365)
-    basalt(x, 1.03, z + 0.93, 0.91, 1.58 + 0.33 * sin(i * 1.33))
+    basalt(x, .43, z + 0.34, 0.51, .58 + 0.13 * sin(i * 1.33))
   }
   // The film shows the sculpture beside the seaward edge of the chess lawn.
   solid(

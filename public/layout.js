@@ -64,20 +64,14 @@ export const beachIslets = [
     [367, 287],
     [333, 291],
   ]),
-  db([
-    [255, 384],
-    [301, 347],
-    [347, 331],
-    [389, 350],
-    [432, 358],
-    [438, 360],
-    [478, 399],
-    [454, 462],
-    [401, 478],
-    [369, 523],
-    [298, 525],
-    [264, 463],
-  ]),
+  // Stone court, clockwise in world coordinates. Follow the two concave
+  // swim entries seen either side of the loungers at 02:22 and 02:39.
+  [
+    [48.55,38.96],[46.94,40.53],[45.8,41.14],[43.64,41.35],
+    [41.96,40.04],[40.42,39.63],[39.03,38.36],[37.91,36.41],
+    [38.25,34.15],[39.05,32.43],[40.64,31.97],[41.98,31.36],
+    [43.18,31.48],[45.05,30.72],[46.66,30.83],[47.91,32.68],[48.44,35.4],
+  ],
 ]
 export const shallow = db([
   [12, 310],
@@ -322,7 +316,7 @@ export const poolside = db([
 ])
 export const dining = [
   [19.97, 130],
-  [19.97, 131.9],
+  [19.08, 131.86],
   [18.7, 132.8],
   [16.67, 133.36],
   [16.13, 135.82],
@@ -337,6 +331,8 @@ export const upperWalk = [
   [52.81, 22],
   [52.7, 15.4],
 ]
+// Shared reference for the two-sided kiosk, its obstructions and eave light.
+export const towelStand = {x:48.42,z:140.22,yaw:2.69,led:[.92,2.184,.91]}
 // Tasi sign and threshold in the two pool walkthroughs. The illuminated
 // bend is also visible from above in the tower photo (1920 x 2560).
 export const doorstep = [
@@ -499,10 +495,12 @@ export const wallBend = [
   [49.8, 87.4],
   [52.8, 88.9],
   [54.5, 90.55],
-  [54.7, 93.6],
-  [52, 95.35],
+  [54.39, 93.47],
+  [52, 93.92],
+  [50.16,94.13],
   [49, 95.93],
-  [47.83, 98.98],
+  [47.85, 98.52],
+  [47.28, 99.44],
   [46.44, 100.15],
   [44.58, 100.59],
   [41.33, 101.12],

@@ -1,4 +1,21 @@
+import {railViews,railEyes} from './public/rail-plan.js'
+import {boutiqueViews} from './public/boutique-plan.js'
+import {spaHallViews,spaHeight} from './public/spa-plan.js'
+import {readingViews} from './public/reading-plan.js'
+import {forkViews} from './public/palm-junction-plan.js'
+import {courtEntryViews} from './public/pond-entry-plan.js'
+import {strandViews} from './public/tideline-plan.js'
+import {porchViews} from './public/grill-path-plan.js'
+import {spanViews} from './public/island-deck-plan.js'
+import {canalViews} from './public/canal-plan.js'
+import {laneViews,laneRise} from './public/cross-lane-plan.js'
+import {sunViews} from './public/sundeck-plan.js'
+import {ground} from './public/shore.js'
+import {ochreViews,elevation,onOchre} from './public/ochre-plan.js'
+import {houseViews,pathHeight} from './public/house-plan.js'
 import './tools/check-cove.js'
+import {splashViews} from './public/splash-plan.js'
+import {walkHeight} from './public/beach-gate.js'
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 const dir = await mkdtemp(tmpdir() + '/tumon-')
@@ -115,7 +132,34 @@ try {
     71: [37.76, 91.18],
     72: [37.76, 91.18],
   }
-  assert(placeCount >= 73)
+  const splashStart = await p.evaluate(async () => {
+    const { hotelViews } = await import('./hotel-route.js')
+    return 73 + hotelViews.findIndex(([key]) => key === 'splash-sign')
+  })
+  assert(splashStart >= 73 && placeCount >= splashStart + splashViews.length)
+  const houseStart = await p.evaluate(async () => {
+    const { hotelViews } = await import('./hotel-route.js')
+    return 73 + hotelViews.findIndex(([key]) => key === 'house-rental')
+  })
+  assert(houseStart >= 73 && placeCount >= houseStart + houseViews.length)
+  const ochreStart = await p.evaluate(async () => {
+    const {hotelViews}=await import('./hotel-route.js')
+    return 73+hotelViews.findIndex(([key])=>key==='ochre-approach')
+  })
+  assert(ochreStart>=73 && placeCount>=ochreStart+ochreViews.length)
+  const sunStart = ochreStart + ochreViews.length
+  const laneStart = sunStart + sunViews.length
+  const canalStart = laneStart + laneViews.length
+  const strandStart=canalStart+canalViews.length+1
+  const spanStart=strandStart+strandViews.length
+  const porchStart=spanStart+spanViews.length
+  const forkStart=porchStart+porchViews.length
+  const courtEntryStart=forkStart+forkViews.length
+  const readingStart=courtEntryStart+courtEntryViews.length
+  const spaStart=readingStart+readingViews.length
+  const boutiqueStart=spaStart+spaHallViews.length
+  const railStart=boutiqueStart+boutiqueViews.length
+  assert(placeCount >= railStart+railViews.length)
   for (let i = 6; i < placeCount; i++) {
     await go(i)
     await p.keyboard.press('h')
@@ -128,6 +172,96 @@ try {
       const finish = await read()
       const [a, b] = swimFinish[i]
       assert(finish.inWater && Math.hypot(finish.x - a, finish.z - b) < 0.05)
+    }
+    if(porchViews[i-porchStart]){
+      const [key,,x,z]=porchViews[i-porchStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z)<.01 && Math.abs(state.height-(z<=115.95?4.331:4.17))<.01,key)
+      continue
+    }
+    if(forkViews[i-forkStart]){
+      const [key,,x,z]=forkViews[i-forkStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z)<.01 && state.height>=4.16 && state.height<4.73,key)
+      continue
+    }
+    if(courtEntryViews[i-courtEntryStart]){
+      const [key,,x,z]=courtEntryViews[i-courtEntryStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z)<.01 && state.height>=4.16 && state.height<4.73,key)
+      continue
+    }
+    if(railViews[i-railStart]){
+      const [key,,x,z]=railViews[i-railStart],state=await read()
+      assert(!state.inWater && state.level===1 && Math.hypot(state.x-x,state.z-z,state.height-8.59)<.01,key)
+      assert(Math.abs(state.eyeHeight-railEyes[i-railStart])<.01,key)
+      continue
+    }
+    if(boutiqueViews[i-boutiqueStart]){
+      const [key,,x,z]=boutiqueViews[i-boutiqueStart],state=await read()
+      assert(!state.inWater && !state.level && Math.hypot(state.x-x,state.z-z,state.height-4.26)<.01,key)
+      continue
+    }
+    if(spaHallViews[i-spaStart]){
+      const [key,,x,z]=spaHallViews[i-spaStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z,state.height-4.26-spaHeight(x,z))<.01,key)
+      continue
+    }
+    if(readingViews[i-readingStart]){
+      const [key,,x,z]=readingViews[i-readingStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z)<.01 && Math.abs(state.height-4.26)<.01,key)
+      continue
+    }
+    if(spanViews[i-spanStart]){
+      const [key,,x,z]=spanViews[i-spanStart],state=await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z)<.01 && state.height>=4.16 && state.height<4.73,key)
+      continue
+    }
+    if(strandViews[i-strandStart]){
+      const [key,,x,z]=strandViews[i-strandStart],state=await read()
+      const base=ground(9,124)
+      const y=x>=9 && z===124 ? base+(4.17-base)*Math.min(1,(x-9+.16)/7) : ground(x,z)
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z,state.height-y)<.01,key)
+      continue
+    }
+    if(i===canalStart+canalViews.length){
+      const pos=await read()
+      assert(!pos.inWater && Math.hypot(pos.x-68.82,pos.z-141.74,pos.height-8.59)<.01,'Canal return at reception')
+      continue
+    }
+    const laneView = laneViews[i - laneStart] ?? canalViews[i - canalStart]
+    if (laneView) {
+      const [key, , x, z] = laneView
+      const state = await read()
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z,state.height-4.17-laneRise(x,z)) < .01,key)
+      continue
+    }
+    const sunView = sunViews[i - sunStart]
+    if (sunView) {
+      const [key, , x, z] = sunView
+      const state = await read()
+      const y = x < 10 ? ground(x,z) : x < 26.1 ? 4.23 : 4.17
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z,state.height-y) < .01, key)
+      continue
+    }
+    const junction = ochreViews[i-ochreStart]
+    if(junction){
+      const [key,,x,z]=junction
+      const state=await read()
+      const height=4.17+(onOchre(x,z)||junction[6]?elevation(x):0)
+      assert(!state.inWater && Math.hypot(state.x-x,state.z-z,state.height-height)<.01,key)
+      continue
+    }
+    const playView = splashViews[i - splashStart]
+    const houseView = houseViews[i - houseStart]
+    if (playView || houseView) {
+      const [key, , x, z] = playView || houseView
+      const state = await read()
+      assert(Math.hypot(state.x - x, state.z - z, state.height - (houseView ? pathHeight(x,z) : walkHeight(z))) < .01, key)
+      assert(!state.inWater, key)
+      continue
+    }
+    if(i>=331 && i<=335){
+      const expected=[.357,.81,2.94,2.94,3.66][i-331]
+      assert(Math.abs((await read()).height-expected)<.09,'Gate height '+i)
+      continue
     }
     assert.equal(
       (await read()).height > 4,

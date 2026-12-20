@@ -15,7 +15,11 @@ try {
       window.bulbs = []
     })
     for (const [file, find, replace] of [
-      ['main', 'const draw =', 'window.worldScene=scene; const draw ='],
+      [
+        'main',
+        'const draw =',
+        'window.worldScene=scene; window.fullDetail=()=>u.stream.fullDetail(); const draw =',
+      ],
       ['light', 'const cx = (x + 16)', 'window.bulbs.push([x,z,r,w,channel]); const cx = (x + 16)'],
     ]) {
       await p.route('**/' + file + '.js', async (route) => {
@@ -38,6 +42,7 @@ try {
       const M = new T.Matrix4(),
         v = new T.Vector3(),
         c = new T.Color()
+      await window.fullDetail()
       const scene = window.worldScene
       scene.updateMatrixWorld()
       // Sample triangle interiors on a 25cm lattice. Thin foliage is translucent to rays.

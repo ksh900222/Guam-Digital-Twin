@@ -278,11 +278,21 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     for (let i = 0; i < 4; i++)
       block(x - width * 0.21 + i * 2.5, y + 3.36, z + 0.44, 1.65, 0.57, 1.35, 0x8c8d8d)
   }
-  function podium(width, stories, h, offset, step, finish, opening) {
+  function podium(width, stories, h, offset, step, finish, opening, rearNotch) {
     const tot = stories * h + 2.15
+    // In the service wing, the back corner of the podium and both
+    // roof courses stop at the planted end of the drop-off lane.
+    function course(x,y,z,w,H,d,c){
+      if(!rearNotch)return slab(x,y,z,w,H,d,c)
+      const [cutX,cutZ]=rearNotch
+      const left=x-w/2, right=x+w/2, back=z-d/2, front=z+d/2
+      if(right<=cutX || back>=cutZ)return slab(x,y,z,w,H,d,c)
+      slab((left+cutX)/2,y,z,cutX-left,H,d,c)
+      slab((cutX+right)/2,y,(cutZ+front)/2,right-cutX,H,front-cutZ,c)
+    }
     // Leave an open bay for the walkable interior, retaining the roof and end bays.
     function band(y, z, w, height, depth, color) {
-      if (!opening) return slab(0, y, z, w, height, depth, color)
+      if (!opening) return course(0, y, z, w, height, depth, color)
       for (const [lo, hi] of [
         [-w / 2, opening[0]],
         [opening[1], w / 2],
@@ -302,19 +312,32 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
         block(i, y + h * 0.74, offset + 0.112, step, 0.064, 0.091, graphite)
       }
     }
-    slab(0, tot, offset - 9, width + 3, 0.61, 22, finish)
-    slab(
-      0,
-      tot + 0.41,
-      offset - 9,
-      width + 3.45,
-      0.16,
-      22.34,
-      stories === 2 && offset === 1 ? 0x96968c : bronze,
-    )
-    if (stories === 2 && offset === 1) {
+    // The double-height hall replaces the north end of the roof slab.
+    const hall = stories === 2 && offset === 1
+    const gap = hall ? 18.1 : 0
+    // The north arcade cuts into the angled podium, including its roof.
+    const arcade = offset === 22
+    if (arcade) {
+      band(tot,offset-9,width+3,.61,22,finish)
+      band(tot+.41,offset-9,width+3.45,.16,22.34,bronze)
+      // The fitted North stair and reception return use the central
+      // bays. Keep the roof behind the cut and a base below both floors.
+      slab(.15,3.26,12,58.1,6.52,19.85,0x433d37)
+      slab(-13.06,tot,2.85,31.68,.61,1.70,finish)
+      slab(-13.06,tot,5.97,31.68,.61,4.54,finish)
+    } else {
+    course(gap / 2, tot, offset - 9, width + 3 - gap, 0.61, 22, finish)
+    course(gap / 2, tot + 0.41, offset - 9, width + 3.45 - gap, 0.16, 22.34, hall ? 0x96968c : bronze)
+    }
+    if (hall) {
+      slab(-25.5, 17.14, -8, 18.1, 0.57, 22, finish)
+      slab(-25.5, 14.58, -18.86, 18.1, 5.25, 0.21, finish)
+      // Leave the upper west window bay unobstructed behind its grid.
+      slab(-25.5,16.81,2.86,18.1,.79,.21,finish)
+      for (const x of [-34.42, -16.56]) slab(x, 14.58, -8, 0.21, 5.25, 22, finish)
       // Planted border and servicing strips visible from both hotel roofs.
       for (let j = 0; j < 7; j++) {
+        if (j < 2) continue
         const x = (j - 3) * 8.7
         slab(x, tot + 0.506, -5.71, 8.56, 0.046, 8.72, 0x607343)
         for (const k of [-1, 1]) {
@@ -322,10 +345,11 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
           put(pole, x + 2.08 * k, tot + 1.29, -14, 1.26, 0.05, 1.26, 0x626563)
         }
       }
-      for (const z of [-19.22, -10.78]) block(0, tot + 0.62, z, width + 0.2, 0.23, 0.28, 0xd2cdc1)
+      for (const z of [-19.22, -10.78]) block(gap / 2, tot + 0.62, z, width + 0.2 - gap, 0.23, 0.28, 0xd2cdc1)
     }
-    rail(0, tot + 0.5, offset + 1, width, 0, Math.ceil(width / 1.54), 1.2)
-    for (let i = -width * 0.5 + 2; i < width * 0.5 - 1; i += 4.4) {
+    if (!arcade) rail(gap / 2, tot + 0.5, offset + 1, width - gap, 0, Math.ceil(width / 1.54), 1.2)
+    for (let i = -width * 0.5 + 2 + gap; i < width * 0.5 - 1; i += 4.4) {
+      if(arcade && i>-20)continue
       block(i, tot + 0.86, offset - 0.2, 3.9, 0.67, 1.3, 0x665247)
       for (let n = -2; n < 3; n++)
         put(
@@ -354,11 +378,41 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     const width = 86,
       depth = 22
     pose()
-    slab(0, H / 2, 0, width, H, depth, sand)
+    // The rotated tower meets the orthogonal North atrium here. Set the
+    // podium back to the rear of the shops up to the top of their roof.
+    const cap=base+h, cutL=2.79, cutR=31.71
+    slab(0,(H+cap)/2,0,width,H-cap,depth,sand)
+    slab(0,cap/2,-4.65,width,cap,depth-9.3,sand)
+    for(const [a,b] of [[-width/2,cutL],[cutR,width/2]])
+      slab((a+b)/2,cap/2,6.35,b-a,cap,9.3,sand)
+    slab((cutL+cutR)/2,2.91,6.35,cutR-cutL,5.82,9.3,sand)
     slab(0, H + 0.46, 0, width + 0.25, 0.92, depth + 0.26, light)
     slab(0, H + 1, 0, width + 0.42, 0.14, depth + 0.39, edge)
     penthouse(6, H + 0.94, -3, 38, 9.5, sand)
-    podium(89, 2, 4.68, 22, 4.45, 0xbe936a)
+    // The angled podium returns behind the street passage.
+    podium(89, 2, 4.68, 22, 4.45, 0xbe936a, [-28.9,46.3])
+    slab(38.3,5.755,9.05,12.4,11.51,13.9,0x433d37)
+    slab(38.3,3.26,18.995,12.4,6.52,5.99,0x433d37)
+    slab(38.3,11.51,13,12.4,.61,22,light)
+    // Join the skew podium to the orthogonal public wings. Keep the
+    // exterior cap separate from the indoor ceiling and its light field.
+    frame(0,0,0)
+    slab(63.9,8.73,-27.93,36.2,5.46,11.04,sand)
+    slab(63.9,11.49,-19.23,36.38,1.01,28.64,edge)
+    slab(63.9,12.03,-19.23,36.54,.12,28.78,0xbca385)
+    slab(45.77,11.97,-19.23,.18,.83,28.86,light)
+    slab(63.9,12.15,-4.92,36.36,.39,.19,light)
+    slab(91.53,15.54,-26.125,19.29,.27,29.76,0xcab295)
+    for(const x of [82,101.05])slab(x,15.75,-26.125,.18,.46,29.76,light)
+    for(const z of [-40.90,-11.35])slab(91.53,15.75,z,19.2,.46,.17,light)
+    // Extend the podium only under the lounge at the inland stair head.
+    // A walkable lower passage continues below the solid landing.
+    for (const [a,b] of [[-40.77,-31.18],[-26.82,-20.39]])
+      slab(104.3,7.25,(a+b)/2,6.5,7.54,b-a,sand)
+    slab(104.3,5.13,-29,6.5,3.30,4.36,sand)
+    slab(104.3,15.54,-30.58,6.5,.27,20.68,0xcab295)
+    slab(107.54,15.75,-30.58,.18,.46,20.68,light)
+    for(const z of [-40.90,-20.28])slab(104.3,15.75,z,6.5,.46,.17,light)
     // End wall turned toward the bay.
     pose(-43, 0, -PI / 2)
     const end = [
@@ -418,10 +472,12 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     for (let i = 0; i < 18; i++) {
       let a = left + i * unit,
         mid = a + 1.44
-      slab(a + 2.94, (H + base) * 0.5, 11.55, 0.21, H - base, 1.32, sand)
-      slab(a + 4.29, (H + base) * 0.5, 11.95, 0.22, H - base, 2.21, sand)
+      const start = a>=cutL-.001 && a<cutR-.001 ? cap : base
+      slab(a + 2.94, (H + start) * 0.5, 11.55, 0.21, H - start, 1.32, sand)
+      slab(a + 4.29, (H + start) * 0.5, 11.95, 0.22, H - start, 2.21, sand)
       for (let j = 0; j < stories; j++) {
         const y = base + j * h
+        if (y < start) continue
         if (j >= stories - 2 && (i === 8 || i === 9 || i === 10)) continue
         balcony(wing, mid, y, 11, light)
         block(mid, y + 2.96, 11.59, 2.87, 0.23, 1.14, 0x7a5e48)
@@ -565,11 +621,20 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
   function glazedWing() {
     // Outer facade above Tasi, the two exposed elevations share mullion spacing.
     frame(45, 0, 146, -PI / 2)
-    slab(0, 18.03, 0, 23, 7.42, 26, 0x3b3b41)
+    slab(0, 18.93, 0, 23, 5.62, 26, 0x3b3b41)
     for (let k of [-1, 1])
-      for (let j of [-1, 1])
-        slab(k < 0 ? (j < 0 ? -7.58 : -9.42) : 10.96, 9.25, j * 12.42, 0.72, 10.2, 0.72, 0xeadac3)
-    slab(0, 14.31, 0, 23.43, 0.49, 26.42, 0xe0c8a8)
+      for (let j of [-1, 1]) {
+        if (k < 0 && j < 0) {
+          // The pool doors and lounge entrance overlap in plan. Offset
+          // the pier at the floor beam so both thresholds remain open.
+          slab(-7.72, 6.145, -12.42, .72, 3.99, .72, 0xeadac3)
+          slab(-8.54, 8.365, -12.42, 2.36, .45, .72, 0xeadac3)
+          slab(-9.36, 10.63, -12.42, .72, 4.08, .72, 0xeadac3)
+        } else {
+          slab(k < 0 ? -8.98 : 10.96, 8.41, j*12.42, .72, 8.52, .72, 0xeadac3)
+        }
+      }
+    // The occupied lower bay, including its soffit, is in entrance.js.
     slab(0, 21.99, 0, 23.71, 0.68, 26.6, 0xe4cba9)
     for (const [x, z, a, w] of [
       [32, 146, -PI / 2, 23],
@@ -577,8 +642,8 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
       [45, 157.5, 0, 26],
     ]) {
       frame(x, 0, z, a)
-      window(0, 18.04, 0.06, w, 7.26, lobby, 11, bronze)
-      for (let h of [15.7, 19.31, 20.88]) block(0, h, 0.17, w, 0.12, 0.13, bronze)
+      window(0, 18.94, 0.06, w, 5.61, lobby, 11, bronze)
+      for (let h of [16.05, 19.31, 20.88]) block(0, h, 0.17, w, 0.12, 0.13, bronze)
       rail(0, 22.31, -0.34, w, 0, 12, 1.08)
     }
     // Grass-covered upper slab and roof vents behind the two round lights.
@@ -589,7 +654,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
       slab(i * 6.91, 22.69, 0.25, 1.04, 0.12, 0.64, 0x918a78)
     }
     frame(40, 0, 141.55, PI)
-    window(0, 6.5, 0, 19, 4.57, lobby, 10, bronze)
+    window(0, 6.21, 0, 19, 3.96, lobby, 10, bronze)
     slab(0, 4.68, 0.35, 19, 1.05, 0.9, 0xc1a68a)
     slab(0, 5.26, 0.35, 19, 0.13, 1.03, 0x674f3e)
     flush(scene, true)
@@ -600,14 +665,9 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     pose(-17.6)
     podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1])
     pose(26)
-    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4)
+    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [7.61,-16.43])
     pose()
-    // Pale end bay seen beyond the cascade, with a short return wall.
-    // Keep the existing covered passage below the projecting upper floor.
-    slab(41.2, 7.68, -4.51, 18.5, 3.36, 12.28, 0xede8de)
-    slab(47.2, 8.38, 2.14, 6, 4.05, 1.74, 0xfffcf7)
-    for (let j = 0; j < 6; j++) window(33.1 + j * 1.98, 8.02, 1.68, 1.74, 1.27, bay, 2)
-    slab(38.5, 9.38, 1.71, 13.36, 0.18, 0.71, 0xfffef9)
+    // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)
   }
   beach()

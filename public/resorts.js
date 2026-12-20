@@ -1,3 +1,6 @@
+import {watch} from './tideline-plan.js'
+import {buildTideline} from './tideline.js'
+import { plantProxies } from './regions.js'
 import { inland } from './inland.js'
 import { treeKit } from './trees.js'
 import { cape, headland } from './headland.js'
@@ -104,7 +107,12 @@ function flush(scene, shadows, layer = 0) {
       const cells = new Map()
       for (const part of parts) {
         const e = part[0].elements
-        const k = tiled ? Math.floor(e[14] / 28) : 0
+        const k = mat.userData.interior
+          ? (e[14] < 9 ? 'mall' : e[14] < 96 ? 'bridge' : 'thani') +
+            (triangles * parts.length > 12000 ? Math.floor(e[13] / 4.33) : 0)
+          : tiled
+            ? Math.floor(e[14] / 28)
+            : 0
         if (!cells.has(k)) cells.set(k, [])
         cells.get(k).push(part)
       }
@@ -132,6 +140,11 @@ function flush(scene, shadows, layer = 0) {
           mesh.setMatrixAt(i, m)
           mesh.setColorAt(i, c)
         })
+        let span = 0
+        for (const [m] of group) span = Math.max(span, m.getMaxScaleOnAxis())
+        if (!geo.boundingSphere) geo.computeBoundingSphere()
+        mesh.userData.span = span * geo.boundingSphere.radius * 2
+        mesh.userData.interior = !!mat.userData.interior
         mesh.castShadow = mesh.receiveShadow = shadows
         mesh.layers.set(layer)
         if (thin) {
@@ -424,6 +437,8 @@ function palm(
   scale = 1,
   tuft = false,
   droop = 1,
+  fruitScale = 1,
+  leanScale = 1,
 ) {
   // Vary the crown above the planted footprint without changing trunk
   // segmentation or the deterministic sequence used by other props.
@@ -431,8 +446,8 @@ function palm(
   const lean = cos(x * 0.74 - z * 1.54)
   const height = h * scale * (1 + (tuft ? 0.036 : 0.127) * crown)
   s *= Math.sqrt(scale)
-  const dx = range(-0.41, 0.22) * (upright ? 0.13 : 1),
-    dz = range(-0.2, 0.2) * (upright ? 0.15 : 1)
+  const dx = range(-0.41, 0.22) * (upright ? 0.13 : 1) * leanScale,
+    dz = range(-0.2, 0.2) * (upright ? 0.15 : 1) * leanScale
   let point = (t) => new V(x + dx * h * scale * t * (1.6 - 0.6 * t), y + height * t, z + dz * h * scale * t)
   const n = detail ? Math.ceil(h * 0.68) : 6
   for (let j = 0; j < n; j++) {
@@ -499,12 +514,12 @@ function palm(
     if (i < 8 && detail)
       put(
         ball,
-        top.x + 0.29 * sin(angle),
-        top.y - 0.26 + rand() * 0.31,
-        top.z + 0.28 * cos(angle),
-        0.145,
-        0.2,
-        0.145,
+        top.x + fruitScale * 0.29 * sin(angle),
+        top.y + fruitScale * (-0.26 + rand() * 0.31),
+        top.z + fruitScale * 0.28 * cos(angle),
+        0.145 * fruitScale,
+        0.2 * fruitScale,
+        0.145 * fruitScale,
         0x959337,
       )
   }
@@ -515,8 +530,8 @@ function beachLife() {
     iron = 0x34332f,
     enamel = 0xeee8d8
   const rod = (a, b, r, c) => beam(new V(...a), new V(...b), r, c)
-  let z = -14,
-    x = coast(z) + 10.44
+  let z = 19,
+    x = 8.97
   frame(x, ground(x, z) - 0.04, z, -PI / 2 + 0.08)
   // Hand-shaped planks run along the flared hull, including the raised ends.
   const hull = (t, v, sign) =>
@@ -558,41 +573,41 @@ function beachLife() {
   for (let sign of [-1, 1]) rod([4.19 * sign, 0.35, 0], [5.26 * sign, 1.83, 0], 0.088, 0xbc7834)
   block(0, 0.056, 0, 8.4, 0.11, 0.34, teak)
   // Tall wheeled lookout with a narrow ladder and a slatted seat.
-  z = -6
-  x = coast(z) + 11.35
-  frame(x, ground(x, z) - 0.05, z, -PI / 2 + 0.21)
-  const bar = (a, b) => rod(a, b, 0.036, enamel)
-  const tyre = new T.TorusGeometry(0.21, 0.061, 8, 20)
-  for (const dx of [-1, 1]) {
-    for (const dz of [-1, 1]) {
-      bar([1.3 * dx, 0.15, 1.01 * dz], [0.66 * dx, 3.21, 0.62 * dz])
-      bar([0.66 * dx, 3.2, 0.62 * dz], [0.66 * dx, 4.25, 0.62 * dz])
-      bar([0.66 * dx, 4.24, 0.62 * dz], [0.89 * dx, 5.29, 0.91 * dz])
+  for(const [x,z] of [[8.91,25.96],watch]){
+    frame(x, ground(x, z) - 0.05, z, -PI / 2 + 0.21)
+    const bar = (a, b) => rod(a, b, 0.036, enamel)
+    const tyre = new T.TorusGeometry(0.21, 0.061, 8, 20)
+    for (const dx of [-1, 1]) {
+      for (const dz of [-1, 1]) {
+        bar([1.3 * dx, 0.15, 1.01 * dz], [0.66 * dx, 3.21, 0.62 * dz])
+        bar([0.66 * dx, 3.2, 0.62 * dz], [0.66 * dx, 4.25, 0.62 * dz])
+        bar([0.66 * dx, 4.24, 0.62 * dz], [0.89 * dx, 5.29, 0.91 * dz])
+      }
+      put(tyre, 1.33 * dx, 0.265, -1, 0.96, 0.96, 0.96, iron, PI / 2)
+      for (let i = 0; i < 4; i++) {
+        let a = (i * PI) / 4
+        rod(
+          [1.33 * dx, 0.265 - 0.21 * cos(a), -1 - 0.21 * sin(a)],
+          [1.33 * dx, 0.265 + 0.21 * cos(a), -1 + 0.21 * sin(a)],
+          0.013,
+          enamel,
+        )
+      }
+      bar([1.3 * dx, 0.23, -1], [0.96 * dx, 1.87, 0.79])
+      for (let h of [3.28, 3.78, 4.25, 5.32]) {
+        const w = h > 5 ? 0.91 : 0.66
+        bar([dx * w, h, -w], [dx * w, h, w])
+        bar([-w, h, dx * w], [w, h, dx * w])
+      }
+      rod([dx * 0.322, 0, 1.31], [dx * 0.322, 3.34, 0.63], 0.039, 0xd2472a)
     }
-    put(tyre, 1.33 * dx, 0.265, -1, 0.96, 0.96, 0.96, iron, PI / 2)
-    for (let i = 0; i < 4; i++) {
-      let a = (i * PI) / 4
-      rod(
-        [1.33 * dx, 0.265 - 0.21 * cos(a), -1 - 0.21 * sin(a)],
-        [1.33 * dx, 0.265 + 0.21 * cos(a), -1 + 0.21 * sin(a)],
-        0.013,
-        enamel,
-      )
-    }
-    bar([1.3 * dx, 0.23, -1], [0.96 * dx, 1.87, 0.79])
-    for (let h of [3.28, 3.78, 4.25, 5.32]) {
-      const w = h > 5 ? 0.91 : 0.66
-      bar([dx * w, h, -w], [dx * w, h, w])
-      bar([-w, h, dx * w], [w, h, dx * w])
-    }
-    rod([dx * 0.322, 0, 1.31], [dx * 0.322, 3.34, 0.63], 0.039, 0xd2472a)
+    for (let i = 0; i < 10; i++)
+      bar([-0.32, i * 0.32 + 0.22, 1.26 - i * 0.065], [0.32, i * 0.32 + 0.22, 1.26 - i * 0.065])
+    for (let j = -4; j <= 4; j++) block(j * 0.156, 3.21, 0, 0.131, 0.091, 1.4, enamel)
+    for (let i = 0; i < 5; i++) block(0.18, 3.79 + i * 0.118, -0.38, 0.64, 0.088, 0.065, enamel)
+    block(0.18, 3.67, -0.105, 0.66, 0.083, 0.58, enamel)
+    bar([0.18, 3.24, -0.13], [0.18, 3.69, -0.13])
   }
-  for (let i = 0; i < 10; i++)
-    bar([-0.32, i * 0.32 + 0.22, 1.26 - i * 0.065], [0.32, i * 0.32 + 0.22, 1.26 - i * 0.065])
-  for (let j = -4; j <= 4; j++) block(j * 0.156, 3.21, 0, 0.131, 0.091, 1.4, enamel)
-  for (let i = 0; i < 5; i++) block(0.18, 3.79 + i * 0.118, -0.38, 0.64, 0.088, 0.065, enamel)
-  block(0.18, 3.67, -0.105, 0.66, 0.083, 0.58, enamel)
-  bar([0.18, 3.24, -0.13], [0.18, 3.69, -0.13])
   frame(0, 0, 0)
 }
 // Seamed fabric panels, slightly concave between the ribs.
@@ -934,9 +949,14 @@ function hills(scene, noise) {
 // Load the indexed, static primitives of the CC0 vegetation models.
 async function vegetation(name) {
   const base = 'assets/' + name
-  const [gltf, buffer, map] = await Promise.all([
-    fetch(base + '.gltf').then((r) => r.json()),
-    fetch(base + '.bin').then((r) => r.arrayBuffer()),
+  const [geometries, map] = await Promise.all([
+    plantProxies(base, async () => {
+      const [gltf, buffer] = await Promise.all([
+        fetch(base + '.gltf').then((r) => r.json()),
+        fetch(base + '.bin').then((r) => r.arrayBuffer()),
+      ])
+      return decodePlants(gltf, buffer)
+    }),
     new T.TextureLoader().loadAsync(base + '_diff_1k.jpg'),
   ])
   map.flipY = false
@@ -960,25 +980,27 @@ async function vegetation(name) {
     material.roughnessMap = arm
     material.alphaMap = alpha
   }
-  const geometries = gltf.meshes.map((mesh) => {
-    const g = new T.BufferGeometry(),
-      p = mesh.primitives[0]
-    function attr(index, size) {
-      const a = gltf.accessors[index],
-        view = gltf.bufferViews[a.bufferView]
-      const dtype = a.componentType === 5126 ? Float32Array : Uint16Array
-      return new T.BufferAttribute(
-        new dtype(buffer, (view.byteOffset || 0) + (a.byteOffset || 0), size * a.count),
-        size,
-      )
-    }
-    g.setIndex(attr(p.indices, 1))
-    g.setAttribute('position', attr(p.attributes.POSITION, 3))
-    g.setAttribute('normal', attr(p.attributes.NORMAL, 3))
-    g.setAttribute('uv', attr(p.attributes.TEXCOORD_0, 2))
-    if (name === 'shrub_04') g.translate(0.24, 0, 0)
-    return g
-  })
+  function decodePlants(gltf, buffer) {
+    return gltf.meshes.map((mesh) => {
+      const g = new T.BufferGeometry(),
+        p = mesh.primitives[0]
+      function attr(index, size) {
+        const a = gltf.accessors[index],
+          view = gltf.bufferViews[a.bufferView]
+        const dtype = a.componentType === 5126 ? Float32Array : Uint16Array
+        return new T.BufferAttribute(
+          new dtype(buffer, (view.byteOffset || 0) + (a.byteOffset || 0), size * a.count),
+          size,
+        )
+      }
+      g.setIndex(attr(p.indices, 1))
+      g.setAttribute('position', attr(p.attributes.POSITION, 3))
+      g.setAttribute('normal', attr(p.attributes.NORMAL, 3))
+      g.setAttribute('uv', attr(p.attributes.TEXCOORD_0, 2))
+      if (name === 'shrub_04') g.translate(0.24, 0, 0)
+      return g
+    })
+  }
   if (detailed)
     return (x, y, z, s, a) =>
       put(
@@ -1023,8 +1045,10 @@ export async function resorts(scene, u) {
   await inland(scene, { block, put, frame, flush, cliff })
   architecture({ put, block, box, pole, ball, frame, matte, flush }, scene, u)
   const vegetationSeed = seed
-  resort(14, -145, -1.06, 12, 15, 'reef')
-  resort(4, -197, -0.69, 12, 15, 'reef')
+  // The two white wings turn towards the play court in the aerial
+  // reference. Preserve the coastal setbacks, vary the frontage angle.
+  resort(14, -145, -0.58, 12, 15, 'reef')
+  resort(4, -197, -0.08, 12, 15, 'reef')
   resort(-47, -295, -0.55, 14, 19, 'westin')
   resort(-151, -545, -0.49, 13, 13)
   headland(scene, u, { frame, put, block, beam, ball, pole, matte, flush })
@@ -1067,24 +1091,30 @@ export async function resorts(scene, u) {
   flush(scene, true)
   beachLife()
 
+  // Preserve the random stream and move whole plants outside the play court.
+  const verge = (x,z) => z < -6 && z > -53 ? 31.3 + .35*cos(z+x) : x
   seed = vegetationSeed
   frame(0, 0, 0)
   for (let z = -185; z < 237; z += range(2.9, 6)) {
     if (z > -10 && z < 168) continue
-    let x = coast(z) + range(16, 23)
-    if (z < 6 || z > 42) palm(x, z, range(6, 15), range(0.8, 1.17))
-    palm(coast(z) + range(24, 35), z + 1, range(7, 16), 1, false)
+    let x = verge(coast(z) + range(16, 23), z)
+    const scale = z > -68 && z < -30 ? .58 : 1
+    if (z < 6 || z > 42) palm(x, z, range(6, 15), range(0.8, 1.17), true, undefined, false, scale)
+    palm(verge(coast(z) + range(24, 35), z+1), z + 1, range(7, 16), 1, false, undefined, false, scale)
     if (z > 8 && z < 126) palm(coast(z) + range(32, 45), z + 3, range(8, 17), 1.1, false)
     for (let i = 0; i < 8; i++) {
-      let a = coast(z) + range(20, 30)
+      const raw = coast(z) + range(20, 30)
+      const b = z + range(-4,4)
+      const a = verge(raw,b)
+      const scale = a === raw ? 1 : .46
       put(
         ball,
         a,
         ground(a, z) - 0.19,
-        z + range(-4, 4),
-        range(1, 3.3),
-        range(0.62, 1.26),
-        range(1, 4),
+        b,
+        range(1, 3.3)*scale,
+        range(0.62, 1.26)*scale,
+        range(1, 4)*scale,
         pick([0x48672a, 0x3d591d, 0x698530, 0x314819]),
         rand() * 6,
         shrub,
@@ -1092,7 +1122,7 @@ export async function resorts(scene, u) {
     }
     for (let i = 0; i < 14; i++) {
       let b = z + range(-3, 3),
-        a = coast(b) + range(16, 20) + (b > -16 && b < -5 ? 5 : 0)
+        a = verge(coast(b) + range(16, 20) + (b > -16 && b < -5 ? 5 : 0), b)
       put(
         blades[1],
         a,
@@ -1112,9 +1142,10 @@ export async function resorts(scene, u) {
     if (z > -9 && z < 165) continue
     let x = coast(z) + range(15.7, 17.4)
     if (z > -16 && z < -8) x += 5 // Keep the seafront path clear.
+    x = verge(x,z)
     bush(x, ground(x, z) - 0.2, z, range(7, 11), 1.57 + range(-0.49, 0.49))
     for (let j = 0; j < 3; j++) {
-      let a = x - range(0.3, 2.3)
+      let a = verge(x - range(0.3, 2.3),z)
       fern(a, ground(a, z) - 0.11, z + j * 0.6, range(1.25, 3.4), rand() * 6)
     }
     if (z % 28 < 3 && z % 28 > 0) flush(scene, true)
@@ -1152,31 +1183,7 @@ export async function resorts(scene, u) {
     beachSeats.push([x, z])
     umbrella(x, z, z < 0 ? 0x1679a1 : z < 160 ? 0x14448d : 0xfff0d4)
   }
-  // Two rows in front of the overflow, leaving the inter-row aisle
-  // and the gap to the stairs open. Track each bed in the sand solver.
-  const loungers = []
-  for (const x of [8.04, 11.16]) {
-    for (let i = 0; i < 10; i++) {
-      const z = 102.88 + i * 1.16 + (i >= 5 ? 0.84 : 0)
-      frame(x, ground(x, z), z, -1.57 + 0.058 * sin(i * 43))
-      for (const k of [-1, 1]) {
-        block(k * 0.344, 0.316, 0.19, 0.052, 0.063, 1.61, 0xbcb7ad)
-        block(k * 0.344, 0.54, -0.809, 0.05, 0.063, 0.717, 0xbcb7ad, 0, matte, 0.67)
-        for (const j of [-1, 1])
-          block(k * 0.344, 0.136, j * 0.62, 0.055, 0.374, 0.059, 0x77736a, 0, matte, j * 0.34)
-      }
-      put(cushion, 0, 0.335, 0.244, 0.68, 0.08, 1.52, 0x969a98)
-      put(cushion, 0, 0.546, -0.794, 0.68, 0.086, 0.725, 0x939898, 0, matte, 0.67)
-      if ((i + x * 17) % 4 < 1.6) put(cushion, 0, 0.397, 0.36, 0.56, 0.043, 0.39, 0x0ca0bf)
-      loungers.push([x, z])
-    }
-  }
-  frame(9.48, ground(9.48, 117.12), 117.12)
-  for (const k of [-1, 1])
-    for (const j of [-1, 1]) put(pole, k * 1.14, 1.074, j * 1.39, 0.031, 2.32, 0.031, 0x938779)
-  for (let i = 0; i < 16; i++)
-    block(0, 2.205 + 0.038 * cos(i * 0.41), -1.4 + i * 0.185, 2.4, 0.048, 0.183, 0xa79272)
-  beachSeats.push([9.48, 117.12])
+  buildTideline({frame,put,block,beam,pole,ball,cushion,matte,umbrella})
   // The line of trees thickens where the northern strand turns towards
   // the reef. Keep the walkable strip clear at the foot of the bank.
   frame(0, 0, 0)
@@ -1198,18 +1205,13 @@ export async function resorts(scene, u) {
       cliff,
     )
   }
-  for (let j = 0; j < 4; j++) {
-    frame(coast(-26) + 9.9 + j * 1.04, 1.04 + j * 0.101, -26 + j * 0.26, 0.24)
-    put(ball, 0, 0, 0, 0.48, 0.25, 2.43, [0xe69719, 0xe06221, 0x159cb6, 0xf2c32e][j])
-    for (let a of [-0.7, 0.7]) put(ball, 0, 0.19, a, 0.31, 0.1, 0.49, 0x5f5140)
-  }
   frame(0, 0, 0)
   flush(scene, true)
   // Secondary planting at the feet of the towers, kept clear of the deck.
   for (let i = 0; i < 57; i++) {
     const z = range(-91, 210)
     if (z > -9 && z < 168) continue
-    palm(coast(z) + range(20, 26), z, range(4.5, 9), range(0.72, 0.95), false)
+    palm(verge(coast(z) + range(20, 26),z), z, range(4.5, 9), range(0.72, 0.95), false)
   }
   flush(scene, true)
   // Pale coral fragments and darker grains at the last tide mark.
@@ -1238,7 +1240,6 @@ export async function resorts(scene, u) {
   flush(scene, false, 1)
   return gardens(scene, u, {
     beachSeats,
-    loungers,
     broad,
     frame,
     put,
@@ -1248,6 +1249,7 @@ export async function resorts(scene, u) {
     beam,
     fern,
     palm,
+    streetPalm(...args){const saved=seed; palm(...args);seed=saved},
     bush,
     trees,
     range,

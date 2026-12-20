@@ -1,0 +1,71 @@
+// Hold only optional downloads. Keep one live animation loop, physics and
+// rendering on the server's normal code path while switching viewpoints.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+let release
+const held = new Promise((r) => (release = r))
+try {
+  const p = await b.newPage({ viewport: { width: 800, height: 450 } })
+  const requested = [],
+    errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await p.route(
+    /\/(?:shrub_04|fern_02|calathea_orbifolia_01)\.(?:bin|gltf)$|\/(?:stone_pathway_02|coral_stone_wall|gravel_concrete_02)_\w+_2k\.jpg$/,
+    async (r) => {
+      requested.push(r.request().url().split('/').at(-1))
+      await held
+      await r.continue()
+    },
+  )
+  await p.route('**/main.js', async (r) => {
+    const res = await r.fetch()
+    await r.fulfill({
+      response: res,
+      body: (await res.text()) + '\nObject.assign(window,{state,teleport,grounds,stream})',
+    })
+  })
+  const base = process.env.SIMULATOR_URL || 'http://localhost:5000'
+  await p.goto(base + '/?place=lounge-648&time=13:00&speed=0', { waitUntil: 'domcontentloaded' })
+  await p.waitForFunction(() => window.stream && document.getElementById('loading').hidden)
+  assert.deepEqual(requested, [])
+  const jump = (i) =>
+    p.evaluate(async (i) => {
+      teleport(i)
+      for (let j = 0; j < 4; j++) await new Promise(requestAnimationFrame)
+      if (!document.getElementById('loading').hidden) throw Error('loading screen')
+      const { x, z, height, level } = state()
+      return [x, z, height, level, grounds.allowed(x, z, x, z, false, level)]
+    }, i)
+  const pose = await jump(73)
+  assert.deepEqual(pose, [54.79, 136.65, 4.26, 0, true])
+  assert(requested.length > 0)
+  console.log('Withheld high detail, door position and floor', pose)
+  await p.click('#auto')
+  await p.waitForFunction(() => state().x > 58)
+  await p.click('#auto')
+  assert.equal(await p.evaluate(() => state().height), 4.26)
+  await jump(41)
+  await jump(95)
+  assert.equal(await p.evaluate(() => grounds.allowed(104.43, 47.444, 104.43, 47.404, false, 1)), false)
+  await jump(106)
+  assert.equal(await p.evaluate(() => grounds.allowed(73.6, 123.5, 73.6, 123.46, false, 1)), false)
+  assert.deepEqual(await jump(73), pose)
+  release()
+  await p.waitForFunction(() => stream.stats.ready === 6 || stream.stats.failed)
+  const info = await p.evaluate(() => stream.stats)
+  assert.equal(info.failed, 0)
+  assert.equal(info.ready, 6)
+  console.log('Assets ready', info)
+  const count = requested.length
+  await jump(41)
+  await jump(106)
+  assert.deepEqual(await jump(73), pose)
+  assert.equal(requested.length, count)
+  assert.equal(new Set(requested).size, count)
+  assert.deepEqual(errors, [])
+  console.log('Door crossing, barriers and jump round trip passed. Unique optional files', requested)
+} finally {
+  release()
+  await b.close()
+}

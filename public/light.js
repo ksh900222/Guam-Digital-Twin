@@ -1,4 +1,5 @@
-import { waterfall, flume, smallSlide } from './layout.js'
+import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
+import { waterfall, flume, smallSlide, towelStand } from './layout.js'
 import { fixtures } from './banks.js'
 import * as T from './three.module.min.js'
 
@@ -166,7 +167,7 @@ export function bounceLighting(scene, u, water) {
        ${kind === 'glass' ? 'varying vec3 paneUV;' : ''}
        uniform sampler2D deckColor,waterNoise; uniform mat4 deckVP; uniform samplerCube skyBeach,skyPool,skyGrill,skyDoor;
        uniform vec4 coverage;
-       vec3 localReflection(vec3 P,vec3 R,float lod){
+       vec3 localReflection(vec3 P,vec3 R,float lod,vec3 fallback){
          // Weights depend on the reflecting surface, never on the viewer's zone.
          float south=smoothstep(66.,101.,P.z);
          float bar=(1.-smoothstep(20.,34.,P.x))*smoothstep(124.,141.,P.z);
@@ -188,7 +189,9 @@ export function bounceLighting(scene, u, water) {
            float inside=1.-smoothstep(0.,1.,max(max(abs(P.z-135.5)-3.5,abs(P.x-53.2)-4.2),abs(P.y-5.815)-1.645));
            color+=w.w*textureLod(skyDoor,mix(R,normalize(ray),inside),lod).rgb;
          }
-         return color;
+         // A non-finite HDR mip can poison the paving even at tiny weights,
+         // then spread through the pool mirror. Keep the lit surface there.
+         return any(isnan(color))||any(isinf(color)) ? fallback : color;
        }
        uniform sampler2D focusField,wetField;
        uniform vec3 solarDir;
@@ -233,13 +236,21 @@ export function bounceLighting(scene, u, water) {
            vec3 indirect=vec3(.096,.31,.34)*(proximity*.4+pulse)*openSide*mix(1.,.35,sunDown)*(1.-darkMode);
            outgoingLight+=diffuseColor.rgb*indirect*activePool;
          }
+         // Sky from the open slot between the pond screen and the eave.
+         // Limit the bounce to surfaces below the canopy on this floor.
+         if(P.x>53.3 && P.x<57.4 && P.z>127. && P.z<138.2 && P.y<7.9){
+            float opening=1.-smoothstep(54.6,57.4,P.x);
+            float faceSlot=max(0.,dot(Nw,normalize(vec3(54.19-P.x,7.94-P.y,.0))));
+            float bay=1.-smoothstep(135.4,138.2,P.z);
+            outgoingLight+=diffuseColor.rgb*vec3(.36,.32,.28)*faceSlot*(.29+.71*opening)*(.4+.6*bay)*(1.-darkMode)*(1.-sunDown*.75);
+         }
          if(probeReady>.0&&activePool>0.){
            vec3 baseLight=outgoingLight;
            float baseAlpha=diffuseColor.a;
            ${
              kind === 'steel'
                ? `
-             vec3 env=localReflection(P,Rw,.88).rgb;
+             vec3 env=localReflection(P,Rw,.88,baseLight);
              float glint=pow(max(0.,dot(Rw,solarDir)),340.)*(1.-darkMode);
              float under=pow(max(0.,1.-abs(Rw.y+.16)),8.);
              outgoingLight=.13*outgoingLight+env*1.17+mix(.042,.007,darkMode);
@@ -249,7 +260,7 @@ export function bounceLighting(scene, u, water) {
            `
                : kind === 'glass'
                  ? `
-             vec3 env=localReflection(P,Rw,.61).rgb;
+             vec3 env=localReflection(P,Rw,.61,baseLight);
              outgoingLight=mix(outgoingLight*.22,env,.64+.34*fresnel);
              float seam=1.-smoothstep(.0,.007,min(paneUV.x,1.-paneUV.x));
              float led=paneUV.z*darkMode;
@@ -261,19 +272,28 @@ export function bounceLighting(scene, u, water) {
            `
                  : kind === 'doorGlass'
                    ? `
-             vec3 env=localReflection(P,Rw,.45);
+             vec3 env=localReflection(P,Rw,.45,baseLight);
              outgoingLight=env*vec3(.91,.98,1.)+.08*outgoingLight;
-             diffuseColor.a=.26+.65*fresnel;
+             // The enclosed link faces the timber canopy, not the palm court.
+             bool crossingLeaf=P.y>8.57&&P.y<11.18&&P.x>81.4&&P.x<82.79&&abs(P.z-97.)<1.2;
+             bool pondWindow=abs(P.x-57.36)<.04 && P.z<135.45 && P.z>126.24;
+             bool pondDoor=P.x>55.89 && P.x<57.51 && P.z>=135.45 && P.z<137.86;
+             diffuseColor.a=pondWindow ? .68+.27*fresnel : (pondDoor ? .22 : .101)+.62*fresnel;
+             if(crossingLeaf){
+               float stripe=exp(-45.*abs(Rw.y-.32))*max(0.,Rw.x);
+               outgoingLight=vec3(.015,.025,.039)+vec3(.07,.1,.15)*(1.-sunDown)*max(0.,-Rw.z)+vec3(.62,.55,.39)*stripe;
+               diffuseColor.a=.22+.5*fresnel;
+             }
            `
                    : kind === 'window'
                      ? `
-             vec3 env=localReflection(P,Rw,1.32).rgb;
+             vec3 env=localReflection(P,Rw,1.32,baseLight);
              outgoingLight=mix(outgoingLight,env*vec3(.59,.72,.78),activePool*(.46+.49*fresnel)*(1.-.58*sunDown));
            `
                      : `
              float polished=${kind === 'varnish' ? '1.' : kind === 'timber' ? '.24' : '.13'}+damp*.58;
              float micro=${m.isMeshStandardMaterial ? 'roughnessFactor' : '.6'};
-             vec3 env=localReflection(P,Rw,1.2+3.8*micro-1.6*polished).rgb;
+             vec3 env=localReflection(P,Rw,1.2+3.8*micro-1.6*polished,baseLight);
              float shine=pow(max(.0,dot(Rw,solarDir)),94.)*max(.0,Nw.y);
              outgoingLight*=1.-.18*damp;
              outgoingLight=mix(outgoingLight,env,polished*(.055+.39*fresnel)*activePool);
@@ -283,6 +303,8 @@ export function bounceLighting(scene, u, water) {
                 vec2 grain=texture2D(waterNoise,P.xz*.31).rg-.5;
                 // Reject raised curbs, faces behind the mirror and distorted texels near its edges.
                 float wetness=damp*(1.-smoothstep(.055,.135,abs(y)));
+                if(abs(P.x-55.22)<.531 && P.z>129.61 && P.z<135.34 && abs(y-.119)<.012)
+                   wetness=.12+.85*(1.-smoothstep(54.98,55.19,P.x+grain.x*.11));
                 vec4 rp=deckVP*vec4(P,1.);
                 vec2 coord=rp.xy/max(.001,rp.w)*.5+.5;
                 float fade=1.-smoothstep(.43,.5,max(abs(coord.x-.5),abs(coord.y-.5)));
@@ -381,6 +403,23 @@ export async function gardenLights(scene, u, bridges) {
         }
       }
   }
+  // Approximate spill from the café, counter and stair edges at night.
+  // Use the ground and terrace channels so the light follows the change in grade.
+  // Stone entry lights and the spill along the green wall at 04:45.
+  for(const z of [100.67,103.87]) lamp(47.44,z,5.23,1.28)
+  lamp(46.97,102.52,3.55,1.08)
+  lamp(49.8,108.42,4.08,.62)
+  lamp(50.09,97.72,3.77,.53)
+  lamp(poolDesk[0],poolDesk[1]-2.57,4.15,.68)
+  lamp(42.44,4.68,2.91,.34)
+  for(let x=northFoot+.18;x<northTop;x+=1.37){
+    const t=(x-northFoot)/(northTop-northFoot)
+    for(const side of [-.84,.84]){
+      lamp(x,northAxis+side,2.42,.41*(1-t))
+      lamp(x,northAxis+side,2.42,.64*t,3)
+    }
+  }
+  for(const z of [6.04,9.1,12.3])lamp(52.2,z,5.7,.41,3)
   for (const [[x, z], [a, b]] of bridges) {
     const len = Math.hypot(a - x, b - z)
     for (let k of [-1, 1])
@@ -559,6 +598,22 @@ export async function gardenLights(scene, u, bridges) {
         // Skylight through the opening along the return path and cream tiled landing.
         vec3 portal=(positionG-vec3(47.,5.3,137.6))/vec3(10.,3.2,3.8);
         bounceG+=vec3(.206,.209,.214)*max(0.,1.-.51*dot(portal,portal))*(.83+.17*normalG.y);
+        // Daylight reaches the towel booth through two open faces. The
+        // inner counter also sees the LED under the front eave.
+        vec3 booth=positionG-vec3(${towelStand.x},4.17,${towelStand.z});
+        if(dot(booth,booth)<17.){
+          vec2 front=vec2(sin(${towelStand.yaw}),cos(${towelStand.yaw})), along=vec2(front.y,-front.x);
+          vec2 local=vec2(dot(booth.xz,along),dot(booth.xz,front));
+          vec2 aperture=vec2(dot(normalG.xz,along),dot(normalG.xz,front));
+          float canopy=(1.-smoothstep(1.9,2.8,booth.y))*(1.-smoothstep(1.63,2.83,length(local)));
+          float skySide=smoothstep(-1.1,.64,local.y)*max(.0,aperture.y)
+                       +smoothstep(-1.2,1.1,local.x)*max(.0,aperture.x);
+          vec3 ledBar=vec3(${towelStand.led.join(",")});
+          vec3 toBar=vec3(clamp(local.x,-ledBar.x,ledBar.x)-local.x,ledBar.y-booth.y,ledBar.z-local.y);
+          float incidence=max(0.,dot(normalize(toBar+vec3(0.,.001,0.)),vec3(aperture.x,normalG.y,aperture.y)));
+          float strip=incidence/(.37+dot(toBar,toBar))*(1.-smoothstep(1.84,2.17,booth.y));
+          bounceG+=canopy*(vec3(.72,.84,.98)*(.33+.47*skySide+.22*normalG.y)+vec3(.83,.72,.55)*strip);
+        }
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*bounceG*(1.-afterDark)*probeFadeG*(1.-twilight*.6);
         `,
           )

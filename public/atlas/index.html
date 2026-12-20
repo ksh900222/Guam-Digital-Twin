@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>투몬만 · 두 호텔의 보행 지도</title>
+    <style>
+      :root {
+        --ink: #15383b;
+        --teal: #007563;
+        --light: #e2f2ed;
+        --fine: #d2deda;
+        --grey: #52716f;
+        --gold: #995317;
+        color: var(--ink);
+        background: #f3f6f3;
+        font:
+          15px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          sans-serif;
+        word-break: keep-all;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      a,
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        text-decoration: none;
+      }
+      button,
+      a.btn {
+        border: 1px solid var(--fine);
+        border-radius: 9px;
+        background: white;
+        padding: 8px 13px;
+        cursor: pointer;
+        font-weight: 600;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      button:hover,
+      a.btn:hover {
+        border-color: var(--teal);
+      }
+      button[aria-pressed='true'],
+      .primary {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      header {
+        background: #103437;
+        color: white;
+      }
+      header > div,
+      main,
+      footer {
+        width: min(1720px, 95%);
+        margin: auto;
+      }
+      header > div,
+      .row,
+      nav,
+      .tools,
+      .key,
+      footer,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      header > div,
+      .row,
+      footer {
+        justify-content: space-between;
+      }
+      header > div {
+        padding: 19px 0;
+      }
+      header button,
+      header a.btn {
+        background: #204649;
+        color: #f5fffa;
+        border-color: #457071;
+      }
+      header a.btn {
+        color: #c4ede1;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(21px, 2.1vw, 32px);
+        letter-spacing: -0.05em;
+        font-weight: 670;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.04em;
+      }
+      small {
+        display: block;
+        color: #9bdfcc;
+        letter-spacing: 0.22em;
+        font-size: 11px;
+        font-weight: 680;
+      }
+      nav {
+        padding: 17px 0;
+        gap: 6px;
+      }
+      nav button {
+        border-radius: 22px;
+        padding: 8px 15px;
+      }
+      nav button:last-child {
+        margin-left: auto;
+        border-style: dashed;
+      }
+      .sheet {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(304px, 24vw, 376px);
+        gap: 15px;
+        align-items: start;
+      }
+      .frame,
+      aside {
+        border: 1px solid var(--fine);
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .frame > .row {
+        padding: 15px 18px;
+        border-bottom: 1px solid var(--fine);
+      }
+      .tools {
+        gap: 5px;
+      }
+      .tools button {
+        padding: 6px 10px;
+      }
+      .tools .size {
+        font-size: 18px;
+        line-height: 21px;
+        min-width: 36px;
+      }
+      #view {
+        position: relative;
+        aspect-ratio: 1080/660;
+        overflow: hidden;
+        background: #f7f6f0;
+        touch-action: pan-y;
+      }
+      #view.zoom,
+      #view.pin {
+        touch-action: none;
+        cursor: grab;
+      }
+      #view.pin {
+        cursor: crosshair;
+      }
+      svg {
+        width: 100%;
+        display: block;
+        user-select: none;
+        font-family: inherit;
+      }
+      #view svg {
+        height: 100%;
+        position: absolute;
+        transform-origin: 0 0;
+      }
+      g[data-id] {
+        cursor: pointer;
+        outline: none;
+      }
+      g[data-id] circle {
+        fill: #063f45;
+        stroke: #fff;
+        stroke-width: 3;
+      }
+      g[data-id] text {
+        fill: white;
+        font-size: 15px;
+        font-weight: 750;
+      }
+      g[data-id].on circle,
+      g[data-id]:focus circle,
+      g[data-id]:hover circle {
+        fill: #c44c24;
+        stroke-width: 4;
+      }
+      g[data-id] .halo {
+        fill: transparent;
+        stroke: none;
+      }
+      g[data-id].on .halo {
+        fill: #f38952;
+        opacity: 0.3;
+        stroke: none;
+      }
+      .key {
+        padding: 11px 16px;
+        gap: 8px 16px;
+        font-size: 13px;
+        color: var(--grey);
+        border-top: 1px solid var(--fine);
+      }
+      i {
+        display: inline-block;
+        vertical-align: middle;
+        width: 25px;
+        height: 0;
+        border-top: 3px solid #008879;
+        margin-right: 5px;
+      }
+      i.gap {
+        border-top: 3px dashed #c27a23;
+      }
+      i.blue {
+        height: 12px;
+        width: 18px;
+        border: 1px solid #518aa8;
+        background: #c6e6f2;
+      }
+      i.sim {
+        border-color: #8666a6;
+      }
+      #hint {
+        font-size: 14px;
+        padding: 12px 17px;
+        background: #f3faf7;
+        border-top: 1px solid var(--fine);
+        color: #335852;
+      }
+      aside {
+        padding: 17px;
+      }
+      .chip {
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.025em;
+        color: var(--teal);
+        background: var(--light);
+        padding: 4px 9px;
+        border-radius: 5px;
+      }
+      .chip.guess {
+        background: #fbefdd;
+        color: var(--gold);
+      }
+      .time {
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--teal);
+        font-variant-numeric: tabular-nums;
+      }
+      #name {
+        margin: 12px 0 5px;
+        font-size: 20px;
+        line-height: 1.35;
+        letter-spacing: -0.035em;
+      }
+      #note {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #425e5c;
+      }
+      #evidence {
+        color: var(--grey);
+        font-size: 12px;
+        margin-top: 9px;
+      }
+      .actions {
+        margin-top: 14px;
+        gap: 6px;
+      }
+      .actions a.btn {
+        font-size: 13px;
+        padding: 7px 11px;
+      }
+      .actions .jump {
+        color: var(--teal);
+        border-color: #aad7cd;
+        background: #eef9f5;
+      }
+      #list {
+        border-top: 1px solid var(--fine);
+        padding-top: 8px;
+        margin-top: 15px;
+        max-height: clamp(230px, 29vw, 470px);
+        overflow: auto;
+      }
+      #list button {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 10px;
+        border: 0;
+        text-align: left;
+        font-weight: 500;
+        padding: 8px;
+        white-space: normal;
+      }
+      #list button b {
+        font-size: 12px;
+        min-width: 33px;
+        font-weight: 730;
+      }
+      #list button span {
+        margin-left: auto;
+        color: var(--grey);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      #list button:hover,
+      #list button[aria-pressed='true'] {
+        background: var(--light);
+        color: var(--teal);
+      }
+      footer {
+        font-size: 13px;
+        color: var(--grey);
+        padding: 20px 0 28px;
+      }
+      footer a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #editor {
+        padding: 15px;
+        border-top: 1px solid var(--fine);
+        background: #fff9ed;
+      }
+      textarea {
+        padding: 9px;
+        display: block;
+        width: 100%;
+        margin: 8px 0;
+        resize: vertical;
+        border-radius: 6px;
+        border: 1px solid #b6cbc5;
+      }
+      #msg {
+        color: var(--teal);
+        font-size: 13px;
+      }
+      #prints {
+        display: none;
+      }
+      @media (max-width: 1000px) {
+        .sheet {
+          grid-template-columns: 1fr;
+        }
+        #list {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          max-height: none;
+        }
+        nav button:last-child {
+          margin: 0;
+        }
+      }
+      @media (max-width: 620px) {
+        header > div {
+          padding: 12px 0;
+        }
+        header > div,
+        main,
+        footer {
+          width: 95%;
+        }
+        small {
+          font-size: 10px;
+        }
+        header button,
+        header a.btn {
+          padding: 5px 9px;
+          font-size: 12px;
+        }
+        nav {
+          gap: 5px;
+          padding: 10px 0;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 5px 9px;
+        }
+        .frame > .row {
+          padding: 10px;
+          gap: 6px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .tools button,
+        .tools button.size {
+          font-size: 12px;
+          min-width: 0;
+          padding: 4px 9px;
+          line-height: 19px;
+        }
+        .tools button.size {
+          font-size: 17px;
+        }
+        .key {
+          font-size: 12px;
+          padding: 8px;
+          gap: 5px 12px;
+        }
+        #hint {
+          font-size: 13px;
+          padding: 9px 12px;
+        }
+        .sheet {
+          gap: 10px;
+        }
+        aside {
+          padding: 13px;
+        }
+        #list {
+          grid-template-columns: 1fr;
+        }
+        #list button {
+          padding: 10px;
+        }
+        #view {
+          aspect-ratio: 1.4;
+        }
+        #view svg {
+          position: relative;
+        }
+        #name {
+          margin-top: 6px;
+          font-size: 18px;
+        }
+      }
+      @page {
+        size: A3 landscape;
+        margin: 12mm;
+      }
+      @media print {
+        body {
+          background: white;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        body > *:not(#prints) {
+          display: none !important;
+        }
+        #prints {
+          display: block;
+        }
+        .paper {
+          break-after: page;
+        }
+        .paper:last-child {
+          break-after: auto;
+        }
+        .paper h1 {
+          font-size: 25px;
+        }
+        .paper svg {
+          width: 100%;
+          max-height: 213mm;
+        }
+        .paper .key {
+          padding: 6px 0;
+        }
+        .paper .cols {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 3px 14px;
+          font-size: 13px;
+        }
+        .paper p {
+          font-size: 14px;
+          margin: 3px 0 6px;
+        }
+        .paper a {
+          color: var(--teal);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div>
+          <small>GUAM　 /　 TUMON BAY　　 01</small>
+          <h1>두짓타니 · 두짓비치 보행 지도</h1>
+        </div>
+        <div class="tools">
+          <a class="btn" href="compare.html">공식 지도 비교 · 1차안</a><a class="btn" id="privateReview" hidden href="/pool-track/#host">수영장·아쿠아 비교</a><button id="copy">지점 링크 복사</button
+          ><button id="print">전체 인쇄 · PDF</button><a class="btn" href="../">시뮬레이터 ↗</a>
+        </div>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="지도 선택"></nav>
+      <div class="sheet">
+        <div class="frame">
+          <div class="row">
+            <h2 id="title"></h2>
+            <div class="tools">
+              <button id="pin">수정 위치 찍기</button
+              ><button id="less" class="size" aria-label="축소">−</button><button id="fit">전체 보기</button
+              ><button id="more" class="size" aria-label="확대">＋</button>
+            </div>
+          </div>
+          <div id="view"></div>
+          <div class="key" id="legend"></div>
+          <div id="hint"></div>
+          <div id="editor" hidden>
+            <div class="row"><b id="coord"></b><button id="close">표시 지우기</button></div>
+            <textarea id="memo" rows="2" placeholder="예) 이 기둥을 창가 쪽으로 옮겨 주세요."></textarea>
+            <div class="row">
+              <button class="primary" id="send">수정 요청 복사</button
+              ><span>복사한 내용을 대화에 붙여 넣으세요.</span>
+            </div>
+          </div>
+        </div>
+        <aside>
+          <div class="row"><span class="chip" id="tag"></span><span class="time" id="time"></span></div>
+          <h3 id="name"></h3>
+          <p id="note"></p>
+          <p id="evidence"></p>
+          <div class="actions" id="links"></div>
+          <div id="list" aria-label="지도 지점"></div>
+        </aside>
+      </div>
+      <footer>
+        <span
+          >검토용 비축척 도면 · 2차안　|　번호를 누르면 해당 영상 시점과 현재 장면을 확인할 수 있습니다.</span
+        >
+        <span id="msg" role="status"></span>
+        <div class="tools">
+          <a target="_blank" rel="noopener" href="https://youtu.be/JfYkAyXpAIc">현장 투어</a> ·
+          <a target="_blank" rel="noopener" href="https://www.dusitplace.com/floor-map">공식 층별도</a> ·
+          <a
+            target="_blank"
+            rel="noopener"
+            href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=144.8035%2C13.5120%2C144.8082%2C13.5167&bboxSR=4326&imageSR=4326&size=1300%2C1336&format=jpg&f=image"
+            >Esri 위성영상</a
+          >
+        </div>
+      </footer>
+    </main>
+    <div id="prints"></div>
+    <script>
+      const review = document.getElementById('privateReview')
+      if (location.port === '5000' || location.port === '8080') review.hidden = false
+      else review.remove()
+    </script>
+    <script src="plans.js"></script>
+    <script src="reader.js"></script>
+  </body>
+</html>

@@ -1,7 +1,30 @@
+import {oceanLounge} from './ocean-lounge.js'
+import { stairGuard } from './stair-guard.js'
+import {balcony,overlook} from './rail-plan.js'
+import {boutique,galleryCorner} from './boutique.js'
+import {spaHall} from './spa.js'
+import { readingBay } from './reading.js'
+import {threshold} from './pond-entry-plan.js'
+import {beachCourt} from "./rotunda.js"
+import { street } from './street.js'
+import { upperCourt } from "./hotel-route.js"
+import { northShops } from './north-shops.js'
+import { beachDesk } from './beach-desk.js'
+import { fanHall } from './fan-hall.js'
+import { centralCourt } from './central-court.js'
+import { southWing } from './south.js'
+import { buildCrossing, slattedBay, southGallery, offsetGallery } from './crossing.js'
+import { bayEntrance } from './bay-entrance.js'
+import { buildLiftHall } from './lift-hall.js'
+import { stairHall } from './stair-hall.js'
+import { aqua, restaurantFront } from './aqua.js'
+import { arrivalHall, receptionHall, cafeBay } from './arrival.js'
+import { windowLounge } from './window-lounge.js'
+import { loungeSuite } from './lounge.js'
 import * as T from './three.module.min.js'
-import { interiorFinish, floorReflections } from './interior-light.js'
+import { roomLights, interiorFinish, floorReflections } from './interior-light.js'
 
-import { rise } from './hotel-route.js'
+import { northPoint, landing, diningPlan, rise, flights, lobbyEsc, shopBay, gourmet, cafeEdge, turn, lobbyStair, thaniDesk, lobbyWindow, north, well, gallery, checkin } from './hotel-route.js'
 
 const pi = Math.PI,
   { sin, cos } = Math
@@ -18,6 +41,8 @@ export function entrance(scene, u, kit) {
   const { block, put, pole, cushion, D, flush, pane } = kit
   const base = D + 0.09,
     first = scene.children.length
+  u.roomLights = roomLights()
+  const stone = interiorFinish(u, 'STONE', base, rise)
   const [plaster, wood, floor, metal] = ['PLASTER', 'TIMBER', 'PAVING', 'METAL'].map((key) =>
     interiorFinish(u, key, base, rise),
   )
@@ -31,6 +56,14 @@ export function entrance(scene, u, kit) {
     color: 0x95bbc8,
     depthWrite: false,
   })
+  const railPane = interiorFinish(u, 'RAIL', base, rise)
+  const windowPane = interiorFinish(u, 'WINDOW', base, rise)
+  for (const m of [railPane, windowPane]) {
+    m.transparent = true
+    m.depthWrite = false
+  }
+  const cloth = interiorFinish(u, 'CLOTH', base, rise)
+  const rug = interiorFinish(u, 'RUG', base, rise)
   const box = (x, y, z, w, h, d, c, m = plaster, a = 0, t = 0, r = 0) =>
     block(x, base + y, z, w, h, d, c, a, m, t, r)
   const part = (g, x, y, z, w, h, d, c, m = plaster, a = 0, t = 0, r = 0) =>
@@ -55,41 +88,109 @@ export function entrance(scene, u, kit) {
   const leaves = interiorFinish(u, 'LEAF', base, rise)
   leaves.side = T.DoubleSide
   const clay = new T.CylinderGeometry(1, 0.72, 1, 20)
-  function planter(x, z, s = 1, y = 0) {
-    part(clay, x, y + 0.34 * s, z, 0.33 * s, 0.68 * s, 0.33 * s, ink, wood)
-    for (let j = 0; j < 10; j++)
-      rod(x, y + (0.11 + j * 0.054) * s, z, (0.257 + 0.0074 * j) * s, 0.017 * s, 0x39302b, metal)
-    rod(x, y + 0.68 * s, z, 0.32 * s, 0.032, bronze, plaster)
-    for (let i = 0; i < 43; i++) {
+  function planter(x, z, s = 1, y = 0, form, crownOnly=false) {
+    const kind = form ?? (
+      x === 79.66 || (y === 2 * rise && x === diningPlan.palm[0])
+        ? 1
+        : x === 80.38
+          ? 0
+          : Math.floor(Math.abs(sin(x * 14.21 + z * 4.2)) * 3))
+    if(!crownOnly){
+    if (kind === 0) part(cushion, x, y + 0.31 * s, z, 0.595 * s, 0.62 * s, 0.595 * s, 0xbfb3a3, stone)
+    if (kind === 1) part(sphere, x, y + 0.32 * s, z, 0.365 * s, 0.386 * s, 0.365 * s, 0x463630, metal)
+    if (kind === 2) {
+      part(clay, x, y + 0.34 * s, z, 0.33 * s, 0.68 * s, 0.33 * s, ink, wood)
+      for (let j = 0; j < 10; j++)
+        rod(x, y + (0.11 + j * 0.054) * s, z, (0.257 + 0.0074 * j) * s, 0.017 * s, 0x39302b, metal)
+    }
+    rod(x, y + 0.645 * s, z, 0.32 * s, 0.032, bronze, plaster)
+    }
+    for (let i = 0; i < (kind === 0 ? 18 : kind === 1 ? 9 : 32); i++) {
       const a = i * 2.4 + x,
         k = (i % 11) / 11,
         len = (1.27 - 0.59 * k + 0.21 * sin(i * 13)) * s,
         t = 0.06 + 0.94 * k
+      if (kind === 1) {
+        const L = s * (1.14 + 0.39 * sin(i)),
+          tilt = 0.48 + 0.092 * i
+        for (let j = 0; j < 12; j++) {
+          const b = j / 12,
+            r = L * b * sin(tilt),
+            h = y + s * 0.59 + L * (b * cos(tilt) - 0.31 * b * b)
+          part(
+            pole,
+            x + r * sin(a),
+            h,
+            z + r * cos(a),
+            0.009 * s,
+            L * 0.125,
+            0.009 * s,
+            0x60652c,
+            plaster,
+            a,
+            tilt + 0.51 * b,
+          )
+          for (const k of [-1, 1]) {
+            const l = s * (0.22 + 0.15 * sin(b * pi))
+            part(
+              blade,
+              x + r * sin(a) + k * 0.34 * l * cos(a),
+              h + 0.024,
+              z + r * cos(a) - k * 0.34 * l * sin(a),
+              s * 0.063,
+              l,
+              l * 0.51,
+              j % 2 ? 0x41692b : 0x335023,
+              leaves,
+              a + k * 1.08,
+              1.23 + 0.24 * b,
+            )
+          }
+        }
+        continue
+      }
       const r = 0.5 * len * sin(t) + 0.043 * s
       part(
         blade,
         x + sin(a) * r,
         y + 0.622 * s + 0.5 * len * cos(t),
         z + cos(a) * r,
-        (0.094 + 0.075 * cos(i) ** 2) * s,
+        (kind === 0 ? 0.31 : 0.072 + 0.051 * cos(i) ** 2) * s,
         len,
-        s * 0.63,
+        s * (kind === 0 ? 0.39 : 0.61),
         [0x4c7526, 0x81a637, 0x244c22, 0x68872b, 0x2f641c][i % 5],
         leaves,
         a,
         t,
-        0.01 * sin(i),
+        0.094 * sin(i),
       )
     }
   }
+  const openingLeft=lobbyStair.soffitX, openingRight=turn.upper+1.19, openingEnd=turn.end+1
   function lamps(x0, x1, z0, z1, y = 0) {
     for (let x = 60 + 2.5 * Math.ceil((x0 - 60) / 2.5); x < x1; x += 2.5)
       for (let z = 136.65 + 2.5 * Math.ceil((z0 - 136.65) / 2.5); z < z1; z += 2.5) {
+        if (
+          (y===rise && x>=recess.x0 && x<openingLeft && z>recess.z0 && z<recess.z1) ||
+          (y===rise && z>141.6 && x>65 && x<80.5) ||
+          (y===rise && x>75.7 && z>108 && z<142) ||
+          (!y && x >= 61 && x <= 70 && z < 131.68) ||
+          (!y && x>=67.2 && x<74.1 && z>131.72 && z<135.27) ||
+          (!y && x === 60 && z > 132 && z < 135) ||
+          (!y && x>=60 && x<76 && z>138.4) ||
+          (y === rise && x > openingLeft && x < openingRight && z > turn.top && z < openingEnd)
+        )
+          continue
+        u.roomLights.add(x, y + 3.75, z)
+        if (y === rise && z > 122 && z < 134) {
+          for (const k of [-1, 0, 1]) rod(x + k * 0.088, y + 3.774, z, 0.023, 0.028, silk, glow)
+          continue
+        }
         rod(x, y + 3.774, z, 0.112, 0.038, bronze)
         rod(x, y + 3.75, z, 0.077, 0.013, 0xffe1ae, glow)
       }
   }
-  function panel(x, y, z, w, h, a, paint, lit = false) {
+  function panel(x, y, z, w, h, a, paint, lit = false, pitch = 0) {
     const canvas = document.createElement('canvas')
     canvas.width = 768
     canvas.height = Math.min(1536, Math.round((768 * h) / w))
@@ -106,7 +207,7 @@ export function entrance(scene, u, kit) {
     })
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
     mesh.position.set(x, y + base, z)
-    mesh.rotation.y = a
+    mesh.rotation.set(pitch, a, 0, "YXZ")
     scene.add(mesh)
   }
   function lettering(x, y, z, w, h, a, label, col = '#efd69b') {
@@ -122,7 +223,7 @@ export function entrance(scene, u, kit) {
       c.fillText(label, 384, (384 * h) / w, 750)
     })
   }
-  function seat(x, z, a = 0, y = 0, c = cream, w = 0.91) {
+  function seat(x, z, a = 0, y = 0, c = cream, w = 0.91, pillow = 0x83afbf) {
     const pad = (dx, dy, dz, width, height, dep, col, t = 0) =>
       part(
         cushion,
@@ -133,15 +234,21 @@ export function entrance(scene, u, kit) {
         height,
         dep,
         col,
-        plaster,
+        dy < 0.22 ? wood : cloth,
         a,
         t,
       )
-    pad(0, 0.19, 0, w - 0.08, 0.24, 0.76, walnut)
-    pad(0, 0.38, 0, w, 0.2, 0.84, c)
+    pad(0, 0.22, 0, w - 0.125, 0.176, 0.76, walnut)
+    const count = w > 1.52 ? 3 : 1
+    for (let j = 0; j < count; j++) {
+      const dx = ((j - (count - 1) / 2) * w) / count
+      pad(dx, 0.378, 0, w / count - 0.012, 0.199, 0.84, c)
+      pad(dx, 0.407, 0.411, w / count - 0.043, 0.009, 0.018, 0xdbb687)
+      pad(dx, 0.472, 0.084, w / count - 0.12, 0.035, 0.46, c, 0.043)
+    }
     pad(0, 0.69, -0.324, w, 0.61, 0.22, c, -0.15)
     for (const s of [-1, 1]) pad(s * (w / 2 - 0.065), 0.55, 0, 0.14, 0.38, 0.84, c)
-    pad(-0.08, 0.655, -0.143, 0.46, 0.422, 0.15, 0x83afbf, -0.22)
+    pad(-0.08, 0.655, -0.143, 0.46, 0.422, 0.15, pillow, -0.22)
   }
   function shelf(x, z, width, y = 0, books = false) {
     wall(x, z, width, 0.16, oak, y, 2.8, wood)
@@ -191,75 +298,25 @@ export function entrance(scene, u, kit) {
   box(55.68, 3.16, 136.65, 3.49, 0.18, 3.12, walnut, wood)
   for (let j = 0; j < 32; j++) box(54.1 + 0.103 * j, 3.045, 136.65, 0.073, 0.07, 3.1, oak, wood)
   for (const z of [135.9, 137.4]) rod(55.87, 3, z, 0.08, 0.03, 0xffd8a5, glow)
-  for (const x of [56.36, 58.23]) box(x, 0.013, 136.65, 1.57, 0.024, 2.12, ink)
+  box(58.23, 0.013, 136.65, 1.57, 0.024, 2.12, ink)
   const doors = []
   for (const side of [-1, 1]) {
-    // One group per sliding leaf, with the frame and both sides of the pull attached.
+    // The pulls, frame and pane pivot as one around the outer stile (06:12).
     flush(scene, true)
     const leaf = new T.Group()
     const z = 136.65 + side * 0.57
     wall(57.23, z, 0.028, 1.112, 0x91aeb4, 0, 2.69, glass)
     for (const d of [-1, 1]) {
-      wall(57.23, z + d * 0.55, 0.07, 0.043, 0xab9e8e, 0, 2.72, metal)
-      box(57.23, 1.36 + d * 1.294, z, 0.07, 0.119, 1.14, 0xb9ad9d, metal)
+      wall(57.23, z + d * 0.55, 0.093, 0.083, 0x34211a, 0, 2.72, wood)
+      box(57.23, 1.36 + d * 1.294, z, 0.07, 0.119, 1.14, 0x49382e, metal)
       rod(57.23 + d * 0.104, 1.26, 136.65 + 0.148 * side, 0.024, 0.94, 0xdcdad3)
       for (const h of [0.86, 1.66]) box(57.23, h, 136.65 + 0.148 * side, 0.196, 0.031, 0.033, 0xe0ded5, metal)
     }
     flush(leaf, false)
-    doors.push([leaf, side])
+    doors.push([leaf, side, new T.Vector3(threshold.x,0,threshold.z+side*threshold.half)])
     scene.add(leaf)
   }
   // Sandblasted island relief, cut into three independently framed lights.
-  function treePanel(c) {
-    const g = c.createLinearGradient(0, 0, 768, 768)
-    g.addColorStop(0, '#ffdf9e')
-    g.addColorStop(0.6, '#fff6cf')
-    g.addColorStop(1, '#e8ae66')
-    c.fillStyle = g
-    c.fillRect(0, 0, 768, 768)
-    c.strokeStyle = c.fillStyle = '#412c20'
-    function branch(x, y, a, l, n) {
-      const X = x + l * cos(a),
-        Y = y + l * 0.52 * sin(a)
-      c.lineWidth = l * 0.15
-      c.beginPath()
-      c.moveTo(x, y)
-      c.quadraticCurveTo((X + x) * 0.5 + sin(y) * 0.14 * l, (Y + y) * 0.5, X, Y)
-      c.stroke()
-      if (n > 0) for (const k of [-1, 1]) branch(X, Y, a + k * (0.41 + 0.24 * sin(X)), l * 0.726, n - 1)
-      else {
-        c.beginPath()
-        c.ellipse(X, Y, 16, 4, a, 0, pi * 2)
-        c.fill()
-      }
-    }
-    branch(348, 530, -1.59, 268, 7)
-    for (let j = 0; j < 21; j++) {
-      c.lineWidth = 3 + (j % 5)
-      c.beginPath()
-      for (let i = 0; i <= 768; i += 5)
-        c.lineTo(i, 518 + j * 13 + 15 * sin(i * 0.012 + j * 0.4) + 6 * cos(i * 0.026))
-      c.stroke()
-    }
-    for (const y of [256, 512]) c.fillRect(0, y - 3, 768, 6)
-  }
-  function crystal(x, y, z, r) {
-    rod(x, y, z, r, 0.09, gold)
-    for (let j = 0; j < 82; j++) {
-      const a = j * 2.4,
-        d = r * Math.sqrt(j / 82),
-        l = 0.26 + 0.3 * cos((1.38 * d) / r) + 0.23 * sin(j * 13) ** 2
-      rod(
-        x + d * sin(a),
-        y - 0.5 * l,
-        z + d * cos(a),
-        0.014,
-        l,
-        j % 3 ? 0xffcf84 : 0xfff4d9,
-        j % 4 ? glow : metal,
-      )
-    }
-  }
   function slab(x1, x2, z1, z2, y, top = true) {
     const x = (x1 + x2) / 2,
       z = (z1 + z2) / 2
@@ -270,12 +327,24 @@ export function entrance(scene, u, kit) {
     const a = -Math.atan2(z2 - z1, x2 - x1),
       w = Math.hypot(x2 - x1, z2 - z1),
       n = Math.ceil(w / 1.37)
+    const benchSide = y === second && x1 === sea && (z1 === rear || z1 === corner)
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n
-      box(x1 + (x2 - x1) * t, y + 0.53, z1 + (z2 - z1) * t, w / n - 0.014, 1.026, 0.035, 0x80b4be, clear, a)
+      box(x1 + (x2 - x1) * t, y + 0.53, z1 + (z2 - z1) * t, w / n - 0.014, 1.044, 0.021, 0x80b4be, railPane, a)
+      if (!benchSide) box(x1 + ((x2 - x1) * i) / n, y + 0.53, z1 + ((z2 - z1) * i) / n, 0.009, 1.02, 0.039, 0x78aeac, metal, a)
     }
     for (const h of [0.07, 1.06])
-      box((x1 + x2) / 2, y + h, (z1 + z2) / 2, w, 0.073, 0.071, 0xc8c2b9, metal, a)
+      box(
+        (x1 + x2) / 2,
+        y + h,
+        (z1 + z2) / 2,
+        w,
+        h > 1 ? (benchSide ? .043 : .026) : .063,
+        h > 1 ? 0.036 : 0.06,
+        h > 1 ? (benchSide?0xbec6c9:0x78918d) : 0x625949,
+        metal,
+        a,
+      )
   }
   function facade(x, z1, z2, y, h = 3.8) {
     const n = Math.ceil((z2 - z1) / 1.66),
@@ -283,156 +352,284 @@ export function entrance(scene, u, kit) {
     for (let i = 0; i < n; i++) {
       const z = z1 + i * step
       wall(x, z, 0.119, 0.072, bronze, y, h, metal)
-      wall(x, z + step / 2, 0.027, step - 0.04, 0x95bac9, y, h, clear)
+      wall(x, z + step / 2, 0.027, step - 0.04, 0x95bac9, y, h, windowPane)
     }
-    for (const l of [0.1, h * 0.737, h - 0.06])
-      box(x, y + l, (z1 + z2) / 2, 0.1, 0.085, z2 - z1, bronze, metal)
+    for (const l of [0.1, h * 0.737, h - 0.06]) box(x, y + l, (z1 + z2) / 2, 0.1, 0.085, z2 - z1, bronze, metal)
   }
   // 1F, spa and reading salon opening onto the pond.
   slab(57.35, 83, 109, 146, 0, false)
   // Recessed plinths below the hotel slab and the stepped beach terrace.
   wall(70.13, 127.6, 25.88, 36.74, 0x857262, -2.26, 2.1)
   wall(71.86, 15, 20.24, 21.96, 0x806b58, -2.15, 4.47)
-  wall(83.81, -0.5, 44.5, 8.94, 0xa08874, -2.11, 6.25)
+  // Leave the lower door and escalator clear below the lobby.
+  for (const [x,X,z,Z] of [[61.575,landing.head,-4.97,3.97],[landing.head,84.945,landing.rail,3.97],[landing.head,82,-4.97,landing.far]])
+    wall((x+X)/2,(z+Z)/2,X-x,Z-z,0xa08874,-2.11,4.31)
   wall(57.36, 142.31, 0.18, 7.4)
   wall(70.17, 146, 25.82, 0.23)
   wall(83, 127.5, 0.23, 37)
-  wall(66.67, 109, 18.66, 0.22)
+  wall(74.48, 109, 3.04, 0.22)
   facade(57.36, 109, 126.25, 0)
-  lamps(58, 82, 130.6, 145)
-  wall(64.33, 126.35, 13.98, 0.18)
-  wall(62, 130.72, 0.18, 8.7)
-  wall(58.13, 135.08, 1.55, 0.18)
-  wall(61.66, 135.08, 0.72, 0.18)
-  wall(60.12, 135.08, 2.43, 0.2, walnut, 2.7, 1.1, wood)
-  shelf(59.71, 126.59, 4.42, 0, true)
-  for (const k of [-1, 1]) {
-    const x = 60.12 + k * 1.02
-    box(x, 1.35, 134.56, 1.11, 2.7, 0.116, walnut, wood, -k * 1.23)
-    rod(x - 0.1 * k, 1.18, 134.15, 0.024, 0.92, 0xc2bab0)
-    seat(59.72 + k * 1.17, 130.24, -k * 0.83)
+  lamps(58, 82, 132.1, 145)
+  // The escalator passes through the former full-width partition.
+  wall(70.56, 126.35, 1.52, 0.18)
+  wall(68.32, 131.62, 3.63, 0.17, walnut, 0, 3.79, wood)
+  wall(lobbyEsc.x + 1.71, 129.0, 0.16, 5.42, walnut, 0, 1.48, wood)
+  wall(61.69, 130.72, 0.15, 8.7)
+  // 06:13–18, open reading bay and borrowed lights looking into the cafe.
+  readingBay({box,wall,rod,part,sphere,cushion,seat,wood,plaster,cloth,rug,metal,glow,windowPane,u})
+  // 06:17–20. The canopy projects beyond the return, exposing the
+  // orange panel from the reading room. Keep the corridor face clear.
+  wall(64.136,132.12,4.852,.24,0xa95329,0,3.81,wood)
+  wall(61.786,133.61,.186,2.918,0x4b4841,0,3.81,stone)
+  wall(66.271,133.65,.57,3.02,0x504d46,0,3.81,stone)
+  for(const x of [61.882,65.982])for(const y of [1.12,2.24,3.36])
+    box(x,y,133.63,.008,.009,2.85,bronze)
+  box(64.037,3.34,134.07,4.32,.917,3.56,0xbca68a)
+  for(const x of [61.789,66.27]) {
+    box(x,1.901,135.278,x<64?.186:.568,3.80,x<64?.42:.24,0x3c3833,stone)
+    for(const h of [1.12,2.24,3.36])box(x,h,x<64?135.49:135.4,x<64?.185:.566,.009,.007,bronze)
   }
-  rod(59.7, 0.29, 131, 0.13, 0.56, walnut)
-  rod(59.7, 0.57, 131, 0.56, 0.06, cream)
-  rod(58.1, 0.79, 132.44, 0.038, 1.55, ink)
-  rod(58.1, 1.58, 132.44, 0.3, 0.42, 0xffe8c0, glow)
-  crystal(59.67, 3.35, 130.87, 0.54)
-  function counter(x, z, w, y = 0) {
-    wall(x, z, w, 0.77, walnut, y, 1, wood)
-    box(x, y + 1.016, z, w + 0.11, 0.08, 0.88, ink)
-    box(x, y + 0.154, z + 0.4, w, 0.024, 0.04, gold, glow)
-    for (let i = 0; i < 3; i++) {
-      rod(x + 0.14 * i, y + 1.16, z, 0.045, 0.216, ink, plaster)
-      rod(x + 0.14 * i, y + 1.285, z, 0.018, 0.05, gold)
+  for(const z of [132.79,135.43])for(let i=0;i<3;i++){
+    const x=62.61+1.388*i
+    rod(x,2.88,z,.049,.023,bronze)
+    rod(x,2.865,z,.031,.01,silk,glow)
+    u.roomLights.add(x,2.86,z,.68)
+  }
+  for (const h of [0.79, 1.11]) box(64.29, h, 132.45, 3.71, 0.052, 0.32, walnut, wood)
+  lettering(64.29, 2.12, 132.255, 2.64, 0.331, 0, 'DEVARANA SPA', '#36241c')
+  wall(64.29, 134.69, 3.23, 0.72, 0x40251c, 0, 0.996, wood)
+  box(64.29, 1.023, 134.69, 3.39, 0.081, 0.83, ink, stone)
+  for (let j = 0; j < 33; j++) wall(62.73 + j * 0.098, 135.06, 0.053, 0.038, 0x4a2a1c, 0.068, 0.902, wood)
+  box(64.71, 1.25, 134.67, 0.51, 0.33, 0.095, ink)
+  for (let j = 0; j < 4; j++) rod(63.65 + j * 0.14, 1.159, 134.77, 0.042, 0.213, ink)
+  // 06:20. The vase is at the far end as one approaches from the pool.
+  planter(65.39, 134.69, .62, 1.057, 1)
+  for(let j=0;j<4;j++){
+    const h=1.85+.081*j
+    rod(65.29+j*.04,(h+1.08)/2,134.75,.009,h-1.08,0x44502c,plaster)
+    for(let k=0;k<5;k++)part(sphere,65.29+j*.04+.033*cos(1.257*k),h+.032*sin(1.257*k),134.76,.036,.037,.024,0xeb829d,cloth)
+  }
+  for (const [x,a] of [[64.11,.18],[64.93,-.1]]) {
+    box(x,1.279,134.8,.335,.451,.044,gold,metal,a,-.19)
+    box(x,1.279,134.83,.298,.407,.024,silk,plaster,a,-.19)
+    for (let i=0; i<5; i++) box(x,1.31-i*.033,134.856+i*.006,.231,.009,.006,walnut,wood,a)
+  }
+  wall(66.46, 130.74, 0.19, 8.73)
+  const galleryKit={box,wall,rod,part,panel,lettering,planter,wood,stone,metal,glow,clear,railPane,sphere,u,cloth}
+  boutique(galleryKit)
+  {
+    const b = shopBay
+    const { rear }=b
+    const [west,east]=b.exit
+    // The grille behind the waiting sofa is visible in the doorway at
+    // 06:39. Its far side isn't resolved. Keep the escalator enclosure
+    // below sill height and borrow daylight through one glazed screen.
+    const screenZ = 126.55
+    const spacing = (rear - screenZ) / 5
+    wall(70.15, (rear + screenZ) / 2, 0.18, rear - screenZ, walnut, 0, 0.63, wood)
+    for (let i = 0; i <= 5; i++) {
+      const z = screenZ + i * spacing
+      wall(70.15, z, 0.145, 0.063, bronze, 0.63, 3.17, metal)
+      if (i < 5) wall(70.15, z + spacing / 2, 0.022, spacing - 0.06, 0x7096ad, 0.64, 3.14, windowPane)
     }
-    for (const s of [-1, 1]) {
-      box(x + s * w * 0.3, y + 1.25, z, 0.28, 0.4, 0.057, bronze, wood, 0, -0.21)
-      box(
-        x + s * w * 0.3,
-        y + 1.25,
-        z + 0.032,
-        0.23,
-        0.34,
-        0.015,
-        s > 0 ? cream : 0xce9d66,
-        plaster,
-        0,
-        -0.21,
-      )
+    for (const h of [0.65, 1.66, 2.89, 3.76])
+      box(70.15, h, (rear + screenZ) / 2, 0.139, 0.071, rear - screenZ, bronze, metal)
+    wall(70.75, 126.53, 1.18, 0.18, cream, 0, 3.8, stone)
+    for (const x of [west, east]) {
+      wall(x, rear, 0.13, 0.22, bronze, 0, 3.8, wood)
+      const sign=x===west?1:-1, angle=sign*b.doorAngle
+      const leaf=(d,t)=>[x+sin(angle)*d+cos(angle)*t,rear+cos(angle)*d-sin(angle)*t]
+      const [X,Z]=leaf(b.doorWidth/2,0)
+      box(X,1.333,Z,.078,2.63,b.doorWidth,0x39211b,wood,angle)
+      for(const h of [.19,1.31,2.44])rod(x,h,rear+.081,.029,.107,0x94816f)
+      for(const k of [-1,1]){
+        const [px,pz]=leaf(b.doorWidth-.112,k*.098)
+        rod(px,1.23,pz,.016,.63,gold)
+        for(const h of [.98,1.48]){
+          const [sx,sz]=leaf(b.doorWidth-.112,k*.066)
+          box(sx,h,sz,.075,.025,.023,gold,metal,angle)
+        }
+      }
     }
-    planter(x - w * 0.42, z, 0.53, y + 1.07)
-  }
-  wall(64.29, 132.99, 4.52, 0.22, terra, 0, 3.8, wood)
-  for (let i = 0; i <= 5; i++) wall(62.05 + i * 0.89, 133.11, 0.012, 0.015, walnut)
-  wall(64.29, 134.12, 4.53, 2.36, cream, 2.92, 0.88)
-  for (let i = 0; i < 6; i++) rod(62.43 + i * 0.75, 2.904, 133.6, 0.075, 0.032, 0xffdb95, glow)
-  for (const h of [1.1, 1.4]) box(64.29, h, 133.27, 3.51, 0.065, 0.37, walnut, wood)
-  lettering(64.29, 2.06, 133.15, 2.8, 0.394, 0, 'DEVARANA SPA')
-  counter(64.29, 134.85, 4.29)
-  wall(66.58, 130.74, 0.19, 8.73)
-  shelf(68.96, 126.56, 4.44)
-  for (const z of [129, 131.46]) {
-    wall(68.92, z, 2.75, 0.87, walnut, 0, 0.74, wood)
-    wall(68.92, z, 2.76, 0.89, 0x89bac7, 0.74, 0.41, clear)
-    box(68.92, 0.747, z, 2.68, 0.02, 0.83, silk)
-    for (let j = 0; j < 10; j++)
-      box(67.87 + j * 0.23, 0.862, z, 0.141, 0.21, 0.13, [ink, cream, terra][j % 3])
-  }
-  wall(68.96, 135.07, 4.63, 0.03, 0xb1d6e4, 0, 3.8, clear)
-  for (let i = 0; i < 5; i++) wall(66.63 + 1.16 * i, 135.06, 0.054, 0.083, bronze, 0, 3.8, metal)
-  wall(71.31, 130.64, 0.16, 8.98)
-  wall(60, 138.51, 5.4, 0.18, terra)
-  wall(68.77, 138.51, 6.65, 0.18, terra)
-  wall(64.09, 138.51, 2.97, 0.21, walnut, 2.97, 0.83, wood)
-  wall(61.68, 142.23, 0.24, 7.42, bronze)
-  wall(66.46, 142.23, 0.24, 7.42, bronze)
-  for (const k of [-1, 1]) {
-    const x = 64.07 + k * 1.28
-    planter(x + k * 0.82, 137.97, 1.13)
-    box(x, 1.51, 139.04, 1.28, 2.95, 0.14, walnut, wood, k * 1.38)
-    for (let j = 0; j < 14; j++)
-      wall(x - 0.07 * k + j * 0.016, 138.53 + j * 0.08, 0.066, 0.041, oak, 0.22, 2.57, wood)
-    seat(64.07 + k * 1.62, 142, -k * 1.56, 0.26)
-  }
-  wall(64.08, 138.68, 2.76, 0.48, bronze, 0, 0.13)
-  wall(64.08, 142.39, 4.62, 6.98, 0x584438, 0, 0.26)
-  counter(64.05, 144.66, 3.37, 0.26)
-  wall(64.05, 145.74, 4.64, 0.19, terra, 0, 3.8, wood)
-  lettering(64.05, 2.24, 145.63, 2.61, 0.34, 0, 'DEVARANA SPA')
-  crystal(64.07, 3.59, 142, 0.71)
-  rod(64.07, 0.55, 142, 0.56, 0.58, ink, wood)
-  wall(68, 138.05, 1.22, 1.22, walnut, 0, 3.81, wood)
-  panel(68, 1.87, 137.427, 1.13, 3.46, pi, treePanel, true)
-  panel(67.38, 1.87, 138.05, 1.13, 3.46, -pi / 2, treePanel, true)
-  planter(71.28, 137.98, 1.25)
-  planter(74.98, 137.98, 1.25)
-  wall(77.45, 138.5, 11.14, 0.22)
-  panel(73.14, 1.91, 138.36, 2.12, 1.98, pi, (c) => {
-    c.fillStyle = '#96391d'
-    c.fillRect(0, 0, 768, 768)
-    for (let i = 0; i < 64; i++) {
-      c.fillStyle = ['#be6333', '#7b321d', '#a64421', '#cf8c4c'][i % 4]
-      c.fillRect(i * 12, 386 + sin(i) * 150, 12, 122 + cos(i * 2) * 106)
+    box((east + west) / 2, 2.73, rear, east - west, 0.142, 0.184, bronze, wood)
+    box((east + west) / 2, 3.29, rear, east - west, 0.984, 0.021, 0x95b9cc, clear)
+    box((east + west) / 2, 3.29, rear, 0.054, 0.984, 0.111, bronze, metal)
+    // Recessed waiting space behind the jamb, out of the main through lane.
+    box(72.99, 3.71, 129.02, 5.62, 0.15, 5.22, 0xe5d3b9)
+    for (const z of [127.32, 129.75, 131.15]) {
+      rod(72.55, 3.617, z, 0.061, 0.036, cream, glow)
+      u.roomLights.add(72.55, 3.56, z, 0.77)
     }
-  })
+    wall(75.76, 129.09, 0.099, 5.25, bronze, 0, 3.81, wood)
+    for (let j = 0; j < 9; j++) wall(75.65, 126.85 + j * 0.541, 0.154, 0.413, walnut, 0, 3.79, wood)
+    planter(75.06, 127.76, 1.29)
+    box(72.91, 0.012, b.seatZ, 5.02, 0.021, 3.09, 0x46464d, rug)
+    seat(b.seatX, b.seatZ, pi / 2, 0, 0x503c31, 2.13)
+    seat(74.95, b.seatZ, -pi / 2, 0, 0x503c31, 1.93)
+    rod(74.1, 0.194, 129.42, 0.231, 0.37, walnut, wood)
+    rod(74.1, 0.407, 129.42, 0.38, 0.051, 0xd7c3a2, stone)
+  }
+  spaHall({floor,box,wall,part,pole,rod,seat,planter,sphere,lettering,stone,cloth,wood,metal,glow,u})
+  galleryCorner(galleryKit)
   flush(scene, false)
   // Keep the two atrium openings real, including the underside of the landing.
-  function mezzanine(y, a, b, c, d) {
-    slab(57.35, 83, 109, c, y)
-    slab(57.35, 83, d, 146, y)
-    slab(57.35, a, c, d, y)
-    slab(b, 83, c, d, y)
-    rail(a, c, a, d, y)
-    rail(a, c, b, c, y)
-    rail(a, d, b, d, y)
-    rail(b, c, b, c + 0.39, y)
-    if (d > c + 3.25) rail(b, c + 3.25, b, d, y)
-  }
   const second = rise,
     third = rise * 2
-  mezzanine(second, 61, 70, 120, 125.84)
-  mezzanine(third, 65, 74, 112, 115.65)
-  box(70.17, third + 3.04, 127.5, 25.92, 0.22, 37.14, cream)
-  function flight(x, z, y, escalator) {
-    const angle = Math.atan2(rise, 9),
-      length = Math.hypot(rise, 9),
-      n = 26
-    for (let j = 0; j < n; j++) {
-      const X = x + (9 * (j + 0.5)) / n,
-        H = y + (rise * (j + 1)) / n
-      box(X, H - 0.102, z, 0.351, 0.203, 2.83, escalator ? 0x55565a : oak, escalator ? metal : wood)
-      box(X - 0.168, H + 0.001, z, 0.026, 0.012, 2.83, escalator ? 0xf5c441 : gold, metal)
-      if (escalator) for (const k of [-1, 1]) box(X, H + 0.003, z + k * 0.04, 0.35, 0.009, 0.021, 0xc9af65)
+  // The car court is behind the foot of the escalators. The windows
+  // continue through both levels, with a short landing back to the sea aisle.
+  const [ex, ez] = flights[0]
+  // Carry the window-side floor around the stair. Guard and collision
+  // lines share the two inside corners of this L-shaped atrium.
+  const { sea, inland, rear, head, corner, returnX } = lobbyEsc
+  slab(57.35, sea, rear, head, second)
+  slab(sea, returnX, corner, head, second)
+  const { near, far, edge } = cafeEdge
+  slab(inland, 83, rear, near, second)
+  slab(edge, 83, near, far, second)
+  // L6: two planters and the short bench overlook this small well.
+  {
+    const {left, right, back, edge, returnEnd, panes} = overlook
+    slab(inland,83,far,back,second)
+    slab(inland,left,back,edge,second)
+    slab(right,83,back,edge,second)
+    // The sconce pier stands on its own short return of the slab.
+    slab(panes[1],right,back,returnEnd,second)
+    slab(inland,83,edge,head,second)
+    rail(left,edge,right,edge,second)
+    for (const x of [left,right]) {
+      const start = x===left ? back : returnEnd
+      rail(x,start,x,edge,second)
+      const side=x===left ? 1 : -1
+      box(x+.013*side,second-.21,(edge+start)/2,.04,.39,edge-start,walnut,wood)
+      box(x+.04*side,second-.39,(edge+start)/2,.029,.035,edge-start,0xff856a,glow)
     }
-    box(x + 4.5, y + rise / 2 - 0.22, z, length, 0.32, 2.87, walnut, wood, 0, 0, angle)
+    box((left+right)/2,second-.19,edge-.009,right-left,.375,.026,walnut,wood)
+  }
+  slab(57.35, 83, head, 146, second)
+  rail(sea, rear, sea, corner, second)
+  rail(sea, corner, returnX, corner, second)
+  rail(returnX, corner, returnX, head, second)
+  rail(inland, rear, inland, near, second)
+  rail(inland, near, edge, near, second)
+  rail(edge, near, edge, far, second)
+  rail(edge, far, inland, far, second)
+  rail(inland, far, inland, head, second)
+  for (const [l, r] of [
+    [returnX, ex - 1.42],
+    [ex + 1.42, inland],
+  ]) {
+    rail(l, head, r, head, second)
+    box((l + r) / 2, second - 0.27, head, r - l, 0.55, 0.13, walnut, wood)
+  }
+  box((sea + returnX) / 2, second - 0.36, corner, returnX - sea, 0.72, 0.13, walnut, wood)
+
+  slab(57.35, 83, 109, turn.top, third)
+  slab(57.35, 83, openingEnd, 146, third)
+  // 10:32–34. The cove is recessed into the suspended ceiling. Leave
+  // just the structural deck at the landing edge, not a second downstand.
+  const recess = thaniDesk.cove
+  slab(57.35, openingLeft, turn.top, openingEnd, third, false)
+  const ceilingStrip=(l,r,a,b)=>box((l+r)/2,third-.383,(a+b)/2,r-l,.294,b-a,0xeee6d9)
+  ceilingStrip(57.35,recess.x0,turn.top,openingEnd)
+  ceilingStrip(recess.x0,recess.x1,turn.top,recess.z0)
+  ceilingStrip(recess.x0,recess.x1,recess.z1,openingEnd)
+  // The narrow return over the rail is level with the structural deck.
+  box((recess.x1+openingLeft)/2,third-.243,(turn.top+openingEnd)/2,
+    openingLeft-recess.x1,.014,openingEnd-turn.top,0xf4efe7)
+  slab(openingRight, 83, turn.top, openingEnd, third)
+  // Both sides already have full-height walls (restaurantFront and stairHall).
+  // The only open section is beside the top tread.
+  // The solid relief over reception closes the rear of the stairwell (08:29).
+  rail(openingLeft, turn.top, turn.upper - turn.half, turn.top, third)
+  box(70.17, third + 3.04, 127.5, 25.92, 0.22, 37.14, cream)
+  const handTurn = new T.TorusGeometry(0.5, 0.047, 8, 24, pi)
+  const lobbyTurn = new T.TorusGeometry(.505,.044,8,28,pi)
+  const treadMetal = interiorFinish(u, 'TREAD', base, rise)
+  const newelGlass=new T.CircleGeometry(.493,28,0,pi)
+  function flight(x, z, y, escalator, height = rise, run = 9, lobby = false) {
+    const angle = Math.atan2(height, run),
+      length = Math.hypot(height, run),
+      n = Math.round(26 * run / 9)
+    for (let j = 0; j < n; j++) {
+      const X = x + (run * (j + 0.5)) / n,
+        H = y + (height * (j + 1)) / n
+      box(X, H - 0.102, z, run / n + .005, 0.203, 2.83, escalator ? 0x55565a : oak, escalator ? treadMetal : wood)
+      box(X - run / n / 2 + .005, H + 0.001, z, 0.026, 0.012, 2.83, escalator ? 0xf5c441 : gold, metal)
+      if (escalator) for (const k of [-1, 1]) box(X, H + 0.003, z + k * 0.04, run / n + .004, 0.009, 0.021, 0xc9af65)
+    }
+    box(
+      x + run / 2,
+      y + height / 2 - 0.22,
+      z,
+      length,
+      0.32,
+      2.87,
+      escalator ? 0x91887b : walnut,
+      escalator ? metal : wood,
+      0,
+      0,
+      angle,
+    )
+    if (escalator) {
+      for (const d of [-1.33, -1.216, 0, 1.216, 1.33])
+        box(
+          x + run / 2 + 0.175,
+          y + height / 2 - 0.542,
+          z + d,
+          length,
+          0.042,
+          0.041,
+          Math.abs(d) === 1.216 ? 0xffc899 : bronze,
+          Math.abs(d) === 1.216 ? glow : metal,
+          0,
+          0,
+          angle,
+        )
+      for (let j = 0; j < Math.floor(run / .594); j++)
+        box(
+          x + 0.555 + j * 0.594,
+          y - 0.34 + (j * 0.594 * height) / run,
+          z,
+          0.029,
+          0.037,
+          2.823,
+          bronze,
+          metal,
+          0,
+          0,
+          angle,
+        )
+    }
     for (const k of escalator ? [-1, 0, 1] : [-1, 1]) {
       const Z = z + 1.422 * k
-      box(x + 4.5, y + rise / 2 + 0.57, Z, length, 0.91, 0.055, 0xb2e3e2, clear, 0, 0, angle)
-      for (let j = 0; j <= 6; j++) rod(x + 1.5 * j, y + (rise * j) / 6 + 0.6, Z, 0.026, 1.05, bronze)
+      if (escalator) {
+        box(x + run / 2, y + height / 2 - 0.06, Z, length, 0.324, 0.14, 0x95999a, metal, 0, 0, angle)
+        for (const end of [-1, 1]) {
+          const X = x + (end > 0 ? run : 0),
+            H = y + (end > 0 ? height : 0)
+          const mid = X + end * (lobby ? .298 : .293)
+          part(lobby ? lobbyTurn : handTurn, mid, H+.626, Z, 1, 1, 1.16, ink, plaster, 0, 0, -end*pi/2)
+          if (lobby) {
+            part(newelGlass, mid, H+.625, Z, 1, 1, 1, 0x99b1b0, railPane, 0, 0, -end*pi/2)
+            box(mid, H+.165, Z, .65, .196, .098, 0x484744, metal)
+            for (const side of [-1,1])
+              box(mid, H+.234, Z+side*.05, .643, .024, .019, 0xb9c1ba, metal)
+          }
+          for (const h of [0.12, 1.13]) box(X + 0.14 * end, H + h, Z, 0.31, 0.084, 0.107, ink)
+          box(X + 0.125 * end, H + 0.555, Z, 0.39, 0.89, 0.051, 0x8fbfc4, railPane)
+          if (!k) {
+            box(X + end * 0.39, H + 0.009, Z, 0.78, 0.017, 2.86, 0x85888d, treadMetal)
+            for (let i = 0; i < 86; i++)
+              box(X + end * 0.104, H + 0.021, Z - 1.384 + i * 0.0325, 0.21, 0.012, 0.015, 0xe4b748, metal)
+          }
+        }
+      }
+      box(x + run / 2, y + height / 2 + 0.57, Z, length, 0.91, 0.055, 0xb2e3e2, railPane, 0, 0, angle)
+      if (!lobby) for (let j = 0; j <= 6; j++) rod(x + run * j / 6, y + (height * j) / 6 + 0.6, Z, 0.026, 1.05, bronze)
       for (const h of [0.12, 1.13])
         box(
-          x + 4.5,
-          y + rise / 2 + h,
+          x + run / 2,
+          y + height / 2 + h,
           Z,
           length,
           0.079,
@@ -445,29 +642,60 @@ export function entrance(scene, u, kit) {
         )
     }
   }
-  flight(61, 121.82, 0, true)
-  flight(65, 113.82, second, false)
+  kit.frame(ex, 0, ez, -pi / 2)
+  flight(0, 0, 0, true, rise, head-ez, true)
+  kit.frame(0, 0, 0)
+  const halls = {
+    frame:kit.frame,
+    box,
+    part,
+    wall,
+    rod,
+    seat,
+    planter,
+    panel,
+    lettering,
+    cushion,
+    plaster,
+    wood,
+    stone,
+    metal,
+    cloth,
+    rug,
+    glow,
+    railPane,
+    second,
+    u,
+  }
+  arrivalHall(halls)
+  cafeBay(halls, cafeEdge)
+  windowLounge({ ...halls, windowPane, leaves })
+  const updateTerrace=oceanLounge({...halls,windowPane,slab,leaves,scene,flush,base})
   // The patisserie case is visible below the lobby's glass guard.
   lamps(58, 82, 109, 119.99)
   lamps(71, 82, 120, 130)
   for (const y of [0, second]) {
-    for (const x of [60, 70, 77.5])
-      for (const z of [119.15, 126.65]) {
-        wall(x, z, 0.88, 0.87, 0xd3c6b8, y, 3.8)
-        box(x, y + 3.695, z, 0.917, 0.088, 0.907, 0xff8753, glow)
-        box(x, y + 0.082, z, 0.94, 0.143, 0.94, bronze, metal)
+    for (const [x,z] of y ? balcony.columns : balcony.lowerColumns) {
+        const display = y === second && x === overlook.pier[0] && z === overlook.pier[1]
+        const width = display ? 1.42 : 0.88
+        wall(x, z, width, 0.87, 0xd3c6b8, y, y ? 3.8 : second, stone)
+        box(x, y + 3.695, z, width + 0.037, 0.057, 0.907, 0xff765d, glow)
+        box(x, y + 0.082, z, width + 0.06, 0.143, 0.94, bronze, metal)
       }
-    for (const z of [119.64, 125.99]) box(65.5, y + 3.736, z, 11.78, 0.072, 0.073, 0xff9260, glow)
+    if (y) for (const z of [119.64, 125.99]) box(67.65, y + 3.736, z, 6.46, 0.072, 0.073, 0xff9260, glow)
   }
-  box(65.5, second + 3.683, 122.85, 11.86, 0.162, 6.15, walnut, wood)
-  for (let j = 0; j < 17; j++) box(60 + j * 0.69, second + 3.54, 122.85, 0.435, 0.157, 6.14, oak, wood)
+  // Timber spans across the opening. Leave a white soffit above the bench.
+  box(67.65,second+3.707,122.85,6.46,.151,6.15,0x271b18,wood)
+  for(let j=0;j<10;j++)
+    box(64.754+j*.643,second+3.547,122.85,.389,.169,6.14,0x4e3327,wood)
   for (const z of [121.12, 124.42])
-    for (let i = 0; i < 9; i++) rod(60 + i * 1.38, second + 3.454, z, 0.045, 0.023, 0xffd1a3, glow)
-  for (let j = 0; j < 16; j++) {
-    const a = (pi * j) / 8
-    rod(65.8 + 1.36 * cos(a), 3.12, 124.48 + 0.91 * sin(a), 0.261, 0.45, 0xffd780, glow)
-    rod(65.8 + 1.36 * cos(a), 5.68, 124.48 + 0.91 * sin(a), 0.007, 4.7, bronze)
-  }
+    for(let i=0;i<4;i++){
+      const x=64.754+i*1.929
+      box(x,second+3.458,z,.116,.017,.286,0x231813,metal)
+      for(const k of [-1,1])rod(x,second+3.446,z+.059*k,.029,.016,0xffdcb4,glow)
+    }
+  // The ring visible beyond the escalator is over Gourmet (cafeBay).
+  const ring = new T.TorusGeometry(1, 0.015, 6, 64)
   function dining(x, z, y = 0, c = 0x869246) {
     rod(x, y + 0.36, z, 0.098, 0.71, ink)
     rod(x, y + 0.724, z, 0.585, 0.062, 0x926a45, wood)
@@ -477,148 +705,342 @@ export function entrance(scene, u, kit) {
       seat(x + 0.946 * k, z, (-k * pi) / 2, y, c, 0.706)
     }
   }
-  for (const x of [65.7, 69.45, 73.38]) dining(x, 124.36)
-  for (const x of [59.32, 63.2]) dining(x, 113.32, 0, 0xa29380)
-  shelf(74.33, 109.32, 3.21)
-  wall(77.39, 111.87, 6.12, 0.95, walnut, 0, 0.49, wood)
-  wall(77.39, 111.87, 6.12, 0.95, 0x9ccee0, 0.48, 1.04, clear)
-  for (const h of [0.46, 0.91, 1.41]) {
-    box(77.39, h, 111.87, 6.17, 0.064, 0.98, ink)
-    box(77.39, h + 0.036, 111.95, 6.04, 0.02, 0.75, 0xc2defe, glow)
-  }
-  for (let j = 0; j <= 3; j++) wall(74.36 + j * 2.02, 111.87, 0.067, 1.02, ink, 0.41, 1.08)
-  for (let j = 0; j < 27; j++)
-    for (let k = 0; k < 2; k++) {
-      const x = 74.56 + j * 0.216,
-        h = k * 0.45 + 0.517
-      rod(x, h + 0.1, 112.14, 0.072, 0.2, [0xa03a28, 0x2a6e44, 0xf59336, cream, 0x632918][j % 5], plaster)
-      rod(x, h + 0.219, 112.14, 0.046, 0.04, cream)
-      part(sphere, x, h + 0.084, 111.79, 0.109, 0.081, 0.107, k ? 0xc78336 : 0xf2d4af)
+  for (let j = 0; j < 2; j++) {
+    const X = 63.24 + j * 1.66
+    wall(X, 126.217, 1.623, 0.068, walnut, 0.1, 3.55, wood)
+    wall(X, 126.152, 1.407, 0.054, 0x97775b, 0.81, 2.24, wood)
+    for (const k of [0, 1, 2]) {
+      box(X, 1.12 + k * 0.69, 126.024, 1.36, 0.064, 0.261, bronze, wood)
+      box(X, 1.702 + k * 0.69, 126.09, 1.368, 0.033, 0.034, 0xffce88, glow)
+      for (let i = -2; i <= 2; i++)
+        rod(X + i * 0.193, 1.28 + k * 0.69, 126.021, 0.07, 0.241, [0xcda87c, cream, ink][(k + i + 3) % 3], plaster)
     }
-  wall(77.46, 111.98, 6.42, 0.35, walnut, 2.63, 0.78, wood)
-  lettering(77.46, 3.01, 112.18, 3.74, 0.48, 0, 'DUSIT GOURMET')
-  for (const z of [112.5, 120.16]) planter(58.13, z, 1.49)
+  }
+  for (const x of [60.13, 64.13]) dining(x, 124.62)
+  box(64.04, 0.31, 125.79, 1.73, 0.577, 0.64, 0xbfa884, cloth)
+
+  kit.frame(2*gourmet.x, 0, gourmet.face+112.39, pi)
+  // Two adjoining refrigerated cases. Each tier has a quarter-round face
+  // and a flat service side, with independent dark ribs and inset shelf lights.
+  const curve = new T.CylinderGeometry(1, 1, 1, 24, 1, true, 0, pi / 2)
+  curve.rotateZ(pi / 2)
+  const display = clear.clone()
+  display.side = T.DoubleSide
+  display.opacity = 0.12
+  const rib = new T.TorusGeometry(1, 0.033, 6, 24, pi / 2)
+  rib.rotateY(-pi / 2)
+  for (const s of [-1, 1]) {
+    const cx = gourmet.x + s * 0.837
+    wall(cx, 111.82, 1.67, 1.12, ink, 0, 0.47, wood)
+    for (const y of [0.1, 0.36]) box(cx, y, 112.39, 1.64, 0.012, 0.017, 0xffdda8, glow)
+    for (const upper of [0, 1]) {
+      const y = 0.475 + upper * 0.574,
+        z = 111.82 - upper * 0.46
+      part(curve, cx, y, z, 1.65, 0.565, 0.558, 0x99b3c4, display)
+      for (const k of [-1, 1]) {
+        part(rib, cx + k * 0.816, y, z, 0.56, 0.565, 0.56, ink)
+        box(cx + k * 0.816, y + 0.28, z - 0.067, 0.043, 0.56, 0.134, ink)
+      }
+      box(cx, y + 0.564, z - 0.077, 1.66, 0.044, 0.22, ink)
+      box(cx, y + 0.536, z + 0.07, 1.57, 0.012, 0.036, upper ? 0xffedbe : 0xc6f9ff, glow)
+      box(cx,y+.492,z+.16,1.54,.012,.016,upper?0xfff1cc:0xc8eeff,glow)
+      if(!upper) box(cx,y+.115,z+.484,1.61,.022,.023,bronze,metal)
+      box(cx, y + 0.25, z - 0.17, 1.62, 0.5, 0.026, 0x39261c)
+      for (let row = 0; row < 2; row++) {
+        const h = y + 0.015 + 0.243 * row,
+          front = z + 0.385 - row * 0.145
+        box(cx, h, z + 0.13 - row * 0.063, 1.62, 0.018, 0.61 - row * 0.125, 0xa5bec7, metal)
+        box(cx, h + 0.012, front + 0.036, 1.62, 0.024, 0.018, bronze)
+        const n = upper ? 6 : s < 0 ? 7 : 12
+        for (let j = 0; j < n; j++) {
+          const x = cx + 1.49 * ((j + 0.5) / n - 0.5),
+            Z = front - 0.081
+          // 07:12–16: cool deli trays on the left, a bank of drinks on the right.
+          if (!upper && s < 0) {
+            for (let line=0;line<2;line++) {
+              const q=Z-.167*line
+              if ((j>=4 && row) || (j===2 && !row)) {
+                rod(x,h+.057,q,.061,.102,j%2?0xf8cb67:cream,plaster)
+                rod(x,h+.114,q,.067,.014,silk,plaster)
+                rod(x,h+.123,q,.044,.006,j%2?0xfff7e4:0x9cb6cc,plaster)
+              } else {
+                box(x,h+.026,q,.183,.034,.145,cream)
+                box(x,h+.061,q,.164,.052,.126,j%3?0xe6a966:0x8da84a)
+                box(x,h+.095,q,.184,.019,.144,0xb1a28d)
+                box(x,h+.074,q,.044,.076,.149,0xbeb19f)
+                box(x,h+.114,q,.046,.005,.059,0xb49169)
+              }
+            }
+          } else if (!upper) {
+            const batch=Math.floor(j/2)
+            const b=[.138,.161,.151,.123,.158,.131][batch]
+            const paint=[0x8c3724,0xfabc31,0xa01225,0x1c65ae,0x25805b,0x392731][(batch+row*2)%6]
+            for(let line=0;line<3;line++){
+              const q=Z-.111*line
+              rod(x,h+b*.5,q,.048,b,paint,plaster)
+              rod(x,h+b+.021,q,.028,.042,j%4<2?cream:0xc72623,plaster)
+              if(!line){
+                rod(x,h+b*.51,q,.049,.054,j%3?0xc5b291:0x75adca,plaster)
+                box(x,h+b*.54,q+.049,.041,.022,.004,paint)
+              }
+            }
+          } else if (s<0 && !row && j>2) {
+            rod(x,h+.092,Z,.072,.167,0xffefce,plaster)
+            for(let k=0;k<3;k++)rod(x,h+.053+k*.047,Z,.073,.039,[0xbbd843,0xffcc73,0xdf4e36][k],plaster)
+            rod(x,h+.178,Z,.079,.012,silk,plaster)
+            part(sphere,x,h+.178,Z,.077,.057,.077,0xc6e9f0,display)
+          } else if (s < 0) {
+            for (let k = -1; k <= 1; k++)
+              part(
+                sphere,
+                x + 0.055 * k,
+                h + 0.054,
+                Z + 0.029 * k * k,
+                0.065,
+                0.064 - 0.014 * k * k,
+                0.064,
+                [0xe3a153, 0xba6528, 0xf2c481][(row + j) % 3],
+              )
+          } else {
+            rod(x, h + 0.046, Z, 0.092, 0.075, j % 2 ? 0x542c20 : 0xe8b278, plaster)
+            rod(x, h + 0.092, Z, 0.094, 0.021, silk, plaster)
+            for (let k = -1; k <= 1; k++)
+              part(
+                sphere,
+                x + 0.043 * k,
+                h + 0.124,
+                Z + 0.027 * k * k,
+                0.026,
+                0.028,
+                0.023,
+                j % 3 ? 0xb21e1e : 0x423039,
+              )
+          }
+          if (upper) {
+            box(x,h+.039,front+.047,.091,.047,.007,0xe3d0af)
+            box(x,h+.042,front+.052,.059,.006,.004,0x52392c)
+          }
+        }
+      }
+    }
+    if(s<0) {
+      // Two small, straight-sided pastry hoods on the top ledge.
+      for(const k of [-1,1]){
+        const t=cx+.384*k
+        box(t,1.66,111.29,.756,.042,.369,ink,metal)
+        for(const a of [-1,1]){
+          box(t+.367*a,1.783,111.29,.02,.229,.369,ink,metal)
+          box(t,1.783,111.29+.179*a,.711,.228,.009,0x888883,display)
+        }
+        box(t,1.911,111.29,.76,.025,.37,bronze,metal)
+        for(let j=-1;j<=1;j++) for (let m=-1;m<=1;m++)
+          part(sphere,t+j*.212+.052*m,1.723,111.36+.027*m*m,.055,.051-.016*m*m,.059,k>0?0xc37730:0xf3ae50)
+      }
+      for(let j=0;j<6;j++)
+        box(cx+.853+.012*j,1.796+.012*j,111.23-.021*j,.20,.322,.017,j%2?0xce934e:0xebbd78,plaster,0,.08,-.18)
+      for(const y of [1.66,1.805])box(cx+.899,y,111.23,.28,.012,.236,bronze,metal)
+    }
+    const X = gourmet.x + s * 2.46
+    wall(X, 111.84, 1.55, 1, walnut, 0, 1, wood)
+    for (let j = 0; j < 5; j++) box(X, 0.18 + j * 0.174, 112.35, 1.53, 0.165, 0.022, oak, wood)
+    box(X, 1.042, 111.87, 1.6, 0.083, 1.14, silk, stone)
+    for (const h of [0.08, 0.99]) box(X, h, 112.373, 1.51, 0.025, 0.02, 0xffc36a, glow)
+    wall(X, 110.75, 1.56, 1.12, 0xeacda9, 0, 3.79, stone)
+    for (let j = 1; j < 7; j++) box(X, j * 0.59, 111.314, 1.56, 0.006, 0.008, 0x977756)
+    rod(X, 3.72, 111.88, 0.063, 0.02, silk, glow)
+    u.roomLights.add(2*gourmet.x - X, 3.72, 123.07, 1.47)
+  }
+  kit.frame(0, 0, 0)
+  lettering(74.92, 2.35, 123.62, 1.06, 0.24, pi, 'DUSIT', '#925123')
+  lettering(74.92, 2.11, 123.62, 1.44, 0.251, pi, 'GOURMET', '#925123')
+  kit.frame(2*gourmet.x, 0, gourmet.face+112.39, pi)
+  wall(77.38, 109.53, 3.4, 0.21, walnut, 0, 3.8, wood)
+  for (let j = 0; j < 7; j++) {
+    const h = 0.47 + j * 0.526
+    box(77.38, h, 109.84, 3.38, 0.062, 0.52, oak, wood)
+    box(77.38, h - 0.045, 109.95, 3.27, 0.02, 0.021, 0xffb960, glow)
+    for (let i = 0; i < 6; i++) {
+      wall(75.75 + i * 0.55, 109.83, 0.052, 0.47, walnut, h, 0.52, wood)
+      if ((j+i)%3===0) box(76.03+i*.55,h+.216,109.9,.29,.38,.09,0xc69768)
+      else for (const k of [-1,0,1]){
+        const x=76.03+i*.55+k*.137
+        rod(x,h+.136,109.97,.05,.217,0x36251d,plaster)
+        rod(x,h+.166,109.97,.051,.072,k?0xe6cea6:0xad6948,plaster)
+        rod(x,h+.273,109.97,.023,.082,0x31231c,plaster)
+      }
+    }
+  }
+  kit.frame(0, 0, 0)
+  for (const z of [120.16]) planter(58.13, z, 1.49)
   // 2F lounge, warm perimeter coves, reception and lift bank.
-  facade(57.36, 109, 137, second)
-  wall(57.36, 141.5, 0.19, 9, cream, second)
+  const lastBay=lobbyWindow.piers.at(-1)
+  wall(lobbyWindow.x, (146+lastBay)/2, .19, 146-lastBay, cream, second)
   wall(70.17, 146, 25.82, 0.22, cream, second)
   wall(83, 127.5, 0.23, 37, cream, second)
-  wall(68.04, 109, 21.48, 0.2, cream, second)
+  wall(75.78, 109, 5.56, 0.2, cream, second)
   wall(82.15, 109, 1.71, 0.22, cream, second)
   lamps(58, 82, 116.1, 145, second)
   lamps(58, 64.9, 109, 116, second)
   lamps(74.4, 82, 109, 116, second)
-  for (let i = 0; i < 8; i++) {
-    const z = 119.68 + i * 0.812
-    part(cushion, 60.16, second + 0.342, z, 0.8, 0.33, 0.81, 0xc5a477)
-    part(cushion, 60.49, second + 0.618, z, 0.17, 0.71, 0.8, 0xcbaa81)
-    box(60.16, second + 0.126, z, 0.78, 0.245, 0.8, walnut, wood)
-  }
-  for (const z of [117.5, 127.9, 134.79]) planter(58.24, z, 1.68, second)
+  planter(58.24, 117.5, 1.68, second)
   function lounge(x, z, y) {
-    box(x, y + 0.013, z, 5.29, 0.025, 3.91, 0x394657)
-    for (let i = 0; i < 15; i++)
-      box(x + sin(i) * 0.4, y + 0.027, z + (i - 7) * 0.24, 3 + 0.99 * cos(i), 0.003, 0.038, 0x7f8885)
+    box(x, y + 0.017, z, 5.29, 0.034, 3.91, 0x525663, rug)
     seat(x, z - 1.33, 0, y, 0x7b834a, 2.57)
     for (const k of [-1, 1]) {
       seat(x + 1.91 * k, z, -1.47 * k, y, 0xc67343, 1.02)
-      part(cushion, x + 0.61 * k, y + 0.251, z + 1.26, 0.91, 0.48, 0.73, 0x95a84d)
+      part(cushion, x + 0.61 * k, y + 0.251, z + 1.26, 0.91, 0.48, 0.73, 0x95a84d, cloth)
     }
     box(x, y + 0.22, z, 1.53, 0.43, 0.73, walnut, wood)
     box(x, y + 0.44, z, 1.6, 0.049, 0.76, 0xaf8c66, wood)
   }
-  lounge(65.73, 129.37, second)
-  lounge(64.21, 116.91, second)
-  for (const z of [116.46, 129.68, 135.98]) planter(69.45, z, 1.45, second)
-  counter(74.68, 119.65, 4.88, second)
-  counter(79.99, 119.65, 4.88, second)
-  wall(77.44, 117.88, 11, 0.22, 0xe1cdb1, second)
-  panel(77.45, second + 2.03, 118.01, 10.77, 3.39, 0, (c) => {
-    c.fillStyle = '#efdfc9'
-    c.fillRect(0, 0, 768, 768)
-    for (let j = 0; j < 3400; j++) {
-      const x = j % 768,
-        y = 145 + 370 * (j % 2) + 86 * cos(0.029 * x) + 41 * sin(0.063 * x) + 73 * sin(j * 4.8)
-      c.fillStyle = ['#c18b62', '#936645', '#67493b', '#daa667', '#ffe0a5'][j % 5]
-      c.fillRect(x, y, 4, 9)
-    }
+  loungeSuite({
+    frame: kit.frame,
+    box,
+    part,
+    rod,
+    wall,
+    lettering,
+    metal,
+    cloth,
+    wood,
+    stone,
+    rug,
+    railPane,
+    glow,
+    leaves,
+    u,
+    second,
   })
-  for (const x of [73.7, 75.68, 79.21, 81.1]) {
-    box(x, second + 1.32, 119.64, 0.55, 0.35, 0.066, ink)
-    rod(x, second + 1.136, 119.64, 0.026, 0.2, bronze)
+  // The close reverse view at 07:35 shows the glazing, the opening,
+  // and the two piers on either side of the window bench.
+  wall(...balcony.pier, 0.92, 0.925, 0xb8a898, second, 3.8, stone)
+  box(balcony.pier[0], second + 3.73, balcony.pier[1], 0.986, 0.052, 0.982, 0xff886a, glow)
+  box(68.17,second+3.79,129.1,4.34,.014,6.10,0x9d9a91,metal)
+  for (let j = 0; j < 13; j++) {
+    const Z = 126.22 + 0.46 * j
+    box(68.19, second + 3.663, Z, 4.39, 0.08, 0.329, 0x634d3b, wood)
+    if (j % 4 === 0) for (let k of [-1, 1]) rod(67.3 + k * 0.068, second + 3.59, Z, 0.026, 0.028, silk, glow)
   }
-  for (let j = 0; j < 4; j++) {
-    const z = 125.21 + j * 2.67
-    wall(82.77, z, 0.31, 2.68, walnut, second, 3.8, wood)
-    for (const k of [-1, 1]) wall(82.57, z + k * 0.444, 0.094, 0.87, 0x464344, second, 2.61, metal)
-    box(82.49, second + 1.32, z + 1.08, 0.06, 0.335, 0.13, gold, metal)
-    box(82.452, second + 1.32, z + 1.08, 0.027, 0.063, 0.07, 0xffba51, glow)
-    box(82.55, second + 2.89, z, 0.083, 0.14, 0.27, ink)
-    lettering(82.5, second + 2.89, z, 0.22, 0.112, -pi / 2, '2')
+  box(65.95, second + 3.645, 129.1, 0.076, 0.072, 6.14, 0xff9275, glow)
+  box(70.26, second + 3.645, 129.1, 0.076, 0.072, 6.14, 0xff9275, glow)
+  {
+    const X = 66.05,
+      Z = 131.49
+    wall(X, Z, 1.05, 1.06, 0xc8bfae, second, 3.77, stone)
+    box(X, second + 3.72, Z, 1.11, 0.055, 1.12, 0xff9069, glow)
+    // Open bronze cage and inner diffuser beside the sofa.
+    const lx = 65.93,
+      lz = 130.73
+    rod(lx, second + 0.04, lz, 0.208, 0.08, walnut, metal)
+    rod(lx, second + 0.55, lz, 0.084, 0.78, 0xffeed1, plaster)
+    const rib = new T.LatheGeometry(
+      [new T.Vector2(0.145, 0), new T.Vector2(0.22, 0.74), new T.Vector2(0.187, 1.01), new T.Vector2(0.06, 1.16)],
+      2,
+      0,
+      0.055,
+    )
+    for (let i = 0; i < 23; i++) part(rib, lx, second + 0.07, lz, 1, 1, 1, 0x3c2c23, metal, (i * 2 * pi) / 23)
+    rod(lx, second + 1.23, lz, 0.066, 0.047, bronze, metal)
+    // Cobalt ring facing the window aisle, just clear of the landing.
+    part(new T.CylinderGeometry(0.112, 0.195, 0.92, 8), 65.42, second + 0.46, 131.81, 1, 1, 1, 0x473932, metal)
+    part(new T.TorusGeometry(0.353, 0.082, 10, 40), 65.42, second + 1.32, 131.81, 1, 1, 1, 0x075078, metal, -1.1)
   }
-  // Suspended brass pebbles over both flights and the cut-outs in the stair wall.
-  wall(69.43, 111.81, 11.54, 0.21, 0xc7b292, second, 7.15)
-  for (let j = 0; j < 5; j++) {
-    box(69.43, second + 0.95 + 1.28 * j, 111.93, 9.75, 0.34, 0.05, bronze, wood)
-    box(69.43, second + 1.13 + 1.28 * j, 111.98, 9.75, 0.032, 0.03, 0xffcd85, glow)
-  }
-  for (let j = 0; j < 30; j++) {
-    const x = 65.29 + (j % 15) * 0.558,
-      z = 115.317 + 0.18 * (j % 2),
-      y = second + 0.52 + 0.257 * (j % 15) + 1.489 * Math.floor(j / 15)
-    rod(x, (y + third + 2.89) / 2, z, 0.006, third + 2.89 - y, bronze)
-    part(sphere, x, y, z, 0.26, 0.087, 0.145, gold, metal, j * 0.72, 0, 0.23 * cos(j))
-  }
-  flush(scene, false)
+  receptionHall(halls)
+  stairHall({...halls,blade,leaves})
+  const updateLinkDoor=buildLiftHall(halls,scene,flush,glass)
   // Upper restaurant threshold, beyond the brass stair.
-  facade(57.36, 109, 134, third, 2.94)
-  wall(57.36, 140, 0.21, 12, bronze, third, 2.95)
-  for (const z of [109, 146]) wall(70.17, z, 25.82, 0.21, cream, third, 2.95)
-  wall(83, 127.5, 0.23, 37, cream, third, 2.95)
-  wall(79.61, 127.4, 0.19, 36.8, cream, third, 2.95)
-  for (const [z, d] of [
-    [117.22, 3.15],
-    [125.48, 7.08],
-    [133.48, 3.1],
-  ]) {
-    wall(74.11, z, 0.27, d, ink, third, 2.94, wood)
-    for (let j = 0; j < 6; j++) {
-      box(74.33, third + 0.25 + 0.487 * j, z, 0.38, 0.35, d, 0x5d4032, wood)
-      if (j === 1 || j === 2) box(74.525, third + 0.074 + 0.487 * j, z, 0.04, 0.021, d, 0xffc485, glow)
+  // The stair-side dining room shares the lobby window grid and end return.
+  // The wing over Tasi meets the restaurant at +Z. Stop the exterior
+  // panes before its floor beam and line the recess on the dining side.
+  facade(57.36, 109, diningPlan.windowEnd, third, 2.94)
+  const wing = diningPlan.wing
+  // The structural plate continues over the lounge. Its uncovered margins
+  // are outside Aqua, with no second wall of glass behind the dining seats.
+  slab(32,wing.back,134.5,157.5,third)
+  box(44.675, third + 3.045, 146, 25.35, .23, 23, cream)
+  facade(wing.front, wing.near, wing.far, third, 2.94)
+  const span=wing.back-wing.front, count=Math.ceil(span/1.64)
+  for (const z of [wing.near, wing.far]) {
+    for (let i=0; i<count; i++) {
+      const w=span/count, X=wing.front+i*w
+      wall(X,z,.072,.119,bronze,third,2.94,metal)
+      wall(X+w/2,z,w-.054,.025,0x95bac9,third,2.94,windowPane)
     }
+    for(const h of [.1,2.166,2.88])box(wing.front+span/2,third+h,z,span,.085,.1,bronze,metal)
   }
-  wall(65.69, 124.81, 16.77, 0.23, walnut, third, 2.94, wood)
-  wall(65.69, 134.06, 16.77, 0.23, walnut, third, 2.94, wood)
-  wall(65.69, 116.02, 16.77, 0.23, cream, third, 2.94)
-  for (const z of [117.4, 123.28, 126.29, 132.89]) {
-    for (const x of [59.57, 63.14, 66.75, 70.76]) dining(x, z, third, z > 125 ? 0x694b42 : 0x3e9b9b)
-  }
-  for (let i = 0; i < 6; i++) box(59 + i * 2.6, third + 2.81, 129.37, 0.26, 0.23, 9.02, walnut, wood)
+  // Perimeter of the sheltered ledge below the projecting top storey.
+  for(const z of [134.54,157.46])wall((32+wing.front)/2,z,wing.front-32,.12,cream,third,.34,stone)
+  wall(32.07,146,.143,23,cream,third,.34,stone)
+  wall((wing.front+wing.back)/2,157.46,span,.12,cream,third,.34,stone)
+  wall(wing.back,151.635,.19,11.73,cream,third,2.94)
+  for (const z of [109, 146]) wall(70.17, z, 25.82, 0.21, cream, third, 2.95)
+  for (const x of [79.61, 83]) wall(x, 127.5, 0.19, 36.8, cream, third, 2.95)
+  restaurantFront(halls)
+  // Keep the corner clear down the entrance sight line. The 08:45
+  // frame shows low dining chairs along the far window.
+  for (const z of diningPlan.hostTables) dining(59.47, z, third, 0xb47550)
+  planter(57.98, 128.05, .83, third)
+  // Alfredo's occupies the farther opening along the same corridor.
+  for (const [x, z] of [
+    [59.26, 112.61],
+    [63.09, 113.13],
+    [59.63, 116.38],
+    [63.66, 116.28],
+    [60.28, 120.35],
+    [65.23, 120.43],
+    [69.07, 120.74],
+  ])
+    dining(x, z, third, 0x694b42)
+  for (let i = 0; i < 6; i++) box(59 + i * 2.6, third + 2.81, 116, 0.26, 0.23, 11.83, walnut, wood)
   for (const x of [60.06, 64.67, 69.08]) {
-    rod(x, third + 2.52, 129.31, 0.017, 0.78, ink)
-    rod(x, third + 2.11, 129.31, 0.29, 0.22, 0xffde99, glow)
+    rod(x, third + 2.52, 116.31, 0.017, 0.78, ink)
+    rod(x, third + 2.11, 116.31, 0.29, 0.22, 0xffde99, glow)
+    u.roomLights.add(x, third + 2.09, 116.31, 1.55)
   }
-  for (const x of [62.5, 67.5]) {
-    wall(x, 118.19, 0.75, 0.96, oak, third, 2.94, wood)
-    for (let j = 0; j < 7; j++) box(x, third + 0.24 + 0.38 * j, 118.69, 0.84, 0.076, 0.22, 0xffb65c, glow)
+  shelf(69, 109.18, 4.85, third)
+  for (const x of [67.74, 70.78, 72.24]) dining(x, 123.14, third, 0x694b42)
+  for (const X of [65.84, 68.25, 70.94]) {
+    box(X, third + 2.834, 121.87, 0.19, 0.2, 6.433, walnut, wood)
+    u.roomLights.add(X, third + 2.59, 123.27, 0.82)
   }
-  for (let j = 0; j < 5; j++) box(65.68, third + 0.46 + j * 0.541, 133.9, 16.62, 0.026, 0.082, 0xffaf55, glow)
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 7; j++)
-      box(73.42 - 1.26 * i, third + 0.008, 116.58 + j * 1.23, 0.57, 0.013, 0.57, 0x525053)
-  shelf(69, 115.98, 4.85, third)
-  for (const z of [120.01, 130.36]) {
-    planter(73.35, z + 1.63, 1.26, third)
-    wall(73.98, z, 0.28, 3.12, walnut, third + 2.44, 0.48, wood)
-    lettering(74.146, third + 2.67, z, 2.47, 0.379, pi / 2, z < 125 ? 'aqua' : 'ALFREDO’S')
-    rod(74.98, third + 0.57, z + 1, 0.036, 1.1, bronze)
-    box(74.98, third + 1.122, z + 1, 0.5, 0.051, 0.72, ink, wood, 0, 0, -0.39)
-    box(74.99, third + 1.159, z + 1, 0.45, 0.015, 0.67, cream, plaster, 0, 0, -0.39)
+  aqua(halls)
+  // 06:27, facing the end of the restaurant gallery (-Z).
+  for(const k of [-1,1]){
+    box(76.97+k*.65,third+1.46,109.19,1.289,2.92,.15,0x39241f,wood)
+    box(76.97+k*.047,third+1.46,109.273,.064,2.92,.022,bronze,metal)
+    box(76.97+k*.132,third+1.24,109.327,.036,1.18,.064,bronze,metal)
+    const x=76.97+k*1.85
+    box(x,third+1.46,109.207,.158,.77,.169,bronze,metal)
+    box(x,third+1.46,109.305,.122,.538,.066,0xffcf8d,glow)
+    u.roomLights.add(x,third+1.46,109.46,1.96)
   }
-  box(76.97, third + 2.892, 124, 1.74, 0.06, 22, walnut, wood)
-  for (const x of [75.99, 77.92]) box(x, third + 2.859, 124, 0.065, 0.04, 22, 0xff9780, glow)
+  for(const z of [121.76,123.38]){
+    box(79.134,third+.17,z,.566,.34,1.56,walnut,wood)
+    part(cushion,79.106,third+.401,z,.64,.155,1.564,0xc48643,cloth)
+  }
+  planter(79.04,120.09,.9,third,1)
+  for(const z of [124.27,124.86])for(const x of [78.87,79.39])
+    rod(x,third+.849,z,.017,1.698,bronze,metal)
+  for(let i=0;i<5;i++)box(79.13,third+.136+.372*i,124.56,.544,.026,.664,walnut,wood)
+  planter(79.132,124.55,.36,third+1.646,1)
+  for(const r of [.108,.483,.541])part(ring,79.43,third+1.66,123.01,r,r,r,bronze,metal,pi/2)
+  for(let j=0;j<28;j++){
+    const t=j*pi/14
+    box(79.393,third+1.66+cos(t)*.291,123.01+sin(t)*.291,.059,.414,.036,j%3?bronze:gold,metal,0,t+.23)
+  }
+  for(let j=0;j<64;j++)box(76.97,third+2.85,113.21+j*.287,1.57,.039,.04,oak,wood)
+
+  box(76.97, third + 2.892, 122.74, 1.57, 0.06, 19.48, walnut, wood)
+  for (const x of [75.99, 77.92]) {
+    box(x, third + 2.83, 122.74, 0.123, 0.163, 19.48, oak, wood)
+    for (let i = 0; i < 9; i++)
+      box(x + (x < 77 ? 0.07 : -0.07), third + 2.864, 114.1 + i * 2.15, 0.025, 0.028, 1.79, 0xfca8a2, glow)
+  }
   for (let i = 0; i < 19; i++)
-    for (const x of [75.12, 78.82]) rod(x, third + 2.899, 111 + i * 1.69, 0.058, 0.03, 0xffdeb9, glow)
+    for (const x of [75.12, 78.82]) {
+      rod(x, third + 2.899, 111 + i * 1.69, 0.058, 0.03, 0xffdeb9, glow)
+      u.roomLights.add(x, third + 2.899, 111 + i * 1.69, 0.76)
+    }
   box(79, third + 0.83, 129, 0.82, 0.12, 3.65, walnut, wood)
   for (const z of [127.52, 130.42]) wall(79, z, 0.64, 0.13, walnut, third, 0.84, wood)
   for (let i = 0; i < 8; i++) {
@@ -626,259 +1048,299 @@ export function entrance(scene, u, kit) {
     box(78.82, third + 0.914, z, 0.31, 0.014, 0.28, cream)
     wall(79.16, z, 0.055, 0.244, i % 3 ? gold : ink, third + 0.89, 0.33)
   }
+  box(78.79, third + 0.012, 129, 1.42, 0.022, 4.04, ink, cloth)
+  for (const z of [127.74, 128.13, 128.52]) {
+    for (const x of [78.89, 79.18]) rod(x, third + 1.28, z, 0.014, 0.78, bronze)
+    for (let i = 0; i < 3; i++) {
+      box(79.035, third + 0.98 + i * 0.271, z + 0.12, 0.34, 0.023, 0.39, bronze, metal)
+      box(79.02, third + 1.095 + i * 0.271, z + 0.09, 0.063, 0.205, 0.14, i === 1 ? oak : silk, wood)
+    }
+  }
+  for (const z of [125.72, 131.32]) {
+    wall(79.46, z, 0.16, 0.94, 0x7d775a, third, 2.94)
+    wall(79.34, z, .1, .271, bronze, third+1.42,.474,metal)
+    wall(79.26, z, .1, .205, 0xffd385, third + 1.46, 0.39, glow)
+    u.roomLights.add(79.2, third + 1.66, z, 1.74)
+  }
   flush(scene, false)
 
-  // The sheltered vehicle court passes under the 2F connection at 11:04.
-  const drive = 0x666560
-  wall(80, 94, 8, 30, drive, -1.35, 1.34)
-  wall(80, 80, 9.32, 0.29, 0x42622c, 0, 6.21)
-  for (let j = 0; j < 10; j++) planter(76.44 + j * 0.79, 80.37, 1.86 + cos(j))
-  wall(80, 108.85, 8.19, 0.31, drive, -1.45, 1.44)
-  wall(92.58, 108.88, 17.08, 0.34, drive, -1.54, 13.76)
-  wall(99.81, 104.1, 0.34, 9.41, drive, -1.54, 13.76)
-  for (const x of [75.86, 84.14]) {
-    wall(x, 95.95, 0.3, 26.19, drive, -1.6, 10.13)
-    for (let j = 0; j < 24; j++)
-      for (let i = 0; i < 15; i++)
-        box(
-          x + (x < 80 ? 0.16 : -0.16),
-          0.46 + j * 0.34,
-          84 + i * 0.893,
-          0.05,
-          0.333,
-          0.882,
-          [0x737372, 0x757674, 0x686968][(i * 13 + j * 7 + i * j) % 3],
-        )
-  }
-  function car(x, z, c) {
-    part(cushion, x, 0.579, z, 1.93, 0.86, 4.57, c, metal)
-    part(cushion, x, 1.15, z, 1.76, 0.839, 2.97, 0x27343b)
-    part(cushion, x, 1.556, z, 1.74, 0.14, 2.69, c, metal)
-    for (const k of [-1, 1]) {
-      box(x + k * 0.686, 0.682, z + 2.305, 0.45, 0.17, 0.042, 0xffebe1, glow)
-      box(x + k * 0.891, 1.211, z, 0.06, 0.62, 0.091, c, metal)
-      for (const s of [-1, 1])
-        part(pole, x + 0.92 * k, 0.36, z + 1.46 * s, 0.35, 0.18, 0.35, ink, plaster, 0, 0, pi / 2)
-    }
-    box(x, 0.532, z + 2.318, 0.934, 0.27, 0.062, ink)
-  }
-  car(78.1, 93.15, 0xada99e)
-  for (let i = 0; i < 4; i++) wall(76.09, 91.6 + 0.91 * i, 0.09, 0.892, 0x263640, 0, 2.91, metal)
-  box(76.11, 2.93, 93.05, 0.13, 0.16, 3.8, ink)
-  for (let i = 0; i < 18; i++) box(80, 0.009, 82.23 + i * 0.83, 7.78, 0.014, 0.013, ink)
-  wall(80, 88.37, 8.25, 9.1, oak, 8.19, 0.15, wood)
-  for (let i = 0; i < 18; i++) box(80, 8.182, 84.1 + i * 0.51, 8, 0.031, 0.028, bronze)
-  car(78.39, 85, 0x3e484e)
-  car(81.51, 85, 0xadb4b8)
-  for (let j = 0; j < 11; j++) planter(83.33, 89.12 + j * 1.427, 1.43 + 0.3 * cos(j))
-  wall(80, 94.33, 8.4, 10, oak, 8.19, 0.19, wood)
-  for (let j = 0; j < 10; j++) box(80, 8.171, 89.52 + 0.89 * j, 8.39, 0.055, 0.038, bronze)
-  for (const x of [77.34, 82.66]) box(x, 8.11, 92.98, 0.073, 0.055, 6.68, silk, glow)
-  wall(84.15, 97, 0.59, 3.13, cream, second + 3.02, 0.26)
-  wall(80, 99.37, 8.11, 0.21, drive, second - 0.56, 0.42)
-  for (const x of [79.36, 80.64]) wall(x, 108.88, 1.24, 0.046, 0x94adb3, second, 2.72, clear)
-  for (const x of [78.7, 81.3]) wall(x, 108.88, 0.081, 0.094, bronze, second, 2.9, metal)
-  wall(80, 108.88, 2.65, 0.092, bronze, second + 2.72, 0.34, wood)
-  slab(78.5, 81.5, 95.5, 109, second, false)
-  slab(81.5, 101.5, 95.5, 98.5, second, false)
-  slab(101.5, 104.5, 4, 98.5, second, false)
-  wall(78.5, 102.25, 0.23, 13.5, cream, second)
-  wall(81.5, 103.75, 0.23, 10.5, cream, second)
-  rail(78.55, 95.56, 84.26, 95.56, second)
-  wall(92.79, 95.5, 17.4, 0.16, cream, second, 2.61)
-  wall(92.99, 98.5, 23, 0.19, cream, second, 2.61)
-  // High vents continue around the dogleg. The drive side stays open
-  // below the slats so the lower door and the vehicle lane remain visible.
-  for (const [cx, length, z] of [
-    [92.79, 17.42, 95.5],
-    [92.99, 23.02, 98.5],
-  ]) {
-    for (const h of [2.67, 2.804, 2.938]) box(cx, second + h, z, length, 0.074, 0.128, walnut, wood)
-    const n = Math.ceil(length / 3.6)
-    for (let j = 0; j <= n; j++) wall(cx + (j / n - 0.5) * length, z, 0.18, 0.22, cream, second, 3.09)
-    const zRail = z + (z < 97 ? 0.156 : -0.156)
-    box(cx, second + 0.935, zRail, length, 0.048, 0.052, 0x9c9993, metal)
-    for (let j = 0; j < n; j++)
-      box(cx + ((j + 0.5) / n - 0.5) * length, second + 0.876, zRail, 0.052, 0.126, 0.164, bronze, metal)
-  }
-  for (const k of [-1, 1]) {
-    box(80 + k * 1.27, second + 0.935, 103.68, 0.046, 0.048, 9.98, 0xa59a8d, metal)
-    for (let i = 0; i < 4; i++)
-      box(80 + k * 1.33, second + 0.87, 99.76 + i * 2.78, 0.16, 0.12, 0.049, bronze, metal)
-  }
-  wall(104.32, 97.04, 0.19, 2.95, cream, second, 3.11)
-  wall(101.52, 94.8, 0.15, 1.64, cream, second, 3.04)
-  wall(104.46, 94.8, 0.15, 1.64, cream, second, 3.04)
-  box(81.35, second + 2.857, 95.54, 5.79, 0.41, 0.22, oak, wood)
+  buildCrossing({...halls,rail,slab,pole,blade,leaves,windscreen:interiorFinish(u,'WINDSCREEN',base,rise)})
+  // West stair seen at 11:30. Cut all the way through to a short, enclosed
+  // lower landing. No inferred connection beyond the return wall.
   {
-    wall(104.2, 97.04, 0.056, 2.16, walnut, second + 1.17, 1.11, wood)
-    lettering(104.15, second + 1.86, 97.04, 1.97, 0.206, -pi / 2, 'DUSIT PLACE')
-    lettering(104.15, second + 1.51, 97.04, 1.86, 0.174, -pi / 2, '←    DUSIT BEACH')
-  }
-  box(80, second + 3.15, 102.21, 3.12, 0.21, 13.62, oak, wood)
-  box(92.99, second + 3.15, 97, 23.02, 0.21, 3.14, oak, wood)
-  for (let j = 0; j < 8; j++) box(81.4 + 2.98 * j, second + 3.031, 97, 2.36, 0.024, 0.091, silk, glow)
-  for (let j = 0; j < 4; j++) box(80, second + 3.03, 99.91 + 2.5 * j, 0.082, 0.018, 1.85, silk, glow)
-  planter(78.92, 97.49, 0.85, second)
-  planter(80.92, 107.94, 1.23, second)
-  wall(103, 97.01, 3.06, 3.11, oak, second + 3.04, 0.22, wood)
-  for (let j = 0; j < 19; j++) {
-    const z = 6.41 + j * 4.816
-    wall(103, z, 3.21, 4.82, oak, second + 3.04, 0.224, wood)
-    wall(101.52, z, 0.17, 4.82, cream, second, 0.91)
-    wall(104.48, z, 0.17, 4.82, cream, second, 2.41)
-    box(103, second + 3.028, z, 0.118, 0.02, 3.4, 0xfff6e1, glow)
-    for (const x of [101.52, 104.48]) {
-      wall(x, z - 2.39, 0.25, 0.24, cream, second, 3.09)
-      box(x + (x < 103 ? 0.14 : -0.14), second + 0.95, z, 0.048, 0.05, 4.82, 0xa6a19b, metal)
+    const { left, right, head, foot, landing } = well
+    const mid = (left + right) / 2,
+      width = right - left,
+      run = head - foot
+    slab(101.5, 104.5, 8.818, foot, second, false)
+    slab(101.5, left, foot, head, second, false)
+    slab(right, 104.5, foot, head, second, false)
+    slab(101.5,104.5,head,71.426,second,false)
+    offsetGallery({...halls,floor})
+    slab(101.5,104.5,85.874,98.5,second,false)
+    slab(left, right, landing, head, 0, false)
+    stairGuard(halls,well)
+    for (const side of [left, right]) {
+      wall(side, (landing + head) / 2, 0.13, head - landing, cream, 0, second)
+      const inward = side < mid ? 1 : -1
+      for (let j = 0; j <= 6; j++) {
+        const f = (j + 0.25) / 6.5
+        const z = foot + run * f,
+          h = second * f + 0.91
+        box(side + inward * 0.085, h - 0.105, z, 0.113, 0.034, 0.04, 0x938978, metal)
+        rod(side + inward * 0.135, h - 0.06, z, 0.016, 0.12, bronze)
+      }
+      box(
+        side + inward * 0.135,
+        second / 2 + 0.91,
+        (foot + head) / 2,
+        0.054,
+        0.066,
+        Math.hypot(run, second),
+        0x938978,
+        metal,
+        0,
+        -Math.atan2(second, run),
+      )
     }
-    for (let i = 0; i < 10; i++) box(101.52, second + 1.021 + i * 0.212, z, 0.082, 0.116, 4.83, walnut, wood)
-    for (let i = 0; i < 3; i++) box(104.48, second + 2.531 + i * 0.212, z, 0.082, 0.116, 4.83, walnut, wood)
-    box(103, second + 0.005, z - 2.39, 2.87, 0.012, 0.182, bronze)
-    if (j % 3 === 0) wall(103, z, 2.4, 1.24, 0x867463, -5.9, 10)
+    // Dark jambs with light between them, visible below the return cap.
+    // Terminate at a closed pair of lights. Beyond the landing is off-camera.
+    wall(mid,landing,width,.136,cream,0,second)
+    wall(mid,landing+.078,width-.17,.042,0x89abb1,.015,2.72,railPane)
+    for(const x of [left+.093,mid,right-.093])wall(x,landing+.12,.068,.13,bronze,0,2.82,metal)
+    for(const h of [.11,2.74])box(mid,h,landing+.121,width,.114,.11,bronze,metal)
+    for(const k of [-1,1])rod(mid+.091*k,1.04,landing+.225,.016,.51,0xaea799,metal)
+    for(let i=0;i<4;i++)for(let j=0;j<5;j++)
+      box(left+width*(i+.5)/4,.004,landing+(foot-landing)*(j+.5)/5,width/4-.004,.013,
+        (foot-landing)/5-.004,(i+j)%2?0xbd7f68:0xb57864,stone)
+    box(mid,second-.391,foot-.07,width,.31,.19,cream)
+    box(mid, second - 0.28, 11.85, 0.09, 0.04, 1.34, silk, glow)
+    u.roomLights.add(mid, second - 0.28, 11.85)
+    for (let j = 0; j < 26; j++) {
+      const Z = foot + ((j + 0.5) * run) / 26,
+        H = ((j + 1) * second) / 26
+      box(mid, H / 2, Z, width, H, run / 26 + 0.002, 0xb8ac98, stone)
+      box(mid, H + 0.004, Z - run / 52 + 0.026, width, 0.01, 0.04, bronze, metal)
+    }
+  }
+  // Open west lattice, solid east parapet with clerestory. Two wider
+  // galleries alternate with the narrower framed spans of the bridge.
+  southGallery({...halls,slab,blade,leaves,pole,clay})
+  const updateBay=bayEntrance({...halls,blade,leaves,pole,clay,glass},scene,flush)
+  // The bend and first two bays are built in crossing.js.
+  for (let j = 4; j < 14; j++) {
+    const { z, wide, column } = gallery[j]
+    const x = wide ? 106.11 : 104.48
+    if (wide) {
+      slab(104.5, 106.25, z - 2.408, z + 2.408, second, false)
+      for (const k of [-1, 1])
+        if ([0, 4, 8, 10].includes(j + (k + 1) / 2)) wall(105.29, z + k * 2.408, 1.74, 0.17, cream, second, 3.1)
+
+      if (column) wall(104.43, z - 2.31, 0.43, 0.45, cream, second, 3.08)
+      wall(x - 0.12, z, 0.08, 1.66, bronze, second + 0.81, 1.68, wood)
+      panel(x - 0.173, second + 1.65, z, 1.52, 1.54, -pi / 2, (c) => {
+        c.fillStyle = ['#295460', '#34564a', '#774630'][j % 3]
+        c.fillRect(0, 0, 768, 768)
+        for (let k = 0; k < 8; k++) {
+          c.fillStyle = ['#e6bd7b', '#eee7cb', '#203b47'][k % 3]
+          c.beginPath()
+          c.arc(195 + k * 48, 349 + sin(k) * 83, 157 - 14 * k, 0, pi * 2)
+          c.fill()
+        }
+      })
+      planter(x - 0.62, z + 1.53, 0.94 + 0.29 * sin(j * 4), second)
+    }
+    wall((101.52 + x) / 2, z, x - 101.21, 4.82, oak, second + 3.15, 0.224, wood)
+    if(j!==4)wall(101.52, z, 0.24, 4.82, cream, second, 0.462)
+    const lookout = j === 12 || j === 13
+    wall(x, z, 0.17, 4.82, cream, second, lookout ? 0.71 : 2.41)
+    if (lookout) {
+      for (const h of [0.78, 1.29, 1.94]) box(x, second + h, z, 0.077, 0.057, 4.82, walnut, wood)
+      for (const off of [-1.51, -0.18, 1.51]) wall(x, z + off, 0.105, 0.083, walnut, second + 0.71, 2.31, wood)
+    }
+    box(103, second + 3.028, z, 0.118, 0.02, 3.4, 0xfff6e1, glow)
+    u.roomLights.add(103, second + 3.028, z, 0.88)
+    for (const X of [101.52, x]) {
+      if(j===4 && X===101.52)continue
+      wall(X, z - 2.39, 0.315, 0.32, cream, second, 3.09)
+      box(X + (X < 103 ? 0.18 : -0.14), second + 0.95, z, 0.048, 0.05, 4.82, 0xc6c4bc, metal)
+    }
+    if(j!==4)slattedBay(box,101.53,second,z,4.816,true)
+    for (let i = 0; i < 3; i++) box(x, second + 2.531 + i * 0.212, z, 0.082, 0.089, 4.83, walnut, wood)
+    if (j===4) continue
+    if (z - 2.39 > well.head + 0.12 || z - 2.39 < well.foot - 0.15)
+      box(103, second + 0.005, z - 2.39, 2.87, 0.012, 0.132, bronze)
+    else box(104.77, second + 0.005, z - 2.39, 2.33, 0.012, 0.11, bronze)
+    if (j % 3 === 0 && z > well.head) wall(103, z, 2.4, 1.24, 0x867463, -5.9, 10)
   }
   flush(scene, false)
   // Dusit Beach: retail arcade, curved lights, reception, Palm Café and stone terrace.
-  const deck = 2.49
-  slab(61.55, 106, -5, 4, second, false)
-  slab(61.55, 82, 4, 26, deck, false)
-  box(83.8, second + 3.41, -0.5, 44.65, 0.24, 9.21, cream)
-  box(71.77, deck + 3.91, 15, 20.46, 0.22, 22.08, cream)
-  wall(83.74, -4.81, 44.61, 0.22, cream, second, 3.43)
-  wall(106, -0.5, 0.24, 9, cream, second, 3.43)
-  wall(91.74, 4, 19.5, 0.22, cream, second, 3.43)
-  wall(105.24, 4, 1.52, 0.22, cream, second, 3.43)
-  wall(61.55, -0.5, 0.24, 9, cream, second, 3.43)
-  wall(82, 15, 0.24, 22, cream, deck)
-  wall(71.78, 26, 20.48, 0.22, cream, deck)
-  for (const [x, w] of [
-    [65.76, 8.42],
-    [77.79, 8.42],
-  ])
-    wall(x, 4, w, 0.19, cream, deck, 5.25)
-  for (let i = 0; i < 12; i++)
-    wall(
-      71.78,
-      4.15 + i * 0.34,
-      3.65,
-      0.352,
-      0xe0cfb7,
-      deck - 0.035,
-      ((second - deck) * (12 - i)) / 12 + 0.035,
+  // The cut between Dusit Place and the resort doesn't establish their
+  // separation. The wood landing absorbs the difference between model datums.
+  const { deck, hall } = checkin
+  southWing({...halls,slab,flight,sphere,windowPane,clay,blade,leaves,pole})
+  centralCourt({...halls,slab,flight,frame:kit.frame,sphere,windowPane,rail,blade,leaves})
+  // Compose the same local North frame for geometry, signs and lights.
+  function northFrame(x,y,z,a=0){
+    const [X,Z]=northPoint(x,z)
+    kit.frame(X,y,Z,a-pi/2)
+  }
+  function northSign(x,y,z,w,h,a,...style){
+    const [X,Z]=northPoint(x,z)
+    lettering(X,y,Z,w,h,a-pi/2,...style)
+  }
+  function northLight(x,y,z,power){
+    const [X,Z]=northPoint(x,z)
+    u.roomLights.add(X,y,Z,power)
+  }
+  northFrame(0, 0, 0)
+  // The arcade extends behind the far shop windows, under the skew tower.
+  const upper = hall + rise, endNorth=58.15, midNorth=(endNorth+87.5)/2
+  slab(endNorth, 87.5, -24, -4.95, hall, false)
+  wall(midNorth, -14.47, 87.5-endNorth, 19.05, 0x68584e, -2, hall + 1.72, stone)
+  for (const X of [endNorth,87.5]) wall(X,-14.47,.21,19.05,cream,hall,8)
+  // 2F north aisle, centred on world z = -29.
+  for(const [a,b] of [[endNorth,67.82],[71.98,87.5]])wall((a+b)/2,-24,b-a,.24,cream,hall,rise-.26)
+  wall(69.9,-24,4.16,.24,cream,hall+3.57,.5)
+  // The 3F landing runs past the end of the directory wall below.
+  const end3=77.05-upperCourt.end, back3=98.9+upperCourt.rear
+  slab(endNorth,back3,end3,-24,upper)
+  wall((endNorth+back3)/2,end3,back3-endNorth,.24,cream,upper,3.69)
+  wall(endNorth,(end3-24)/2,.21,-24-end3,cream,upper,3.69)
+  wall(back3,(end3-24)/2,.21,-24-end3,cream,upper,3.69)
+  box((endNorth+back3)/2,upper+3.71,(end3-24)/2,back3-endNorth,.24,-24-end3,cream)
+  wall((endNorth+north.door)/2, -5.05, north.door-endNorth, 0.12, cream, hall, 8)
+  wall((87.5+north.door)/2, -5.05, 87.5-north.door, 0.12, cream, hall + 3.6, 4.4)
+  slab(endNorth,87.5,-24,-19.2,upper)
+  slab(endNorth,87.5,-6.65,-4.95,upper)
+  slab(endNorth,62.35,-19.2,-6.65,upper)
+  slab(68.22,87.5,-19.2,-6.65,upper)
+  for(const X of [62.35,68.22]){
+    rail(X,-19.2,X,-6.65,upper)
+    // Close the short returns beside the stair, keep the landing open.
+    rail(X,-19.2,X<65?64.08:66.92,-19.2,upper)
+  }
+  rail(62.35,-6.65,68.22,-6.65,upper)
+  wall(back3,-14.5,.18,18.96,cream,upper,3.69)
+  box(midNorth, upper + 3.71, -14.5, 87.56-endNorth, 0.24, 19.12, cream)
+  northFrame(north.stairs, 0, north.foot, pi / 2)
+  flight(0, 0, hall, true, rise, north.foot-north.head)
+  northFrame(0, 0, 0)
+  {
+    const x=78.73, z=-22.62, w=5.4, text='ABC STORES', angle=0, h=hall
+    northFrame(x, 0, z, angle)
+    box(0, h + 1.84, -0.31, w, 3.69, 0.52, 0x353136, wood)
+    box(0, h + 3, 0.02, w, 0.61, 0.24, ink)
+    northSign(
+      x + Math.sin(angle) * 0.157,
+      h + 3,
+      z + Math.cos(angle) * 0.157,
+      w * 0.63,
+      0.26,
+      angle,
+      text,
+      '#fff6da',
     )
-  for (const x of [69.96, 73.6]) wall(x, 6, 0.18, 4, walnut, deck, 3.53, wood)
-  facade(61.55, 4, 19.73, deck)
+    for (let i = -2; i <= 2; i++) {
+      const X = (w * i) / 5
+      for (let j = 0; j < 3; j++) {
+        box(X, h + 0.66 + j * 0.61, 0.14, w * 0.18, 0.047, 0.35, oak, wood)
+        box(X, h + 0.8 + j * 0.61, 0.14, w * 0.083, 0.238, 0.18, j % 2 ? cream : 0x926634)
+        box(X, h + 0.58 + j * 0.61, 0.247, w * 0.17, 0.017, 0.085, silk, glow)
+      }
+    }
+    northFrame(0, 0, 0)
+  }
+  for (let x = 59.37; x < 87.4; x += 2.45)
+    for (let z = -22.34; z < -5; z += 2.47) {
+      if (x < 68.25 || (x < 82.7 && z > -16.1)) continue
+      const H = hall + 3.78
+      rod(x, H, z, 0.093, 0.033, silk, glow)
+      northLight(x, H, z, 1.48)
+    }
+  kit.frame(0,0,0)
+  northShops({...halls,sphere,windowPane,floor})
+  flush(scene, false)
+  const ceiling = 12.36
+  fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
+  // C9. The glass behind the short display returns along the planted
+  // recess, on the same footprint as the former blank wall.
+  wall(82,14.62,.23,5.7,cream,deck,.42)
+  wall(82,14.62,.23,5.7,cream,deck+3.33,.64)
+  wall(82,14.62,.024,5.7,0xabc7d1,deck+.42,2.91,windowPane)
+  for(let i=0;i<=5;i++)wall(82,11.83+i*1.114,.132,.075,ink,deck+.42,2.91,metal)
+  for(const h of [.44,2.51,3.32])box(82,deck+h,14.62,.136,.059,5.7,ink,metal)
+  box(71.77, deck + 3.91, 17.24, 20.46, 0.22, 17.58, cream)
+  wall(76.18, 8.52, 11.75, 0.18, oak, deck + 3.79, ceiling - deck - 3.79, wood)
+  wall(82, 18.69, 0.24, 2.45, cream, deck)
+  wall(82, 25.73, 0.24, 0.56, cream, deck)
+  wall(71.78, 26, 20.48, 0.22, cream, deck)
+  facade(61.55, 11.7, 19.73, deck)
   facade(61.55, 22.28, 26, deck)
   box(61.55, deck + 3.2, 21, 0.24, 1.23, 2.6, bronze, metal)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
-  box(61.75, deck + 0.015, 21, 1.31, 0.024, 2.26, ink)
+  box(61.75, deck + 0.015, 21, 1.31, 0.024, 2.26, ink, rug)
+  box(65.12, deck + 0.011, 20.95, 5.95, 0.021, 4.63, 0x524031, rug)
+  for (const z of [19.58, 22.42]) {
+    wall(61.66, z, 0.34, 0.185, ink, deck, 3.78, metal)
+    wall(58.86, z + (z < 21 ? -1.13 : 1.13), 0.47, 0.53, 0xcab290, deck, 3.87, stone)
+  }
+  box(59.88, deck + 3.91, 20.94, 3.7, 0.308, 13.72, cream)
+  for (const z of [16.62, 19.67, 22.85, 25.03]) {
+    rod(59.6, deck + 3.749, z, 0.08, 0.025, silk, glow)
+    u.roomLights.add(59.6, deck + 3.75, z)
+  }
+  const pavilion = new T.CylinderGeometry(0.14, 1, 1, 4, 1, false, pi / 4)
+  part(pavilion, 55.67, deck + 3.027, 16.91, 4.02, 1.06, 4.13, 0xf9f6e9, cloth)
+  for (const x of [52.98, 58.36]) for (const z of [14.18, 19.64]) rod(x, deck + 1.274, z, 0.047, 2.548, cream)
+  for (const x of [54.35, 57.19]) dining(x, 16.94, deck, 0xd3c7b6)
+  planter(58.29, 23.45, 1.6, deck)
   for (const z of [19.72, 22.28]) {
     wall(61.55, z, 0.136, 0.094, bronze, deck, 3.3, metal)
-    planter(60.09, z, 1.26, deck)
+    planter(60.45, z + (z < 21 ? -0.53 : 0.58), z < 21 ? 0.59 : 0.73, deck)
   }
-  for (let i = 0; i < 5; i++) {
-    const x = 84.58 + i * 4.48
-    wall(x, -4.41, 4.11, 0.221, walnut, second, 3.24, wood)
-    shelf(x, -4.18, 3.91, second)
-    wall(x, -3.05, 4.16, 0.036, 0x9dc4da, second, 2.85, clear)
-    wall(x - 2.12, -3.73, 0.38, 2.44, bronze, second, 3.34, wood)
-    box(x, second + 3.03, -3.06, 3.94, 0.29, 0.11, 0xffebc8, glow)
+  // The existing terrace branch remains an independent seating bay.
+  // Reception is beyond the bar, on the other side of the fan.
+  const reflectShell=beachDesk({scene,base,flight,frame:kit.frame,rail,...halls,slab,sphere,windowPane,floor,blade,leaves})
+  wall(65.98,6.02,8.87,.18,walnut,deck,3.61,wood)
+  wall(70.39,6.88,.15,1.69,oak,deck,3.36,wood)
+  box(65.98,deck+3.6,7.04,8.89,.514,3.35,cream)
+  seat(64.14,6.75,0,deck,0xb7a98d,2.91)
+  seat(68.09,6.75,0,deck,0xa49582,2.91)
+  planter(66.03,6.89,.91,deck)
+  for(const x of [64.14,68.09]){
+    rod(x,deck+.481,7.86,.376,.058,oak,wood)
+    rod(x,deck+.233,7.86,.072,.466,bronze)
+    rod(x,deck+3.331,7.57,.074,.036,silk,glow)
+    u.roomLights.add(x,deck+3.26,7.57)
   }
-  for (let j = 0; j < 26; j++) {
-    const a = (j - 12.5) * 0.053,
-      x = 74.39 + sin(a) * 10,
-      z = -10.51 + cos(a) * 10
-    box(x, second + 2.71, z, 0.56, 1.17, 0.34, 0xe8ebed, plaster, a)
-    for (let k = 0; k < 3; k++)
-      part(
-        sphere,
-        x + 0.18 * sin(a),
-        second + 2.28 + 0.41 * k,
-        z + 0.185 * cos(a),
-        0.067,
-        0.061,
-        0.068,
-        silk,
-        glow,
-      )
-    if (j % 7 === 0) rod(x, second + 1.06, z, 0.184, 2.16, oak, wood)
+  lamps(62, 82, 9, 26, deck)
+  for (const [x, z] of [
+    [69.37, 11.81],
+    [75.44, 10.25],
+    [63.77, 17.5],
+    [68.22, 17.5],
+    [75.44, 17.5],
+  ]) {
+    wall(x, z, 0.774, 0.74, oak, deck, 3.8, wood)
+    for (const h of [0.18, 1.89, 3.57]) box(x, deck + h, z, 0.81, 0.062, 0.79, bronze, metal)
   }
-  for (const x of [65, 70, 75, 80, 85, 90, 95, 100, 105])
-    for (const z of [-2, 1.56]) rod(x, second + 3.28, z, 0.089, 0.029, 0xffe6c9, glow)
-  planter(79.66, 3.18, 1.26, second)
-  planter(100.74, 3.3, 1.34, second)
-  counter(65.61, 6.69, 6.22, deck)
-  wall(65.58, 4.23, 6.97, 0.15, walnut, deck, 3.7, wood)
-  lettering(65.52, deck + 2.07, 4.328, 4.9, 0.56, 0, 'DUSIT BEACH RESORT')
-  lamps(62, 82, 5, 26, deck)
-  for (const x of [63.77, 69.35, 75.44])
-    for (const z of [10.25, 17.5]) {
-      wall(x, z, 0.66, 0.68, oak, deck, 3.8, wood)
-      box(x, deck + 3.52, z, 1.061, 0.19, 0.99, bronze)
-      box(x, deck + 0.16, z, 0.79, 0.32, 0.82, walnut, wood)
-    }
-  lounge(66.41, 13.68, deck)
+  lounge(65.98, 14.44, deck)
   lounge(76.59, 12.76, deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
-  for (let i = 0; i < 4; i++) {
-    const z = 21.11 + i * 1.13
-    wall(81.49, z, 0.112, 1.1, walnut, deck, 2.82, wood)
-    for (let j = 0; j < 36; j++) box(81.41, deck + 0.13 + j * 0.071, z, 0.054, 0.041, 1.04, 0x472a1c, wood)
+  wall(82,22.76,.24,5.75,cream,deck)
+  for(const z of [20.68,22.46,24.24]) {
+    wall(81.83,z,.144,1.58,walnut,deck,3.66,wood)
+    for(let j=0;j<9;j++)wall(81.71,z+(j-4)*.162,.102,.062,oak,deck,3.66,wood)
   }
-  wall(81.44, 22.81, 0.26, 4.59, bronze, deck + 2.81, 0.72)
-  lettering(81.291, deck + 3.15, 22.81, 3.09, 0.47, -pi / 2, 'PALM CAFÉ')
-  for (const z of [19.89, 25.24]) planter(80.86, z, 1.07, deck)
-  // Shallow curved reception island, model sailboat and timber canopy.
-  for (let j = 0; j < 18; j++) {
-    const a = (j - 8.5) * 0.16,
-      x = 74.37 + 2.51 * sin(a),
-      z = -2.51 + 1.26 * cos(a)
-    box(x, second + 0.459, z, 0.43, 0.91, 0.228, oak, wood, a * 0.67)
-    box(x, second + 0.94, z, 0.51, 0.08, 0.47, cream, metal, a * 0.67)
-  }
-  part(sphere, 74.42, second + 1.047, -2.31, 1.41, 0.25, 0.348, 0x894728, wood)
-  rod(74.52, second + 1.973, -2.31, 0.025, 1.98, gold)
-  for (const k of [-1, 1]) {
-    const sail = new T.BufferGeometry()
-    sail.setAttribute(
-      'position',
-      new T.Float32BufferAttribute([0, 0, 0, 1.18 * k, 0.126, 0, 0.02 * k, k < 0 ? 1.68 : 1.47, 0], 3),
-    )
-    sail.computeVertexNormals()
-    part(sail, 74.52 + k * 0.039, second + 1.31, -2.28, 1, 1, 1, silk, leaves)
-  }
-  for (const x of [66.78, 81.48]) {
-    planter(x, 1.08, 1.09, second)
-    rod(x, second + 1.72, -2, 0.49, 3.42, oak, wood)
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = 86.48 + i * 4.21
-    box(x, second + 1.86, 3.87, 2.84, 2.6, 0.084, walnut, wood)
-    panel(x, second + 1.87, 3.78, 2.68, 2.43, pi, (c) => {
-      c.fillStyle = ['#20353c', '#815635', '#2b5561', '#53463a'][i]
-      c.fillRect(0, 0, 768, 768)
-      c.fillStyle = '#dfc8a0'
-      c.font = '44px Georgia'
-      c.textAlign = 'center'
-      c.fillText(['T U M O N', 'G U A M', 'D U S I T', 'P L A C E'][i], 384, 180)
-      for (let k = 0; k < 34; k++) {
-        c.strokeStyle = '#d7b686'
-        c.beginPath()
-        for (let j = 0; j <= 768; j += 9) c.lineTo(j, 311 + k * 15 + 61 * sin(j / 128 + i + k * 0.14))
-        c.stroke()
-      }
-    })
-    planter(x + 1.77, 3.36, 0.91, second)
-  }
-  for (let i = 0; i < 2; i++) box(93.74, second + 0.004, 0.95 + 1.62 * i, 24, 0.01, 0.093, walnut, wood)
-  for (const z of [6.33, 9.48, 12.53, 15.61, 18.71, 21.88, 24.56]) {
+  planter(80.86,19.89,.79,deck)
+  for (const z of [9.77, 12.53, 15.61, 18.71, 21.88, 24.56]) {
     box(71.6, deck + 3.732, z, 4.49, 0.115, 1.69, walnut, wood)
     for (let i = 0; i < 12; i++) box(71.6, deck + 3.64, z - 0.771 + i * 0.14, 4.46, 0.119, 0.088, oak, wood)
     for (const x of [70, 73.16]) rod(x, deck + 3.58, z, 0.078, 0.021, silk, glow)
   }
-  for (const x of [70.07, 73.48]) box(x, deck + 1.83, 6.09, 0.063, 0.069, 4.55, gold, metal, 0, 0.42)
-  // The roller shade, art, and table seen in the spa return view.
-  for (const x of [74.72, 78.33, 81.68]) {
+  // Beyond the art recess, along the service corridor.
+  for (const x of [78.33, 81.68]) {
     wall(x, 138.317, 2.8, 0.101, 0x984529, 0.61, 2.23, wood)
     for (let i = 0; i < 21; i++)
       box(
@@ -900,61 +1362,25 @@ export function entrance(scene, u, kit) {
       box(x + (j - 6) * 0.12, 2.12, 126.28, 0.077, 0.87 + 0.34 * cos(j + i), 0.062, oak, wood)
   }
   for (const x of [72.37, 81.74]) planter(x, 110.29, 1.24)
-  for (const z of [112.92, 115.08, 117.54]) seat(81.97, z, -pi / 2, 0, 0xa6845a, 1.47)
+  seat(81.97, 112.92, -pi / 2, 0, 0xa6845a, 1.47)
   // Yellow and rose ceiling coves and stone piers.
   for (const y of [0, second]) {
-    for (const x of [60, 70, 77.5])
-      for (const z of [119.15, 126.65]) {
+    for (const [x,z] of y ? balcony.columns : balcony.lowerColumns) {
         for (let j = 1; j < 7; j++) box(x, y + 0.54 * j, z, 0.884, 0.009, 0.875, 0x937d69)
         for (const k of [-1, 1]) rod(x + 0.47 * k, y + 0.097, z + 0.439, 0.052, 0.054, 0xffc25e, glow)
       }
   }
-  for (const z of [119.51, 126.08]) box(65.41, second + 3.532, z, 11.79, 0.077, 0.056, 0xff8760, glow)
-  for (const x of [60.07, 70.63]) box(x, second + 3.52, 122.8, 0.037, 0.069, 6.48, 0xff996a, glow)
-  for (let i = 0; i < 6; i++) {
-    const X = 72.87 + i * 1.67
-    rod(X, second + 0.512, 121.09, 0.037, 1.03, gold)
-    rod(X, second + 0.034, 121.09, 0.226, 0.063, bronze)
-    part(sphere, X, second + 1.03, 121.09, 0.072, 0.072, 0.072, gold, metal)
-    if (i === 2 || i === 5) continue
-    for (let j = 0; j < 10; j++)
-      box(
-        X + (j + 0.5) * 0.167,
-        second + 0.99 - 0.213 * sin((pi * (j + 0.5)) / 10),
-        121.09,
-        0.181,
-        0.027,
-        0.031,
-        0x742f2a,
-        plaster,
-        0,
-        0,
-        -0.38 * cos((pi * j) / 10),
-      )
-  }
+  for (const z of [119.51, 126.08]) box(67.65, second + 3.532, z, 6.46, 0.077, 0.056, 0xff8760, glow)
+  for (const x of [64.42,70.88]) box(x, second + 3.52, 122.8, 0.037, 0.069, 6.48, 0xff996a, glow)
   // Lobby return: repeat the vent strips and perimeter light under the beams.
   for (const z of [111.26, 127.67, 134.34, 140.32]) {
     for (const x of [61.43, 73.09, 79]) {
-      for (let i = 0; i < 3; i++) box(x, second + 3.779, z + i * 0.072, 4.78, 0.032, 0.043, bronze)
+      const cut=z>turn.top && z<openingEnd
+      const left=cut && x>openingLeft ? openingRight : x-2.39
+      const right=cut && x<openingRight ? Math.min(recess.x0,x+2.39) : x+2.39
+      if(right<=left)continue
+      for (let i=0;i<3;i++) box((left+right)/2,second+3.779,z+i*.072,right-left,.032,.043,bronze)
     }
-  }
-  for (const x of [59.65, 65.93, 72.57, 79.28]) {
-    wall(x, 139.31, 0.91, 0.91, 0xcdb79d, second)
-    box(x, second + 3.625, 139.31, 0.974, 0.089, 0.968, 0xff8244, glow)
-    wall(x, 140.25, 1.6, 0.28, walnut, second, 0.38, wood)
-    seat(x, 140.29, 0, second, 0xcab998, 1.87)
-  }
-  for (const x of [62.66, 69.19, 75.44, 80.68]) {
-    wall(x, 145.77, 4.07, 0.16, 0x7d543d, second + 0.36, 2.93, wood)
-    panel(x, second + 1.82, 145.66, 3.86, 2.71, pi, treePanel, true)
-    planter(x - 2.34, 145.14, 1.37, second)
-  }
-  // Guest-service station on the quieter side of the lounge.
-  counter(63.61, 135.92, 4.32, second)
-  for (const z of [130.13, 133.33, 136.5]) {
-    seat(58.94, z, 1.57, second, 0xdfd5be, 1.13)
-    rod(58.92, second + 0.26, z + 1.28, 0.29, 0.54, bronze, wood)
-    rod(58.92, second + 0.52, z + 1.28, 0.41, 0.045, cream)
   }
   // Open the café service wall to the drop-off court. Continue the
   // mullions and expose the same parked vehicles to both levels.
@@ -962,43 +1388,45 @@ export function entrance(scene, u, kit) {
   wall(79.35, 109, 6.66, 0.03, 0x93b8cd, 0, 3.79, clear)
   for (const h of [0.1, 2.67, 3.71]) box(79.35, h, 109, 6.71, 0.084, 0.1, bronze, metal)
   for (const x of [78.29, 78.61]) rod(x, 1.26, 109.13, 0.029, 0.94, 0xcebb97)
-  // Concealed shelving lights and the backlit café menu.
-  for (let i = 0; i < 3; i++) {
-    const x = 75.63 + i * 1.75
-    panel(x, 2.083, 110.18, 1.674, 0.83, 0, (c) => {
-      c.fillStyle = '#281c17'
-      c.fillRect(0, 0, 768, 768)
-      c.fillStyle = '#f2c990'
-      c.font = '53px Georgia'
-      c.textAlign = 'center'
-      c.fillText(['Coffee', 'Pâtisserie', 'Tea'][i], 384, 94)
-      for (let j = 0; j < 10; j++) {
-        c.fillStyle = j % 3 ? '#faeedc' : '#ba8a54'
-        c.fillRect(61 + 366 * (j % 2), 157 + 85 * Math.floor(j / 2), 145 + 43 * cos(j), 6)
-        c.fillRect(296 + 366 * (j % 2), 157 + 85 * Math.floor(j / 2), 39, 6)
+  // Both menu screens face the queue, with the lit shelves behind.
+  for(const k of [-1,1]){
+    const x=gourmet.x-.572*k
+    box(x,2.37,124.38,1.127,.673,.078,ink,metal)
+    box(x,2.99,124.45,.061,.63,.046,bronze,metal)
+    panel(x,2.37,124.337,1.087,.635,pi,c=>{
+      c.fillStyle=k<0?'#191319':'#4f3836'
+      c.fillRect(0,0,768,768)
+      c.textAlign='center'
+      c.fillStyle='#f5e0c1'
+      c.scale(1,1.71)
+      if(k<0){
+        c.font='italic 51px Georgia'
+        c.fillText('Pizza Perfection',384,79)
+        for(const [x,y,r] of [[254,256,130],[526,254,117],[381,380,92]]){
+          for(const [f,color] of [[1,'#d4bc98'],[.86,'#be672c'],[.77,'#edad49']]){
+            c.fillStyle=color
+            c.beginPath(); c.ellipse(x,y,r*f,r*f*.62,0,0,2*pi); c.fill()
+          }
+          for(let j=0;j<22;j++){
+            c.fillStyle=j%3?'#8e361c':'#778336'
+            c.beginPath()
+            c.ellipse(x+.14*r*Math.sqrt(j)*cos(2.4*j),y+.08*r*Math.sqrt(j)*sin(2.4*j),10,6,0,0,2*pi)
+            c.fill()
+          }
+        }
+      }else{
+        for(const [i,name] of ['Coffee','Tea','Cold drinks'].entries()){
+          const X=135+249*i
+          c.font='30px Georgia'
+          c.fillText(name,X,66)
+          for(let j=0;j<8;j++){
+            c.fillStyle=j%4?'#eaded2':'#f6c893'
+            c.fillRect(X-94,102+41*j,119+24*cos(j+i),7)
+            c.fillRect(X+65,102+41*j,27,7)
+          }
+        }
       }
-    })
-  }
-  for (const z of [111.81, 117.22, 123.21]) {
-    box(69.4, 3.686, z, 5.5, 0.129, 1.68, walnut, wood)
-    for (let i = 0; i < 10; i++) box(69.4, 3.567, z - 0.77 + i * 0.17, 5.39, 0.121, 0.1, oak, wood)
-  }
-  for (const x of [66.79, 69.91]) planter(x, 110.61, 1.44)
-  for (let i = 0; i < 4; i++) {
-    const x = 59.6 + i * 3.98
-    wall(x, 109.13, 3.63, 0.19, walnut, 0, 3.76, wood)
-    for (let j = 0; j < 11; j++) wall(x - 1.51 + j * 0.3, 109.281, 0.046, 0.132, oak, 0.06, 3.55, wood)
-    box(x, 2.95, 109.42, 3.4, 0.042, 0.083, 0xffbd6d, glow)
-  }
-  // Warm display niches and slender louvres at the two spa entrances.
-  for (let i = 0; i < 4; i++) {
-    const z = 128.06 + i * 1.79
-    wall(66.74, z, 0.16, 1.64, oak, 0.32, 2.66, wood)
-    for (let j = 0; j < 5; j++) {
-      box(66.94, 0.423 + j * 0.54, z, 0.46, 0.046, 1.62, walnut, wood)
-      box(66.91, 0.895 + j * 0.54, z, 0.035, 0.038, 1.58, 0xffc178, glow)
-      for (const k of [-1, 0, 1]) rod(66.95, 0.56 + j * 0.54, z + k * 0.39, 0.086, 0.227, k ? cream : bronze)
-    }
+    },true)
   }
   for (const x of [61.6, 66.53])
     for (let j = 0; j < 8; j++) wall(x + j * 0.096, 138.362, 0.064, 0.093, walnut, 0, 3.6, wood)
@@ -1006,9 +1434,9 @@ export function entrance(scene, u, kit) {
     const a = i * 2.4
     part(
       sphere,
-      62.51 + sin(a) * 0.134,
+      65.52 + sin(a) * 0.134,
       1.887 + cos(i * 0.87) * 0.108,
-      134.85 + cos(a) * 0.141,
+      134.16 + cos(a) * 0.141,
       0.083,
       0.036,
       0.061,
@@ -1018,16 +1446,42 @@ export function entrance(scene, u, kit) {
       0.52,
     )
   }
+  // A recessed screen at the back of the turn catches the eye from
+  // the spa aisle (06:33). The continuation behind it is not surveyed.
+  wall(77.66,134.24,.21,4.21,0x90795b,0,3.8,stone)
+  box(77.534,1.82,134.24,.073,1.86,2.37,bronze,wood)
+  for(let i=0;i<23;i++)box(77.485,1.82,133.15+i*.099,.047,1.74,.098,
+    [0x814531,0x815333,0xb26335,0xb57642,0x9a4d2e][(i*7)%5],wood)
+  for(const z of [132.33,136.11]) planter(77.04,z,1.24)
+  u.roomLights.add(76.96,3.56,134.22,1.32)
+  rod(76.96,3.713,134.22,.061,.027,silk,glow)
   // Extend the back of the spa hall to a finished stone return.
   wall(79.96, 136.52, 5.91, 0.148, bronze, 2.97, 0.8, wood)
   for (const z of [126.5, 134.5]) planter(82.06, z, 1.02)
   flush(scene, false)
+  u.roomLights.finish()
+  for (const mesh of scene.children.slice(first)) mesh.userData.room = true
   const polish = floorReflections(scene, scene.children.slice(first), floor, base, rise, u)
+  const updateStreet=street(scene,kit,panel,u)
+  beachCourt(scene,kit,panel,u)
   return (renderer, camera) => {
+    updateStreet(camera.position)
     const { x, y, z } = camera.position
+    // Pivot outside, with approach clearance for the complete swing.
+    // Use distance to the clear opening rather than its centre. Off-axis
+    // walkers need the leaf fully open before they enter its sweep.
+    const sideGap = Math.max(0, Math.abs(z - threshold.z) - (threshold.half - .30))
+    const distance = Math.hypot(x - threshold.x, sideGap, y - base - 1.64)
+    const clearance = x > threshold.x ? .87 : threshold.half + .21
+    const angle = (Math.PI / 2) * (1 - T.MathUtils.smoothstep(distance, clearance, 1.91))
+    for (const [leaf, side, hinge] of doors) {
+      leaf.rotation.y = side * angle
+      leaf.position.copy(hinge).applyQuaternion(leaf.quaternion).negate().add(hinge)
+    }
+    updateTerrace(camera.position)
+    updateLinkDoor(camera.position)
+    updateBay(camera.position)
+    reflectShell(renderer,camera)
     polish(renderer, camera)
-    const slide =
-      1.12 * (1 - T.MathUtils.smoothstep(Math.hypot(x - 57.23, z - 136.65, y - base - 1.64), 0.76, 2.39))
-    for (const [leaf, k] of doors) leaf.position.z = k * slide
   }
 }

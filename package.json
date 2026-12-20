@@ -7,7 +7,9 @@
     "test": "node test.js",
     "start": "node server.js",
     "test:route": "node test-route.js",
-    "bake": "node tools/bake.js"
+    "bake": "node tools/bake.js",
+    "test:stream": "node tools/check-stream.js",
+    "lod": "node tools/proxies.js"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +19,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "meshoptimizer": "^1.3.0",
     "playwright-core": "^1.66.0"
   }
 }

@@ -1,12 +1,15 @@
+import {entry} from './grill-path-plan.js'
+import {outlets} from './canal-plan.js'
+import {pool as play,streams} from './splash-plan.js'
+import {rockEdge,ribbonDrops} from './pool-court-plan.js'
 import { reflectPlane } from './plane-mirror.js'
 import * as site from './layout.js'
 import { sunPatch } from './light.js'
 import * as T from './three.module.min.js'
 
 // Shared water plane. Keep the pool off the beach depth atlas and out of its own mirror.
-export function pools(scene, u, level) {
-  const patch = sunPatch(u),
-    field = { value: null }
+export function pools(scene, u, level, patch = sunPatch(u)) {
+  const field = { value: null }
   const fountains = { value: 1 }
   const mirror = new T.PerspectiveCamera()
   const target = new T.WebGLRenderTarget(896, 512, u.bufferFormat)
@@ -58,6 +61,7 @@ export function pools(scene, u, level) {
         '#include <opaque_fragment>',
         `
   vec2 p = point.xz;
+  bool shallowPlay=p.y<0.;
   bool koi = p.x>53.64 && p.y>=127.04;
   bool spa = distance(p,vec2(${site.spa.join(',')}))<1.72;
   vec2 drift = phase*vec2(.022,.013);
@@ -73,6 +77,14 @@ export function pools(scene, u, level) {
       sprayMist+=.27*abs(ring)+.39*(1.-smoothstep(.18,.7,r))*abs(swell.y);
     }
   }
+  if(shallowPlay){
+    ${streams.map(([,,,x,z])=>`{
+     vec2 delta=p-vec2(${x},${z});
+     float r=length(delta);
+     swell+=delta/max(.01,r)*sin(r*39.-phase*9.)*exp(-2.*r);
+     sprayMist+=.43*exp(-6.*r)*(.82+.48*swell.y);
+    }`).join('')}
+  }
   float cove=smoothstep(85.,89.,p.y)*(1.-smoothstep(110.,120.,p.y));
   float splash=3.;
   if(cove>0.){
@@ -87,12 +99,21 @@ export function pools(scene, u, level) {
       .join('\n')}
     swell*=1.+.36*cove+.51*exp(-splash*3.);
   }
+  // Match the five spill lips in the hotel channel, including the transverse end.
+  if(p.x>49.8 && p.y>112.8 && p.y<129.){
+    vec2 slot=p-vec2(51.81,113.79);
+    slot.x-=clamp(slot.x,-.46,.46);
+    splash=min(splash,length(slot));
+    ${outlets.map(([x,z])=>`splash=min(splash,distance(p,vec2(${x-.975},${z-.078})));`).join('\n')}
+    swell*=1.+.62*exp(-splash*3.);
+  }
+  if(koi && fountains<.5)swell*=.31;
   vec3 N=normalize(vec3(swell.x,spa?2.:7.4,swell.y));
   vec3 I=normalize(point-cameraPosition);
   vec3 Tdir=refract(I,N,.751);
   vec2 sizeMetres=vec2(64.,153.6);
   vec3 section=textureLod(basinMap,p/sizeMetres,0.).rgb;
-  float depth=max(.12,section.g*2.);
+  float depth=shallowPlay?.235:max(.12,section.g*2.);
   float path=depth/max(.17,-Tdir.y);
   float bench=0.;
   if(cove>0. && p.x<34. && p.y>100.){
@@ -128,9 +149,45 @@ export function pools(scene, u, level) {
       if(gap>0.){path=stepPath;hit=trial;nosing=.41+.47*(1.-smoothstep(.0,.09,gap));break;}
     }
   }
+  // Sea end of the shelf crossing. Stop at the first tread hit by the
+  // refracted ray so the edge moves with the viewer and the waves.
+  if(abs(p.x-22.83)<2.1 && abs(p.y-116.)<2.1){
+    for(int i=1;i<=${entry.count};i++){
+      float stepPath=${entry.rise}*float(i)/max(.17,-Tdir.y);
+      vec2 trial=p+Tdir.xz*stepPath;
+      float gap=trial.y-${entry.lip}+${entry.run}*float(i);
+      if(gap>=0. && trial.y<=${entry.lip} && trial.x>${entry.left} && trial.x<${entry.right}){
+        path=stepPath;hit=trial;nosing=.29+.59*(1.-smoothstep(.0,.065,gap));break;
+      }
+    }
+  }
+  // Low underwater treads below the handrail. Each riser is sampled
+  // against the refracted ray rather than projected onto the water plane.
+  if(p.x>49.9 && p.x<53. && abs(p.y-116.43)<2.4){
+    for(int i=1;i<=4;i++){
+      float stepPath=.24*float(i)/max(.17,-Tdir.y);
+      vec2 trial=p+Tdir.xz*stepPath;
+      float gap=50.62+.295*float(i)-trial.x;
+      if(gap>=0. && abs(trial.y-116.43)<.82){
+        path=stepPath;hit=trial;nosing=.24+.52*(1.-smoothstep(.0,.068,gap));break;
+      }
+    }
+  }
   // Stop the refracted ray at a tiled wall if it exits the footprint.
   float side=0.;
-  if(trace>.5 && texture2D(basinMap,hit/vec2(64.,153.6)).r<.5){
+  if(shallowPlay){
+    vec2 wall=mix(vec2(${play.west},${play.far}),vec2(${play.east},${play.near}),step(vec2(0.),Tdir.xz));
+    vec2 t=abs(wall-p)/max(abs(Tdir.xz),vec2(.00001));
+    // Intersect z + bow*(x-center)^2 = near. The ray starts inside,
+    // so only its positive root can cut the bottom path short.
+    float dx=p.x-${play.center};
+    float A=${play.bow}*Tdir.x*Tdir.x;
+    float B=Tdir.z+2.*${play.bow}*dx*Tdir.x;
+    float C=min(-.00001,p.y-(${play.near})+${play.bow}*dx*dx);
+    float curve=(-2.*C)/max(.000001,B+sqrt(B*B-4.*A*C));
+    float limit=min(min(t.x,t.y),curve);
+    if(path>limit){path=limit;hit=p+path*Tdir.xz;side=1.;}
+  }else if(trace>.5 && texture2D(basinMap,hit/vec2(64.,153.6)).r<.5){
      float lo=0.,hi=1.;
      for(int j=0;j<6;j++){
        float t=.5*(lo+hi);
@@ -145,6 +202,7 @@ export function pools(scene, u, level) {
   float seam=smoothstep(.452,.498,max(border.x,border.y))*tileVisibility;
   float grain=textureLod(foam,(floor(tile)+.5)/256.,0.).b;
   vec3 bottom=mix(vec3(.017,.385,.615),vec3(.038,.451,.47),step(p.y,65.));
+  if(shallowPlay)bottom=vec3(.067,.264,.47);
   bottom=mix(bottom,vec3(.108,.335,.34),cove);
   bottom=mix(bottom,vec3(.226,.69,.638),apron);
   if(p.x>51.)bottom=vec3(.29,.63,.77);
@@ -158,7 +216,7 @@ export function pools(scene, u, level) {
   float sunPool=texture2D(flux,hit*.159).r;
   float floorDepth=path*abs(Tdir.y);
   float thread=smoothstep(.57,.88,link)*smoothstep(.07,.62,floorDepth);
-  float edge=textureLod(basinMap,p/vec2(64.,153.6),3.6).r;
+  float edge=shallowPlay?1.:textureLod(basinMap,p/vec2(64.,153.6),3.6).r;
   // Use the actual direct-light term after the directional shadow lookup;
   // reflected skylight must not drive bright caustics beneath the palms.
   float directPool=smoothstep(.015,.56,reflectedLight.directDiffuse.g);
@@ -188,16 +246,19 @@ export function pools(scene, u, level) {
     bottom=vec3(.026,.044,.019)*(.61+focus*.45);
     // Trace against a shallower plane for fish moving under the lilies.
     vec2 fish=p+Tdir.xz*.18/max(.15,-Tdir.y);
-    if(fountains<.5)for(int i=0;i<4;i++){
-      float t=phase*.22+float(i)*1.57;
-      vec2 center=vec2(54.43+.375*cos(t),131.45+2.96*sin(t));
-      vec2 dir=normalize(vec2(-.375*sin(t),2.96*cos(t)));
+    if(fountains<.5)for(int i=0;i<3;i++){
+      float t=phase*.22+float(i)*2.0944;
+      vec2 center=vec2(54.414+.162*cos(t),132.16+2.42*sin(t));
+      vec2 dir=normalize(vec2(-.162*sin(t),2.42*cos(t)));
       vec2 local=fish-center;
       vec2 q=vec2(dot(local,dir),dot(local,vec2(-dir.y,dir.x)));
       q.y+=.019*sin(phase*4.+q.x*17.+float(i))*(1.-smoothstep(-.21,.06,q.x));
-      float body=1.-smoothstep(.87,1.,length(q*vec2(5.1,21.)));
-      float tail=1.-smoothstep(.86,1.,length((q+vec2(.193,0.))*vec2(17.,28.)));
-      bottom=mix(bottom,(i==0?vec3(.95,.68,.41):vec3(1.,.45,.024))*(.85+focus*.19),max(body,tail*.72));
+      float body=1.-smoothstep(.83,1.,length(q*vec2(5.1,21.-50.*q.x)));
+      float tail=(1.-smoothstep(.031,.04,abs(abs(q.y)+.41*(q.x+.155))))*(1.-smoothstep(.039,.05,abs(q.x+.201)));
+      float fins=1.-smoothstep(.79,1.,length(vec2(q.x+.81*abs(q.y)-.099,abs(q.y)-.046)*vec2(30.,39.)));
+      bottom*=.58+.42*smoothstep(.25,1.,length((q+.035)*vec2(4.,14.)));
+      vec3 gold=mix(vec3(1.,.52,.025),vec3(1.,.88,.26),smoothstep(-.01,.04,q.y));
+      bottom=mix(bottom,gold*(.79+focus*.18),max(body,max(tail*.69,fins*.61)));
     }
   }
   vec4 proj=mirrorVP*vec4(point,1.);
@@ -208,19 +269,21 @@ export function pools(scene, u, level) {
   vec3 sky=mix(vec3(.52,.75,.92),vec3(.91,.41,.16),duskLevel);
   if(nightMode>.001){
     sky=mix(sky,vec3(.002,.005,.013),nightMode);
-    vec2 g=mod(hit+vec2(2.31,1.12),vec2(7.82,6.45))-vec2(3.91,3.225);
-    float lamp=1./(1.+dot(g,g)*1.71);
-    float channel=smoothstep(110.,119.,p.y)*(1.-smoothstep(134.,137.,p.y));
-    float beam=poolBeam(hit,vec2(26.04,124.61),vec2(.94,-.34))
-       +poolBeam(hit,vec2(32.71,121.48),vec2(-.45,.893))
-       +poolBeam(hit,vec2(30.95,128.17),vec2(.28,-.96))
-       +poolBeam(hit,vec2(36.65,129.15),vec2(.65,-.76))
-       +poolBeam(hit,vec2(41.66,129.32),vec2(-.47,.88));
-    vec3 lit=vec3(.004,.054,.176)+vec3(.022,.515,1.02)*beam;
-    lit*=(.71+.24*focus+.15*grain*tileVisibility-.18*seam)*(.77+.23*edge);
-    lit+=vec3(.21,.68,1.)*pow(beam,5.);
-    bottom=mix(bottom,bottom*(.51+.51*focus)+vec3(.12,.77,1.02)*lamp*(.83+.10*focus)*edge*(.66+.31*focus+.26*seam),nightMode);
-    bottom=mix(bottom,lit,channel*nightMode);
+    if(!koi){
+      vec2 g=mod(hit+vec2(2.31,1.12),vec2(7.82,6.45))-vec2(3.91,3.225);
+      float lamp=1./(1.+dot(g,g)*1.71);
+      float channel=smoothstep(110.,119.,p.y)*(1.-smoothstep(134.,137.,p.y));
+      float beam=poolBeam(hit,vec2(26.04,124.61),vec2(.94,-.34))
+         +poolBeam(hit,vec2(32.71,121.48),vec2(-.45,.893))
+         +poolBeam(hit,vec2(30.95,128.17),vec2(.28,-.96))
+         +poolBeam(hit,vec2(36.65,129.15),vec2(.65,-.76))
+         +poolBeam(hit,vec2(41.66,129.32),vec2(-.47,.88));
+      vec3 lit=vec3(.004,.054,.176)+vec3(.022,.515,1.02)*beam;
+      lit*=(.71+.24*focus+.15*grain*tileVisibility-.18*seam)*(.77+.23*edge);
+      lit+=vec3(.21,.68,1.)*pow(beam,5.);
+      bottom=mix(bottom,bottom*(.51+.51*focus)+vec3(.12,.77,1.02)*lamp*(.83+.10*focus)*edge*(.66+.31*focus+.26*seam),nightMode);
+      bottom=mix(bottom,lit,channel*nightMode);
+    }else bottom*=1.-.81*nightMode;
     // Tiny underwater points are visible from above along the overflow.
     vec2 lampGrid=(hit-vec2(22.,98.))*2.55;
     vec2 dotUV=fract(lampGrid)-.5;
@@ -259,7 +322,14 @@ export function pools(scene, u, level) {
     float bubbles=fan+wake*pulse*(.085+.32*froth.r);
     outgoingLight=mix(outgoingLight,vec3(.78,.934,.96)*mix(.38,1.,shade),min(.96,bubbles));
   }
-  mouth=min(mouth,distance(p,vec2(30.51,27.48)));
+  if(distance(p,vec2(38.,30.5))<3.){
+    float drip=3.;
+    ${ribbonDrops.map(([s])=>`drip=min(drip,distance(p,vec2(${rockEdge(s,1.11).join(',')})));`).join('\n')}
+    float ripple=.5+.5*sin(41.*drip-phase*9.+swell.x);
+    outgoingLight=mix(outgoingLight,vec3(.74,.89,.91)*mix(.31,1.,shade),
+      (1.-smoothstep(.02,.46,drip+.036*swell.y))*(.22+.34*ripple));
+  }
+  mouth=min(mouth,distance(p,vec2(30.7,27.0)));
   if(mouth<2.3){
     float fan=1.-smoothstep(.24,1.32,mouth+.28*swell.x);
     float ripple=sin(mouth*20.-phase*7.+swell.x*3.)*.5+.5;
@@ -293,10 +363,14 @@ export function pools(scene, u, level) {
   const previousEye = new T.Vector3(),
     previousView = new T.Quaternion()
   const frustum = new T.Frustum()
-  function reflect(renderer, camera) {
+  function reflect(renderer, camera, weight = 1) {
     mirrorReady.value = 0
     reflectedDeck.value = null
-    if (camera.position.y < level || camera.position.x < 11 || !u.rt.value) return
+    if (weight <= 0 || camera.position.y < level || camera.position.x < 11 || !u.rt.value) return
+    // Maintain the existing mirror through the doorway and on window
+    // approaches. A distant view through the lobby uses the same plane
+    // with less frequent refreshes, rather than turning it on at the sill.
+    const remote = u.indoorDepth > 5 || u.elevated
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
@@ -313,14 +387,14 @@ export function pools(scene, u, level) {
     // and its corresponding colour texture must always change together.
     const now = performance.now()
     if (
-      (key === last && Math.abs(u.clock.value - lastPhase) < 0.1) ||
-      (now - lastUpdate < 47 &&
-        previousEye.distanceToSquared(camera.position) < 0.021 &&
-        previousView.angleTo(camera.quaternion) < 0.025 &&
+      (key === last && Math.abs(u.clock.value - lastPhase) < (remote ? 0.43 : 0.1)) ||
+      (now - lastUpdate < (remote ? 145 : 47) &&
+        previousEye.distanceToSquared(camera.position) < (remote ? 0.21 : 0.051) &&
+        previousView.angleTo(camera.quaternion) < (remote ? 0.055 : 0.025) &&
         mirror.aspect === camera.aspect &&
         mirror.fov === camera.fov)
     ) {
-      mirrorReady.value = 1
+      mirrorReady.value = weight
       reflectedDeck.value = target.texture
       return
     }
@@ -329,11 +403,11 @@ export function pools(scene, u, level) {
     lastPhase = u.clock.value
     previousEye.copy(camera.position)
     previousView.copy(camera.quaternion)
-    reflectPlane(camera,mirror,level,vp)
+    reflectPlane(camera, mirror, level, vp)
     renderer.setRenderTarget(target)
     renderer.render(scene, mirror)
     renderer.setRenderTarget(null)
-    mirrorReady.value = 1
+    mirrorReady.value = weight
     reflectedDeck.value = target.texture
   }
   return { fountains, fill, reflect, patch, field, reflectedDeck, deckVP }

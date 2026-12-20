@@ -1,3 +1,5 @@
+import {lowerGround} from './splash-plan.js'
+import {lowerFoot} from './beach-gate.js'
 import * as T from './three.module.min.js'
 import { daylightShader } from './daylight.js'
 // Sand retreats at the planted ends and opens up near the two landings.
@@ -330,7 +332,7 @@ export async function shore(scene) {
     base+=.034*(texture2D(sd,W.xz*.94).r-.5);
     base*=1.-.19*smoothstep(1.,1.9,W.y);
     // Ambient occlusion close to the two stair feet and promenade.
-    vec2 stepFront=min(vec2(0.),vec2(W.x-10.,1.46-abs(W.z-31.)));
+    vec2 stepFront=min(vec2(0.),vec2(W.x-${lowerFoot},1.46-abs(W.z-31.)));
     vec2 second=min(vec2(0.),vec2(W.x-9.,1.46-abs(W.z-124.)));
     float gap=min(length(stepFront),length(second));
     if(W.z> -12.&&W.z<40.)gap=min(gap,abs(W.x-12.4));
@@ -372,7 +374,7 @@ export async function shore(scene) {
     grid(118, 1600, (a, b) => {
       let z = b * 500 - 230,
         x = coast(z) - 4 + a * 35
-      return [x, ground(x, z), z]
+      return [x, lowerGround(x,z,ground(x, z)), z]
     }),
     beach,
   )

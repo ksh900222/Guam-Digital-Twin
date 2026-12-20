@@ -83,7 +83,8 @@ export function grill(scene, u, k) {
     s.uniforms.gain.value = 1.32
   }
   slab(roof, 3.28, 0.16, soffit, 0xe9d8c6, holes)
-  slab(roof, 3.44, 0.41, grit, 0xbdac98, holes)
+  slab(roof, 3.44, 0.36, matte, 0xf7f6f1, holes)
+  slab(roof, 3.8, 0.05, matte, 0x463b36, holes)
   const reveal = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.92 })
   for (let z of [140.5, 147.5]) {
     const tube = new T.CylinderGeometry(1.8, 1.8, 0.63, 48, 1, true)
@@ -109,12 +110,12 @@ export function grill(scene, u, k) {
       )
   }
   for (const [x, z] of [
-    [17.6, 134.4],
+    [17.23, 131.67],
     [17.6, 139.9],
     [17.6, 145.2],
     [17.6, 150.8],
     [20.5, 155],
-    [23.6, 135.3],
+    [23.65, 131.35],
     [24.1, 142],
     [24.1, 147],
     [23.5, 153.1],
@@ -286,7 +287,7 @@ export function grill(scene, u, k) {
       'varying vec2 v;void main(){gl_FragColor=vec4(.015,.008,.004,.43*pow(1.-smoothstep(.01,.5,length(v)),2.));}',
   })
   for (let [x, z, s] of [
-    [17.6, 134.4, 1.8],
+    [17.23, 131.67, 1.8],
     [17.6, 139.9, 1.8],
     [17.6, 145.2, 1.8],
     [17.6, 150.8, 1.8],
@@ -390,7 +391,7 @@ export function grill(scene, u, k) {
     block(-0.425, 0.809, 0, 0.003, 0.005, 0.04, 0x1e1a19)
     block(-0.457, 0.8, 0.293, 0.137, 0.008, 0.191, 0x282526, 0.16)
   }
-  function table(x, z, a) {
+  function table(x, z, a, aligned = false) {
     put(floorShade, x, D + 0.049, z, 3.22, 1, 3.22, 0xffffff, 0, occlusion)
 
     stop(x, z, 0.87)
@@ -424,7 +425,7 @@ export function grill(scene, u, k) {
           put(ball, s * 0.167, 0.806, 0.333, 0.018, 0.005, 0.028, steel, 0, chrome)
         }
       }
-      frame(x + 0.804 * sin(b), D + 0.046, z + 0.804 * cos(b), b + range(-0.078, 0.078))
+      frame(x + 0.804 * sin(b), D + 0.046, z + 0.804 * cos(b), b + (aligned ? 0.035 * cos(i * 3) : range(-0.078, 0.078)))
       put(floorShade, 0, 0.004, 0, 1.13, 1, 1.13, 0xffffff, 0, occlusion)
       put(cushion, 0, 0.468, 0, 0.46, 0.099, 0.456, blue)
       for (let s of [-1, 1]) {
@@ -457,15 +458,16 @@ export function grill(scene, u, k) {
   ])
     table(x, z, range(-0.12, 0.12))
   world()
-  block(18.8, D + 1.67, 130.8, 0.68, 3.35, 0.75, 0xab9985, 0, grit)
-  sign(19.151, D + 2.49, 130.8, PI / 2, 0.73, 0.69, 'Tasi', 'G R I L L')
-  stop(18.8, 130.8, 0.39)
+  table(21.67, 132.14, -0.19, true)
+  table(18.09, 134.86, 0.18, true)
+  // Keep the central aisle open between the fascia posts.
+  sign(17.546, D + 2.01, 131.67, PI / 2, 0.58, 0.56, 'Tasi', 'G R I L L')
   for (let [x, z] of [
-    [17.21, 131.88],
+    [16.59, 131.54],
     [13.79, 137.64],
     [13.42, 148.45],
     [16.04, 155],
-    [23.43, 132],
+    [24.35, 131.44],
     [25.52, 155.6],
   ])
     plant(x, z, 0.49, 0, D + 0.04)
@@ -491,11 +493,18 @@ export function grill(scene, u, k) {
     block(0, 1.138, 0.132 - 0.017 * j, j % 5 ? 0.155 : 0.088, 0.001, j % 5 ? 0.002 : 0.005, 0x48554e)
   world()
   stop(20, 132.79, 0.45)
-  for (let z of [132.09, 133.35]) {
-    put(round, 22.32, D + 0.073, z, 0.143, 0.039, 0.143, steel, 0, chrome)
-    put(pole, 22.32, D + 0.53, z, 0.021, 0.94, 0.021, steel, 0, chrome)
-    put(ball, 22.32, D + 1, z, 0.04, 0.04, 0.04, steel, 0, chrome)
+  const beltZ = 130.63
+  for (const x of [18.03, 20.96, 22.95]) {
+    put(round, x, D + 0.073, beltZ, 0.143, 0.039, 0.143, black)
+    put(pole, x, D + 0.53, beltZ, 0.021, 0.94, 0.021, black)
+    put(round, x, D + 0.959, beltZ, 0.045, 0.119, 0.045, black)
   }
+  for (let i = 0; i < 12; i++) {
+    const t = (i + 0.5) / 12
+    block(20.96 + 1.99*t, D + 0.96 - 0.085*sin(PI*t), beltZ, 0.169, 0.05, 0.009, black, 0, matte, 0, -0.134*cos(PI*t))
+  }
+  stop(18.03, beltZ, 0.13)
+  stop(21.955, beltZ, 1.1, 0.13)
   put(round, 22.88, D + 0.36, 133.76, 0.214, 0.66, 0.214, 0xf2e6cf)
   for (let j = -1; j <= 1; j++) {
     put(pole, 22.88 + 0.11 * j, D + 0.81, 133.76, 0.055, 0.46, 0.055, 0x113776)

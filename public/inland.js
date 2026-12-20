@@ -1,3 +1,6 @@
+import {lowerGround} from './splash-plan.js'
+import {localSouth} from './south-walk-plan.js'
+import {inArcade,atCorner} from './street-plan.js'
 import * as T from './three.module.min.js'
 import { coast } from './shore.js'
 
@@ -113,7 +116,8 @@ const roads = [
 // Long axis of each block follows its street. Heights above the measured grade
 // are visual estimates, especially beyond the first two rows of buildings.
 const blocks = [
-  [358, 295, 47, 23, 12, 0.47],
+  // The mall now occupies the south retail frontage of this block.
+  [367.1, 290.4, 36, 18, 12, 0.47],
   [414, 254, 50, 38, 12, 0.48],
   [365, 475, 43, 35, 18, 1.1],
   [480, 338, 86, 29, 13, -0.73],
@@ -138,6 +142,16 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   if (data.length !== 257 * 337) throw Error('Terrain grid size')
   let seed = 93741
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // Preserve the deterministic distant neighbourhood when replacing
+  // the two proxy footprints with the street-facing North wing.
+  function frontage(x,z){
+    const [offset,station]=localSouth(x,z)
+    if(offset> -22 && offset<37 && station> -28 && station<82)return true
+    if(x>107&&x<203&&z> -97&&z<15)return true
+    if(x<97||x>268||z> -17||z< -226)return false
+    const [s,v]=atCorner(x,z)
+    return inArcade(x,z,11) || (s> -72 && s<55 && v> -26 && v<82)
+  }
   const height = (x, z) => {
     const i = T.MathUtils.clamp((x + 180) / 5, 0, 255.99),
       j = T.MathUtils.clamp((z + 960) / 5, 0, 335.99)
@@ -149,7 +163,20 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       T.MathUtils.smoothstep(x, 68, 117),
       T.MathUtils.smoothstep(Math.abs(z - 75), 91, 183),
     )
-    return T.MathUtils.lerp(2.45, Math.max(2.35, elev), weight)
+    const y = T.MathUtils.lerp(2.45, Math.max(2.35, elev), weight)
+    // Grade under the two new lower landings, feather beyond the foundations.
+    const edge = Math.min(
+      Math.max(Math.abs(x - 95) - 12, Math.abs(z + 4) - 10),
+      Math.max(Math.abs(x - 103) - 4, Math.abs(z - 15) - 8),
+    )
+    const grade=T.MathUtils.lerp(Math.min(y, 3.84), y, T.MathUtils.smoothstep(edge, 0, 7))
+    const [s,v]=atCorner(x,z)
+    const curb=Math.max(Math.abs(s)-57,Math.abs(v-36)-41)
+    const town=T.MathUtils.lerp(7.044,grade,T.MathUtils.smoothstep(curb,0,12))
+    const [offset,station]=localSouth(x,z)
+    const south=Math.max(Math.abs(offset-9)-27,Math.abs(station-25)-54)
+    const drop=Math.min(south,Math.max(Math.abs(x-137)-28,Math.abs(z+17)-24),Math.max(Math.abs(x-166)-34,Math.abs(z+50)-39))
+    return T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10))
   }
   const map = document.createElement('canvas')
   map.width = map.height = 2048
@@ -249,10 +276,19 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     }
     c.restore()
   }
-  for (const [u, v, w, d, h, a] of blocks) building(...local(u, v), w, d, h, 0.59 - a)
+  for (const [u, v, w, d, h, a] of blocks) {
+    const [x,z]=local(u,v), yaw=.59-a
+    if (u===367.1 || u===414) {
+      for(let i=0;i<9;i++)rand()
+      const cut=u===367.1?25.5:0
+      footprints.push([x+Math.cos(yaw)*cut/2,z-Math.sin(yaw)*cut/2,w-cut,d,yaw])
+    } else building(x,z,w,d,h,yaw)
+  }
   // Hotel service court and access loop on the narrow strip behind the podium.
-  building(91, 28, 13, 46, 8, 0)
-  building(91, 70, 14, 30, 10, -0.08)
+  // C4 sees the row of vehicles from above the open stair. Preserve the
+  // west edge of the low service block and set its eastern fascia back.
+  building(89.2, 33, 9.4, 36, 3.42, 0)
+  building(94, 63, 10, 16, 3.33, -0.08)
   for (let i = 0; i < 62; i++) {
     const x = 300 + rand() * 469,
       z = rand() * 1060 - 590
@@ -261,8 +297,12 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     building(x, z, 18 + rand() * 28, 15 + rand() * 12, 6 + rand() * 10, rand() * 0.7 - 0.28)
   }
   // Two offset wings inside the switchback shown in the overhead view.
-  building(150, 39, 35, 18, 8, -0.13)
-  building(172, 62, 43, 19, 9, -0.35)
+  // These placeholder boxes cut through the South arcade. Retain their
+  // spacing reservations and random sequence for unrelated background trees.
+  for(const footprint of [[150,39,35,18,-.13],[172,62,43,19,-.35]]){
+    footprints.push(footprint)
+    for(let i=0;i<9;i++)rand()
+  }
   for (const [w, pts] of lines) stroke(pts, w + 4, '#c0ad96')
   for (const [w, pts] of lines) stroke(pts, w, '#525359')
   for (const [w, pts] of lines) {
@@ -301,7 +341,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       const z = j * 5 - 960,
         x = T.MathUtils.lerp(edge(z), 1100, i / 256),
         k = j * 257 + i
-      g.attributes.position.setXYZ(k, x, height(x, z), z)
+      g.attributes.position.setXYZ(k, x, lowerGround(x,z,height(x, z)), z)
       g.attributes.uv.setXY(k, (x + 180) / 1280, 1 - j / 336)
     }
   g.computeVertexNormals()
@@ -337,6 +377,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     )
       continue
     const r = rand() * 4 + 2.4
+    if(frontage(x,z) || (x<36 && z<-6 && z>-53)){rand();continue}
     put(
       canopy,
       x,
@@ -366,6 +407,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       )
     )
       continue
+    if(frontage(x,z)){rand();continue}
     const r = 1.45 + rand() * 2.67,
       y = height(x, z)
     for (let j = 0; j < 3; j++) {

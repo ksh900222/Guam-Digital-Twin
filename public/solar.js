@@ -37,7 +37,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
   let lastShadow = -Infinity,
     lastAtlas = -Infinity,
     lastProbe = -Infinity,
-    lastZ = Infinity,
+    lastZ = Infinity, focusX=21, oldX=21,
     stamp = ''
   let dirty = true,
     z = 70,
@@ -65,7 +65,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     // A smaller camera covers the walking corridor at ~3.6 cm/texel.
     // Follow in steps to avoid shimmering as the visitor walks.
     const focusZ = Math.round(z / 24) * 24
-    sun.target.position.set(21, 12, focusZ)
+    sun.target.position.set(focusX, 12, focusZ)
     sun.position.copy(sun.target.position).addScaledVector(keyDir, 212)
     sun.intensity = lunar ? 0.135 * moonlight * smooth(-sunAlt, 1.1, 8) : direct * (3.62 - 2.18 * dusk)
     sun.color.set(0xfff6e9).lerp(tmp.set(0xff9e4a), dusk).lerp(tmp.set(0x93b0ff), night)
@@ -83,10 +83,15 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     scene.fog.color.set(0xafcfe6).lerp(tmp.set(0xe5b18e), dusk).lerp(tmp.set(0x09102a), night)
     // Track both bodies continuously but amortize the shadow and reflection passes.
     const fast = dusk > 0 && night < 1
-    if (force || Math.round(z / 24) !== Math.round(lastZ / 24) || Math.abs(instant - lastShadow) > 40000) {
+    if (
+      (force && instant !== lastShadow) ||
+      oldX !== focusX || Math.round(z / 24) !== Math.round(lastZ / 24) ||
+      Math.abs(instant - lastShadow) > (u.indoorDepth > 5 || u.elevated ? 90000 : 40000)
+    ) {
       renderer.shadowMap.needsUpdate = true
       lastShadow = instant
       lastZ = z
+      oldX = focusX
       u.shadowVersion++
     }
     if ((dirty && instant !== lastProbe) || Math.abs(instant - lastProbe) > (fast ? 110000 : 340000)) {
@@ -94,7 +99,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
       u.probeVersion++
       if (dirty) u.probeReset = u.probeVersion
     }
-    if (force || Math.abs(instant - lastAtlas) > (fast ? 140000 : 450000)) {
+    if ((force && instant !== lastAtlas) || Math.abs(instant - lastAtlas) > (fast ? 140000 : 450000)) {
       lastAtlas = instant
       bake(renderer)
     }
@@ -144,10 +149,11 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
   $('findSun').onclick = () => look(u.sunDir.value)
   $('findMoon').onclick = () => look(u.moonDir.value)
   return {
-    advance(elapsed, pos, force = false) {
+    advance(elapsed, pos, force = false, x = 21) {
+      focusX = (x>100 && pos< -24 || x>115 && pos<12) ? Math.round(x/24)*24 : 21
       z = pos
       if (!dirty) instant += Math.max(0, elapsed) * speed
-      if (force || dirty || speed || Math.round(z / 24) !== Math.round(lastZ / 24)) update(force || dirty)
+      if (force || dirty || speed || oldX !== focusX || Math.round(z / 24) !== Math.round(lastZ / 24)) update(force || dirty)
       dirty = false
     },
     state: () => ({

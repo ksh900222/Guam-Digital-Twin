@@ -506,8 +506,8 @@ export function slideCove(scene, u, k) {
     block(43.81, D + 2.016, z, 5.84, 0.092, 0.232, 0xbdbbae, 0, grit, 0, 0.516)
   }
   // Retain clear space directly above the stair landing.
-  block(49.81, D + 5.65, 100.64, 8.59, 0.26, 9.95, 0xe2dbce, 0, grit)
-  block(49.81, D + 5.445, 100.64, 8.51, 0.18, 9.88, 0x533727, 0, timber)
+  block(46.61, D + 5.65, 100.64, 2.19, 0.26, 9.95, 0xe2dbce, 0, grit)
+  block(46.61, D + 5.445, 100.64, 2.11, 0.18, 9.88, 0x533727, 0, timber)
   for (const z of [96.84, 104.57]) {
     block(47.24, D + 2.68, z, 0.61, 5.36, 0.61, 0xbfb4a5, 0, grit)
     stop(47.24, z, 0.31)
@@ -534,15 +534,15 @@ export function slideCove(scene, u, k) {
     fern(x, D, z, 2.45, i)
   }
   for (let i = 0; i < 13; i++) {
-    const x = 42.4 + 0.62 * i,
+    const x = 42.4 + 0.21 * i,
       z = 102.86 + 0.36 * cos(i)
     clump(x, D, z, 1.51, 2.11 + 0.47 * sin(i))
     fern(x, D, z, 2.93, i)
   }
   for (let i = 0; i < 6; i++) {
     const x = 40.53 + 0.81 * i,
-      z = 100.14 + 0.08 * sin(4 * i)
-    clump(x, D + 0.63 + 0.18 * i, z, 0.98, 1.18 + 0.32 * sin(i * 2))
+      z = 99.92 + 0.08 * sin(4 * i)
+    clump(x, D + 0.63 + 0.18 * i, z, 0.58, 1.18 + 0.32 * sin(i * 2))
     fern(x, D + 1.17 + i * 0.16, z, 1.08, i)
   }
   clump(39.43, D + 1.05, 99.55, 1.02, 1.3)

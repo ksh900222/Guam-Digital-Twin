@@ -1,4 +1,37 @@
-import { hotelViews, spaWalk, diningWalk, linkWalk, advanceFloor, hotelLook } from './hotel-route.js'
+import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
+import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
+import {boutiqueTours,boutiqueViews,boutiqueAngles} from './boutique-plan.js'
+import {forkViews,forkAngles,forkTours} from './palm-junction-plan.js'
+import {courtEntryViews,courtEntryAngles,courtEntryTours} from './pond-entry-plan.js'
+import {readingViews,readingAngles,readingTours} from './reading-plan.js'
+import {spaHallViews,spaHallAngles,spaHallTours} from './spa-plan.js'
+import {strandViews,strandAngles,strandTours} from './tideline-plan.js'
+import {porchViews,porchAngles,porchTours,entryEye} from './grill-path-plan.js'
+import {spanViews,spanAngles,spanTours} from './island-deck-plan.js'
+import {canalRoutes,canalAngles} from './canal-plan.js'
+import {laneViews,laneTours,laneAngles} from './cross-lane-plan.js'
+import {sunViews,sunAngles,sunTours,deckBeachWalk} from './sundeck-plan.js'
+import {ochreTours,ochreAngles,ochreViews} from './ochre-plan.js'
+import { houseViews, houseTours, houseAngles, houseLane, atGrill } from './house-plan.js'
+import { splashViews, splashTours, splashAngles, inCourt as inSplash } from './splash-plan.js'
+import {isletAngles,courtWalks,courtShots} from './pool-court-plan.js'
+import {gateAngles,gateTours,gateViews} from './beach-gate.js'
+import {inSouthWalk,southPath,southWalkAngles,southWalkTours,southAt,bend} from './south-walk-plan.js'
+import {inBoulevard,boulevardTours,boulevardAngles} from './boulevard-plan.js'
+import {courtTours,courtAngles,inCourt} from './rotunda-plan.js'
+import { streetTours, exitLine, toStreet, curbLine, inStreet, cornerYaw, outside, atCorner } from './street-plan.js'
+import { regions } from './regions.js'
+import {
+  flights,lobbyEsc,receptionTours,stairView,turnView,
+  wellWalk,
+  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, fanReturn, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
+  hotelViews, toAquariumDoor,fromAquariumDoor,
+  windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
+  diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
+  drivePoint, linkWalk, liftWalk, loungeWalks, liftShots, liftTours, courtDoorShots, courtDoorTours, screenViews, screenTours, wellViews, wellTours, bayViews, bayTours, hallViews, hallTours, reefViews, reefTours, voidViews, voidTours, trenchViews, trenchTours, coffeeCornerViews, coffeeCornerTours, atriumPace, liftExit, liftReturn, crossWalk, southWalk, sideWalk,
+  advanceFloor,
+  hotelLook,
+} from './hotel-route.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -54,16 +87,7 @@ await gardenLights(scene, u, site.bridges)
 lightThroughClouds(scene, u)
 camera.layers.enable(2)
 const draw = optics(renderer, scene, camera, u)
-const clusters = scene.children.filter((o) => o.userData.lod)
-function visibility() {
-  for (const mesh of clusters) {
-    const { total, distance } = mesh.userData.lod
-    const gap = mesh.boundingSphere.distanceToPoint(camera.position)
-    // Reduce only fine secondary detail at range. Keep whole trunks and silhouettes.
-    const ratio = 1 - T.MathUtils.smoothstep(gap, distance * 0.66, distance) * 0.8
-    mesh.count = Math.ceil(total * ratio)
-  }
-}
+const stream = (u.stream = regions(scene, renderer, u))
 let specialFov = 0,
   x,
   z,
@@ -128,6 +152,35 @@ const swims = {
   72: site.channelSwim,
 }
 const hotelStart = 73
+const wellStart=hotelStart+hotelViews.findIndex(v=>v[0]===wellViews[0][0])
+const bayStart=hotelStart+hotelViews.findIndex(v=>v[0]===bayViews[0][0])
+const hallStart=hotelStart+hotelViews.findIndex(v=>v[0]===hallViews[0][0])
+const reefStart=hotelStart+hotelViews.findIndex(v=>v[0]===reefViews[0][0])
+const oceanStart=hotelStart+hotelViews.indexOf(oceanViews[0])
+const seaPlace=hotelStart+hotelViews.indexOf(seaView)
+const coffeeCornerStart=hotelStart+hotelViews.indexOf(coffeeCornerViews[0])
+const trenchStart=hotelStart+hotelViews.indexOf(trenchViews[0])
+const voidStart=hotelStart+hotelViews.findIndex(v=>v[0]===voidViews[0][0])
+const screenStart=hotelStart+hotelViews.findIndex(v=>v[0]===screenViews[0][0])
+const courtDoorStart=hotelStart+hotelViews.findIndex(v=>v[0]===courtDoorShots[0][0])
+const laneStart=hotelStart+hotelViews.indexOf(laneViews[0])
+const canalStart=laneStart+laneViews.length
+const canalTours=canalRoutes(poolLobby,lobbyPool)
+const strandStart=hotelStart+hotelViews.indexOf(strandViews[0])
+const spanStart=hotelStart+hotelViews.indexOf(spanViews[0])
+const forkStart=hotelStart+hotelViews.indexOf(forkViews[0])
+const courtEntryStart=hotelStart+hotelViews.indexOf(courtEntryViews[0])
+const readingStart=hotelStart+hotelViews.indexOf(readingViews[0])
+const railStart=hotelStart+hotelViews.indexOf(railViews[0])
+const boutiqueStart=hotelStart+hotelViews.indexOf(boutiqueViews[0])
+const spaHallStart=hotelStart+hotelViews.indexOf(spaHallViews[0])
+const porchStart=hotelStart+hotelViews.indexOf(porchViews[0])
+const sunStart=hotelStart+hotelViews.indexOf(sunViews[0])
+const ochreStart=hotelStart+hotelViews.indexOf(ochreViews[0])
+const houseStart = hotelStart + hotelViews.indexOf(houseViews[0])
+const playStart = hotelStart + hotelViews.indexOf(splashViews[0])
+const isletStart = hotelStart + hotelViews.indexOf(courtShots[0])
+const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
 const placeList = $('interiorPlaces')
 $('toCoast').onclick = () => {
   $('places').scrollTop = 0
@@ -139,32 +192,223 @@ hotelViews.forEach(([, title], i) => {
   const button = document.createElement('button')
   button.dataset.place = hotelStart + i
   button.textContent = title
-  const group = i < 11 ? placeList : $('linkPlaces')
-  group.append(button)
+  const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
+  if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
+  else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
+  else if(hotelStart+i>=oceanStart)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
+  else group.append(button)
 })
 const tours = {
   73: spaWalk,
-  79: [[71.45, 121.45], ...spaWalk.slice(8)],
+  127: poolLobby,
+  131: hostWalk,
+  132: counterWalk,
+  133: counterWalk.slice().reverse(),
+  138: stairUp,
+  139: stairDown,
+  140: stairDesk,
+  510: stairDetail,
+  511: receptionTours[0], 512: receptionTours[1], 513: receptionTours[2],
+  141: stairPassage,
+  135: windowWalk,
+  136: returnWalk,
+  137: [[61.33,137.26],[62.36,136.2], ...returnWalk.slice().reverse()],
+  134: [[61.27,118.7],[60.79,118.85],[60.79,119.46],[60.51,120.18],...diningWalk.slice(1)],
+  128: lobbyPool,
+  76: [[71.75,132.35], [72.45,132.36], ...spaWalk.slice(5)],
+  129: [[72.47,134.24], [72.45,132.36], ...spaWalk.slice(5)],
+  130: [[54.9,136.62], ...spaWalk.slice(1)],
+  79: [[72.32, 121.45], ...spaWalk.slice(8)],
   74: [[63.85, 137.84], [64, 136.65], ...spaWalk.slice(3)],
   75: [[64.05, 135.72], [64, 136.65], ...spaWalk.slice(3)],
   77: [[60.13, 136.58], [54.79, 136.65], ...site.pondWalk.slice(1)],
-  78: [[74.95, 115.47], [74, 117.8], ...spaWalk.slice(9)],
-  81: [[70.44, 124.3], [72.3, 126.96], ...spaWalk.slice(15)],
-  82: [[68.1, 132.7], ...spaWalk.slice(16), ...diningWalk.slice(1)],
-  84: [[76.3, 125.34], [71.82, 122.52], ...linkWalk.slice(1)],
-  87: [[77.38, 128.31], [76.76, 120.24], ...diningWalk.slice(0, 7).reverse()],
-  80: spaWalk.slice(10),
+  78: [[74.95, 115.47], [75.21,116.4],[73.17,116.4],[73.17,117.8], ...spaWalk.slice(9)],
+  81: [
+    [70.44, 124.3],
+    [70.48, 125.57],
+    [71.3, 125.74],
+    [73.72, 126.27],
+    [73.72, 132.96],
+    ...diningWalk.slice(5),
+  ],
+  82: [[62.27,139.22],[62.52,139.22],[62.52,132.96], ...diningWalk.slice(4)],
+  84: [
+    [70.24, 132.59],
+    [70.24, 133.91],
+    [72.75, 133.91],
+    [73.72, 132.96],
+    [73.72, 126.27],
+    [71.3, 125.74],
+    [70.48, 125.57],
+    [70.41, 122.12],
+    ...linkWalk,
+  ],
+  119:[...besideRug.slice(0,6),...diningWalk.slice(5)],
+  120:[[71.27,133.94],...diningWalk.slice(5)],
+  121: stairBack,
+  122:[[68.82,120.23], ...spaWalk.slice(12)],
+  123:[[60.51,120.18], ...diningWalk.slice(1)],
+  126:[[78.04,126.31],...diningWalk.slice(11)],
+  124: diningWalk.slice(14),
+  125: [[69.07,140.74], ...diningWalk.slice(0,-aquaHall.length).reverse()],
+  86: [[74.87,130.20], ...diningWalk.slice(12)],
+  116: aquaAisle,
+  117: diningWalk.slice().reverse(),
+  118: [[78.04,131.56], ...diningWalk.slice(11)],
+  87: [[76.91,126.31], ...diningWalk.slice(0, 12).reverse()],
+  80: [[lobbyEsc.x+.72,119.65],...spaWalk.slice(12,14),[lobbyEsc.x+.72,141.74]],
+  113: [[lobbyEsc.x+.72,131.94],[lobbyEsc.x+.72,141.74]],
+  115: [[59.36,125.46], ...diningWalk.slice(1)],
+  114: [[59.54,124.78], ...diningWalk],
   83: diningWalk,
-  85: diningWalk.slice(3),
-  89: linkWalk.slice(4),
-  90: [[80, 96.06], [80, 97.1], ...linkWalk.slice(6)],
-  91: [[99.8, 1.8], ...linkWalk.slice(9)],
-  92: [[70.81, 10.33], [71.75, 11.31], ...linkWalk.slice(11)],
-  93: [[76.18, 21.18], ...linkWalk.slice(11)],
+  85: [[75.72, 133.19], ...diningWalk.slice(6)],
+  107: [
+    [69.27, 105.71],
+    [69.27,107.49],
+    [71.55, 107.49],
+    [71.55, 112.48],
+    [66.59, 112.48],
+    ...spaWalk.slice(10,15),
+    [70.24, 132.96],
+  ],
+  108: [
+    [lobbyEsc.x-.72,126.63],
+    [lobbyEsc.x-.72,113.39],
+    [66.59, 113.39],
+    [66.59, 112.48],
+    [71.55, 112.48],
+    [71.55, 107.49],
+    [69.27,107.49],
+    [69.27, 105.71],
+  ],
+  89: linkWalk.slice(linkWalk.indexOf(crossWalk[0])),
+  90: [drivePoint(85.64,96.14),...linkWalk.slice(linkWalk.indexOf(crossWalk[2]))],
+  91: linkWalk.slice(linkWalk.indexOf(landingWalk[3])),
+  168: [...seatsWalk,...landingWalk.slice(4)],
+  169: landingWalk.slice(5),
+  170: [[86.69,1.64],...landingWalk.slice(6)],
+  171: landingWalk.slice(7),
+  172: [[75.43,1.09],...landingWalk.slice(3).reverse()],
+  173: courtWalk,
+  174: courtWalk.slice(4),
+  175: courtWalk.slice(6),
+  176: [[85.04,1.55],...landingWalk.slice(7)],
+  177: [[76.18,.27],...courtWalk],
+  178: fanWalk, 179: fanWalk.slice(6), 180: fanWalk.slice(8),
+  181: fanReturn, 182: fanReturn.slice(3), 183: fanReturn.slice(8),
+  184: fanWalk.slice(1), 185: [[58.06,.89],[59.83,.79],...fanReturn.slice(4)], 186: fanWalk.slice(3),
+  187: fanReturn.slice(6), 188: fanReturn.slice(2),
+  92: palmWalk, 93: palmWalk.slice(6),
+  189: deskWalk, 190: deskReturn.slice(8), 191: deskReturn, 192: deskCross,
+  193: deskReturn.slice(7), 194: [[61.93,-16.39],...deskReturn.slice(9)],
+  195: deskReturn.slice(10), 196: deskReturn.slice(11), 197: palmWalk.slice(7),
+  198: deskReturn.slice(6), 199: deskCross.slice(2),
+  200: palmWalk.slice(4), 201: [[62.87,-15.72],...deskReturn.slice(9)],
+  202: deskReturn.slice(9), 203: [[71.59,-10.27],...deskWalk.slice(3)],
+  204: [[69.62,-17.13],...deskReturn.slice(11)], 205: deskReturn.slice(12),
+  206: directoryWalk, 207: directoryWalk.slice(1), 208: directoryWalk.slice(2),
+  209: plazaWalk, 210: directoryWalk.slice(4), 211: directoryWalk.slice(6),
+  212: directoryWalk.slice().reverse(), 213:[[81.14,-14.58],...deskReturn.slice(8,13).reverse()],
+  214: [[79.98,-15.62],...directoryWalk.slice(0,6).reverse()],
+  215: [deskReturn[11],...directoryWalk.slice(5)],
+  216:shopLine, 217:shopLine.slice(2), 218:shopSteps, 219:shopLine.slice(4),
+  220:[...shopSteps].reverse().concat(shopLine.slice(4)),221:shopLine.slice(6),
+  222:shopLine.slice(7),223:[[86.84,-23.48],...shopLine.slice(7)],
+  224:shopLine.slice(8),225:shopLine.slice(9),226:shopLine.slice(10),
+  227:shopReturn,228:shopBranch,229:[[86.85,-16.28],...shopReturn.slice(-3)],
+  230:northClimb.slice(4),231:[[97.73,-32.59],...northClimb.slice(0,7).reverse()],
   94: [
     [63.52, 20.98],
     [58.64, 20.99],
   ],
+  95: [...wellWalk, ...wellWalk.slice(0, -1).reverse()],
+  96: [[94.4,7.62], ...linkWalk.slice(linkWalk.indexOf(southWalk[8]))],
+  97: southTour.slice(11),
+  98: coffeeRise,
+  ...Object.fromEntries(courtTours.map((path,i)=>[277+i,path])),
+  293:toAquariumDoor,294:fromAquariumDoor,
+  ...Object.fromEntries(strandTours.map((path,i)=>[strandStart+i,path])),
+  ...Object.fromEntries(spanTours.map((path,i)=>[spanStart+i,path])),
+  ...Object.fromEntries(porchTours.map((path,i)=>[porchStart+i,path])),
+  ...Object.fromEntries(forkTours.map((path,i)=>[forkStart+i,path])),
+  ...Object.fromEntries(courtEntryTours.map((path,i)=>[courtEntryStart+i,path])),
+  ...Object.fromEntries(readingTours.map((path,i)=>[readingStart+i,path])),
+  ...Object.fromEntries(railTours.map((path,i)=>[railStart+i,path])),
+  ...Object.fromEntries(boutiqueTours.map((path,i)=>[boutiqueStart+i,path])),
+  ...Object.fromEntries(spaHallTours.map((path,i)=>[spaHallStart+i,path])),
+  ...Object.fromEntries(canalTours.map((path,i)=>[canalStart+i,path])),
+  ...Object.fromEntries(laneTours.map((path,i)=>[laneStart+i,path])),
+  ...Object.fromEntries(sunTours.map((path,i)=>[sunStart+i,path])),
+  ...Object.fromEntries(ochreTours.map((path,i)=>[ochreStart+i,path])),
+  ...Object.fromEntries(houseTours.map((path,i)=>[houseStart+i,path])),
+  ...Object.fromEntries(splashTours.map((path,i)=>[playStart+i,path])),
+  ...Object.fromEntries(courtWalks.map((path,i)=>[isletStart+i,path])),
+  ...Object.fromEntries(gateTours.map((path,i)=>[gateStart+i,path])),
+  ...Object.fromEntries(southWalkTours.map((path,i)=>[314+i,path])),
+  ...Object.fromEntries(boulevardTours.map((path,i)=>[295+i,path])),
+  ...Object.fromEntries(streetTours.map((path,i)=>[262+i,path])),
+  247:[[95.22,-32.69],northClimb[6],...upperWalk],248:upperWalk,249:upperWalk.slice(1),250:upperWalk.slice(2),
+  251:agencyVisit,252:agencyVisit.slice(2),253:upperWalk.slice(5),254:upperWalk.slice(6),255:upperWalk.slice(7),
+  256:upperWalk.slice(8),257:upperLoop,258:upperWalk.slice(10),259:upperWalk.slice(11),
+  260:[...upperWalk.slice(3).reverse(),...northWalk.slice(0,-1).reverse()],261:upperLoop.slice(4),
+  232:coffeeWalk,233:coffeeWalk.slice(4),234:coffeeWalk.slice(5),235:coffeeWalk.slice(6),
+  236:coffeeWalk.slice(7),237:coffeeWalk.slice(9),238:[[99.22,-33.79],...coffeeBack.slice(1)],
+  239:coffeeWalk.slice(8),240:sideAisle,241:coffeeBack.slice(3),242:courtLoop,243:courtLoop.slice(7),
+  244:coffeeRise.slice(7),245:[[92.74,-32.69],...northClimb.slice(6)],
+  246:[[93.67,-36.54],[89.29,-36.57],...courtLoop],
+  ...Object.fromEntries(loungeWalks.map((path,i)=>[516+i,path])),
+  ...Object.fromEntries(screenTours.map((path,i)=>[screenStart+i,path])),
+  ...Object.fromEntries(wellTours.map((path,i)=>[wellStart+i,path])),
+  ...Object.fromEntries(bayTours.map((path,i)=>[bayStart+i,path])),
+  ...Object.fromEntries(hallTours.map((path,i)=>[hallStart+i,path])),
+  ...Object.fromEntries(reefTours.map((path,i)=>[reefStart+i,path])),
+  ...Object.fromEntries(oceanTours.map((path,i)=>[oceanStart+i,path])),
+  [seaPlace]:seaWalk,
+  ...Object.fromEntries(coffeeCornerTours.map((path,i)=>[coffeeCornerStart+i,path])),
+  ...Object.fromEntries(trenchTours.map((path,i)=>[trenchStart+i,path])),
+  ...Object.fromEntries(voidTours.map((path,i)=>[voidStart+i,path])),
+  ...Object.fromEntries(courtDoorTours.map((path,i)=>[courtDoorStart+i,path])),
+  ...Object.fromEntries(liftTours.map((path,i)=>[523+i,path])),
+  514:[turnView,...stairDown.slice(3)], 515:receptionTours[3],
+  109:[stairView,[75.72,139.83],[75.72,133.2],[73.72,132.96],...liftWalk.slice(0,7)],
+  110:[[58.97,121.95],...diningWalk.slice(1)],
+  111:shopLine.slice(5),
+  112:[...northWalk].reverse(),
+  99: northWalk,
+  100: [[71.76, 7.24], ...linkWalk.slice(-3)],
+  101: deskWalk.slice(2),
+  102: aquariumReturn,
+  103: [[118.5,-2.55],...southTour.slice(11)],
+  156: [[94.56,4.85],...southTour.slice(1)],
+  157: [[94.35,3.35],...southTour.slice(2)],
+  158: [[96.4,-.95],...southTour.slice(4)],
+  159: [[97.92,-1.65],...southTour.slice(4)],
+  160: [[102.26,-1.98],...southTour.slice(6)],
+  161: [[108.86,-2],...southTour.slice(7)],
+  162: [[107.2,-1.49],...southTour.slice(7)],
+  163: southTour.slice(8),
+  164: southTour.slice(9),
+  165: [[121.51,-1.73],...southTour.slice(13)],
+  166: [[118.84,1.04],...shopWalk.slice(6)],
+  167: shopWalk,
+  104: [[71.51, 122.95], ...spaWalk.slice(7)],
+  106: [...liftWalk,...liftExit.slice(1)],
+  88: [...liftWalk.slice(6),...liftExit.slice(1)],
+  142: [[73.72,127.24],...liftWalk.slice(2),...liftExit.slice(1)],
+  143: [[78.49,125.48],...liftWalk.slice(2,6).reverse(),[73.72,129.28]],
+  144: sideWalk,
+  145: [drivePoint(78.85,97),...crossWalk],
+  146: liftReturn,
+  147: [drivePoint(82.96,97),...crossWalk.slice(1)],
+  148: [[89.77,97.02],...crossWalk.slice(5)],
+  149: [[95.75,96.57],...crossWalk.slice(7)],
+  150: [[100.94,97.06],...crossWalk.slice(7)],
+  151: [[103.18,93.94],...crossWalk.slice(0,9).reverse(),...liftReturn.slice(2)],
+  152: [[103.61,26.31],...southWalk],
+  153: [[104.46,19.05],...southWalk.slice(2)],
+  154: [[103.19,11.91],...southWalk.slice(4)],
+  155: [[96.04,11.52],...southWalk.slice(6)],
+  105: [[70.65, 122.12], ...linkWalk],
   68: site.poolApproach,
   66: site.doorstep.slice(0, 7).reverse().concat(spaWalk),
   67: [[49.39, 136.85], site.doorstep[1], site.doorstep[0], [54.62, 136.65]],
@@ -179,12 +423,16 @@ const tours = {
   50: [...site.sidePath, ...site.fork.slice(5)],
 }
 const strolls = [
-  ...Object.values(tours),
+  // The two reverse views from the sand cross the free shoreline walk.
+  // Start those only from their presets, never by proximity to the default spawn.
+  ...Object.values(tours).filter(path => !railTours.includes(path) && !boutiqueTours.includes(path) && !spaHallTours.includes(path) && !readingTours.includes(path) && !courtEntryTours.includes(path) && !forkTours.includes(path) && !porchTours.includes(path) && !spanTours.includes(path) && !strandTours.includes(path) && !deckBeachWalk.includes(path[0])),
   [...site.fromDoor].reverse().slice(1),
   site.fromDoor,
   [[19.47, 122.97], ...site.lagoonToSea.slice(1, -5).reverse(), [33, 135.1]],
   [[29.06, 118.25], ...site.lagoonToSea.slice(0, 5).reverse()],
   ...site.tours,
+  ...courtTours,toAquariumDoor,fromAquariumDoor,
+  toStreet,exitLine,curbLine,
   site.upperWalk,
   [[17.75, 124], ...site.lagoonToSea.slice(-4)],
   site.dbAccess,
@@ -217,9 +465,30 @@ function aerial(enable) {
   quiet()
   if (enable) {
     walk(0)
-    overhead = { yaw, pitch, specialFov, fov: $('fov').value }
-    yaw = Math.PI / 2
-    pitch = -1.13
+    const islet=x>=32 && x<51 && z>=29 && z<=49
+    const fork=preset>=forkStart && preset<forkStart+forkTours.length && x>22 && x<47 && z>114 && z<143
+    const porch=preset>=porchStart && preset<porchStart+porchTours.length && x<28 && z>100 && z<137
+    const span=preset>=spanStart && preset<spanStart+spanTours.length && x<38 && z>112 && z<135
+    const strand=preset>=strandStart && preset<strandStart+strandTours.length && x<19 && z>80 && z<140
+    const canal=preset>=canalStart && preset<canalStart+canalTours.length && x<52 && z>110 && z<129
+    const lane=preset>=laneStart && preset<laneStart+laneViews.length && z>68 && z<121 && x>32 && x<58
+    const sunDeck=(preset===42 || (preset>=sunStart && preset<sunStart+sunViews.length)) && x<43 && x>0 && z>=58 && z<=87
+    const ochre=preset>=ochreStart && preset<ochreStart+ochreViews.length && x>21 && x<61 && z>=0 && z<=15
+    const house=houseLane(x,z) || atGrill(x,z) || (preset>=houseStart && preset<houseStart+houseViews.length && x<16 && z<19)
+    const play = inSplash(x, z) || (x > 12.4 && x < 15.5 && z < -5)
+    const beachPool=play || islet || x<32 && x>=0 && z>=6 && z<35
+    const south=inSouthWalk(x,z) || Math.hypot(x-southPath[0][0],z-southPath[0][1]) < .8
+    const boulevard=inBoulevard(x,z)
+    const court = inCourt(x,z) && level===0
+    const street = inStreet(x, z)
+    const plaza = street && atCorner(x, z)[1] > -17
+    // Align the overhead view with the exit. Keep the corner and crossing
+    // above the controls even on a narrow screen.
+    const plazaHeight = Math.max(44, Math.min(68, 14 + 18.3 / camera.aspect))
+    const [ax, az] = fork ? [34,122] : porch ? [21,121] : span ? [28,123] : strand ? [8,111] : canal ? [43,121] : lane ? [53,96] : sunDeck ? [22,73] : ochre ? [41.8,7.6] : house ? [16,-16] : play ? [26,-20] : islet ? [44,36] : beachPool ? [31,22] : south ? southAt(-5,camera.aspect < .95 ? 41 : 52) : boulevard ? [155,-43] : court ? [137,-9] : plaza ? outside(-5.65, -0.5) : [street ? x : 56.3, clamp(z, -140, 191)]
+    overhead = { yaw, pitch, specialFov, fov: $('fov').value, position: new T.Vector3(ax, fork ? Math.max(21,9+13/camera.aspect) : porch ? Math.max(26,7+22/camera.aspect) : span ? Math.max(29,7+20/camera.aspect) : strand ? Math.max(42,12+36/camera.aspect) : canal ? Math.max(33,10+17/camera.aspect) : lane ? Math.max(46,10+24/camera.aspect) : sunDeck ? Math.max(40,9+21/camera.aspect) : ochre ? Math.max(30,10+19/camera.aspect) : house ? Math.max(38, (camera.aspect<.95?47:63)/camera.aspect) : play ? (camera.aspect<.95?43:26) : islet ? (camera.aspect<.95?42:30) : beachPool ? (camera.aspect<.95?55:44) : south ? (camera.aspect < .95 ? 87 : 109) : boulevard ? Math.max(60,plazaHeight) : court ? Math.max(43,plazaHeight) : plaza ? plazaHeight : 68, az) }
+    yaw = fork ? Math.PI : south ? bend : boulevard || court ? 0 : plaza ? cornerYaw : Math.PI / 2
+    pitch = fork ? -1.06 : porch || span || strand || canal || lane || sunDeck || ochre || house ? -1.565 : beachPool || south ? -1.39 : boulevard || court || street ? -1.36 : -1.13
     specialFov = camera.aspect < 0.95 ? 80 : 61
     $('fov').value = specialFov
   } else {
@@ -398,13 +667,90 @@ function teleport(i) {
     ...hotelViews.map((v) => v.slice(2, 6)),
   ][i]
   safeLevel = level = hotelViews[i - hotelStart]?.[6] ?? 0
-  if (i === 27 || i === 31 || i >= hotelStart) grounds.pond(i === 31)
+  if ([27,31,66,67].includes(i) || i >= hotelStart) grounds.pond(i === 31)
   grounds.detail.visible = i === 49
   if (swims[i]) $('wade').checked = true
 
-  eyeHeight = swims[i] ? 0.46 : i === 36 ? 0.52 : i === 65 ? 1.36 : 1.64
+  eyeHeight = swims[i] ? 0.46 : i === 36 ? 0.52 : i === 65 ? 1.36 : i===seaPlace ? seaView[8] : railEyes[i-railStart] ?? 1.64
   if (!specialFov) normalFov = +$('fov').value
-  specialFov = { 3: 85, 37: 11, 38: 10, 39: 13, 40: 26, 41: 82, 56: 78, 57: 73, 58: 74, 62: 48 }[i] || 0
+  specialFov =
+    {
+      3: 85,
+      37: 11,
+      38: 10,
+      39: 13,
+      40: 26,
+      41: 82,
+      56: 78,
+      57: 73,
+      58: 74,
+      62: 48,
+      84: 51,
+      85: 57,
+      106: 57,
+      107: 43,
+      108: 47,
+      135: 78,
+      136: 65,
+      137: 73,
+      119: 81,
+      109: 56, 514: 59, 515: 67,
+      ...Object.fromEntries(loungeWalks.map((_,i)=>[516+i,70])),
+      ...Object.fromEntries(screenViews.map((_,i)=>[screenStart+i,74])),
+      ...Object.fromEntries(wellViews.map((_,i)=>[wellStart+i,74])),
+      ...Object.fromEntries(bayViews.map((_,i)=>[bayStart+i,74])),
+      ...Object.fromEntries(hallViews.map((_,i)=>[hallStart+i,74])),
+      ...Object.fromEntries(reefViews.map((_,i)=>[reefStart+i,74])),
+      ...Object.fromEntries(oceanViews.map((shot,i)=>[oceanStart+i,shot[7]??72])),
+      [seaPlace]:seaView[7],
+      ...Object.fromEntries(coffeeCornerViews.map((shot,i)=>[coffeeCornerStart+i,shot[7]])),
+      ...Object.fromEntries(trenchViews.map((shot,i)=>[trenchStart+i,shot[7]])),
+      ...Object.fromEntries(voidViews.map((_,i)=>[voidStart+i,74])),
+      ...Object.fromEntries(courtDoorShots.map((_,i)=>[courtDoorStart+i,76])),
+      ...Object.fromEntries(liftShots.map((shot,i)=>[523+i,shot[6]])),
+      121: 79,
+      510: 72,
+      511: 66, 512: 66, 513: 68,
+      138: 60,
+      139: 71,
+      140: 64,
+      88: 70,
+      142: 74,
+      143: 74,
+      144: 74,
+      145: 78,
+      146: 67,
+      90: 71, 96: 73, 97:76, 102:75, 103:71, 147: 77, 148: 71, 149: 75, 150: 74, 151: 74,
+      91:75,168:76,169:59,170:73,171:78,172:78,173:74,174:74,175:76,176:73,177:76,178:76,179:76,180:77,181:75,182:75,183:74,184:74,185:68,186:75,187:77,188:75,
+      92:76,93:74,101:74,189:74,190:73,191:74,192:75,193:74,194:76,195:74,196:74,197:73,198:74,199:76,200:76,201:75,202:74,203:74,204:74,205:74,
+      206:74,207:74,208:76,209:74,210:74,211:66,212:60,213:76,214:76,215:74,
+      ...Object.fromEntries(courtAngles.map((angle,i)=>[277+i,angle])),293:77,294:76,
+      ...Object.fromEntries(strandAngles.map((angle,i)=>[strandStart+i,angle])),
+      ...Object.fromEntries(spanAngles.map((angle,i)=>[spanStart+i,angle])),
+      ...Object.fromEntries(porchAngles.map((angle,i)=>[porchStart+i,angle])),
+      ...Object.fromEntries(forkAngles.map((angle,i)=>[forkStart+i,angle])),
+      ...Object.fromEntries(courtEntryAngles.map((angle,i)=>[courtEntryStart+i,angle])),
+      ...Object.fromEntries(readingAngles.map((angle,i)=>[readingStart+i,angle])),
+      ...Object.fromEntries(railAngles.map((angle,i)=>[railStart+i,angle])),
+      ...Object.fromEntries(boutiqueAngles.map((angle,i)=>[boutiqueStart+i,angle])),
+      ...Object.fromEntries(spaHallAngles.map((angle,i)=>[spaHallStart+i,angle])),
+      ...Object.fromEntries(canalAngles.map((angle,i)=>[canalStart+i,angle])),
+      ...Object.fromEntries(laneAngles.map((angle,i)=>[laneStart+i,angle])),
+      ...Object.fromEntries(sunAngles.map((angle,i)=>[sunStart+i,angle])),
+      ...Object.fromEntries(ochreAngles.map((angle,i)=>[ochreStart+i,angle])),
+      ...Object.fromEntries(houseAngles.map((angle,i)=>[houseStart+i,angle])),
+      ...Object.fromEntries(splashAngles.map((angle,i)=>[playStart+i,angle])),
+      ...Object.fromEntries(isletAngles.map((angle,i)=>[isletStart+i,angle])),
+      ...Object.fromEntries(gateAngles.map((angle,i)=>[gateStart+i,angle])),
+      ...Object.fromEntries(southWalkAngles.map((angle,i)=>[314+i,angle])),
+      ...Object.fromEntries(boulevardAngles.map((angle,i)=>[295+i,angle])),
+      262:79,263:80,264:78,265:79,266:75,267:75,268:76,269:75,270:75,271:77,272:77,273:75,274:75,275:75,276:75,
+      112:75,247:74,248:80,249:80,250:76,251:74,252:74,253:77,254:74,255:77,256:74,257:73,258:74,259:77,260:76,261:75,
+      98:76,232:74,233:75,234:75,235:75,236:73,237:76,238:73,239:75,240:75,241:72,242:75,243:75,244:75,245:73,246:75,
+      111:72,216:74,217:73,218:74,219:68,220:74,221:70,222:74,223:72,224:72,225:72,226:74,227:74,228:74,229:74,230:74,231:74,
+      156:71,157:77,158:76,159:73,160:73,161:77,162:78,163:74,164:76,165:76,166:74,167:74,
+      152: 73, 153: 76, 154: 74, 155: 77,
+    }[i] || 0
   $('fov').value = specialFov || normalFov
   resize()
   x = i < 6 ? coast(z) + d : d
@@ -413,7 +759,7 @@ function teleport(i) {
   floorY = grounds.height(x, z, level)
   blockedTime = hintUntil = 0
   updatePassage()
-  sky.advance(0, z, true)
+  sky.advance(0, z, true,x)
 }
 const landmarks = {
   ...Object.fromEntries(hotelViews.map(([key], i) => [key, hotelStart + i])),
@@ -662,7 +1008,7 @@ function render(now) {
   yaw += dt * 1.45 * sensitivity() * (+keys.has('ArrowLeft') - keys.has('ArrowRight'))
   pitch = clamp(
     pitch + dt * 1.09 * sensitivity() * (+keys.has('ArrowUp') - keys.has('ArrowDown')),
-    -1.39,
+    overhead ? -1.565 : -1.39,
     1.56,
   )
   let f = forward + keys.has('KeyW') - keys.has('KeyS'),
@@ -680,21 +1026,20 @@ function render(now) {
   if (auto && route.length) {
     const [a, b] = route[0],
       d = Math.hypot(a - x, b - z)
-    const move = Math.min(1, (1.58 * dt) / Math.max(0.00001, d))
+    const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
+    const move = Math.min(1, (pace * dt) / Math.max(0.00001, d))
     dx = (a - x) * move
     dz = (b - z) * move
     if (guide) {
-      const look = hotelLook(x, z, level, dx, dz)
+      const look = hotelLook(x, z, level, dx, dz, route.at(-1))
       const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
       pitch +=
         ((look
           ? look[2]
-          : x > 60 &&
-              x < 74.1 &&
-              (Math.abs(z - 121.82) < 1.4 || Math.abs(z - 113.82) < 1.4) &&
-              Math.abs(dx) > Math.abs(dz)
-            ? Math.sign(dx) * 0.26
+          : flights.some(([a, b]) => Math.abs(x - a) < 1.4 && z >= b && z <= b + 9) &&
+              Math.abs(dz) > Math.abs(dx)
+            ? Math.sign(dz) * 0.26
             : x > 52.4 && z > 46 && z < 54 && dz > 0
               ? -0.47
               : x < 16 && dx > 0 && z < 130
@@ -777,7 +1122,10 @@ function render(now) {
   }
   phase += stride * 4.15
   const swimming = grounds.inPool(x, z)
-  if (preset !== 36 && preset !== 65) eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? 0.46 : 1.64, 5, dt)
+  if (preset !== 36 && preset !== 65) {
+    const waterEye = inSplash(x, z) ? 1.37 : entryEye(x, z)
+    eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
+  }
   const floor = grounds.height(x, z, level)
   floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
@@ -791,16 +1139,16 @@ function render(now) {
   if (preset === 57) camera.position.set(38.29, 79.72, 105.25)
   if (preset === 58) camera.position.set(59, 63, 101.66)
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
-  if (overhead) camera.position.set(56.3, 68, clamp(z, -120, 191))
+  if (overhead) camera.position.copy(overhead.position)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
-  sky.advance(elapsed, z)
+  sky.advance(elapsed, z, false, camera.position.x)
   if (sound)
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
-  visibility()
+  stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
-  draw()
+  stream.drawVisible(draw)
   $('loading').hidden = true
   requestAnimationFrame(render)
 }

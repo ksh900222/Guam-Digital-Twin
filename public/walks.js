@@ -1,3 +1,4 @@
+import {gardenAwning} from './sundeck.js'
 import * as T from './three.module.min.js'
 import * as site from './layout.js'
 const { sin, cos, PI } = Math
@@ -14,9 +15,7 @@ export function walks(
     world,
     beam,
     pole,
-    round,
     ball,
-    cushion,
     stop,
     tree,
     clump,
@@ -30,77 +29,13 @@ export function walks(
     timber,
     matte,
     oak,
-    rail,
     solid,
     trees,
     flush,
     stone,
   },
 ) {
-  const blue = 0x125dbb,
-    ivory = 0xf8f4e6,
-    dark = 0x413e38
-  const arc = new T.CylinderGeometry(1, 1, 1, 36, 1, true, -1.44, 2.88)
-  const cloth = new T.MeshPhongMaterial({ side: T.DoubleSide })
-  const hoop = new T.TorusGeometry(0.88, 0.024, 6, 40, 2.88).rotateX(PI / 2).rotateY(1.44 - PI / 2)
-  // The perforated white shells in the deck close-up at 3:58.
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const ctx = canvas.getContext('2d')
-  ctx.fillStyle = 'white'
-  ctx.fillRect(0, 0, 128, 128)
-  ctx.fillStyle = 'black'
-  for (const x of [32, 96])
-    for (const y of [32, 96]) {
-      ctx.beginPath()
-      ctx.arc(x, y, 15, 0, 2 * PI)
-      ctx.fill()
-    }
-  const alpha = new T.CanvasTexture(canvas)
-  alpha.wrapS = alpha.wrapT = T.RepeatWrapping
-  alpha.repeat.set(12, 3)
-  cloth.alphaMap = alpha
-  cloth.alphaTest = 0.45
-  for (const [x, z, pod] of [
-    [18.2, 63, 1],
-    [18.6, 66.75, 0],
-    [18.95, 70.8, 1],
-    [19.2, 74.6, 0],
-    [19.47, 78.6, 1],
-    [19.9, 82.8, 0],
-    [22.6, 62.8, 0],
-    [23.3, 66, 1],
-    [24.55, 73, 1],
-    [25.55, 78.1, 0],
-    [26.25, 81.5, 1],
-  ]) {
-    frame(x, D + 0.06, z, 1.47)
-    if (pod) {
-      put(round, 0, 0.207, 0, 0.88, 0.414, 0.88, ivory)
-      put(round, 0, 0.462, 0, 0.84, 0.145, 0.84, blue)
-      put(arc, 0, 0.683, 0, 0.88, 0.65, 0.88, ivory, 0, cloth)
-      put(hoop, 0, 1.008, 0, 1, 1, 1, ivory)
-      for (let k of [-1, 1]) put(pole, k * 0.872, 0.67, 0.115, 0.024, 0.67, 0.024, ivory)
-      put(round, 1.34, 0.23, 0, 0.216, 0.46, 0.216, dark)
-      put(round, 1.34, 0.475, 0, 0.27, 0.024, 0.27, ivory)
-      stop(x, z + 1.34, 0.24)
-    } else {
-      for (let k of [-0.454, 0.454]) {
-        block(k, 0.23, 0, 0.88, 0.09, 2.07, ivory)
-        for (let t of [-0.8, 0.8]) block(k, 0.12, t, 0.83, 0.24, 0.053, ivory)
-        put(cushion, k, 0.35, -0.34, 0.83, 0.158, 1.31, blue)
-        put(cushion, k, 0.52, 0.66, 0.83, 0.16, 0.78, 0x216ed0, 0, matte, -0.45)
-      }
-    }
-    stop(x, z, 0.99)
-    world()
-  }
-  for (const k of [-1, 1]) {
-    const z = 69.5 + k * 1.51
-    rail(24.4, z, 27.9, z, D + 0.06)
-    for (let j = 0; j < 15; j++) block(24.5 + j * 0.225, D + 0.13, z + k * 0.52, 0.116, 0.14, 1, ivory)
-    stop(26.15, z + k * 0.47, 1.78, 0.54)
-  }
+  const dark=0x413e38
   // Planted borders stop short of the basin and the glass approach to the deck.
   const lawn = new T.MeshLambertMaterial({ map: grit.map, side: T.DoubleSide })
   lawn.onBeforeCompile = (s) => {
@@ -162,7 +97,8 @@ export function walks(
     }
     // Small offsets separate adjoining paving layers at junctions.
     strip(-w, w, elevation, 0, grit, 0xf1dac1)
-    if (cover)
+    if (points===site.canopyPath) gardenAwning({at,count,near,put,beam,stop})
+    else if (cover)
       for (const k of [-1, 1]) {
         strip(0, k * 1.5, 3.21, -0.28, glass, 0x87bbcf)
         for (let i = 0; i < count; i++) {
@@ -219,7 +155,7 @@ export function walks(
     [55, 74],
     [55, 81],
     [47.3, 89.6],
-    [60.6, 85],
+    [58.4, 84.11],
   ]) {
     tree(x, z, range(5.2, 9.6))
     bush(x, D, z, 7, x)
@@ -230,7 +166,7 @@ export function walks(
   for (let i = 0; i < 34 * 2; i++) range(0, 1)
   for (let [x, z, w, h, color] of [
     [40.3, 83.8, 4.1, 5, 0x557740],
-    [51.6, 92.5, 3.6, 3, 0xa64839],
+
   ]) {
     for (let a of [-1, 1])
       for (let b of [-1, 1]) {

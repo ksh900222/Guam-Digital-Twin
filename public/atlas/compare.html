@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>공식 지도 대조 · 두짓 플레이스 괌</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f2f5f1;
+        color: #16383a;
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          sans-serif;
+        word-break: keep-all;
+      }
+      header {
+        background: #103437;
+        color: white;
+      }
+      main,
+      header > div {
+        width: min(95%, 1630px);
+        margin: auto;
+      }
+      header > div,
+      .bar,
+      nav,
+      .refs {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header > div,
+      .bar {
+        justify-content: space-between;
+        padding: 17px 0;
+      }
+      small {
+        font-size: 11px;
+        color: #ace6dc;
+        letter-spacing: 0.21em;
+        font-weight: 700;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(22px, 2.3vw, 32px);
+        letter-spacing: -0.05em;
+      }
+      h2 {
+        font-size: clamp(19px, 1.7vw, 25px);
+        letter-spacing: -0.035em;
+      }
+      a {
+        color: #006e60;
+        text-underline-offset: 3px;
+      }
+      nav {
+        padding-top: 18px;
+        gap: 7px;
+      }
+      nav a,
+      header a,
+      .action {
+        border-radius: 20px;
+        padding: 7px 14px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        background: white;
+        border: 1px solid #cedbd7;
+        color: #21484a;
+      }
+      nav a[aria-current],
+      .action {
+        background: #0b574f;
+        color: #fff;
+        border-color: #0b574f;
+      }
+      header a {
+        background: #21494c;
+        border-color: #467172;
+        color: white;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+      }
+      article,
+      section {
+        background: white;
+        border: 1px solid #d0dfda;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      h3 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 17px;
+        font-size: 16px;
+        gap: 6px;
+      }
+      h3 a {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .picture {
+        position: relative;
+        aspect-ratio: 1080/660;
+        overflow: hidden;
+        background: #f9f9fd;
+      }
+      .picture svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #official img,
+      #circles {
+        position: absolute;
+        display: block;
+      }
+      #circles {
+        inset: 0;
+      }
+      #failed {
+        position: absolute;
+        padding: 16px;
+        background: #fff;
+      }
+      [data-id] .halo {
+        fill: none;
+      }
+      [data-id] circle:not(.halo) {
+        fill: #143f43;
+        stroke: white;
+        stroke-width: 3;
+      }
+      [data-id] text {
+        fill: white;
+        font-size: 15px;
+        font-weight: bold;
+      }
+      [data-id].hot circle:not(.halo) {
+        fill: #b94622;
+      }
+      [data-id].hot .halo {
+        fill: #f1a274;
+        opacity: 0.45;
+      }
+      article p {
+        padding: 13px 17px;
+        border-top: 1px solid #e2ebe7;
+      }
+      section {
+        margin: 15px 0;
+        padding: 16px 18px;
+        border-left: 5px solid #b94b29;
+      }
+      strong {
+        color: #ae4421;
+        padding-right: 12px;
+      }
+      .refs {
+        font-size: 14px;
+        margin-top: 9px;
+        gap: 14px;
+      }
+      footer {
+        font-size: 13px;
+        color: #506967;
+        margin: 0 0 20px;
+      }
+      @media (max-width: 810px) {
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        body {
+          font-size: 14px;
+        }
+        nav a,
+        header a,
+        .action {
+          font-size: 13px;
+          padding: 6px 11px;
+        }
+        header > div,
+        .bar {
+          padding: 12px 0;
+        }
+        h3 {
+          font-size: 15px;
+          padding: 9px 12px;
+        }
+        article p {
+          padding: 10px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body data-draft>
+    <header>
+      <div>
+        <div>
+          <small>DUSIT PLACE　/　GUAM</small>
+          <h1>공식 층별도와 보행 지도 비교</h1>
+        </div>
+        <a href="./">← 보행 지도</a>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="대조 구역"></nav>
+      <div class="bar">
+        <h2 id="title"></h2>
+        <a class="action" id="edit">보행 지도에서 보기 →</a>
+      </div>
+      <div class="cards">
+        <article>
+          <h3>
+            <span id="left"></span
+            ><a href="https://www.dusitplace.com/kr/floor-map" target="_blank" rel="noopener"
+              >공식 사이트 ↗</a
+            >
+          </h3>
+          <div class="picture" id="official">
+            <img alt="두짓 플레이스 공식 층별도" referrerpolicy="no-referrer" /><svg
+              id="circles"
+              aria-hidden="true"
+            ></svg>
+            <div id="failed" hidden>
+              원도를 불러오지 못했습니다. 위의 공식 사이트에서 층별도를 확인하세요.
+            </div>
+          </div>
+          <p id="fact"></p>
+        </article>
+        <article>
+          <h3><span id="right"></span><a id="video" target="_blank" rel="noopener"></a></h3>
+          <div class="picture" id="draft"></div>
+          <p id="difference"></p>
+        </article>
+      </div>
+      <section>
+        <strong id="status"></strong><span id="conclusion"></span>
+        <div class="refs" id="refs"></div>
+      </section>
+      <footer>
+        공식도 위의 주황색 테두리는 대조용으로 추가했습니다. 양쪽의 방향과 축척은 다를 수 있습니다. 두짓
+        플레이스 안내도에 없는 호텔 내부 동선은 영상에서 추정했습니다.
+      </footer>
+    </main>
+    <script src="plans.js"></script>
+    <script>
+      const base = 'https://cdn.prod.website-files.com/67077716cdf5d1bb1dee01d8/'
+      const files = [
+        '',
+        '6b11237994e07ce63e980ea4_Dusit-map-1F-All%204.svg',
+        '6b1154d29ec43c1941501392_Dusit-map_2F-All%208.svg',
+        '6b1154d29ec43c19415013a0_Dusit-map_3F-All%206.svg',
+      ]
+      // Crop rectangles use the official SVG scaled to 1170 × 630. No metre or floor-height conversion.
+      const cases = [
+        {
+          key: 'all',
+          tab: '2F 전체',
+          title: '남관과 북관 사이에서 경로가 어떻게 꺾이는가',
+          floor: 2,
+          area: [0, -42, 1170],
+          rings: [
+            [330, 127, 93, 55],
+            [635, 252, 55, 63],
+            [1040, 277, 32, 47],
+          ],
+          map: 'O',
+          pins: ['06', '07', '08'],
+          fact: '남관의 비스듬한 상가 축이 중앙의 원형 계단과 구찌·코치 구역을 거쳐 북관의 갈라진 통로로 이어집니다.',
+          draft:
+            '남관과 북관의 순서는 맞습니다. 1차안에서는 북관을 가느다란 띠로 줄이고 중앙 구역에서 호텔 로비를 거쳐 거리 쪽으로 바로 선을 이었습니다.',
+          status: '동선 재검토',
+          note: '남관 아쿠아리움, 중앙 원형 계단, 북관 커피 매장을 각각 별도 기준점으로 잡아야 합니다. 세 지점 사이의 정확한 호텔 출입문 위치는 이 원도만으로 확정할 수 없습니다.',
+        },
+        {
+          key: 'south',
+          tab: '남관 · C8',
+          title: '아쿠아리움 옆의 계단과 에스컬레이터',
+          floor: 2,
+          area: [78, -3, 550],
+          rings: [
+            [300, 290, 24, 24],
+            [465, 207, 25, 25],
+            [258, 241, 27, 39],
+          ],
+          map: 'C',
+          pins: ['C8', 'C9'],
+          fact: '아쿠아리움 옆으로 통로가 사선으로 뻗습니다. 아쿠아리움 양쪽에 서로 다른 에스컬레이터 기호가 있고, 왼쪽에는 승강기와 계단도 표시됩니다.',
+          draft:
+            'C8의 하층 개구부와 계단 한 곳으로 압축했습니다. C9 방향의 입구와 연결로를 위아래 두 삽도로 나눠 실제 꺾임을 알기 어렵습니다.',
+          status: '위치 미확정',
+          note: '12분 37초에 보이는 개구부가 공식도의 어느 에스컬레이터와 일치하는지 추가 확인이 필요합니다. 11분 30초에 지나친 C4 하향 계단과도 구분해야 합니다.',
+        },
+        {
+          key: 'central',
+          tab: '중앙 · B5',
+          title: '원형 계단과 로비의 낮은 곡선 단차',
+          floor: 2,
+          area: [460, 71, 457],
+          rings: [
+            [638, 271, 43, 40],
+            [639, 183, 27, 37],
+            [833, 305, 26, 25],
+          ],
+          map: 'B',
+          pins: ['B5', 'B2'],
+          fact: '중앙 구역에 원형 계단과 승강기, 일반 계단이 보입니다. 구찌와 코치가 나란히 있고 코치 쪽에도 에스컬레이터가 있습니다.',
+          draft:
+            'B5는 영상 15분의 낮은 단차입니다. 1차안은 호텔 안 곡선 홀을 크게 그렸고 중앙 상가의 원형 계단과 승강기를 별도로 표시하지 않았습니다.',
+          status: '구조 누락',
+          note: '원형 계단과 B5를 같은 시설로 볼 근거가 없습니다. 중앙 상가에 별도 층간 동선을 표시하고, 프런트와 팜 카페의 상대 위치는 영상 기준으로 검토해야 합니다.',
+        },
+        {
+          key: 'north',
+          tab: '북관 · N3',
+          title: '호놀룰루 커피 앞에서 갈라지는 두 통로',
+          floor: 2,
+          area: [607, 92, 615],
+          rings: [
+            [1041, 278, 18, 22],
+            [1053, 226, 20, 19],
+            [1034, 307, 42, 18],
+          ],
+          map: 'N',
+          pins: ['N3', 'N4', 'N2'],
+          fact: '북관 2층에서 콜한 옆 에스컬레이터와 커피 매장이 이웃합니다. 발렌시아가 매장의 양옆으로 통로가 갈라지며 한쪽은 ABC 스토어 방향입니다.',
+          draft:
+            'N3와 N4가 이웃한 점은 맞습니다. 다만 네모난 발렌시아가 앞에서 한 번만 꺾이도록 그려 ABC 스토어 쪽 통로 하나가 빠졌습니다.',
+          status: '형상 차이',
+          note: '북관 2층 커피 매장과 남관 아쿠아리움은 분리해야 합니다. 북관은 발렌시아가를 둘러싼 두 갈래와 중앙 키오스크 위치를 함께 맞추는 것이 우선입니다.',
+        },
+        {
+          key: 'ground',
+          tab: '1F · G6',
+          title: '호텔 G층과 상가 1층의 표기 구분',
+          floor: 1,
+          area: [0, -42, 1170],
+          rings: [
+            [349, 157, 109, 65],
+            [738, 246, 83, 62],
+          ],
+          map: 'G',
+          pins: ['G6', 'G7'],
+          fact: '공식 상가 지도 1F는 Ground입니다. 남관의 아쿠아리움과 중앙 상가·주차장 구역을 보여주며 두짓타니 호텔의 고메, 스파와 수영장 출입문은 그려져 있지 않습니다.',
+          draft:
+            'G 지도에는 호텔의 고메와 스파를 1층으로 표기했습니다. 고메는 호텔 측에서 G층으로 안내합니다. G6의 카운터 방향과 G7의 정확한 위치는 영상에 근거한 추정입니다.',
+          status: '표기 구분',
+          note: '호텔 G층과 상가 1F를 각각 출처의 이름으로 구분해야 합니다. 이 상가 도면을 호텔 실내 도면처럼 겹쳐서 출입구를 맞출 수는 없습니다.',
+          hotel: true,
+        },
+        {
+          key: 'lobby',
+          tab: '로비 · L6',
+          title: '두짓타니 로비와 상가 로비의 층 이름',
+          floor: 2,
+          area: [0, -42, 1170],
+          rings: [],
+          map: 'L',
+          pins: ['L6', 'L8'],
+          fact: '두짓 플레이스는 상가의 로비층을 2F로 표기합니다. 두짓타니 호텔은 로비 라운지와 테라스를 1st Floor로 안내합니다.',
+          draft:
+            'L6 라운지와 L8 출구를 모두 2층으로 적었습니다. 호텔과 상가의 층 이름 차이가 드러나지 않으며, 공식 상가 지도에는 이 소파와 난간이 나오지 않습니다.',
+          status: '높이 미확정',
+          note: '호텔 로비와 상가 로비의 명칭 차이만으로 한 층을 오르내린다고 판단할 수 없습니다. 경사와 단차는 영상의 연속 장면으로 따로 확인해야 합니다.',
+          hotel: true,
+        },
+        {
+          key: 'upper',
+          tab: '3F · N5',
+          title: '렌터카 창구와 상층 난간',
+          floor: 3,
+          area: [765, 82, 447],
+          rings: [
+            [961, 302, 46, 23],
+            [1049, 225, 29, 71],
+          ],
+          map: 'N',
+          pins: ['N5'],
+          fact: '북관 3층에 ACE Rent a Car와 에스컬레이터가 표시됩니다. 2층 호놀룰루 커피 매장과는 층이 다릅니다.',
+          draft: 'N5 삽도는 렌터카 구역을 층 미상으로 남겨 두었고 양쪽의 점포와 계단 위치를 생략했습니다.',
+          status: '3층 후보',
+          note: '19분 16초의 창구가 ACE와 일치한다면 북관 3층으로 좁힐 수 있습니다. 실제 촬영자가 어디서 올라갔는지와 거리 출구까지의 동선은 별도로 남겨 둡니다.',
+        },
+      ]
+    </script>
+    <script>
+      const el = (id) => document.getElementById(id)
+      const img = document.querySelector('#official img')
+      img.onerror = () => {
+        el('failed').hidden = false
+        el('circles').hidden = true
+      }
+      img.onload = () => {
+        el('failed').hidden = true
+        el('circles').hidden = false
+      }
+      document.querySelector('nav').innerHTML = cases
+        .map((c) => '<a href="#' + c.key + '">' + c.tab + '</a>')
+        .join('')
+      function review() {
+        const c = cases.find((v) => v.key === location.hash.slice(1)) || cases[0]
+        for (const a of document.querySelectorAll('nav a'))
+          a.toggleAttribute('aria-current', a.hash === '#' + c.key)
+        const m = maps.find((v) => v.k === c.map),
+          p = m.points.find((v) => v.id === c.pins[0])
+        el('title').textContent = c.title
+        el('left').textContent = '두짓 플레이스 공식도 · ' + c.floor + 'F'
+        el('right').textContent = '1차안 · ' + m.tab
+        el('edit').href = './#' + m.k + '-' + p.id
+        el('video').href = 'https://youtu.be/JfYkAyXpAIc?t=' + p.t
+        el('video').textContent = '영상 ' + fmt(p.t) + ' ↗'
+        const [x, y, w] = c.area,
+          h = (w * 660) / 1080
+        img.src = base + files[c.floor]
+        Object.assign(img.style, {
+          width: 117000 / w + '%',
+          height: 63000 / h + '%',
+          left: (-100 * x) / w + '%',
+          top: (-100 * y) / h + '%',
+        })
+        const layer = el('circles')
+        layer.setAttribute('viewBox', [x, y, w, h].join(' '))
+        layer.innerHTML = c.rings
+          .map(
+            ([x, y, rx, ry]) =>
+              '<ellipse cx="' +
+              x +
+              '" cy="' +
+              y +
+              '" rx="' +
+              rx +
+              '" ry="' +
+              ry +
+              '" stroke="#ce5024" stroke-width="2" vector-effect="non-scaling-stroke" fill="#ff8544" fill-opacity=".08"/>',
+          )
+          .join('')
+        const draft = el('draft')
+        draft.innerHTML = svg(m, true)
+
+        for (const marker of draft.querySelectorAll('[data-id]'))
+          marker.classList.toggle('hot', c.pins.includes(marker.dataset.id))
+        el('fact').textContent = c.fact
+        draft.parentNode.querySelector('p').textContent = c.draft
+        el('status').textContent = c.status
+        el('conclusion').textContent = c.note
+        el('refs').innerHTML =
+          c.pins
+            .map(
+              (id) =>
+                '<a href="./#' +
+                m.k +
+                '-' +
+                id +
+                '">' +
+                id +
+                ' ' +
+                m.points.find((v) => v.id === id).name +
+                ' →</a>',
+            )
+            .join('') +
+          (c.hotel
+            ? '<a href="https://www.dusit.com/dusitthani-guamresort/specialoffers/yoga/" target="_blank" rel="noopener">호텔 층별 표기 ↗</a><a href="https://www.dusit.com/dusitthani-guamresort/ko/experiences/" target="_blank" rel="noopener">라운지 위치 ↗</a>'
+            : '')
+      }
+      window.onhashchange = review
+      review()
+    </script>
+  </body>
+</html>

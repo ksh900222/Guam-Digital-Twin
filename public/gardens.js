@@ -1,3 +1,30 @@
+import {pondBasin} from './pond-entry-plan.js'
+import {lilyCourt,landingCourt} from './pond-entry.js'
+import {buildJunction} from './palm-junction.js'
+import {entry, stairMouth} from './grill-path-plan.js'
+import {buildGrillPath} from './grill-path.js'
+import {buildIslandDeck} from './island-deck.js'
+import {nose,caution,waterSeat} from './island-deck-plan.js'
+import {onBeachGear} from './tideline-plan.js'
+import {buildCanal} from './canal.js'
+import {palmBed,pod} from './canal-plan.js'
+import {buildCrossLane} from './cross-lane.js'
+import {onApron,laneRise,planter} from './cross-lane-plan.js'
+import {buildSunDeck} from './sundeck.js'
+import {buildOchre} from './ochre.js'
+import {ochrePass,onOchre,elevation} from './ochre-plan.js'
+import { buildHouse } from './house.js'
+import { carts, houseLane, atGrill, link, pathHeight, gateZ } from './house-plan.js'
+import { buildSplash } from './splash.js'
+import {
+  rim as playRim, front as playFront, sign as playSign,
+  deckY, playY, pool as play, inCourt as inSplash, isPlayWater,
+} from './splash-plan.js'
+import {poolCourt,courtStone} from './pool-court.js'
+import {onCrossing, deckRise, loungers} from './pool-court-plan.js'
+import {lowerFoot, forkHeight, walkHeight, gateHeight} from './beach-gate.js'
+import {stairCourt,gateGarden} from './gate-stairs.js'
+import { registerFinish } from './regions.js'
 import { entrance } from './entrance.js'
 import { indoor, hotelHeight, hotelPass } from './hotel-route.js'
 import { slideCove } from './cove.js'
@@ -52,8 +79,8 @@ async function finishes() {
       const large = [1, 2, 6].includes(i)
       const relief = large || i === 0 || i === 4
       const [map, normalMap, roughnessMap] = await Promise.all([
-        loader.loadAsync('assets/' + id + (large ? '_diff_2k' : '') + '.jpg'),
-        relief ? loader.loadAsync('assets/' + id + (large ? '_nor_gl_2k' : '_nor_gl') + '.jpg') : null,
+        loader.loadAsync('assets/' + id + '.jpg'),
+        relief ? loader.loadAsync('assets/' + id + '_nor_gl.jpg') : null,
         relief ? loader.loadAsync('assets/' + id + '_rough_1k.jpg') : null,
       ])
       map.wrapS = map.wrapT = T.RepeatWrapping
@@ -72,6 +99,7 @@ async function finishes() {
         m.normalMap = normalMap
         m.normalScale.setScalar([0.58, 0.52, 0.58, 0, 0.46, 0, 0.44][i])
       }
+      if (large) registerFinish(m, 'assets/' + id)
       // Continuous metres across paving, stair treads and curved fascia panels.
       m.onBeforeCompile = (s) => {
         s.uniforms.scaleUV = { value: 1 / scales[i] }
@@ -269,7 +297,7 @@ export async function gardens(scene, u, kit) {
 
   // Stair profiles share their landing and run with the walking surface.
   const flights = [
-    { z: gate, foot: 10, top: 12.4, y: 2.13, n: 7 },
+    { z: gate, foot: lowerFoot, top: 12.4, y: forkHeight, n: 12 },
     { z: 124, foot: 9, top: 16, y: D, n: 19 },
   ]
   function tube(p, q, r = 0.035) {
@@ -349,74 +377,21 @@ export async function gardens(scene, u, kit) {
         // Lower steps are open to the sand. The stone cheeks begin
         // behind the free-standing lower rail, above the fifth tread.
         const wall = foot + 5 * step
-        for (let j = 0; j < 2; j++) {
-          const h = j ? D + 1.14 : D + 0.16,
-            length = (top - wall) * 0.5
-          block(wall + (j + 0.5) * length, h / 2, z + k * 1.44, length, h, 0.55, 0xd7d5cb, 0, grit)
-          block(wall + (j + 0.5) * length, h, z + k * 1.44, length, 0.05, 0.56, 0xa09b90, 0, grit)
+        const rise = (y - start) / n
+        for(let j=5;j<n;j++){
+          const h=start+rise*(j+1)+.18, x=foot+(j+.5)*step
+          block(x,h/2,z+k*1.44,step,h,.55,0xd7d5cb,0,grit)
+          block(x,h,z+k*1.44,step,.05,.56,0xa09b90,0,grit)
         }
-        block(wall - 0.035, D + 0.2, z + k * 1.44, 0.16, 0.058, 0.41, 0x493e33)
-        block(wall - 0.09, D + 0.159, z + k * 1.44, 0.063, 0.03, 0.32, 0xffffff, 0, strip)
-        block(wall - 0.018, D - 0.15, z + k * 1.44, 0.034, 0.44, 0.42, 0xb49172, 0, chrome)
+        const lip=start+rise*6+.18
+        block(wall - 0.035, lip + 0.04, z + k * 1.44, 0.16, 0.058, 0.41, 0x493e33)
+        block(wall - 0.09, lip - 0.001, z + k * 1.44, 0.063, 0.03, 0.32, 0xffffff, 0, strip)
+        block(wall - 0.018, lip - 0.31, z + k * 1.44, 0.034, 0.44, 0.42, 0xb49172, 0, chrome)
         for (let i = 0; i < 5; i++) fern(14.1 + i * 0.45, D - 0.28, z + k * 2.18, 2, range(0, 6))
       }
     }
   }
-  const promenade = 2.13,
-    crest = D + 0.51
-  block(14.2, 1.02, 14, 3.6, 2.04, 52, 0xaa9177, 0, stone)
-  block(14.2, 2.085, 14, 3.6, 0.09, 52, 0xb67b6d, 0, grit)
-  for (let z = -11; z < 40; z += 2.38) block(14.2, 2.131, z, 3.6, 0.005, 0.015, 0x63463a)
-  for (const [a, b] of [
-    [-12, gate - 1.3],
-    [gate + 1.3, 40],
-  ]) {
-    block(12.52, 2.142, (a + b) / 2, 0.17, 0.055, b - a, 0xbc9170, 0, grit)
-    block(15.65, 2.28, (a + b) / 2, 0.7, 0.41, b - a, 0xb18363, 0, grit)
-  }
-  for (let i = 0; i < 15; i++) {
-    const top = promenade + 0.17 * (i + 1),
-      x = 15.5 + (i + 0.5) * 0.36
-    block(x, top / 2, gate, 0.36, top, 2.9, 0xbb836d, 0, grit)
-    for (let j = 0; j < 3; j++) block(x - 0.153 + j * 0.024, top + 0.002, gate, 0.016, 0.005, 2.86, 0xd8bf9e)
-  }
-  block(22.6, D + 0.25, gate, 3.4, 0.52, 2.91, 0xb9856d, 0, grit)
-  block(25.58, D + 0.25, gate, 2.59, 0.52, 2.91, 0xb9856d, 0, grit)
-  for (let i = 0; i < 3; i++)
-    block(
-      25.58,
-      D + 0.085 * (i + 1),
-      28.345 + (i + 0.5) * 0.4,
-      2.59,
-      0.17 * (i + 1),
-      0.401,
-      0xbb856d,
-      0,
-      grit,
-    )
-  for (const k of [-1, 1]) {
-    const z = gate + 1.28 * k
-    for (const [a, b] of [
-      [0, 7],
-      [7, 15],
-    ]) {
-      const x = 15.5 + 0.36 * a,
-        X = 15.5 + 0.36 * b
-      const y = promenade + 0.17 * a,
-        Y = promenade + 0.17 * b
-      tube(new V(x, y + 0.97, z), new V(X, Y + 0.97, z))
-      for (const t of [0, 0.5, 1])
-        tube(
-          new V(x + (X - x) * t, y + (Y - y) * t, z),
-          new V(x + (X - x) * t, y + (Y - y) * t + 0.97, z),
-          0.024,
-        )
-    }
-    const x = 25.58 + k * 1.17
-    tube(new V(x, D + 0.87, 28.2), new V(x, crest + 0.87, 29.55))
-    tube(new V(x, D, 28.2), new V(x, D + 0.87, 28.2))
-    tube(new V(x, crest, 29.55), new V(x, crest + 0.87, 29.55))
-  }
+  stairCourt({block,put,tube,grit,D,chrome,stone})
   for (let z = -9; z < 40; z += 1.05)
     if (z > 6 && abs(z - gate) > 3.25) {
       bush(16.32, 2.36, z, 4.2, 1.57)
@@ -529,6 +504,10 @@ export async function gardens(scene, u, kit) {
           )
           return
         }
+        if(z===entry.lip && b===entry.lip) return
+        if(onApron((x+a)/2,(z+b)/2)) return
+        // Flush, open treads between the planted margins of the water entry.
+        if(islands.includes(ring) && x>50 && (z+b)/2>115.6 && (z+b)/2<117.24) return
         block((x + a) / 2, D + 0.078, (z + b) / 2, len + 0.054, 0.16, width, 0xe7ddca, angle, grit)
       })
     }
@@ -537,7 +516,7 @@ export async function gardens(scene, u, kit) {
     Array.from({ length: n }, (_, i) => [x + w * cos((i * 2 * PI) / n), z + d * sin((i * 2 * PI) / n)])
 
   basin(loop(site.beachPool), site.beachIslets.map(loop), 0.29, site.poolDepth.beach)
-  basin(loop(site.lagoon), [loop(site.island), site.chaiseShelf], 0.29, site.poolDepth.lagoon)
+  basin(stairMouth(loop(site.lagoon)), [loop(site.island), site.chaiseShelf], 0.29, site.poolDepth.lagoon)
   basin(ellipse(...site.spa, 1.72, 1.72), [], 0.45, site.poolDepth.spa)
   function solid(path, y, depth, mat, tint) {
     const g = new T.ExtrudeGeometry(new T.Shape(line(path)), { bevelEnabled: false, depth }).rotateX(-PI / 2)
@@ -615,12 +594,40 @@ export async function gardens(scene, u, kit) {
       )
   }
   solid(site.shallow, D, 2.58, mosaic, 0x61b0c0)
-  solid(site.shallow, D + 2.578, 0.014, grit, 0xead7ca)
+  const terraceStone = new T.MeshStandardMaterial({ roughness: 0.66 })
+  terraceStone.userData.finish = 'stone'
+  terraceStone.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec2 pavingUV;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npavingUV=position.xz;')
+    s.fragmentShader =
+      'varying vec2 pavingUV;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      // Jittered stone centres, with a thin mortar border at the nearest bisector.
+      vec2 p=pavingUV/vec2(.89,.66);
+      vec2 cell=floor(p),f=fract(p);
+      float d1=8.,d2=8.,grain=0.;
+      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        vec2 id=vec2(float(i),float(j));
+        vec2 seed=fract(sin(mod(mat2(71.1,13.2,29.3,63.1)*(id+cell),91.))*1231.71);
+        vec2 v=id+.14+.72*seed-f;
+        float d=dot(v,v);
+        if(d<d1){d2=d1;d1=d;grain=seed.x;}else d2=min(d2,d);
+      }
+      float joint=sqrt(d2)-sqrt(d1);
+      float fossil=sin(27.*p.x+9.*p.y+sin(37.*p.y+sin(42.*p.x)));
+      diffuseColor.rgb*=mix(vec3(.49,.323,.219),vec3(1.,.98,.97),grain)+.092*fossil;
+      diffuseColor.rgb=mix(vec3(.51,.46,.39),diffuseColor.rgb,smoothstep(.007,.025+fwidth(joint),joint));
+    `,
+      )
+  }
+  solid(site.shallow, D + 2.578, 0.014, terraceStone, 0xfff4e1)
   for (const u of [41, 132])
     for (let j = 0; j < 5; j++) plant(...site.beach(u, 354 + 92 * j), 0.85, 0, D + 2.58)
   rail(...site.shallow[1], ...site.shallow[2], D + 2.58)
-  solid(site.deck, D - 0.06, 0.12, grit, 0xe2dfd8)
-  rail(...site.deck[0], ...site.deck[1], D + 0.06)
   // Both photographed spans have a crown. Walk height, rubber runner,
   // tile margins, glazing, handrails and lights share one profile.
   const matting = runner()
@@ -655,10 +662,10 @@ export async function gardens(scene, u, kit) {
           block(
             mid + q * cos(slope),
             y + 0.033 + q * sin(slope),
-            side * 0.943,
+            side * 0.895,
             span / 3 - 0.005,
             0.012,
-            0.355,
+            0.451,
             [0xb6aa91, 0xaa9f86, 0xbbae93][(j * 2 + i) % 3],
             0,
             tile,
@@ -667,7 +674,7 @@ export async function gardens(scene, u, kit) {
           )
         }
       }
-      band(0.045, 0, 0.019, 1.54, 0x37343a, matting, -0.001)
+      band(0.045, 0, 0.019, 1.34, 0x27262b, matting, -0.001)
       for (const k of [-1, 1]) {
         band(0.09, k * 1.18, 0.23, 0.149, 0x524637, grit, -0.012)
         band(0.215, k * 1.18, 0.055, 0.117, 0xe6dcc6, chrome, -0.01)
@@ -698,7 +705,9 @@ export async function gardens(scene, u, kit) {
   }
   // Follow the black runner across the flagstones to the top stair.
   {
-    const [x, z] = site.bridges[0][0],
+    // 05:16. A strip of exposed flagstone separates the two runners.
+    const [endX, endZ] = site.bridges[0][0],
+      x = endX - .91, z = endZ + .39,
       a = 16.94,
       b = 123.82
     block(
@@ -707,8 +716,8 @@ export async function gardens(scene, u, kit) {
       (z + b) / 2,
       hypot(x - a, z - b),
       0.025,
-      1.54,
-      0x37343a,
+      1.34,
+      0x27262b,
       Math.atan2(z - b, a - x),
       matting,
     )
@@ -804,10 +813,16 @@ export async function gardens(scene, u, kit) {
   }
   // Woven daybed on the edge of the island. Each rib is threaded through
   // a stack of open hoops, with a wide cutout facing the pool.
-  function daybed(x, z, a = PI / 2) {
+  function daybed(x, z, a = PI / 2, furnished = false) {
     frame(x, D + 0.064, z, a)
     put(round, 0, 0.068, 0, 1.3, 0.26, 1.3, 0x794932, 0, timber)
     put(round, 0, 0.256, 0, 1.093, 0.172, 1.093, 0xf3d4af)
+    if (furnished) {
+      for (const side of [-1,1]) {
+        put(kit.cushion, side*.42,.633,-.56,.77,.64,.207,0xffedd7,-side*.33,matte,-.24)
+        put(kit.cushion, side*.71,.529,-.12,.29,.4,.44,0xe2bd8d,-side*.42,matte,-.14,side*.19)
+      }
+    }
     const pt = (t, a) => new V(1.24 * sin(a) * cos(t), 1.06 + 1.16 * sin(t), 1.24 * cos(a) * cos(t))
     for (let i = 0; i < 42; i++) {
       const a = 0.92 + (i * (PI * 2 - 1.84)) / 41
@@ -973,18 +988,26 @@ export async function gardens(scene, u, kit) {
     let a = (PI * i) / 14
     fern(lipX + 2.4 * cos(a), D + 0.76, lipZ - 1.23 + 0.86 * sin(a), range(1, 2.2), a)
   }
-  function tree(x, z, h = 8) {
+  // The low S-shaped bed below the lobby sightline (07:47). Keep
+  // root positions, trunk collisions and the seeded planting order.
+  function canalScale(x, z, h) {
+    if (x < 40 || x >= 48 || z <= 126.4 || z >= 126.9) return 1
+    return Math.min(1, (x < 41 ? 2.02 : .78 + .13 * sin(2 * x)) / h)
+  }
+  function tree(x, z, h = 8, leanScale = 1) {
     // Low planting behind the fall leaves a clear strip of sky between crowns.
     const bank = (x >= 40 && z >= 79 && z < 94) || (x >= 26 && x < 31 && z > 86 && z < 93)
-    const scale = bank ? Math.min(1, (2.79 + 0.63 * sin(x * 4)) / h) : 1
-    palm(x, z, h, z > 87 && z < 126 ? 0.59 : 0.94, true, D - 0.04, false, scale)
+    const scale = bank ? Math.min(1, (2.79 + 0.63 * sin(x * 4)) / h) : canalScale(x, z, h)
+    const dwarf = !bank && scale < 1
+    const size = dwarf ? .56 : z > 87 && z < 126 ? .59 : .94
+    palm(x, z, h, size, true, D - .04, false, scale, false, 1, dwarf ? .22 : 1, leanScale)
     stop(x, z, 0.24)
     for (let j = 0; j < 5; j++)
       fern(x + 0.43 * cos(j * 1.26), D, z + 0.43 * sin(j * 1.26), range(0.62, 1.24), j)
   }
   const leaf = new T.SphereGeometry(1, 6, 4)
   const { shape, wax } = foliage(u.clock)
-  function blossoms(x, z, col, height = 3.2) {
+  function blossoms(x, z, col, height = 3.2, spread = 1) {
     const base = new V(x, D, z),
       stem = base.clone().add(new V(0.16, height * 0.45, 0.08))
     stop(x, z, 0.18)
@@ -998,7 +1021,7 @@ export async function gardens(scene, u, kit) {
     })
     for (let i = 0; i < 11; i++) {
       const angle = i * 2.4,
-        reach = range(0.35, 1.75)
+        reach = range(0.35, 1.75) * spread
       const b = stem.clone().add(new V(reach * cos(angle), height * range(0.08, 0.56), reach * sin(angle)))
       wood.fork(leaders[Math.round((angle * 2) / PI) % 4], b, 0.039, angle)
       for (let j = 0; j < 10; j++) {
@@ -1046,15 +1069,15 @@ export async function gardens(scene, u, kit) {
     }
     wood.finish()
   }
-  blossoms(36, 34.2, 0xe41238, 3.8)
-  blossoms(18.76, 119.92, 0xf790a3, 3.86)
-  blossoms(30.18, 134.57, 0xfffaf4, 3.25)
+  blossoms(36, 33.55, 0xe41238, 3.8)
+  blossoms(16.68, 115.52, 0xf790a3, 3.86)
+  blossoms(28.52, 132.44, 0xfffaf4, 3.25, .61)
   for (let [x, z, h] of [
     [45, 46, 12],
     [42.2, 46.2, 10],
-    [44.6, 38.6, 9],
-    [40, 35, 11],
-    [44.8, 30, 10],
+    [47.58, 38.85, 9],
+    [38.45, 33.72, 11],
+    [44.53, 31.17, 10],
     [36.95, 30.65, 9],
     [37.5, 12, 11],
     [47.4, 17, 12],
@@ -1062,8 +1085,8 @@ export async function gardens(scene, u, kit) {
     [19.9, 33, 9],
     [23, 39, 8],
     [32, 53, 10],
-    [17.48, 127.5, 7],
-    [18.8, 128.5, 8.5],
+    [23.18, 128.1, 7],
+    [24.37, 128.8, 8.5],
     [17.84, 115.71, 7],
     [26.5, 109, 6.15],
     [27.4, 112, 5.6],
@@ -1077,14 +1100,14 @@ export async function gardens(scene, u, kit) {
     [26.65, 92.47, 7],
     [18.1, 91, 10],
   ])
-    tree(x, z, h)
+    tree(x, z, h, z===128.1 || z===128.8 ? .12 : 1)
   for (const [x, z] of [
-    [44, 48],
-    [42.5, 46],
-    [45, 37],
-    [43, 34],
-    [41, 38],
-    [45, 32],
+    [46.1, 48.3],
+    [41.45, 46.9],
+    [47.74, 37],
+    [47.22, 32.4],
+    [38.78, 37.93],
+    [47.14, 32.07],
     [34.04, 41.05],
     [36.5, 30.9],
     [23.4, 35],
@@ -1096,14 +1119,14 @@ export async function gardens(scene, u, kit) {
     [33.41, 88.2],
     [27, 111.8],
     [25.7, 110],
-    [22.89, 116.07],
-    [22, 127],
-    [18, 126.7],
-    [18.52, 119.87],
-    [18.65, 120.55],
-    [19.79, 119.94],
+    [23.67, 118.72],
+    [22.94, 127.32],
+    [16.93, 126.7],
+    [17.75, 120.06],
+    [18.64, 120.2],
+    [19.48, 120.06],
   ]) {
-    bush(x, D - 0.12, z, 6.4, range(0, 6))
+    bush(x, D - 0.12, z, x > 47 && z < 38 ? 3.35 : 6.4, range(0, 6))
     stop(x, z, 0.56)
   }
   for (let i = 0; i < 30; i++) {
@@ -1130,21 +1153,21 @@ export async function gardens(scene, u, kit) {
   for (let i = 0; i < 8; i++)
     put(
       carving,
-      20.76 + 0.18 * sin(i * 2.4),
+      21.38 + 0.14 * i + 0.15 * sin(i * .55),
       D,
-      123.7 + i * 0.27,
+      123.52 + i * 0.22,
       0.9,
-      range(0.65, 1.16),
+      range(.81, 1.28),
       1,
-      0xe8d9c0,
-      1.55 + sin(i) * 0.6,
-      grit,
+      0xfff2df,
+      1.03 + sin(i) * 0.39,
+      matte,
     )
   for (let [x, z] of [
     [31.5, 114.3],
     [38.4, 113.23],
-    [43, 125],
-    [46.9, 114.95],
+    [44.34, 112.54],
+    planter,
   ]) {
     plant(x, z, 1.02)
     put(round, x, D + 0.35, z, 1.09, 0.112, 1.09, 0xb27152)
@@ -1183,38 +1206,36 @@ export async function gardens(scene, u, kit) {
         stop(x + 1.65 * k * cos(a) + 1.64 * j * sin(a), z - 1.65 * k * sin(a) + 1.64 * j * cos(a), 0.1)
     world()
   }
-  cabana(19.6, 117.61)
-  for (let z of [11.7, 21.5, 41.5]) {
-    pergola(18.6, z)
-    beds(18.6, z, PI / 2)
+  cabana(18.14, 117.65)
+  for (let z of [11.7, 41.5]) {
+    const x = z===11.7?19.56:18.6
+    pergola(x, z)
+    beds(x, z, PI / 2)
   }
   for (let [x, z] of [
     [38.13, 117.76],
     [42.2, 117.13],
-    [47.6, 118],
+    [45.32, 116.98],
     [30.45, 107.16],
-    [30, 137.7],
-    [38.32, 117.39],
   ]) {
-    umbrella(x, z, 0x14346a, D, -PI / 2, 0x544338)
+    umbrella(x, z, 0x14346a, D, -PI / 2, z>116 && z<118 ? 0x1497b6 : 0x544338)
     world()
     stop(x, z, 1.22)
   }
-  daybed(29.14, 110.97)
+  daybed(29.14, 110.97, -0.25, true)
   for (let [x, z] of [
     [39.3, 120],
-    [43.5, 125.39],
-    [45.6, 123.1],
-    [48, 115.4],
+
+    [41.55, 114.68],
     [31, 104.6],
   ])
     beds(x, z, -PI * 0.5)
   for (let [x, z] of [
-    [36.5, 119.7],
+    [36.24, 117.53],
     [32.6, 110.6],
-    [31.55, 136.75],
+    [27.8, 133.14],
     [41.73, 119.23],
-    [44.2, 123.89],
+    [43.97, 115.92],
   ]) {
     if (x === 32.6) {
       const float = new T.TorusGeometry(0.285, 0.11, 10, 36)
@@ -1290,15 +1311,15 @@ export async function gardens(scene, u, kit) {
     if (!tasi && !(z > 59 && z < 86) && !(z > 98 && z < 114))
       clump(16.34, D - 0.14, z, 0.86, range(0.74, 1.24))
   }
-  for (const [a, b, w, d, h] of [
+  for (const [a, b, w, d, h, samples] of [
     [20.99, 124.99, 0.65, 1.45, 0.61],
-    [18.09, 127.65, 1, 1.65, 1.04],
-    [18.54, 119.74, 1.18, 1.9, 1.06],
+    [17.13, 127.65, .54, 1.65, .7, 4],
+    [18.54, 120.14, 1.18, .47, .66, 5],
     [24.46, 110, 0.68, 2.05, 0.86],
     [31, 114.76, 0.72, 1.25, 0.65],
     [37.88, 110, 1.16, 2.2, 0.94],
     [44.93, 113.8, 1.25, 1.55, 0.86],
-    [42.8, 35, 3.15, 4.15, 1.57],
+    [47.5, 35.83, .52, 3.37, 1.24, 25],
     [36.54, 40.05, 1.05, 1.45, 2.14],
     [38.84, 15.5, 2.43, 2.12, 1.26],
     [43.4, 20.81, 5.45, 2.26, 1.72],
@@ -1311,29 +1332,33 @@ export async function gardens(scene, u, kit) {
     [34, 81, 3.05, 1.42, 2.56],
     [30, 60.7, 2.21, 1.36, 2.14],
     [43, 72, 1.1, 4, 2.24],
-    [31, 129.77, 1.03, 1, 0.78],
+    [31.67, 130.16, 1.03, 1, 0.78],
   ]) {
-    for (let i = 0; i < Math.ceil(w * d * 1.9); i++) {
-      const t = Math.sqrt(i / (w * d * 1.9)),
+    const density = samples ?? w * d * 1.9
+    for (let i = 0; i < Math.ceil(density); i++) {
+      const t = Math.sqrt(i / density),
         x = a + w * cos(i * 2.4) * t,
         z = b + d * sin(i * 2.4) * t
       if (wet.some(([ring, holes]) => inside(x, z, ring) && !holes.some((h) => inside(x, z, h)))) continue
-      clump(x, D - 0.09, z, range(0.66, 1.02), range(0.68, 1.17) * h)
-      if (i % 3 === 0) fern(x, D + 0.12, z, range(1.73, 2.88), range(0, 6))
-      if (i % 4 === 0) bush(x, D, z, h * 5, range(0, 6))
+      // Keep the crossing through the planted neck clear.
+      const bank = a===47.77 ? 103.5+(z-b)*.26 : a===31.12 && z>33.92 ? 33.92-(z-33.92)*.43 : z
+      // Keep the same samples, tucking foliage behind the seat backs.
+      const rowX = a===47.77 ? 44.32+(x-a)*.23 : a===44.93 ? 44.33+(x-a)*.64 : a === 47.5 ? 47.86 + (x - a) * .36 : x
+      clump(rowX, D - 0.09, bank, range(0.66, 1.02), range(0.68, 1.17) * h)
+      if (i % 3 === 0) fern(rowX, D + 0.12, bank, range(1.73, 2.88), range(0, 6))
+      if (i % 4 === 0) bush(rowX, D, bank, h * (a === 31.12 || a === 47.5 || a===47.77 ? 2.28 : 5), range(0, 6))
     }
   }
   for (let z of [10, 21, 27, 38, 51, 56, 58, 62, 78, 83, 89]) tree(17 + sin(z) * 0.3, z, range(7, 13))
   for (let z of [9, 16, 24, 29, 38, 46, 54, 59, 63, 76, 81, 92, 109, 117, 129]) {
     const x = z > 100 ? 46 : 48
-    if (!inside(x, z, site.lagoon) && !inside(x, z, site.beachPool)) tree(x, z, range(7, 14))
+    if (!inside(x, z, site.lagoon) && !inside(x, z, site.beachPool)) tree(x, z===9?3.04:z, range(7, 14))
   }
-  for (let z of [17, 24, 32, 39, 45]) umbrella(56.31, z, 0xfff8ee, D + 2.58, -PI / 2, 0x308aac)
+  for (let z of [24, 32, 39, 45]) umbrella(56.31, z, 0xfff8ee, D + 2.58, -PI / 2, 0x308aac)
   world()
   for (let [x, z] of [
-    [39.5, 9],
     [21.6, 16.45],
-    [21.75, 25.95],
+    [21.07, 7.11],
     [32.7, 51.9],
     [39, 54.1],
   ]) {
@@ -1342,13 +1367,12 @@ export async function gardens(scene, u, kit) {
     stop(x, z, 1.1)
   }
   // Glass and square piers behind the south landing, viewed from the bridge.
-  block(40.78, D + 4.32, 143.82, 20, 0.44, 7.16, 0x764b37, 0, timber)
-  block(40.78, D + 4.53, 143.82, 20.14, 0.27, 7.3, 0xf0d3b0)
-  block(40.78, D + 4.71, 143.82, 20.26, 0.11, 7.4, 0x754838)
+  // The lounge slab at D+4.42 caps this porch. Keep the ground floor
+  // fascia below its soffit rather than running a second roof into the seats.
+  block(40.78,D+3.89,143.82,20,.21,7.16,0x764b37,0,timber)
+  block(40.78,D+4.04,143.82,20.14,.105,7.3,0xf0d3b0)
+  block(40.78,D+4.13,143.82,20.26,.071,7.4,0x754838)
   for (const x of [31.8, 37.31, 42.82]) block(x, D + 2.11, 140.68, 0.68, 4.24, 0.72, 0xd1c6b9, 0, grit)
-  block(34, D + 0.02, 136.03, 6, 0.053, 3.6, 0xfffbef, 0, red)
-  block(34.04, D + 4.33, 138.11, 6.51, 0.46, 4.87, 0x764b37, 0, timber)
-  block(34.04, D + 4.62, 138.11, 6.65, 0.22, 4.94, 0xe9d3b7)
   for (const x of [36.07, 37.28]) {
     for (let i = 0; i < 10; i++) {
       const ring = new T.TorusGeometry(0.53 + 0.012 * i, 0.014, 4, 32, PI * 1.42)
@@ -1369,23 +1393,19 @@ export async function gardens(scene, u, kit) {
     fern(x, D + 0.13, z, 1.53, z)
     stop(x, z, 0.46)
   }
-  tree(32.91, 119.85, 6.1)
-  block(33.52, D + 0.49, 119.53, 0.41, 0.98, 0.43, 0x312a25, 0, timber)
-  block(33.52, D + 0.971, 119.53, 0.35, 0.019, 0.36, 0x141515)
-  stop(33.52, 119.53, 0.2)
+  tree(32.91, 119.85, 6.1, .17)
   // Rounded planted banks and a stone margin at the coping.
-  for (const ring of site.beachIslets) {
-    solid(loop(ring), D, 0.143, grit, 0x93b352)
-  }
-  for (let i = 0; i < 2; i++) {
-    const [x, z] = site.beach(350, 373 + 56 * i)
-    umbrella(x, z, 0xf6f1e6, D + 0.033, -PI / 2, 0x2b9fab)
+  solid(wet[0][1][0], D, deckRise, grit, 0x85a14b)
+  const isletStone=courtStone(terraceStone,grit)
+  solid(wet[0][1][1], D, deckRise, isletStone, 0xfff3d9)
+  for (const [x,z] of loungers) {
+    umbrella(x, z, 0xeae6dc, D + deckRise, -PI / 2, 0x28bcd6)
     world()
-    stop(x, z, 1.26)
+    stop(x, z, 1.18,1.26)
   }
   for (let z of [126.8, 127.7, 128.5, 129.22]) {
-    clump(17.2, D, z, 0.98, 1.21)
-    fern(17.63, D + 0.46, z, 2.96, range(0, 6.28))
+    clump(16.91, D, z, .75, .91)
+    fern(17.16, D + 0.26, z, 2.26, range(0, 6.28))
   }
   for (let i = 0; i < 21; i++) {
     const a = 2.4 * i
@@ -1399,30 +1419,30 @@ export async function gardens(scene, u, kit) {
     [37.74, 113.52],
     [33, 108.8],
     [42.7, 121.87],
-    [46.88, 119.74],
+    [46.03, 119.74],
   ]) {
     clump(x, D + 0.05, z, 0.88, 0.81)
     fern(x, D + 0.36, z, 1.93, z)
   }
   for (const [x, z] of [
-    [19.08, 120],
+    [16.91, 119.86],
     [16.67, 117],
     [16.65, 116],
     [16.58, 115],
     [16.5, 97],
     [16.45, 93],
-    [17.9, 127.81],
+    [17.05, 127.81],
     [38.11, 136.21],
     [40.34, 136.29],
-    [31.21, 135.52],
-    [30.9, 134.52],
-    [30.41, 133.24],
+    [31.9, 137.97],
+    [30.92, 133.02],
+    [30.35, 132.95],
     [29.74, 132.54],
     [46.01, 48.13],
     [46.33, 46.64],
   ]) {
     clump(x, D, z, 1.21, 1.55)
-    bush(x, D, z, 7.4, 1.51)
+    bush(x, D, z, x > 29 && x < 32 && z > 132 ? 3.21 : 7.4, 1.51)
   }
   // The sea-facing overflow lip is flush with the water. Pebbles sit on
   // the dry side. The low stone platform is separate from the deck.
@@ -1461,6 +1481,7 @@ export async function gardens(scene, u, kit) {
         0,
         tile,
       )
+    block(walkX, D + .04, end + .18, .81, .08, .36, 0x887d71, 0, tile)
     // Side rail visible at the end nearest the slide.
     tube(new V(20.17, D, 97.86), new V(20.17, D + 0.88, 97.86))
     tube(new V(20.17, D + 0.88, 97.86), new V(20.17, D + 0.88, 98.44))
@@ -1494,7 +1515,7 @@ export async function gardens(scene, u, kit) {
   }
   infinityPool()
   // Details visible in the daytime terrace views and the evening walk.
-  daybed(26.1, 128.55)
+  daybed(...waterSeat, true)
   for (let i = 0; i < 7; i++) basalt(26.9 + 0.22 * i, 0.14, 127.02 + 0.18 * i, 0.36, 0.27)
   function panel(x, y, z, a, w, h, rows, background = '#512e22') {
     const c = document.createElement('canvas')
@@ -1521,7 +1542,7 @@ export async function gardens(scene, u, kit) {
   }
   for (const [x, y, z, a] of [
     [25.93, D, 130.16, PI / 2],
-    [11.04, ground(11, 121.49), 121.49, -PI / 2],
+    [11.82, ground(11.82, 122.02), 122.02, -PI / 2],
   ]) {
     block(x, y + 0.91, z, 0.08, 1.82, 0.084, 0x512e22)
     block(x, y + 1.53, z, 0.11, 0.59, 1, 0x512e22)
@@ -1535,7 +1556,7 @@ export async function gardens(scene, u, kit) {
     const z = 124 + k * 1.44
     panel(
       10.8,
-      D - 0.15,
+      ground(9,124)+(D-ground(9,124))*6/19-.13,
       z,
       -PI / 2,
       0.4,
@@ -1552,7 +1573,7 @@ export async function gardens(scene, u, kit) {
   // Keep each clump within the established planters, clear of the runner.
   for (const [cx, cz, r] of [
     [20.94, 125.13, 0.62],
-    [20.0, 119.31, 0.69],
+    [23.18, 118.48, 0.69],
     [23.45, 125.12, 0.79],
     [32.66, 119.58, 0.43],
     [31.21, 132.14, 0.42],
@@ -1560,10 +1581,10 @@ export async function gardens(scene, u, kit) {
     [39.77, 134.26, 0.56],
     [41.45, 134.81, 0.65],
     [44.15, 134.99, 0.74],
-    [18.43, 127.21, 0.62],
+    [17.17, 127.21, 0.46],
     [34.11, 112.39, 0.65],
     [28.71, 91.48, 0.67],
-    [43.32, 38.18, 0.86],
+    [43.68, 40.06, 0.68],
     [35.2, 54.33, 0.68],
     [28.44, 33.18, 0.86],
   ]) {
@@ -1576,7 +1597,7 @@ export async function gardens(scene, u, kit) {
   // Burgundy ti plants clustered along the photographed garden border.
   for (const [x, z] of [
     [23.88, 123.95],
-    [21.14, 119.73],
+    [19.49, 119.73],
     [25.03, 108.38],
     [37.68, 132.8],
     [40.2, 134.5],
@@ -1603,32 +1624,20 @@ export async function gardens(scene, u, kit) {
       )
     }
   }
-  // Basket, wet floor marker, and evergreen border at the sea end of the span.
-  block(22.9, D + 0.49, 122.78, 0.47, 0.99, 0.43, 0x493328, 0, timber)
-  block(22.9, D + 0.59, 122.78, 0.48, 0.39, 0.44, 0x988e85)
-  block(22.9, D + 0.99, 122.78, 0.37, 0.024, 0.34, 0x161416)
-  for (let i = 0; i < 56; i++) {
-    const h = 0.026 + i * 0.0172
-    if (h > 0.38 && h < 0.8) continue
-    block(22.9, D + h, 122.78, 0.48, 0.009, 0.44, i % 2 ? 0x664329 : 0x372921)
-  }
-  for (let k of [-1, 1]) {
-    block(22.9 + 0.215 * k, D + 1.006, 122.78, 0.05, 0.042, 0.43, 0x36271f)
-    block(22.9, D + 1.006, 122.78 + 0.19 * k, 0.386, 0.042, 0.05, 0x36271f)
-  }
-  stop(22.9, 122.78, 0.235)
-  block(21.29, D + 0.04, 120.41, 0.386, 0.072, 0.386, 0x402f23)
-  put(new T.CylinderGeometry(0.074, 0.237, 0.86, 4), 21.29, D + 0.5, 120.41, 1, 1, 1, 0xffac13, PI / 4)
-  warning(scene, 21.29, D, 120.41)
-  block(21.29, D + 0.102, 120.41, 0.359, 0.062, 0.359, 0xffb820)
-  block(21.29, D + 0.935, 120.41, 0.108, 0.034, 0.108, 0xffbd15)
-  stop(21.29, 120.41, 0.18)
-  for (let [x, z, h] of [
-    [18.82, 119.71, 3.7],
-    [20.35, 119.79, 3.46],
-    [23.41, 124.51, 3.6],
+  // 05:22. Yellow marker beyond the island landing.
+  const [cxSign,czSign] = caution
+  block(cxSign, D + 0.04, czSign, 0.386, 0.072, 0.386, 0x402f23)
+  put(new T.CylinderGeometry(0.074, 0.237, 0.86, 4), cxSign, D + 0.5, czSign, 1, 1, 1, 0xffac13, PI / 4)
+  warning(scene, cxSign, D, czSign)
+  block(cxSign, D + 0.102, czSign, 0.359, 0.062, 0.359, 0xffb820)
+  block(cxSign, D + 0.935, czSign, 0.108, 0.034, 0.108, 0xffbd15)
+  stop(cxSign, czSign, 0.18)
+  for (let [x, z, h, lift = 1] of [
+    [23.11, 117.96, 3.7],
+    [23.76, 118.34, 3.46],
+    [24.72, 126.66, 3.6, 1.87],
     [31.21, 131.05, 4.7],
-    [30.85, 132.5, 6.3],
+    [30.08, 131.95, 6.3],
     [36.8, 133.42, 6.52],
     [38.55, 134.41, 5.8],
     [40.5, 134.47, 7.88],
@@ -1639,7 +1648,10 @@ export async function gardens(scene, u, kit) {
     [17.21, 113.81, 6.6],
     [17.15, 99.91, 6.95],
   ]) {
-    palm(x, z, h, h < 5 ? 0.48 : 0.65, true, D - 0.04)
+    // Compact crowns in the narrow planting strip alongside the lounge.
+    const underWindow=x>37 && z>134
+    const entryPalm=z===117.96 || z===118.34
+    palm(x, z, h, underWindow ? .41 : entryPalm ? .34 : h < 5 ? 0.48 : 0.65, true, D - 0.04, false, underWindow ? 2.74/h : x>34 && z>133 ? Math.min(1,5.36/h) : lift, false, 1, 1, entryPalm || underWindow ? .14 : 1)
     clump(x, D, z, 0.98, 1.17)
     fern(x, D, z, 2.5, z)
     stop(x, z, 0.42)
@@ -1742,11 +1754,11 @@ export async function gardens(scene, u, kit) {
     }
   }
   for (const [x, z, h] of [
-    [21.59, 119.38, 1.21],
-    [20.8, 119.48, 1.05],
-    [19.65, 119.66, 1.14],
-    [20.56, 115.81, 0.86],
-    [22.48, 115.99, 0.68],
+    [18.03, 120.09, 1.02],
+    [18.84, 120.38, 1.05],
+    [19.51, 119.61, 1.04],
+    [19.54, 115.85, 0.86],
+    [23.72, 118.18, 0.68],
     [25.02, 107.4, 0.675],
     [25.27, 106.6, 0.72],
     [42.35, 46.13, 0.93],
@@ -1756,7 +1768,7 @@ export async function gardens(scene, u, kit) {
   // Small bulbs trace foliage on both sides of the bridge approach.
   for (let [x, z, rad] of [
     [21.1, 124.94, 1],
-    [20.6, 118.74, 1.1],
+    [19.55, 119.64, .64],
     [23.56, 125.49, 0.96],
     [31.33, 132.07, 1],
     [37.3, 134.18, 1],
@@ -1799,7 +1811,7 @@ export async function gardens(scene, u, kit) {
       const x = p.x + dir.z * k * 1.12,
         z = p.z - dir.x * k * 1.12
       const edge = edges[(k + 1) / 2]
-      if (i > 0 && p.x < 50.7 && p.x > 34) {
+      if (i > 0 && p.x < 50.7 && p.x > 34 && !(k>0 && x>46.16 && x<50.13)) {
         const [a, b] = edge.at(-1)
         const l = hypot(x - a, z - b),
           angle = Math.atan2(b - z, x - a)
@@ -1812,26 +1824,24 @@ export async function gardens(scene, u, kit) {
   solid([...edges[0], ...edges[1].reverse()], D + 0.018, 0.041, pavers, 0xfffefa)
   block(52.25, D + 0.037, 136.65, 3.06, 0.072, 2.65, 0xeee4cd)
   // Pool return, 14:04–14:08. Runner, separate door mat and pierced metal lights.
-  block(52.04, D + 0.084, 136.65, 2.38, 0.025, 1.13, 0x34302f)
-  block(54.08, D + 0.089, 136.65, 1.48, 0.029, 1.55, 0x282828)
-  for (let i = 0; i < 42; i++) block(50.91 + i * 0.055, D + 0.098, 136.65, 0.018, 0.002, 1.12, 0x433f3e)
-  for (const x of [52.86, 54.69]) {
-    for (const side of [-1, 1]) {
-      const z = 136.65 + side * 1.16
-      put(round, x, D + 0.432, z, 0.104, 0.71, 0.104, 0xffefcb, 0, strip)
-      for (let i = 0; i < 8; i++) {
-        const a = (i * PI) / 4
-        for (const k of [-1, 1]) {
-          const line = []
-          for (let j = 0; j <= 10; j++) {
-            const b = a + 0.28 * k * sin(1.2566 * j)
-            line.push(new V(x + 0.115 * cos(b), D + 0.114 + 0.065 * j, z + 0.115 * sin(b)))
-            if (j) beam(line[j - 1], line[j], 0.011, 0x42372f)
-          }
+  for(const x of [53.31,55.63]){
+    block(x,D+.083,136.65,1.91,.018,1.55,0x262524)
+    for(let i=0;i<42;i++)block(x-.9225+i*.045,D+.093,136.65,.014,.002,1.53,0x353332)
+  }
+  for(const [x,z] of [[54.03,135.49],[55.79,135.49]]){
+    put(round, x, D + 0.432, z, 0.104, 0.71, 0.104, 0xffefcb, 0, strip)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * PI) / 4
+      for (const k of [-1, 1]) {
+        const line = []
+        for (let j = 0; j <= 10; j++) {
+          const b = a + 0.28 * k * sin(1.2566 * j)
+          line.push(new V(x + 0.115 * cos(b), D + 0.114 + 0.065 * j, z + 0.115 * sin(b)))
+          if (j) beam(line[j - 1], line[j], 0.011, 0x42372f)
         }
       }
-      for (const h of [0.127, 0.773]) put(round, x, D + h, z, 0.128, 0.065, 0.128, 0x443c30)
     }
+    for (const h of [0.127, 0.773]) put(round, x, D + h, z, 0.128, 0.065, 0.128, 0x443c30)
   }
   // Freestanding wood frame beside the drain, facing the returning guest.
   frame(50.18, D + 0.06, 135.86, -1.44)
@@ -1880,7 +1890,7 @@ export async function gardens(scene, u, kit) {
     [48.65, 134.83, 0.65],
     [44.82, 128.8, 0.46],
     [47.44, 128.77, 0.41],
-    [49.19, 114.45, 0.77],
+    [50.05, 114.2, 0.38],
   ])
     basalt(x, 0.19, z, r, r * 0.71)
   // Short palm and gravel at the inside of the bend. Planting on the
@@ -1888,18 +1898,21 @@ export async function gardens(scene, u, kit) {
   for (let [x, z, h] of [
     [45.8, 135.91, 2.52],
     [43.65, 135.48, 4.2],
-    [46.5, 140.31, 5],
+    [45.93, 141.08, 5],
     [41.2, 140.96, 6.5],
     [38.45, 140.13, 6.9],
     [37.05, 139, 5.3],
     [34.82, 138.23, 5.5],
-    [42.08, 126.45, 6.22],
-    [40.08, 126.47, 7.5],
+    [41.7, 123.18, 6.22],
+    [39.85, 124.42, 7.5],
     [47.93, 126.65, 5.9],
-    [49.53, 121.1, 6.5],
+    [...palmBed, 6.5],
   ]) {
-    palm(x, z, h, h < 3 ? 0.52 : 0.66, true, D)
-    fern(x, D, z, 2.4, 1.7)
+    const canal = canalScale(x,z,h)
+    const small = x === palmBed[0] || x === 41.7 || x === 39.85
+    const scale = (x===34.82 || x===37.05) ? .33 : small ? (x===palmBed[0] ? .377 : .28) : z > 134 ? Math.min(1,2.68/h) : canal
+    palm(x, z, h, small ? .327 : h < 3 ? .52 : .66, true, D, false, scale, false, 1, Math.sqrt(scale))
+    fern(x, D, z, canal < 1 || x===45.93 ? 1.31 : 2.4, 1.7)
     stop(x, z, 0.21)
   }
   for (let j = 7; j < 60; j++) {
@@ -1932,115 +1945,91 @@ export async function gardens(scene, u, kit) {
   }
   // Front of the towel desk, to the left on leaving the glass door.
   function towelDesk() {
-    frame(48.42, D, 140.22, 2.69)
-    const dark = 0x442f23
-    for (const a of [-1.28, 1.28]) {
-      block(a, 1.21, 0, 0.191, 2.46, 0.19, dark, 0, timber)
-      block(a, 1.18, 0, 0.223, 0.18, 0.22, 0x835638, 0, oak)
+    const {x:cx,z:cz,yaw,led}=site.towelStand
+    frame(cx,D,cz,yaw)
+    // The front and return share a dark worktop. Both faces are open.
+    const dark=0x362f2c, taupe=0xb89783, cap=0x484748
+    block(-.878,1.134,-.86,1.01,2.27,.127,dark)
+    block(.995,1.134,-.86,.762,2.27,.127,dark)
+    block(.12,1.929,-.86,1.02,.69,.127,dark)
+    block(.12,.349,-.86,1.02,.698,.127,dark)
+    block(0,.057,.42,3.42,.088,2.92,0xb67554)
+    block(1.45,.057,-.69,.52,.088,1.76,0xb67554)
+    block(-1.314,1.134,0,.13,2.27,1.726,dark,0,timber)
+    block(0,.495,.697,2.66,.99,.292,taupe)
+    block(1.157,.495,-.109,.346,.99,1.336,taupe)
+    block(0,.867,.847,2.66,.037,.032,0xc0a379)
+    block(0,.142,.85,2.66,.102,.034,0x59473b)
+    block(0,led[1],led[2],led[0]*2,.026,.042,0xffedc7,0,glow)
+    block(.587,1.886,-.673,.261,.423,.194,0xaaa196)
+    block(-.66,1.543,-.743,.405,.232,.033,0x335d49)
+    block(-.66,1.541,-.719,.356,.181,.016,0xefe9d7)
+    for(let i=0;i<5;i++)block(-.66,1.502+i*.021,-.709,.213,.006,.006,0x6a6359)
+    block(.99,1.277,.659,.104,.421,.132,0xe2d7b6)
+    block(-.042,1.125,.834,.303,.022,.206,0xe3e9da)
+    block(0,1.008,.668,3.032,.075,.677,cap)
+    block(1.189,1.008,-.277,.654,.075,1.212,cap)
+    for(const x of [-1.289,1.289])for(const z of [-.772,.678]){
+      block(x,1.175,z,.238,2.35,.214,taupe)
+      block(x,1.542,z,.239,.445,.218,0xf4efe5)
+      for(let i=0;i<5;i++)block(x,1.458+i*.031,z+.111,.143,.009,.005,dark)
     }
-    for (let j = -14; j <= 14; j++) block(j * 0.096, 1.29, -0.76, 0.076, 2.38, 0.08, 0x654133, 0, timber)
-    for (const h of [0.63, 1.15, 1.68, 2.19]) block(0, h, -0.54, 2.53, 0.07, 0.46, dark, 0, timber)
-    for (let j = -9; j <= 9; j++) {
-      const a = j * 0.067
-      const part = (r, h, w, color, mat) =>
-        block(sin(a) * r, h, cos(a) * r - 1.72, w[0], w[1], w[2], color, a, mat)
-      part(2.1, 0.479, [0.147, 0.96, 0.47], 0x856046, timber)
-      part(2.1, 0.994, [0.175, 0.084, 0.79], 0x3e3937, grit)
-      part(2.33, 0.117, [0.164, 0.233, 0.058], dark, timber)
-    }
-    for (const x of [-0.96, -0.54, -0.12, 0.32]) {
-      for (let j = 0; j < (x < 0 ? 6 : 3); j++) {
-        put(
-          kit.cushion,
-          x + 0.014 * sin(j),
-          1.078 + 0.073 * j,
-          0.29 - 0.22 * x * x,
-          0.404,
-          0.081,
-          0.32,
-          j % 3 ? 0x049abc : 0x0787a6,
-          0.045 * sin(j * 6.7),
-        )
-        put(kit.cushion, x, 1.096 + 0.073 * j, 0.44 - 0.22 * x * x, 0.382, 0.04, 0.049, 0x0ba5c3)
+    block(0,2.325,0,2.966,.26,1.932,dark)
+    block(0,2.464,0,3.37,.084,2.332,0x634535,0,timber)
+    for(const x of [-1.09,-.65])block(x,1.59,-.788,.453,.327,.021,0xe9e0cd)
+    put(round,-.34,2.013,-.765,.116,.044,.116,0xfff2df,0,matte,Math.PI/2)
+    for(const a of [.27,1.9])block(-.34+.035*sin(a),2.013+.035*cos(a),-.739,.009,.079,.008,dark,0,matte,0,-a)
+    for(const [x,z,n] of [[-.896,.692,4],[-.46,.681,5],[.652,.656,3],[1.206,.007,3]]){
+      for(let i=0;i<n;i++){
+        const X=x+.016*sin(i*8),h=1.084+i*.075
+        put(kit.cushion,X,h,z,.426,.083,.309,i%3?0x03bbcf:0x0799cd,.027*cos(i))
+        put(kit.cushion,X,h+.018,z+.132,.397,.045,.064,0x21c6dd)
       }
     }
-    for (const x of [-0.82, 0.82]) {
-      block(x, 1.456, 0.57, 0.021, 0.84, 0.026, steel, 0, chrome)
-      for (const h of [1.32, 1.78]) block(x, h, 0.594, 0.078, 0.055, 0.015, steel, 0, chrome)
+    block(.076,1.081,.657,.342,.07,.23,0x24232b)
+    // Rescue float under the eave and return bins beyond the side window.
+    put(kit.cushion,1.46,2.169,-.011,.142,.157,1.636,0xd21f19)
+    for(const z of [-.54,.54])block(1.46,2.176,z,.159,.165,.061,dark)
+    for(const x of [-.88,.027,.94]){
+      block(x,.661,-1.35,.838,1.31,.74,x<.5?0x27754e:0x1656b7)
+      block(x,1.332,-1.35,.884,.098,.791,x<.5?0xe4bb26:0x2879c7)
+      block(x,1.178,-.972,.372,.077,.011,0x122438)
     }
-    block(0, 1.625, 0.57, 1.64, 0.65, 0.009, 0xbce1e6, 0, pane)
-    block(0, 1.306, 0.57, 1.64, 0.011, 0.012, steel, 0, chrome)
-    block(0.65, 1.075, 0.286, 0.264, 0.082, 0.168, 0x262327)
-    put(roof, 0, 2.81, 0, 0.68, 0.71, 0.62, 0xfad9a1, 0, thatch)
-    // Tapered dry fronds under the eaves. No random stream shared with the trees.
-    const straw = new T.CylinderGeometry(1, 0.035, 1, 4)
-    for (let j = 0; j < 592; j++) {
-      const a = j * 2.39996323
-      const h = 0.17 + 0.25 * (0.5 + 0.5 * sin(j * 87.41))
-      put(
-        straw,
-        2.044 * sin(a),
-        2.475 - h * 0.5,
-        1.86 * cos(a),
-        0.024,
-        h,
-        0.016,
-        [0x88704e, 0xc7ab79, 0xa38863, 0x73563b][j % 4],
-        a,
-        matte,
-        -0.19 + 0.13 * sin(29 * j),
-      )
+    block(0,2.527,0,3.464,.117,2.456,0xaf8957,0,thatch)
+    const roofHip=new T.CylinderGeometry(.28,1,1,4,1,false,Math.PI/4)
+    put(roofHip,0,2.887,0,2.528,.759,1.828,0xeac890,0,thatch)
+    const straw=new T.CylinderGeometry(1,.035,1,4)
+    for(let i=0;i<490;i++){
+      const a=i*2.39996323, h=.134+.262*(.5+.5*sin(i*87.41))
+      const edge=1/Math.max(Math.abs(sin(a)),Math.abs(cos(a)))
+      put(straw,1.758*sin(a)*edge,2.56-h*.5,1.257*cos(a)*edge,.026,h,.017,
+        [0x977b55,0xd9b98c,0xb39472,0x806649][i%4],a,matte,-.18+.13*sin(29*i))
     }
     world()
-    stop(48.42, 140.22, 1.38, 0.89)
+    stop(cx,cz,1.45,1.02)
+    stop(cx-1.3*sin(yaw),cz-1.3*cos(yaw),1.31,.68)
   }
   towelDesk()
   // Round alcove, planted island and low rocks across the channel.
-  daybed(42.98, 128.13, 0.75)
-  for (let i = 0; i < 22; i++) {
-    const x = 36.5 + 0.67 * i,
-      z =
-        x < 41
-          ? 123.55 + (x - 36.5) * 0.71
-          : x < 45
-            ? 126.1
-            : x < 48
-              ? 127 - (x - 45) * 0.43
-              : 125.8 - (x - 48) * 1.89
-    clump(x, D, z, 0.91, range(0.73, 1.38))
-    fern(x, D, z, range(1.3, 2.1), i)
+  daybed(...pod, -2.54)
+  // Follow both banks of the planter rather than spilling across the
+  // narrow path to the pod. Keep the number of seeded calls unchanged.
+  const ridge = new T.CatmullRomCurve3([
+    [37.84,122.24],[38.87,123.68],[40.77,123.01],[42.89,121.98],
+    [44.43,120.23],[45.87,119.62],[46.09,121.35],[44.19,122.63]
+  ].map(([x,z])=>new V(x,0,z)))
+  for(let i=0;i<22;i++){
+    const p=ridge.getPointAt(i/21), x=p.x+.28*sin(3.7*i), z=p.z+.33*cos(2.8*i)
+    clump(x,D+.23,z,.83,range(.53,1.09))
+    fern(x,D+.23,z,range(1.21,1.89),i)
   }
-  blossoms(48.58, 124.88, 0xfff9c9, 3.3)
+  blossoms(...planter, 0xfff9c9, 4.35)
   for (let [x, z] of [
-    [46.3, 126.51],
-    [48.29, 121.73],
-    [39.53, 125.76],
+    [45.18, 119.64],
+    [44.09, 122.01],
+    [39.33, 123.75],
   ])
     fan(x, z, 1.02)
-  // Channel end seen at 8 s of fPoRe-mhtBo and 0 s of vHq4TfelsfY.
-  for (let j = 0; j < 12; j++) {
-    const y = D + 0.156 + j * 0.303
-    for (let i = 0; i < 25; i++)
-      block(
-        54.86 - 0.14 * i * 0.81,
-        y,
-        120.7 + (i - 10.5) * 0.81,
-        0.28,
-        0.295,
-        0.801,
-        i % 3 ? 0x827e75 : 0x918d85,
-        -0.14,
-        grit,
-      )
-    for (let i = 0; i < 9; i++)
-      block(48.4 + 0.78 * i, y, 113.01, 0.77, 0.298, 0.32, (i + j) % 4 ? 0x8c8981 : 0x6e6a64, 0, grit)
-  }
-  block(51.53, D + 3.7, 112.93, 7.56, 0.17, 0.63, 0xbab3ab)
-  block(48.62, D + 5.93, 112.62, 0.5, 5.3, 0.49, 0xb7aca0, 0, grit)
-  block(54.67, D + 6.07, 112.69, 0.48, 5.1, 0.49, 0xb7aca0, 0, grit)
-  block(52.01, D + 8.28, 112.68, 7.38, 0.53, 0.61, 0x746a5e)
-  block(52.09, D + 8.68, 111.76, 8.92, 0.37, 4.28, 0xe4d0b3)
-  block(51.81, D + 2.42, 113.26, 3.01, 0.21, 0.41, 0x474541)
   const spill = new T.ShaderMaterial({
     uniforms: { t: u.clock, tex: u.froth, late: u.evening },
     transparent: true,
@@ -2056,27 +2045,13 @@ export async function gardens(scene, u, kit) {
       gl_FragColor=vec4(vec3(.71,.85,.91)*(.36+f+mist)*mix(1.,.33,late),.19+.41*drops+.36*mist);
     }`,
   })
-  const curtain = new T.Mesh(new T.PlaneGeometry(2.89, 2.32), spill)
-  curtain.position.set(51.81, D + 1.19, 113.43)
-  scene.add(curtain)
-  // Low scuppers along the hotel side (4:55–5:01).
-  for (const z of [115.16, 119.21, 123.26, 127.31]) {
-    const x = 54.86 - 0.14 * (z - 120.7)
-    block(x - 0.19, D + 1.24, z, 0.32, 0.145, 0.81, 0x665e57, -0.14, grit)
-    const f = new T.Mesh(new T.PlaneGeometry(0.76, 1.23, 8, 12), spill)
-    f.rotation.y = -PI / 2 - 0.14
-    f.position.set(x - 0.32, D + 0.67, z)
-    const pos = f.geometry.attributes.position
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, 0.41 * Math.sqrt(0.501 - pos.getY(i) / 1.23))
-    scene.add(f)
-  }
   // Pebble beds, low variegated leaves and palms along the entrance curve.
   const bedsides = [
     [45.76, 135.69, 2.41, 0.78],
     [42.52, 135.86, 1.59, 1.24],
     [39.49, 134.69, 1.41, 1.38],
     [37.52, 132.66, 1.64, 1.45],
-    [40.22, 126.43, 1.41, 1.46],
+    [40.33, 127.34, 0.81, 0.4],
     [46.55, 127.63, 1.45, 0.84],
     [21.55, 119, 0.87, 1.1],
     [23.54, 123.44, 1.2, 0.55],
@@ -2154,22 +2129,27 @@ export async function gardens(scene, u, kit) {
     }
   }
   for (const [x, z] of [
-    [46.83, 125.81],
-    [45.41, 124.58],
-    [38.52, 124.2],
+    [46.83, 126.48],
+    [45.41, 122.45],
+    [38.82, 123.88],
     [32.31, 114.62],
     [47.71, 127.11],
     [24.54, 124.58],
     [23.85, 123.97],
-    [22.66, 118.82],
+    [23.35, 118.85],
     [40.74, 135.68],
     [43.16, 136.31],
     [39.11, 135.95],
     [44.65, 135.7],
     [46.23, 135.71],
   ]) {
-    palm(x, z, range(2.37, 4.59), range(0.32, 0.58), false, D)
-    fern(x, D + 0.01, z, 2.4, z)
+    const h = range(2.37, 4.59)
+    const low = (x > 45 && x < 48 && z > 122 && z < 128) || x === 38.82
+    const height = x === 38.82 ? .73 : .58
+    const width = range(0.32, 0.58)
+    const byRail = x===23.35 && z===118.85
+    palm(x, z, h, byRail ? .29 : width, false, D, false, low ? height/h : 1, false, 1, 1, byRail ? .12 : 1)
+    fern(x, D + 0.01, z, low ? 1.23 : 2.4, z)
   }
   for (let i = 0; i < 7; i++) {
     const z = 131 + i * 0.64
@@ -2190,30 +2170,12 @@ export async function gardens(scene, u, kit) {
     const edge = new T.Shape(line(border))
     edge.holes.push(new T.Path(line(ring)))
     put(new T.ShapeGeometry(edge).rotateX(-PI / 2), 0, D + 0.012, 0, 1, 1, 1, 0xe9d4be, 0, pavers)
-    // Eight-sided service counter with a timber-edged hipped roof.
-    const bar = site.beach(592, 715)
-    frame(bar[0], D, bar[1], PI / 8)
-    const drum = new T.CylinderGeometry(1, 1, 1, 8)
-    put(drum, 0, 0.605, 0, 3.27, 1.22, 3.27, 0xcd804e)
-    put(drum, 0, 1.23, 0, 3.57, 0.097, 3.57, 0xb18b68, 0, grit)
-    put(drum, 0, 2.66, 0, 3.67, 0.24, 3.67, 0x734125, 0, timber)
-    const roof = new T.CylinderGeometry(0.57, 4.02, 1.37, 8)
-    put(roof, 0, 3.47, 0, 1, 1, 1, 0xc07b56, 0, red)
-    for (let j = 0; j < 8; j++) {
-      const a = (j * PI) / 4
-      block(sin(a) * 3.14, 1.88, cos(a) * 3.14, 0.18, 1.57, 0.18, 0x744223, a, timber)
-      beam(new V(sin(a) * 4, 2.8, cos(a) * 4), new V(sin(a) * 0.56, 4.15, cos(a) * 0.56), 0.037, 0x774024)
-    }
-    block(0, 1.91, -0.3, 3.13, 1.53, 0.31, 0x372e21)
-    for (let j = 0; j < 13; j++)
-      put(round, 1.33 - j * 0.212, 1.48, 0.053, 0.067, 0.27, 0.067, j % 2 ? 0x925729 : 0x327349)
-    world()
-    stop(...bar, 3.16)
     // The foreground lip is opposite the bar, separately visible from the inner fall.
     for (let i = 0; i < 32; i++) {
       const a = i * 2.4,
         r = range(0.18, 1.36)
-      basalt(31.2 + cos(a) * r, 0.45, 29.91 + sin(a) * r, 0.79, 2.18 - r * 0.64)
+      const colour=range(0,1)>.5?0x908878:0x666858
+      put(ledge[i%4],31.2+cos(a)*r,.54+D+i%3*.27,29.91+sin(a)*r,1.12,1.93-r*.58,.93,colour,range(0,6),limestone,.14*i,.06*i)
     }
     for (let i = 0; i < 7; i++) fern(30.2 + i * 0.36, D + 1.85, 30.04, 1.52, i)
     stop(31.2, 29.91, 1.95)
@@ -2222,22 +2184,22 @@ export async function gardens(scene, u, kit) {
       const pos = f.geometry.attributes.position
       for (let i = 0; i < pos.count; i++) {
         const t = 0.5 - pos.getY(i) / 2.2
-        pos.setZ(i, -t * 0.84 + 0.046 * sin(i * 5))
+        pos.setZ(i, -t * 1.03 + 0.068 * sin(i * 5))
         pos.setY(i, 1.1 - 2.2 * t * t + 0.016 * cos(i))
       }
-      f.position.set(30.79, D + 1.14, 28.43 - j * 0.12)
-      f.rotation.y = 0.31
+      f.position.set(30.48, D + 1.14, 28.12 - j * 0.095)
+      f.rotation.y = -0.22
       scene.add(f)
     }
     for (let j = 0; j < 5; j++) {
-      const x = 29.89 + j * 0.48
-      put(rock, x, D + 1.83 + 0.046 * sin(j * 4), 28.99 - j * 0.096, 0.72, 0.54, 0.75, 0x61594f, j, grit)
+      const x = 29.46 + j * 0.48
+      put(ledge[j%4], x, D + 1.83 + 0.046 * sin(j * 4), 28.39 + j * 0.11, 0.73, 0.52, 0.74, 0xaca285, j, limestone)
     }
-    const plaque = 0x487e97
-    block(27.63, D + 1.06, 28.34, 0.78, 0.7, 0.06, plaque)
-    for (let k of [-1, 1]) block(27.63 + k * 0.33, D + 0.38, 28.34, 0.046, 0.76, 0.045, plaque)
-    panel(27.63, D + 1.06, 28.373, 0, 0.75, 0.67, ['Dusit', 'POOL', 'CLOSED'], '#487e97')
-    frame(22.11, D, 21.37, PI / 2)
+    const plaque = 0x547e91
+    block(27.36, D + .94, 27.85, 0.88, 0.84, 0.06, plaque)
+    for (let k of [-1, 1]) block(27.36 + k * 0.33, D + 0.38, 27.85, 0.046, 0.76, 0.045, plaque)
+    panel(27.36, D + .94, 27.883, 0, 0.85, 0.81, ['Dusit', 'POOL', 'CLOSED'], '#537c99')
+    frame(22.43, D, 19.95, PI / 2)
     for (let k of [-1, 1]) {
       for (let r of [-1, 1])
         block(0.48 * k, 0.58, 0.46 * r, 0.073, 1.25, 0.082, 0xf7efe2, 0, matte, -r * 0.21)
@@ -2249,13 +2211,24 @@ export async function gardens(scene, u, kit) {
     put(pole, 0, 2.03, -0.57, 0.035, 2.37, 0.035, 0x766241)
     put(new T.CylinderGeometry(0.034, 0.18, 1.48, 8), 0, 2.61, -0.57, 1, 1, 1, 0x1e2938)
     world()
-    stop(22.11, 21.37, 0.75)
+    stop(22.43, 19.95, 0.75)
+    for(const z of [21.36,22.39]){
+      for(const x of [22.11,23.46]){
+        for(const k of [-1,1])block(x,D+.18,z+k*.33,.058,.35,.052,0xebe5d6)
+      }
+      block(23.04,D+.34,z,1.54,.069,.79,0xfff3d4)
+      put(kit.cushion,23.04,D+.407,z,1.52,.115,.76,0x40bace)
+      block(21.91,D+.595,z,.79,.068,.79,0xfff3d4,0,matte,0,-.68)
+      put(kit.cushion,21.97,D+.659,z,.79,.114,.76,0x40bace,0,matte,0,-.68)
+      stop(22.74,z,1.17,.42)
+    }
     // Low planting behind the kiosk, along the hedge on the beach side.
     for (let i = 0; i < 16; i++) {
       const x = 18.3 + 1.38 * i
-      clump(x, D, 3.94, 1.28, range(1.15, 2.16))
-      fern(x, D + 0.44, 4.52, range(1.33, 2.32), i)
-      if (i % 4 === 0) palm(x, 3.95, range(6, 10), 0.78, false, D)
+      const bank = i>12 ? -.73 : i>=3 ? 3.14 : 3.94
+      clump(x, D, bank, 1.18, range(1.15, 2.16))
+      fern(x, D + 0.44, bank+.32, range(1.33, 2.32), i)
+      if (i % 4 === 0) palm(x, bank, range(6, 10), 0.78, false, D)
     }
     for (const z of [27.9, 26.74, 25.72, 24.66, 23.61]) {
       clump(23.26, D, z, 0.78, 1.2)
@@ -2269,69 +2242,13 @@ export async function gardens(scene, u, kit) {
       if (i % 3 === 0) fern(17.1, D + 0.12, z, 2.05, i)
       if (i % 6 === 0) clump(21.81, D - 0.08, z, 0.82, 0.85)
     }
-    // 3:00–3:34. Seaward face only. The lattice shadows the rose-coloured path.
-    frame(15.56, promenade, -2.62, PI / 2)
-    block(0, 0.45, 0.36, 17.52, 0.91, 0.47, 0x664332, 0, timber)
-    block(0, 1.92, 0.11, 17.54, 0.096, 0.23, 0x452e22, 0, timber)
-    block(0, 3.22, 0.75, 17.96, 0.21, 3.34, 0x3d322c, 0, timber)
-    for (let i = 0; i <= 6; i++) {
-      const x = -8.73 + i * 2.91
-      block(x, 1.6, 0, 0.16, 3.23, 0.18, 0x563927, 0, timber)
-      block(x, 3.05, 0.74, 0.135, 0.24, 3.26, 0x533e33, 0, timber)
-      for (const k of [-1, 1])
-        for (let n = 0; n < 4; n++)
-          block(
-            x + k * (0.106 + 0.046 * n),
-            2.55,
-            -0.05,
-            0.067,
-            1.08,
-            0.074,
-            n % 2 ? 0xe3ccaa : 0xb8a489,
-            0,
-            matte,
-            0,
-            -k * 0.055 * n,
-          )
-    }
-    for (let i = -82; i < 83; i++) {
-      const x = i * 0.114,
-        half = 0.52
-      for (const k of [-1, 1]) {
-        const lo = Math.max(x - half, -8.7),
-          hi = Math.min(x + half, 8.7)
-        if (hi <= lo) continue
-        block(
-          (lo + hi) * 0.5,
-          1.39 + k * ((lo + hi) * 0.5 - x),
-          0.056 + k * 0.018,
-          (hi - lo) * Math.SQRT2,
-          0.038,
-          0.029,
-          0xac7957,
-          0,
-          matte,
-          0,
-          (k * PI) / 4,
-        )
-      }
-    }
     world()
     for (let z of [13, 23.6, 38.2]) palm(10.98, z, range(8, 11), 0.86)
-    for (let i = 0; i < 8; i++) {
-      const x = 10.03 + 0.13 * cos(i * 2.52),
-        z = -3.36 + i * 1.76
-      frame(x, ground(x, z), z, 0.045 * sin(i))
-      for (const k of [-1, 1]) {
-        put(ball, 0, 0.267, 0.37 * k, 1.44, 0.26, 0.334, i % 3 === 0 ? 0x179dda : 0xffb016)
-        put(kit.cushion, 0.3, 0.42, 0.35 * k, 0.82, 0.218, 0.56, 0x2282b1)
-        put(kit.cushion, 0.71, 0.61, 0.35 * k, 0.183, 0.46, 0.56, 0x168bd1, 0, matte, 0, -0.19)
-      }
-      put(kit.cushion, 0, 0.368, 0, 2.48, 0.112, 1.29, 0xf4a017)
-    }
     world()
   }
   beachDetails()
+  poolCourt({kit,D,world,stop,round,tube,solid,grit,terraceStone:isletStone,shape,wax,ledge,limestone,spill,scene})
+  gateGarden({block,put,beam,tube,shape,wax,grit,kit,D,stop,solid,ball})
   // 5:57–6:10. The planted divider runs along the pond, with the entry
   // mat at its short end. The mat continues inside the hotel.
   // 2:10–2:13. Keep the two documented dressings of the court separate.
@@ -2408,9 +2325,7 @@ export async function gardens(scene, u, kit) {
   let updateDoors
   function entryCourt() {
     world()
-    const left = 53.65,
-      right = 57.29,
-      end = 135.34
+    const {wall:left,glass:right,end}=pondBasin
     const border = [
       [left, 127.05],
       [right, 127.05],
@@ -2423,14 +2338,13 @@ export async function gardens(scene, u, kit) {
     // Narrow joints and the bronze door sill break up the landing.
     for (let i = 0; i < 6; i++) block(53.36 + i * 0.75, D + 0.075, 136.83, 0.006, 0.004, 2.95, 0x806f5b)
     for (let i = 0; i < 4; i++) block(55.38, D + 0.075, 135.76 + i * 0.75, 4.27, 0.004, 0.007, 0x806f5b)
-    block(55.29, D + 0.086, 136.65, 0.61, 0.018, 1.61, 0x3a3a38, 0, rubber)
     block(55.49, D + 0.13, 127, 3.92, 0.27, 0.32, 0x7b745c, 0, grit)
     for (let i = 0; i < 6; i++) {
       const x = 53.9 + i * 0.64
       clump(x, D, 126.74, 0.83, 1.88)
       fern(x, D + 0.81, 127.03, 2.18, i)
     }
-    for (let i = 0; i < 12; i++)
+    for (let i = 0; i < 8; i++)
       for (let j = 0; j < 11; j++) {
         block(
           left - 0.125,
@@ -2439,55 +2353,16 @@ export async function gardens(scene, u, kit) {
           0.23 + 0.055 * cos(i + j * 4),
           0.301,
           0.707,
-          (i + 2 * j) % 5 === 0 ? 0x615c50 : 0x777166,
+          (i + 2 * j) % 5 === 0 ? 0x97938e : 0xb2afa7,
           0,
-          stone,
+          grit,
         )
       }
+    landingCourt({D,kit,round,grit,strip,timber,ribbon,leaves,chrome})
     flush(scene, true)
     updateDoors = entrance(scene, u, { ...kit, pane, D })
     world()
-    block(55.39, D + 0.129, 131.22, 0.62, 0.264, 8.43, 0x908364, 0, grit)
-    const pot = new T.CylinderGeometry(0.31, 0.22, 0.49, 18)
-    for (const [x, z, h, s] of [
-      [55.39, 134.09, 0.26, 1.08],
-      [55.39, 131.38, 0.26, 1.28],
-      [55.39, 128.34, 0.26, 1],
-      [54.07, 132.58, 0, 0.78],
-      [54.06, 129.78, 0, 1.18],
-      [56.99, 131.08, 0, 0.86],
-      [56.97, 128.35, 0, 0.87],
-      [54.1, 135.5, 0.07, 1.04],
-      [55.95, 135.15, 0.07, 1.02],
-    ]) {
-      put(pot, x, D + h + 0.245 * s, z, s, s, s, 0x3c3128)
-      put(round, x, D + h + 0.468 * s, z, 0.327 * s, 0.059 * s, 0.327 * s, 0x49352b)
-      for (let i = 0; i < 8; i++)
-        fern(x + 0.086 * sin(i), D + h + 0.43 * s, z + 0.086 * cos(i), s * range(0.84, 1.28), i * 0.78)
-      if (x === 55.39 || x < 54.09) palm(x, z, 1.13 * s, 0.21, false, D + h + 0.44 * s)
-    }
-    const lily = new T.CylinderGeometry(1, 1, 1, 22, 1, false, 0.14, 6.03)
-    for (let i = 0; i < 185; i++) {
-      const x = i < 140 ? range(55.85, 57.09) : range(53.89, 54.89),
-        z = range(127.38, 135.18)
-      if (x < 55 && z > 130 && z < 134.14) continue
-      const r = range(0.047, 0.168)
-      put(
-        lily,
-        x,
-        D + 0.05 + (i % 8) * 0.005,
-        z,
-        r,
-        0.008,
-        r,
-        [0x719319, 0x57841a, 0x8daa24, 0x416619][i % 4],
-        i * 2.4,
-      )
-    }
-    for (let j = 0; j < 6; j++) {
-      fern(54.01, D + 0.075, 127.16 + 0.37 * j, 2.13, j)
-      fern(56.3, D + 0.075, 127.33 + 0.24 * j, 1.5, j)
-    }
+    lilyCourt({D,kit,round,grit,chrome,leaves,ribbon})
     flush(lilies, true)
     fountainCourt()
   }
@@ -2508,22 +2383,6 @@ export async function gardens(scene, u, kit) {
   block(0, 13.7, 5.62, 0.13, 3.3, 0.15, 0xfffdf8)
   block(0, 14.37, 5.62, 1.94, 0.17, 0.15, 0xfffdf8)
   world()
-  // Beach rentals, visible below the grill's glass balustrade.
-  const tire = new T.TorusGeometry(0.41, 0.135, 10, 32)
-  for (let j = 0; j < 3; j++) {
-    const z = 128.7 + j * 2.21,
-      x = 8.84 + sin(j) * 0.46
-    frame(x, ground(x, z), z, 0.04 + j * 0.162)
-    for (const s of [-1, 1]) {
-      put(ball, 0, 0.298, s * 0.68, 1.7, 0.301, 0.34, 0xf9b816)
-      put(kit.cushion, 0.25, 0.57, s * 0.458, 0.9, 0.16, 0.68, 0xffcb32)
-      put(kit.cushion, 0.584, 0.77, s * 0.458, 0.22, 0.62, 0.68, 0xffc32b, 0, matte, 0, -0.2)
-      if (!j) put(tire, 0.53, 0.469, s * 0.964, 1, 1, 1, 0xec5d22)
-      block(-0.23, 0.732, s * 0.68, 0.063, 0.36, 0.072, 0x364f64, 0, matte, 0, 0.39)
-    }
-    put(kit.cushion, -0.14, 0.406, 0, 2.34, 0.194, 1.35, 0xffd23c)
-    world()
-  }
   // Pool basketball backboard and hanging net beside the mosaic wall.
   frame(51.77, D, 43.56, -PI / 2)
   block(0, 1.02, 0.13, 0.082, 2.08, 0.079, 0x1b90bb)
@@ -2592,6 +2451,7 @@ export async function gardens(scene, u, kit) {
       len,
     ]
   }
+  const islandBed = loop(site.kidney)
   const onPath = (x, z, p, r) =>
     p.slice(1).some((b, i) => {
       const [u, v, l] = project(x, z, [p[i], b])
@@ -2628,7 +2488,8 @@ export async function gardens(scene, u, kit) {
   const [[shelfX, shelfStart], [, shelfEnd]] = site.shelfWalk
   const onShelfWalk = (x, z) => abs(x - shelfX) < 0.405 && z >= shelfStart && z <= shelfEnd
   function inPool(x, z) {
-    if (onShelfWalk(x, z)) return false
+    if (isPlayWater(x, z)) return true
+    if (onApron(x,z) || onCrossing(x,z) || onShelfWalk(x, z)) return false
     return (
       x >= 17 &&
       x < 56 &&
@@ -2650,19 +2511,18 @@ export async function gardens(scene, u, kit) {
     )
   }
   const beachObstacles = [
-    ...kit.loungers.map(([x, z]) => [x, z, 1.15, 0.473]),
     ...kit.beachSeats.map(([x, z]) => [x, z, 1.46, 1.49]),
     ...[141, 146, 151, 156].map((z) => [8.39, z - 2.29, 0.36, 0.36]),
-    [coast(-14) + 10.44, -14, 1, 5.19],
-    [coast(-6) + 11.35, -6, 1.38, 1.64],
-    [coast(-26) + 11.45, -25.6, 2.32, 2.94],
-    [10.03, 2.8, 1.73, 7.03],
+    [8.97, 19, 1.17, 5.24],
+    [8.91, 25.96, 1.49, 1.64],
+    [9.24, 8.91, 1.55, 5.3],
+    [8.68, -21.9, 2.24, 9.48],
     [9.32, 125.98, 0.42, 0.42],
     ...[13, 23.6, 38.2].map((z) => [10.98, z, 0.36, 0.36]),
-    ...[0, 1, 2].map((j) => [8.84 + sin(j) * 0.46, 128.7 + j * 2.21, 1.84, 1.15]),
   ]
   function openSand(x, z) {
     const edge = z < -12 || z > 165 ? coast(z) + 13.2 : z <= 40 ? 12.18 : z >= 129 && z <= 159 ? 11.3 : 12.53
+    if (z > -46.8 && z < 17 && x > (z < -31 ? 5.91 : 10.13)) return false
     if (x > edge || beachObstacles.some(([a, b, w, d]) => abs(x - a) < w && abs(z - b) < d)) return false
     return !flights.some((f) => x >= f.foot && abs(z - f.z) < 1.4)
   }
@@ -2672,14 +2532,17 @@ export async function gardens(scene, u, kit) {
     runEnd = stairTop + terraceSteps * run
   const stairY = (z) => 2.58 * (1 - T.MathUtils.clamp((z - stairTop) / (runEnd - stairTop), 0, 1))
   function height(x, z, level = 0) {
-    if (indoor(x, z)) return hotelHeight(x, z, level, D)
+    if (indoor(x, z, level)) return hotelHeight(x, z, level, D)
+    if (onOchre(x,z)) return D + elevation(x)
     if (abs(x - 53.46) < 1.21 && z > 47.8 && z < runEnd) return D + stairY(z)
 
+    if (houseLane(x,z) || link(x,z) || atGrill(x,z)) return pathHeight(x,z)
+    if (inSplash(x, z)) return isPlayWater(x, z) ? playY : deckY
     if (z < -12 || z > 165) return ground(x, z)
     if (z > 59 && z < 87 && inside(x, z, site.deck)) return D + 0.06
-    if (z >= -12 && z <= 40 && x >= 12.4 && x < 15.5) return promenade
+    if (z >= -12 && z <= 40 && x >= 12.4 && x < 15.5) return walkHeight(z)
     if (abs(z - gate) < 1.45 && x >= 15.5 && x < 24.28)
-      return Math.min(crest, promenade + ((x - 15.5) * 0.17) / 0.36)
+      return gateHeight(x)
     if (x >= 24.28 && x < 26.87 && z > 28.345 && z < 32.455) return D + 0.51 * Math.min(1, (z - 28.345) / 1.2)
     if (inside(x, z, site.shallow)) return D + 2.58
     if (x < 16 && !inside(x, z, patio)) {
@@ -2701,35 +2564,61 @@ export async function gardens(scene, u, kit) {
             T.MathUtils.smoothstep(Math.min(u, l - u), -0.4, 0.04)
         )
     }
+    if (onApron(x,z)) return D+laneRise(x,z)
     if (onShelfWalk(x, z)) return D + 0.161
+    if (abs(x-shelfX)<.405 && z>shelfEnd && z<=shelfEnd+.36) return D+.08
     if (x >= 19.14 && x <= 21.86 && z >= 102.9 && z <= 111.94) return D + (x < 20.228 ? 0.089 : 0.134)
-    if (z > 28 && z < 51 && wet[0][1].some((r) => inside(x, z, r))) return D + 0.143
+    if (onCrossing(x,z) || (z > 28 && z < 51 && wet[0][1].some((r) => inside(x, z, r)))) return D + deckRise
     return D
   }
   // A separate camera mode can cross terraceSteps and solid props, but remains
   // over rendered ground. The unlocated wall segment stays independent.
   function explorable(x, z, level = 0, px = x, pz = z) {
-    if (indoor(x, z)) return hotelPass(x, z, level, true, px, pz)
+    if (indoor(x, z, level)) return hotelPass(x, z, level, true, px, pz)
     if (detail.visible) return onPath(x, z, site.wallLane, 1.05)
     if (z < -140 || z > 207 || x < coast(z) - 10) return false
+    if (inSplash(x, z) || houseLane(x,z) || atGrill(x,z)) return true
     if (z < -12 || z > 165) return x < coast(z) + 14
     return x < (z < 94 ? 63.45 : z < 141 ? 57.45 : 29.3)
   }
   function allowed(x, z, px, pz, wade = false, level = 0) {
-    if (indoor(x, z)) return hotelPass(x, z, level, false, px, pz)
+    if (indoor(x, z, level)) return hotelPass(x, z, level, false, px, pz)
     if (detail.visible) return onPath(x, z, site.wallLane, 0.9)
     if (z < -140 || z > 207 || x < coast(z) - 10) return false
+    if (onBeachGear(x,z)) return false
     if (x <= coast(z) + 5.8) return true
     if (abs(height(x, z) - height(px, pz)) > 0.36) return false
-    if (sand(x, z)) return openSand(x, z)
     const blocked = () => obstacles.some(([a, b, w, d]) => abs(x - a) < w && abs(z - b) < d)
+    if (Math.hypot(x - playSign[0], z - playSign[1]) < 0.28) return false
+    const junction=ochrePass(x,z,onPath)
+    if (junction!==null) return junction && !blocked()
+    if (link(x,z)) return true
+    if (houseLane(x,z)) return !blocked()
+    if (atGrill(x,z)) {
+      return z < -31.82 && z > -46.36 && x < 22.28 &&
+        (x > 13.62 || abs(z-gateZ)<.93) && !blocked()
+    }
+    if (carts.some(([a,b])=>abs(x-a)<.54 && abs(z-b)<.76)) return false
+    if (z < -9 && z > -12 && x>=8.04 && x<12.4) return false
+    if (inSplash(x, z)) {
+      if (x < 12.64 || x > play.east - 0.04 || z < play.far + 0.21 || (z > -9.36 && x > 15.16)) return false
+      if (x > play.west - 0.27 && Math.abs(z - playFront(x) - 0.08) < 0.37) return false
+      if (z < -12.86 && x < 18.06) return false
+      return !blocked() && (wade || !isPlayWater(x, z))
+    }
+    if (sand(x, z)) return openSand(x, z)
     if (z >= 47.78 && z < runEnd && abs(x - 53.46) < 1.28) return abs(x - 53.46) < 0.9 && !blocked()
     if (z >= 59 && z <= 87 && inside(x, z, site.deck)) return x > 15.63 + 0.08 * (z - 60) && !blocked()
     // The covered walks, lawn and stone paths share a continuous base.
     // Permit crossing the existing ground without extending the roofs.
+    if (z >= 87 && z < 94.6 && x > 55) return x < 56.27 && !blocked()
     if (z >= 48.6 && z <= 93 && x > 55 && x < 63.3) return !blocked()
     if (z > 48 && z < 93 && x > 22 && site.paths.some((p) => onPath(x, z, p, 1.06))) return !blocked()
-    if (z >= -11.8 && z <= 39.8 && x >= 12.65 && x <= 15.16) return true
+    if (z >= -11.8 && z <= 39.8 && x >= 12.65 && x <= 15.16) {
+      if (x < 12.99 && Math.abs(Math.abs(z - gate) - 1.045) < .25) return false
+      if (x < 13.49 && z > 26.35 && z < 29.36) return false
+      return true
+    }
     if (z > 28 && z < 34 && x >= 15.06 && x < 24.28) return abs(z - gate) < 1.01
     if (x >= 24.28 && x <= 26.87 && z > 28.12 && z < 32.65)
       return z < 32.12 && (z > 29.8 || abs(x - 25.58) < 0.94)
@@ -2739,7 +2628,12 @@ export async function gardens(scene, u, kit) {
     }
     if (inside(x, z, site.shallow)) {
       if (z < 13.8 || z > 47.87 || x < 51.74 + 0.021 * (z - 13) || x > 59.65) return false
-      return ![17, 24, 32, 39, 45].some((b) => abs(z - b) < 1.47 && abs(x - 56.31) < 1.38) && !blocked()
+      if (abs(z - 16.94) < 0.96 && x > 52.88 && x < 58.69) return false
+      if ([14.18, 19.64].some((c) => abs(z - c) < 0.33) && (abs(x - 52.98) < 0.34 || abs(x - 58.36) < 0.34))
+        return false
+      if ((abs(z - 21) < 2.93 && abs(z - 21) > 2.03 && x > 58.34) || hypot(x - 58.29, z - 23.45) < 0.74)
+        return false
+      return ![24, 32, 39, 45].some((b) => abs(z - b) < 1.47 && abs(x - 56.31) < 1.38) && !blocked()
     }
     if (z < 4 || z > 158 || x > 55) return false
     if (z > 129 && x < 17 && (!inside(x - 0.33, z, patio) || z > 158)) return false
@@ -2750,11 +2644,14 @@ export async function gardens(scene, u, kit) {
       if (!landing && !bank && !onPath(x, z, site.doorstep, 1.1)) return false
     }
     if (z < 5 || (z < 59 && x < 16.49)) return false
+    if (x>=16.32 && x<27.18 && z>28.12 && z<32.88) return false
     if (hypot((x - lipX) * 0.71, z - lipZ) < 2.61) return false
     const span = bridge(x, z)
     if (span !== null) return span && !inPool(px, pz)
+    if (x>31 && x<34 && z>118 && z<121 && inside(x,z,nose)) return false
     if (blocked() || onPath(x, z, site.smallSlide, 0.79)) return false
-    if (onShelfWalk(x, z)) return true
+    if (x>37 && x<48 && z>117 && z<126 && inside(x,z,islandBed)) return false
+    if (onApron(x,z) || onCrossing(x,z) || onShelfWalk(x, z)) return true
     if (onPath(x, z, site.poolSeat, 0.24)) return false
     if (wade && inPool(x, z)) {
       if (bridge(px, pz) !== null || onPath(x, z, site.smallSlide, 1) || onPath(x, z, site.flume, 0.84))
@@ -2881,7 +2778,8 @@ export async function gardens(scene, u, kit) {
       [16.4, -8.7],
       [60, -8.7],
       [60, 0.35],
-      [48, 2.54],
+      [50,-.44],
+      [36,-.36],
       [33, 1.08],
       [23, 3.25],
       [16.4, 2.18],
@@ -2896,20 +2794,20 @@ export async function gardens(scene, u, kit) {
       z = -6.4 + 4.24 * Math.floor(i / 25) + 1.04 * sin(i * 4.31)
     clump(x, D, z, 1.92, 1.8 + 0.76 * cos(i))
     fern(x + 0.23, D + 0.12, z + 1.14, 2.57, i * 2.4)
-    if (i % 7 === 2) palm(x, z, 5.4 + 2.18 * sin(i * 2), 0.77, false, D)
+    if (i % 7 === 2) palm(i===23?41.3:x, z, 5.4 + 2.18 * sin(i * 2), 0.77, false, D)
   }
   // Islands of understory along the outer red path, leaving a corridor
   // beside the photographed pool, stair run and the slide entrance.
   world()
-  for (const [cx, cz, w, d, h] of [
+  for (const [cx, cz, w, d, h, count] of [
     [55.7, 5.61, 3.25, 4.6, 1.49],
     [19.5, 10.6, 2.49, 6.7, 1.27],
     [20, 20.67, 2.84, 3.79, 0.92],
-    [32.7, 10.32, 2.87, 2.44, 1.3],
-    [39.16, 6.71, 3.22, 2.53, 1.17],
-    [49.41, 8.6, 3.29, 5.92, 1.38],
+    [32.7, 1.27, 2.87, 2.44, 1.3],
+    [39.16, -2.1, 3.22, 2.53, 1.17],
+    [49.41, -3.57, 3.29, 3.04, 1.38, 18],
     [47.95, 21.57, 2.11, 2.3, 0.76],
-    [35.52, 34.58, 2.74, 1.32, 0.81],
+    [35.52, 33.33, 2.74, 1.32, 0.81],
   ]) {
     const ring = Array.from({ length: 28 }, (_, j) => {
       const a = (2 * PI * j) / 28,
@@ -2917,9 +2815,9 @@ export async function gardens(scene, u, kit) {
       return [cx + w * cos(a) * r, cz + d * sin(a) * r]
     })
     solid(ring, D + 0.001, 0.058, grit, 0x524a30)
-    for (let j = 0; j < Math.ceil(w * d * 0.92); j++) {
+    for (let j = 0; j < (count ?? Math.ceil(w * d * 0.92)); j++) {
       const a = j * 2.4,
-        r = Math.sqrt(j / (w * d)) * 0.87
+        r = Math.sqrt(j / (count ?? w * d)) * 0.87
       const x = cx + w * r * sin(a),
         z = cz + d * r * cos(a)
       if (inPool(x, z) || onPath(x, z, site.slideSteps, 1.24) || onPath(x, z, site.dbAccess, 1.16)) continue
@@ -2933,14 +2831,14 @@ export async function gardens(scene, u, kit) {
   world()
   for (const [x, z, w, d] of [
     [43.4, 20.81, 4.56, 1.7],
-    [42.8, 35, 2.75, 3.88],
+    [47.56, 35.71, .61, 3.88],
     [38.84, 15.5, 2, 1.76],
     [24, 39, 2.36, 2.87],
-    [31.12, 34.32, 3, 2.73],
+    [31.12, 33.59, 3, 1.54],
     [34.11, 112.39, 0.61, 0.47],
     [25.42, 106.6, 0.64, 0.5],
     [28.71, 91.48, 0.47, 0.63],
-    [20.8, 119.48, 0.66, 0.55],
+    [19.49, 119.65, 0.66, 0.55],
   ]) {
     const count = Math.ceil(12 * w * d) + 9
     for (let j = 0; j < count; j++) {
@@ -2981,7 +2879,72 @@ export async function gardens(scene, u, kit) {
     }
   }
   flush(scene, true)
+  // Staggered roadside palms below the gallery, clear of the bridge glazing.
+  world()
+  for (const [z, h] of [
+    [12, 9],
+    [26.8, 7],
+    [32, 8],
+    [43, 9],
+    [59, 7],
+    [65, 8.2],
+    [73, 9.4],
+    [84, 7.2],
+    [91, 8],
+  ]) {
+    // Keep the crown outside the return leg of the upper walkway.
+    palm(z === 12 ? 86.36 : z === 91 ? 92.78 : z === 84 ? 100.34 : 99.31, z === 91 ? 93.17 : z, h, 0.64, true, 2.34, true)
+  }
+  // Viewed first along, then across the lane through the timber screens.
+  // Keep the outside planting independent of the pool's random stream.
+  for(const [x,z,h,r] of [[91.86,85.72,6.26,1.73],[94.66,82.42,7.58,2.21],
+    [97.44,79.2,6.5,1.83],[91.6,93.23,5.39,1.3],[93.59,86.88,5.76,1.24],
+    [91.02,90.19,7.08,2.01],[93.22,80.46,7.37,1.9]]){
+    const tree=kit.trees.wood(), root=new V(x,D+.05,z)
+    const joint=root.clone().add(new V(.096,h*.53,.14))
+    tree.limb([root,root.clone().lerp(joint,.6).add(new V(.18,0,-.08)),joint],.17,.11,.63)
+    for(let i=0;i<9;i++){
+      const a=i*2.4+x,reach=r*(.53+.27*cos(3*a))
+      const tip=joint.clone().add(new V(reach*cos(a),h*(.18+.159*cos(i*4.2)),reach*sin(a)))
+      tree.fork(joint,tip,.069,a)
+      kit.trees.clump(tip.x,tip.y-.42,tip.z,r*.91,h*.29,a)
+    }
+    tree.finish()
+  }
+  for(let i=0;i<17;i++){
+    const t=80.73+i*.82
+    kit.trees.clump(90.76+.13*sin(i),D+.05,t,.91,1.12+.48*cos(i*4),i*1.92)
+  }
+  flush(scene, true)
+  // Low hedge keeps both handrails visible above the island turn.
+  world()
+  for(const [x,z] of [[32.02,119.36],[32.5,119.22],[32.88,119.36],[32.71,120.13],
+    [32.32,119.89],[32.01,119.02],[32.95,118.98]]) {
+    clump(x,D+.163,z,.76,1.05+.14*cos(9*x))
+    fern(x,D+.24,z,1.47,z)
+  }
+  flush(scene,true)
+  // Distinct water level and mirror. Reuse the caustics texture and lighting field.
+  const playWater = pools(scene, u, playY, water.patch)
+  world()
+  buildSplash({ kit, scene, u, world, stop, shape, wax, red, timber, grit, round, walkHeight })
+  flush(scene, true)
+  buildHouse({kit, world, stop, shape, wax, timber, grit, chrome, stone:pavers, glow, panel})
+  flush(scene,true)
+  buildSunDeck({kit,scene,D,round,world,solid,rail,clump,stop,stone,timber})
+  flush(scene,true)
+  buildOchre({kit,world,tube,solid,clump,D,grit,timber,red,pane,scene})
+  flush(scene,true)
+  buildCrossLane({kit,D,world,stop,round,stone,grit,timber,glow,clump,solid,pavers})
+  flush(scene,true)
+  playWater.fill(new T.Shape(line([...playRim, [play.east, play.far], [play.west, play.far]])))
+  buildIslandDeck({kit,D,world,stop,chrome,leaves,clump,grit,timber})
+  buildGrillPath({kit,D,world,stop,chrome,leaves,clump,grit,matting,solid,leaf,round})
+  buildJunction({kit,scene,D,world,stop,chrome,leaves,grit,timber,stone,pane,solid,round,ribbon})
+  buildCanal({kit,scene,D,u,world,stop,round,chrome,tube,grit,stone,timber,matting,ribbon,leaves,solid})
+  flush(scene,true)
   water.field.value = poolField(wet, benches)
+  playWater.field.value = water.field.value
   const light = bounceLighting(scene, u, water)
   return {
     pond,
@@ -2995,6 +2958,7 @@ export async function gardens(scene, u, kit) {
       updateDoors(renderer, camera)
       light(renderer, camera)
       water.reflect(renderer, camera)
+      playWater.reflect(renderer, camera, 1 - T.MathUtils.smoothstep(camera.position.z, 6, 21))
     },
   }
 }
