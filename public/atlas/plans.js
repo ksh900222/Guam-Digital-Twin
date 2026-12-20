@@ -1003,7 +1003,12 @@ dot(499, 301, 19, '#835837')
 sub(596, 290, '목재 기둥')
 line('M311 365Q342 351 376 365Q345 379 311 365', '#765438', 2, wood)
 sub(355, 404, '배 모형')
-stair(567, 454, 116, 57, true)
+// The two windows face one another across the walk to reception.
+room(523,330,99,48,'코치',shop,15)
+line('M525 377H621V333','#418aa5',3)
+room(611,445,93,43,'구찌',shop,15)
+line('M612 488V446H701','#418aa5',3)
+stair(541, 478, 69, 49, true)
 room(704, 451, 67, 113, '실버', shop,16)
 line('M806 486L866 450H890V564H806Z',wall,2,shop)
 txt(848,521,'록 숍',17)
@@ -1074,8 +1079,11 @@ point(
   896,
   '매장 앞 곡선 단차',
   '바닥이 완만하게 꺾이며 높이가 바뀝니다. 위층 에스컬레이터와 구별되는 짧은 단차입니다.',
-  'fan-cafe',
+  'lounge-shops',
 )
+point('B5a',619,405,899,'코치와 구찌 사이',
+  '범선에서 두 단 올라서면 양쪽으로 유리 진열장이 보입니다. 그 사이를 지나면 프런트와 록 숍 방향으로 길이 갈라집니다. 매장 깊이와 통로 폭은 추정했습니다.',
+  'shop-corner','','영상 · 배치 추정')
 point(
   'B6',
   731,
@@ -2721,7 +2729,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2752,7 +2760,8 @@ function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, di
   for(const x of desk.belts)modelBox(x,-16.92,.48,4.93,wood)
   modelBox(plaza.head,plaza.edge,plaza.foot-plaza.head,plaza.wall-plaza.edge,sky)
   modelBox(77.46,-10.04,4.54,3.05,wood)
-  modelBox(plaza.silver,-4.95,82-plaza.silver,1.33,wood)
+  modelBox(arcade.left,arcade.back,arcade.right-arcade.left,arcade.front-arcade.back,shop)
+  modelBox(plaza.silver,-4.95,82-plaza.silver,1.76,shop)
   modelBox(82,-40.75,19.05,29.35,floor)
   modelBox(101.05,-40.75,upperCourt.end-101.05,40.75+upperCourt.rear,floor)
   modelBox(upperCourt.ace,upperCourt.front,upperCourt.corner-upperCourt.ace,upperCourt.rear-upperCourt.front,shop)
@@ -2809,7 +2818,7 @@ function model({ upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, di
     'M3　커피 매장과 아쿠아리움의 분리',
   ].entries())
     txt(553, 181 + i * 43, t, 17, '#576c68', 500)
-  for (let path of [linkWalk, fanWalk, proaWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
+  for (let path of [linkWalk, fanWalk, proaWalk, shopfrontWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
     route('M' + path.map(([x, z]) => X(z) + ' ' + Y(x)).join('L'), 'sim')
   // C9 enlarged in the same orientation. The shaded area is visible
   // from the upper path. The descent is a branch, not a mandatory step.

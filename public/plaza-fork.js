@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 // The Plaza, lobby level. Sequence 16:54–17:38, before the North shops.
-import { checkin, plaza as p } from './hotel-route.js'
+import { arcade, checkin, plaza as p } from './hotel-route.js'
 
 const { PI: pi, cos, sin } = Math
 const y = checkin.hall,
@@ -54,6 +54,7 @@ export function plazaFork(h, spot) {
   directory(h)
   rockShop(h, spot)
   street(h, spot)
+  boutiques(h, spot)
 }
 
 function directory(h) {
@@ -336,14 +337,15 @@ function street(h, spot) {
   const { wall, box, lettering, wood, metal, railPane, glow, rod } = h
   // Borrow the shallow recess behind the wall, keeping the cross
   // passage to reception clear in front of the glazed cases.
-  wall(80.32, -3.62, 3.32, 0.12, walnut, y, 3.46, wood)
-  wall(p.silver, -4.26, 0.12, 1.45, ink, y, 3.46, metal)
-  box(80.28, y + 3, -4.26, 3.25, 0.89, 1.49, cream)
+  wall(80.32, -4.18, 3.32, 0.12, walnut, y, 3.46, wood)
+  wall(p.silver, -4.68, 0.12, .61, cream, y, 3.46, h.stone)
+  wall(p.silver, -3.81, .12, 1.19, cream, y+3.2, .26, h.stone)
+  box(80.28, y + 3, -4.59, 3.25, 0.89, .83, cream)
   box(80.27, y + 2.61, -4.91, 3.21, 0.041, 0.072, 0xe6f5ff, glow)
-  box(80.26, y + 2.039, -3.704, 3.29, 1.19, 0.041, walnut, wood)
+  box(80.26, y + 2.039, -4.26, 3.29, 1.19, 0.041, walnut, wood)
   for (const x of [78.79, 79.68, 80.83, 81.78]) wall(x, -4.97, 0.071, 0.121, ink, y, 2.57, metal)
   for (const x of [79.24, 81.31, 80.24]) {
-    const z = x === 80.24 ? -3.96 : -4.702
+    const z = x === 80.24 ? -4.53 : -4.702
     wall(x, z, 0.853, 0.39, ink, y, 0.44, wood)
     for (let i = 0; i < 3; i++) {
       const H = y + 0.47 + i * 0.326
@@ -357,12 +359,12 @@ function street(h, spot) {
     }
     box(x, y + 0.428, z - 0.204, 0.85, 0.019, 0.038, 0x649aff, glow)
     wall(x, z - 0.218, 0.846, 0.018, 0xb6dfef, y + 0.43, 1.98, railPane)
-    spot(x, -4.43, 1.55, 0.942)
+    spot(x, -4.63, 1.55, 0.942)
   }
   box(80.26, y + 2.405, -4.98, 1.48, 0.296, 0.134, ink, metal)
   lettering(80.26, y + 2.407, -5.055, 1.4, 0.207, pi, 'SILVER MANIA', '#7adfff')
   lettering(79.237, y + 1.87, -4.957, 0.68, 0.31, pi, 'SALE', '#ed2034')
-  for (let i = 0; i < 20; i++) box(78.82 + i * 0.153, y + 2.02, -3.71, 0.018, 1.06, 0.057, oak, wood)
+  for (let i = 0; i < 20; i++) box(78.82 + i * 0.153, y + 2.02, -4.27, 0.018, 1.06, 0.057, oak, wood)
   // Bright inner reveal of the exterior doors. No assumed street connection.
   wall(81.81, -5.97, 0.128, 2.04, cream, y, 3.45)
   for (const z of [-6.847, -5.98, -5.113]) wall(81.688, z, 0.111, 0.076, ink, y, 2.38, metal)
@@ -389,4 +391,76 @@ function street(h, spot) {
     )
   }
   lettering(79.849, y + 1.763, -6.84, 0.406, 0.079, -pi / 2, 'ROCK SHOP')
+}
+
+// JfYkAyXpAIc 14:50–15:01, reverse at 16:28. The darker corner is
+// by reception. The lighter window backs onto the silver case by the
+// escalator. Fit the reveals to the two existing piers, not a new room.
+function boutiques(h, spot) {
+  const { box, part, cushion, lettering, wood, stone, metal, cloth, glow, railPane } = h
+  const { left, right, front, back } = arcade
+  const width = right-left, depth = front-back, cx = (left+right)/2, cz = (front+back)/2
+  const brass=0xb9975f, white=0xf9f4e6
+  const palette=[0xbd6f31,0x322830,0xd8b794,0x933425,0x395049,0xd3a15e]
+  const handle=new T.TorusGeometry(.076,.009,5,12,Math.PI)
+  // Work in the local plane of each window, with positive offset to the aisle.
+  function display(x,z,angle,span,brand,light=false,corner=false) {
+    const trim=light?brass:ink, finish=light?stone:metal
+    const X=(u,d)=>x+cos(angle)*u+sin(angle)*d
+    const Z=(u,d)=>z-sin(angle)*u+cos(angle)*d
+    const block=(u,v,d,w,H,D,c,m)=>box(X(u,d),y+v,Z(u,d),w,H,D,c,m,angle)
+    block(0,2.87,-.05,span,.77,.139,light?cream:ink,finish)
+    block(0,.093,-.04,span,.186,.121,trim,metal)
+    block(0,1.33,-.01,span-.08,2.31,.013,0xd9e9e9,railPane)
+    block(0,2.48,-.089,span,.036,.083,lamp,glow)
+    const n=corner?1:Math.ceil(span/1.38)
+    for(let j=0;j<=n;j++)
+      block(span*(j/n-.5),1.32,0,(j===0||j===n) ? .092 : .032,2.38,.074,trim,metal)
+    const title=Math.min(1.62,span*.79)
+    if(!light)for(const sign of [-1,1]){
+      const len=(span-title)/2-.14
+      block(sign*(span/2-.071-len/2),2.86,.024,len,.47,.015,lamp,glow)
+    }
+    lettering(X(0,.036),y+2.86,Z(0,.036),title,.333,angle,brand,light?'#fffef0':'#ffefcb')
+    for(let j=0;j<n;j++){
+      const w=span/n, u=(j+.5)*w-span/2
+      // Let the end window share the corner pedestal and shelving.
+      if(corner)continue
+      block(u,.405,-.32,w-.11,.498,.48,light?cream:walnut,light?stone:wood)
+      block(u,.676,-.32,w-.09,.045,.5,brass,metal)
+      if(j%2===0)spot(X(u,-.43),Z(u,-.43),1.18,.99)
+      const tall=light ? j===1 : (j===1 || j===n-1)
+      if(tall){
+        block(u,1.65,-.535,w-.14,1.85,.029,light?0xe5ca9b:0x704637,wood)
+        block(u,1.29,-.313,w*.45,1.18,.36,light?cream:ink,stone)
+      }
+      for(let k=0;k<(tall?1:3);k++){
+        const v=tall?1.88:.703+.564*k, a=tall?u:u+(.5-(j+k)%2)*.16
+        if(k>0)block(u,v-.022,-.32,w-.18,.041,.402,light?brass:ink,metal)
+        const col=palette[(2*j+k+(light?2:0))%palette.length]
+        const height=tall ? .288 : (j+k)%2 ? .242 : .196
+        part(cushion,X(a,-.291),y+v+height/2,Z(a,-.291),tall ? .43 : .36,height,.157,col,cloth,angle)
+        part(handle,X(a,-.29),y+v+height-.01,Z(a,-.29),1,1,1,col,cloth,angle)
+        block(a,v+height*.63,-.207,.046,.035,.013,brass,metal)
+      }
+    }
+  }
+  // Leave the glazed end open to the eye from both sides of the crossing.
+  box(cx,y-.016,cz,width,.46,depth,ink,stone)
+  box(cx,y+2.87,cz,width,.8,depth,ink,metal)
+  box(cx,y+1.31,cz,width-1.45,2.33,.28,0xa37141,wood)
+  display(cx,front,0,width,'COACH')
+  display(cx,back,pi,width,'COACH')
+  display(right,cz,pi/2,depth,'COACH')
+  display(left,cz,-pi/2,depth,'COACH')
+  for(const x of [left+.57,right-.57])
+    box(x,y+1.31,cz,.075,2.33,1.16,walnut,wood)
+  display(80.32,-3.192,0,3.32,'G U C C I',true)
+  display(p.silver,-3.79,-pi/2,1.19,'GUCCI',true,true)
+  // Inlaid bands turn with the crossing and stop short of the well.
+  for(const [r,w,col] of [[1.48,.18,walnut],[1.74,.041,brass],[1.89,.104,walnut]]){
+    const arc=new T.RingGeometry(r,r+w,28,1,0,pi/2).rotateX(-pi/2)
+    part(arc,78.55,y+.009,-.65,1,1,1,col,stone,pi)
+    box(78.55-r-w/2,y+.005,-2.8,w,.01,4.3,col,stone)
+  }
 }

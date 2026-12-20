@@ -166,6 +166,11 @@ function draw() {
     link(clip(p), p.t === null ? '아쿠아 공식 사진 ↗' : '영상 ' + fmt(p.t) + ' ↗') +
     (p.t === null && m.k === 'D' ? link('https://now-guam.com/blog/dusit-thani-guam-resort-aqua-2/', '창가 방문 사진 ↗') : '') +
     (p.place ? link('../?place=' + p.place + '&time=13:00&speed=0' + (p.id==='D2'?'&fov=53':''), '현재 모델 ↗') : '')
+  if (p.id === 'B5a') {
+    $('links').insertAdjacentHTML('beforeend',
+      link('../?place=lounge-shops&auto=1&time=13:00&speed=0','범선에서 프런트까지 ↗') +
+      link('../?place=shops-lounge&auto=1&time=13:00&speed=0','라운지로 돌아가기 ↗'))
+  }
   if (p.id === 'B4a') {
     $('links').insertAdjacentHTML('beforeend',
       link('../?place=fan-bar&time=13:00&speed=0','카운터 정면 ↗') +

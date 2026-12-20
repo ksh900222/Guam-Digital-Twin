@@ -20,14 +20,17 @@ export function fanHall(h, ceiling){
   wall(57.55,-4.93,10,.16,walnut,deck,.96,wood)
   wall(57.55,-4.93,10,.16,ivory,hall+3.28,ceiling-hall-3.28)
   wall(52.74,-4.93,.38,.19,walnut,deck,3.91,wood)
-  wall(70.98,-4.93,12.14,.16,walnut,deck,ceiling-deck,wood)
+  // The blue canopy continues above the opening to check-in, but its
+  // backing must stop above eye level. Keep a curb behind the bamboo.
+  wall(70.98,-4.93,12.14,.16,ivory,6.26,ceiling-6.26)
+  wall(67.27,-4.93,4.72,.16,walnut,deck,.67,wood)
   wall(63.73,-4.93,2.36,.16,walnut,hall+3.28,ceiling-hall-3.28,wood)
   for(let i=0;i<2;i++){
     wall(63.8,-4.23-i*.48,2.5,.48,shale,mid,(i+1)*.12,h.stone)
     box(63.8,mid+.122+i*.12,-4.03-i*.48,2.5,.009,.062,brass,metal)
   }
-  wall(79.54,-4.82,5.12,.18,drum,hall+3.46,ceiling-hall-3.46,wood)
-  lettering(79.52,hall+3.78,-4.708,3.32,.24,0,'DUSIT PLACE   /   NORTH','#fff5d8')
+  wall(79.39,-4.82,5.42,.18,drum,hall+3.46,ceiling-hall-3.46,wood)
+  lettering(77.97,hall+3.75,-4.708,1.92,.176,0,'DUSIT PLACE   /   NORTH','#fff5d8')
   box(71.77,ceiling+.12,1.91,20.51,.24,13.94,ivory)
   box(57.05,ceiling+.12,3.375,9,.24,16.65,ivory)
   // The column and overhead return frame a clear view to the terrace.

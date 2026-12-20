@@ -25,7 +25,7 @@ import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
   wellWalk,
-  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, proaWalk, fanReturn, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
+  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
@@ -186,6 +186,7 @@ const hallStart=hotelStart+hotelViews.findIndex(v=>v[0]===hallViews[0][0])
 const reefStart=hotelStart+hotelViews.findIndex(v=>v[0]===reefViews[0][0])
 const oceanStart=hotelStart+hotelViews.indexOf(oceanViews[0])
 const seaPlace=hotelStart+hotelViews.indexOf(seaView)
+const shopStart=hotelStart+hotelViews.findIndex(([key])=>key==='lounge-shops')
 const coffeeCornerStart=hotelStart+hotelViews.indexOf(coffeeCornerViews[0])
 const trenchStart=hotelStart+hotelViews.indexOf(trenchViews[0])
 const voidStart=hotelStart+hotelViews.findIndex(v=>v[0]===voidViews[0][0])
@@ -221,7 +222,8 @@ hotelViews.forEach(([, title], i) => {
   button.dataset.place = hotelStart + i
   button.textContent = title
   const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
-  if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
+  if(hotelStart+i>=shopStart && hotelStart+i<shopStart+3)placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
+  else if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
   else if(hotelStart+i>=oceanStart)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else group.append(button)
@@ -392,6 +394,7 @@ const tours = {
   ...Object.fromEntries(reefTours.map((path,i)=>[reefStart+i,path])),
   ...Object.fromEntries(oceanTours.map((path,i)=>[oceanStart+i,path])),
   [seaPlace]:seaWalk,
+  [shopStart]:shopfrontWalk, [shopStart+1]:shopfrontBack, [shopStart+2]:shopfrontCorner,
   ...Object.fromEntries(coffeeCornerTours.map((path,i)=>[coffeeCornerStart+i,path])),
   ...Object.fromEntries(trenchTours.map((path,i)=>[trenchStart+i,path])),
   ...Object.fromEntries(voidTours.map((path,i)=>[voidStart+i,path])),
@@ -730,7 +733,7 @@ function teleport(i) {
       ...Object.fromEntries(hallViews.map((_,i)=>[hallStart+i,74])),
       ...Object.fromEntries(reefViews.map((_,i)=>[reefStart+i,74])),
       ...Object.fromEntries(oceanViews.map((shot,i)=>[oceanStart+i,shot[7]??72])),
-      [seaPlace]:seaView[7],
+      [seaPlace]:seaView[7], [shopStart]:76, [shopStart+1]:77, [shopStart+2]:79,
       ...Object.fromEntries(coffeeCornerViews.map((shot,i)=>[coffeeCornerStart+i,shot[7]])),
       ...Object.fromEntries(trenchViews.map((shot,i)=>[trenchStart+i,shot[7]])),
       ...Object.fromEntries(voidViews.map((_,i)=>[voidStart+i,74])),

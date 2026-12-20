@@ -251,7 +251,13 @@ function atProa(x,z,clearance=.26){
   const dz=Math.max(0,Math.abs(z-p.z)-p.halfZ+p.radius)
   return dx*dx+dz*dz<(p.radius+clearance)**2
 }
-export const retailLip = z => 74.51+.054*Math.min(3.6,Math.abs(z-1.36))**2
+// Wrap the last two steps under the end of the planter. The two shop
+// corners and the whole crossing to reception are on the upper datum.
+export const arcade = { left:69.64, right:74.38, front:-2.72, back:-5.02 }
+export const retailLip = z => {
+  const t=ratio(z,-1.59,arcade.front)
+  return 74.51+.054*Math.min(3.6,Math.abs(z-1.36))**2-1.71*t*t*(3-2*t)
+}
 export const carpetLip = z => 61.74+.03*Math.min(3,Math.abs(z-1.1))**2
 const corner = (x,z) => x>fan.front-.22 && x<62.05 && z> -4.95 && z<fan.side+.3
 const portal = (x,z) => Math.abs(x-fan.door)<1.1 && between(z,fan.side,12.12)
@@ -488,6 +494,11 @@ export const deskFace=x=>-19.95-.013*(x-67.96)**2
 export const queueEdge=x=>-16.47-.066*(x-67.96)**2
 export const seatBend=t=>[68.36+.87*Math.sin(2*Math.PI*t),-13.22+4.55*t]
 export const inDesk=(x,z)=>x>45.55&&x<82&&z> -22.6&&z<= -4.95
+const acrossShops=[[72.18,1.02],[74.64,1.29],[76.11,.85],[76.37,-1.43],[76.37,-4.31],[75.68,-6.52]]
+export const shopfrontWalk=[[63.46,.46],[66.31,.65],[69.64,.69],...acrossShops,[73.08,-6.6],[70.84,-7.55],[71.56,-10.59]]
+export const shopfrontCorner=[[76.69,.51],...shopfrontWalk.slice(6)]
+export const shopfrontBack=[...acrossShops].reverse().concat([[68.63,.82],[64.23,.79],[62.22,.94],[59.83,1.75]])
+const besideShops=x=>between(x,arcade.right+.31,plaza.silver-.27)
 export const deskWalk=[[77.52,-7.4],[75.29,-9.96],[71.56,-9.96],[71.56,-13.9],[71.56,-18.9]]
 export const palmWalk=[[71.21,-8.73],[70.04,-7.13],[67.79,-7.09],[65.17,-7.09],[63.49,-9.46],
  [57.82,-9.66],[55.25,-8.63],[52.92,-8.08],[51.38,-10.31],[48.34,-10.31]]
@@ -497,7 +508,7 @@ export const deskCross=[[57.82,-9.66],[60.51,-7.07],[63.47,-6.3],[63.48,-3.61],[
 function deskPass(x,z){
   const near=(a,b,w,d)=>Math.abs(x-a)<w && Math.abs(z-b)<d
   if(z< -22.03 || x<46.22)return false
-  if(z> -5.32)return between(x,62.94,64.08)||between(x,77.39,plaza.silver-.27)
+  if(z> -5.32)return between(x,62.94,64.08)||besideShops(x)
   if(x>81.56 && !between(z,-15.98,-11.98))return false
   if(desk.piers.some(p=>near(...p,.76,.76)) || desk.signs.some(p=>near(...p,.62,.48)) ||
       desk.pots.some(p=>near(...p,.61,.57)))return false
@@ -735,7 +746,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if(inNorth(x,z))return northPass(...northLocal(x,z),level,...northLocal(px,pz))
     if(inDesk(x,z))return level===1 && deskPass(x,z)
     if(z< -3.96 && x<82)return z> -4.95 && level===1 &&
-      (between(x,77.39,plaza.silver-.27) || between(x,62.94,64.08) || (z> -4.49 && x<62.94))
+      (besideShops(x) || between(x,62.94,64.08) || (z> -4.49 && x<62.94))
     const w = well,
       m = mall
     // Reject lateral entries even at the same x/z on overlapping floors.
@@ -881,7 +892,8 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (z < 4.3) {
       if (z > 3.73 && x > 78.1) return false
       if(near(76.82,2.84,1.38,.37))return false
-      if(x>75.67&&x<landing.head)return !rect(75.67,77.24,-2.91,-.87) && !near(l.drum[0],l.drum[1],.84,.84)
+      if(x>75.67&&x<landing.head)return !near(l.drum[0],l.drum[1],.84,.84)
+      if(z<arcade.front+.27 && x>=arcade.left-.27)return besideShops(x)
       if(near(...fan.drum,.99,.99)||near(74.97,2.46,1.02,.27))return false
       return !rect(65.28,69.54,-4.1,-3.01) && !rect(69.54,75.67,-4.1,-.31)
     }
@@ -1804,11 +1816,28 @@ export const hotelViews = [
   ...voidViews.map(([id,title,...pose])=>[id,'남관 아트리움 · '+title,...pose]),
   ...oceanViews,
   ...trenchViews, ...coffeeCornerViews, seaView,
+  ['lounge-shops','두짓비치 · 범선에서 매장과 프런트로',...shopfrontWalk[0],-1.32,.038,1],
+  ['shops-lounge','두짓비치 · 쇼윈도에서 라운지로',...shopfrontBack[0],2.68,-.036,1],
+  ['shop-corner','두짓비치 · 코치와 구찌 사이',...shopfrontCorner[0],-.12,-.03,1],
 ]
 
 // A guide may glance away from the direction of travel. Dragging or using
 // arrow keys releases the guide without changing the route.
 export function hotelLook(x, z, level, dx, dz, destination) {
+  if(destination===shopfrontWalk.at(-1)){
+    // Track the shop corner on approach, then look past the column at
+    // reception. Use the same aim on the short walk from the top step.
+    if(z>0 && x<76.11){
+      const t=ratio(x,67.5,76.11)
+      return [x+5-4.87*t,z-1.31-3.15*t,.032-.052*t]
+    }
+    const leave=ratio(z,-.2,-3.87)
+    return [76.4-3.04*leave-2.07*ratio(z,-6.1,-7.69),z-4.3,-.024]
+  }
+  if(destination===shopfrontBack.at(-1)){
+    const turn=ratio(z,-4.3,.65)
+    return [x-2.94-2*turn,z+3.67-3.45*turn+.96*ratio(x,72,66),-.044]
+  }
   const loungeAim=level===1 && (oceanLook(x,z,destination)||cornerAim(x,z,destination)||trenchAim(x,z,destination)||voidAim(x,z,destination)||reefAim(x,z,destination)||hallAim(x,z,destination)||bayLook(x,z,destination)||wellAim(x,z,destination)||screenAim(x,z,destination)||crossingLook(x,z,destination)||liftLook(x,z,destination)||loungePan(x,z,destination))
   if(loungeAim)return loungeAim
   if(level===1 && destination===receptionTours[3].at(-1)){
