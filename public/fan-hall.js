@@ -298,21 +298,44 @@ function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
       for(let h=crown-.94;h>low;h-=.94)strip(h,.014,walnut,.066)
     }
   }
-  panels(jamb+.38,cornerX,deck,5,false)
+  panels(jamb+.38,cornerX,deck,3,false)
   panels(11.82,face-.12,deck,4,true)
   panels(6,11.82,deck+3.8,5,true)
-  // Recessed dark trim in the panelling behind the café canopy.
-  for(const level of [deck+.18,deck+3.8,crown-.2])
-    box(78.8,level,face-.17,6.1,.044,.062,walnut,wood)
-  box(79.17,deck+5.51,face-.175,3.11,1.19,.07,walnut,wood)
-  for(let i=-3;i<=3;i++)
-    box(79.17+i*.428,deck+5.51,face-.218,.385,1.08,.028,0x28201d,wood)
-  for(const X of [76.74,78.83,80.92]){
-    rod(X,crown-.119,face-.55,.074,.032,bronze,metal)
-    rod(X,crown-.14,face-.55,.052,.014,silk,glow)
-    u.roomLights.add(X,crown-.239,face-.55,1.24)
+
+  // The café blades end at the timber pier. Their fascia and the
+  // long upper reveal run along Z. The stepped return, picture rail
+  // and passage lintel all run along X, independent of the glass angle.
+  const lip=jamb-.36, from=6.32, to=face-.29, run=to-from
+  const reach=cornerX-lip, midZ=(from+to)/2, midX=(cornerX+lip)/2
+  const height=deck+4.23
+  for(const X of [lip+.051,cornerX-.16])
+    box(X,height-.099,midZ,.102,.124,run,ink,metal)
+  // Tie the free edge back to the slab, keeping the ramp clear below.
+  box(midX,height,from+.05,reach,.185,.1,ink,metal)
+  for(const Z of [from+.08,midZ]){
+    const H=crown-height
+    rod(lip+.05,height+H/2,Z,.023,H,bronze,metal)
   }
-  box(78.72,crown-.05,face-.42,6.39,.107,.854,ivory)
+  const count=Math.ceil(run/.41)
+  for(let i=0;i<count;i++){
+    const Z=from+(i+.5)*run/count
+    box(midX,height,Z,reach,.185,.092,ink,metal)
+    if(i%4===1){
+      box(midX,height-.045,Z+.152,reach-.44,.091,.204,bronze,metal)
+      box(midX,height-.095,Z+.152,reach-.56,.016,.147,silk,glow)
+      u.roomLights.add(midX,height-.18,Z+.152,1.36)
+    }
+  }
+  const inset=face-2.48
+  box(cornerX-.54,crown-.147,(from+inset)/2,1.08,.298,inset-from,ivory)
+  box(midX,crown-.147,(inset+to)/2,reach,.298,to-inset,ivory)
+  for(const Z of [7.12,9.17,11.22,13.27,15.76]){
+    rod(cornerX-.55,crown-.31,Z,.08,.032,silk,glow)
+    u.roomLights.add(cornerX-.55,crown-.41,Z,1.08)
+  }
+  box(midX,crown-.308,to-.15,reach-.84,.028,.055,0xffda9a,glow)
+  box(cornerX-.175,deck+5.28,12.05,.24,1.38,2.04,walnut,wood)
+  for(const k of [-1,1])box(cornerX-.301,deck+5.28,12.05+k*.47,.02,1.21,.865,bronze,metal)
   // Deep shadow line below the display, light plaster on the underside.
   wall(x,face-.067,width,.272,dark,soffit,sill-soffit,wood)
   wall(x,face+.488,width,.14,dark,sill,crown-sill,wood)
@@ -328,8 +351,8 @@ function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
     const X=x+i*pitch
     wall(X,face-.103,pitch-.012,.019,0x485461,sill+.05,.684,railPane)
     wall(X,face+.398,pitch*.812,.047,0x441c2c,sill+.29,2.42,wood)
-    box(X,crown-.16,face+.038,1.48,.059,.218,bronze,metal)
-    box(X,crown-.195,face+.038,1.37,.017,.165,0xffebd9,glow)
+    box(X,crown-.16,face+.038,pitch*.67,.059,.218,bronze,metal)
+    box(X,crown-.195,face+.038,pitch*.63,.017,.165,0xffebd9,glow)
     u.roomLights.add(X,crown-.348,face+.074,1.49)
   }
   box(x,sill+.75,face-.103,width-.832,.041,.055,bronze,metal)

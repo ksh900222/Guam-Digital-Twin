@@ -886,12 +886,10 @@ export function entrance(scene, u, kit) {
   lamps(74.4, 82, 109, 116, second)
   planter(58.24, 117.5, 1.68, second)
   function lounge(x, z, y) {
-    box(x, y + 0.017, z, 5.29, 0.034, 3.91, 0x525663, rug)
-    seat(x, z - 1.33, 0, y, 0x7b834a, 2.57)
-    for (const k of [-1, 1]) {
-      seat(x + 1.91 * k, z, -1.47 * k, y, 0xc67343, 1.02)
-      part(cushion, x + 0.61 * k, y + 0.251, z + 1.26, 0.91, 0.48, 0.73, 0x95a84d, cloth)
-    }
+    box(x, y + .017, z, 3.42, .034, 3.18, 0x525663, rug)
+    seat(x, z - 1.04, 0, y, 0x7b834a, 2.57)
+    for (const k of [-1, 1])
+      seat(x + .88 * k, z + 1.04, Math.PI + .21 * k, y, 0xc67343, 1.02)
     box(x, y + 0.22, z, 1.53, 0.43, 0.73, walnut, wood)
     box(x, y + 0.44, z, 1.6, 0.049, 0.76, 0xaf8c66, wood)
   }
@@ -1278,12 +1276,7 @@ export function entrance(scene, u, kit) {
   wall(82,14.28,.18,5.02,cream,deck,terraceHead-deck)
   wall(82,17.13,.21,.69,cream,deck,3.82)
   box(83.65,terraceHead+.09,14.28,3.32,.18,5.02,cream)
-  for(const z of [12.19,13.68,15.17,16.49]){
-    rod(81.24,terraceHead+.146,z,.07,.035,silk,glow)
-    u.roomLights.add(81.24,terraceHead+.12,z,1.08)
-  }
-  box(81.475,terraceHead+.22,14.28,1.05,.12,5.02,cream)
-  planter(81.21,12.92,1.27,deck,1)
+  planter(81.21,12.23,1.27,deck,1)
   // Keep the open approach from the gallery clear between the pots.
   for(const [x,z,size] of fan.terracePots)planter(x,z,size,deck,1)
   // The high window behind the proa returns into the deeper salon.
@@ -1298,6 +1291,15 @@ export function entrance(scene, u, kit) {
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(75.47,26,13.06,.22,cream,deck,1.02,stone)
   box(75.47,deck+1.05,26,13.12,.06,.3,oak,wood)
+  // Pale return and recessed screen visible beyond the gallery walk.
+  wall(75.47,26.26,13.06,.14,cream,deck+1,2.8,stone)
+  wall(74.42,26.166,4.28,.046,0x395169,deck+1.13,2.38,metal)
+  for(let i=0;i<=9;i++)wall(72.28+i*4.28/9,26.11,.047,.092,bronze,deck+1.12,2.41,metal)
+  for(let i=0;i<=5;i++)box(74.42,deck+1.14+i*.471,26.11,4.33,.044,.09,bronze,metal)
+  for(const x of [70.35,73.63,76.32,79.61]){
+    rod(x,deck+3.78,25.42,.085,.033,silk,glow)
+    u.roomLights.add(x,deck+3.61,25.42,1.7)
+  }
   facade(68.94, 22.28, 26, deck)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing

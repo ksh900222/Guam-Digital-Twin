@@ -518,13 +518,14 @@ try {
     for(const x of [76.627,81.933]){
       if(!grounds.allowed(x,8.48,x,8.45,false,1))throw Error('Ghost café post '+x)
     }
-    for(const [x,z] of [fan.galleryPier,[78.9,16.8],[67.67,16.8],[74.9,16.8]]){
+    for(const [x,z] of [fan.galleryPier,[78.9,16.8],[67.67,16.8],[77.44,16.8]]){
       if(grounds.allowed(x,z,x,z-.03,true,1))throw Error('Gallery wall missing '+x)
     }
     for(const sign of [-1,1]){
       for(let i=-85;i<=85;i++){
         const z=fan.galleryPier[1]+i*.025
-        if(!grounds.allowed(71.75,z,71.75,z-sign*.025,false,1))throw Error('Gallery passage '+z)
+        for(const x of [71.75,74.9,75.44,76.4])
+          if(!grounds.allowed(x,z,x,z-sign*.025,false,1))throw Error('Gallery passage '+[x,z])
       }
       for(let i=-60;i<=60;i++){
         const [x,z]=gatePoint(0,i*.025)
@@ -1314,12 +1315,23 @@ try {
     const [jamb,face]=salonPlan.galleryPier
     const center=(jamb+salonPlan.turnX)/2
     const toWall=(x,y)=>distance(new T.Vector3(x,y,face-.7),new T.Vector3(x,y,face+.8))
-    for(const x of [center-2.2,center,center+2.2]){
+    // The blue edges run along X. Check the clear span and the former
+    // left jamb independently of the three artwork centres.
+    for(const x of [68.2,75.44,76.94]){
+      if(isFinite(toWall(x,8.39)) || !(Math.abs(toWall(x,10.82)-.497)<.04))
+        throw Error('Narrow passage or skewed lintel '+x)
+    }
+    // The red canopy fascia runs along Z, at right angles to the lintel.
+    for(const z of [7.5,10.5,14.5,16.25]){
+      const d=distance(new T.Vector3(77,10.87,z),new T.Vector3(79,10.87,z))
+      if(!(Math.abs(d-.58)<.02))throw Error('Café canopy edge '+[z,d])
+    }
+    for(const x of [center-3.04,center,center+3.04]){
       if(isFinite(toWall(x,8.39)) || !(Math.abs(toWall(x,10.82)-.497)<.04) ||
          !(Math.abs(toWall(x,12.54)-1.074)<.04))throw Error('Gallery opening or display '+x)
       if(!(Math.abs(underside(x,19.8)-10.55)<.05))throw Error('Gallery ceiling '+x)
     }
-    for(const x of [77,80.35]){
+    for(const x of [78.82,80.35]){
       for(const y of [8.55,12.66]){
         if(!(Math.abs(toWall(x,y)-.55)<.11))throw Error('Timber wall left of gallery '+[x,y])
       }

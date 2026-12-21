@@ -245,9 +245,9 @@ export const fan = {
   drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.56,10.44], pier:[67.14,16.32],
   // The opening is in the existing terrace header, between the end
   // of the glass and the timber pier beside the low seating.
-  galleryPier:[75.44,16.8], alcove:[78.86,14.5],
+  galleryPier:[77.94,16.8], alcove:[79.95,14.32],
   boat:[pedestal.x,pedestal.z], pedestal,
-  terracePots:[[68.15,16.83,1.16],[74.62,16.16,1.29],[76.14,15.85,.9]],
+  terracePots:[[68.15,16.83,1.16],[77.32,16.18,1.14],[78.62,16.13,.86]],
   glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
   bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
@@ -1000,11 +1000,11 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (free) return true
     if (fan.glassPlants.some(b=>near(terraceGlassX(b)+.6,b,.48,.48)))return false
     for (const [a, b] of [
-      [81.21, 12.92],
+      [81.21, 12.23],
       [69.52, 22.75],
     ])
       if (near(a, b, 0.68, 0.68)) return false
-    return !near(...fan.alcove,2.66,2.1) && !rect(70, 77.5, 23, 24.77)
+    return !near(...fan.alcove,1.81,1.68) && !rect(70, 77.5, 23, 24.77)
   }
   if (!level && rect(53.18, 57.75, 135.83, 137.47)) return true
   if(level===1 && z>130 && z<146){
