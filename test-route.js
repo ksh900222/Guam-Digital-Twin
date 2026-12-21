@@ -145,7 +145,7 @@ try {
       hotelViews,
       lobbyWindow, windowWalk, returnWalk, lobbyStair, thaniDesk, receptionTours, counterWalk, gourmet, spaWalk, poolLobby, lobbyPool, hostWalk,
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
-      linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, mallFlights, baySwing, southLink,
+      linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, cafePassTours, mallFlights, baySwing, southLink,
       wellWalk,
       shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, salonGroups,
       well,
@@ -479,11 +479,22 @@ try {
     ]) {
       if (!grounds.allowed(x, z, x - 0.03, z, false, 1)) throw Error('Blocked gallery or fan stair ' + [x, z])
     }
-    if (grounds.height(checkin.center, 4.4, 1) - grounds.height(checkin.center + 4, 4.4, 1) < 0.14)
-      throw Error('Lateral curvature missing from stair height')
+    if (grounds.height(71.75,9.96,1)-grounds.height(67.5,9.96,1)<.2)
+      throw Error('Timber treads must turn toward the side landing')
+    for(const [z,run] of [[10,6],[7.68,1.09]]){
+      const low=grounds.height(74.4,z,1)
+      for(let j=0;j<=40;j++){
+        const x=74.4+run*j/40
+        if(Math.abs(grounds.height(x,z,1)-low-.24*j/40)>.002)
+          throw Error('Discontinuous gallery approach '+[x,z])
+      }
+    }
     const wood = grounds.height(checkin.center, 3.2, 1)
+    for(const [x,z] of [[68.43,7.23],[71.75,7.68],[71.75,10],[74.4,10]]){
+      if(Math.abs(grounds.height(x,z,1)-wood)>.001)throw Error('Step between proa and ramp')
+    }
     const shop = grounds.height(76.46,1.28,1)
-    for(const [x,z] of [[59.83,1.75],[checkin.center,6],[fan.door,fan.side]]){
+    for(const [x,z] of [[59.83,1.75],[checkin.center,12],[fan.door,fan.side]]){
       if(Math.abs(wood-grounds.height(x,z,1)-.24)>.001 || Math.abs(shop-wood-.24)>.001)
         throw Error('Missing one pair of hall steps '+[x,z])
     }
@@ -520,7 +531,7 @@ try {
         a=u;b=v
       }
     }
-    const rise = shop - grounds.height(checkin.center, 6, 1)
+    const rise = shop - grounds.height(checkin.center, 12, 1)
     if (Math.abs(rise - 0.48) > 0.001) throw Error('Unexpected retail step rise')
     for (const [x, z, px, pz] of [
       [79,plaza.edge+.02,79,plaza.edge-.02],
@@ -601,7 +612,7 @@ try {
       [directoryWalk,1,1],[plazaDown,1,0],[plazaWalk,1,1],[deskWalk,1,1],[deskReturn,1,1],[palmWalk,1,1],[deskCross,1,0],
       [fanWalk,1,0],[fanReturn,0,1],[proaWalk,1,0],[[...proaWalk].reverse(),0,1],[courtWalk,1,1],[courtWalk.slice(0,6),1,0],[seatsWalk,1,1],
       [wellWalk, 1, 0],
-      ...[...bayTours,...hallTours,...reefTours,...voidTours,...trenchTours,...coffeeCornerTours].flatMap(path=>[[path,1,1],[[...path].reverse(),1,1]]),
+      ...[...bayTours,...hallTours,...reefTours,...voidTours,...trenchTours,...coffeeCornerTours,...cafePassTours].flatMap(path=>[[path,1,1],[[...path].reverse(),1,1]]),
       ...wellTours.slice(0,-2).map(path=>[path,1,1]),
       // Extend the mid-flight preset to the upper landing. A reversed
       // traversal changes levels only after leaving the sloped surface.
@@ -754,7 +765,7 @@ try {
       [68.71, 108.43, 0],[...drivePoint(...crossing.van),0],[74.59,101.47,0],[64,103.49,0],
       [65.14, 115.11, 0],
       [74, 137, 2], [78.15,115,1], [97.32,-33.4,1],[97.14,-23.82,1],[96.04,-35.29,1],[...kiosk.rest,1],[...kiosk.tables[0],1], [...northPoint(78,-14),1], [...northPoint(65.5,-14),2], [76.92,137,1],
-      [75.44, 10.25, 1],
+      [75.44, 11.64, 1], [77,9.12,1], [77,11.08,1], [77.82,6.35,1],
       ...desk.belts.map(x=>[x,-14.46,1]),[desk.palm,-8.53,1], [60.84,-20,1], [68,-20.17,1],
       ...desk.piers.map(p=>[...p,1]),
       [104.75, 63, 1],
@@ -1025,7 +1036,7 @@ try {
 
     // At 11:54, the viewer passes the white pier and sees the ATM
     // beside the louvres, with a clear passage on both sides of the pier.
-    const {hallTours,hallViews,reefTours,reefViews,voidTours,voidViews,trenchViews,trenchTours,coffeeCornerViews,coffeeCornerTours,landing:coffeeLanding}=await import('./hotel-route.js')
+    const {hallTours,hallViews,reefTours,reefViews,voidTours,voidViews,trenchViews,trenchTours,coffeeCornerViews,coffeeCornerTours,cafePassViews,cafePassTours,landing:coffeeLanding}=await import('./hotel-route.js')
     await selectLobby('hall-split')
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent)solids.push(o)})
@@ -1175,6 +1186,7 @@ try {
       ...hallTours.map((path,i)=>[hallViews[i][0],path]),
       ...reefTours.map((path,i)=>[reefViews[i][0],path]),
       ...trenchTours.map((path,i)=>[trenchViews[i][0],path]),
+      ...cafePassTours.map((path,i)=>[cafePassViews[i][0],path]),
       ...coffeeCornerTours.map((path,i)=>[coffeeCornerViews[i][0],path]),
       ...voidTours.map((path,i)=>[voidViews[i][0],path]),
       ['place-entry',linkWalk.slice(linkWalk.indexOf(landingWalk[0])-5,-4)], ['south-pier',aquariumWalk],
@@ -1285,10 +1297,21 @@ try {
       }
       if(!isFinite(distance(point(84.46,11.5),point(84.46,12.1))))
         throw Error('Missing pier between bench windows')
+      // Verify the rendered ramp against the walk surface, including
+      // both joins. A stale guard used to block the entrance at X=82.
+      for(const x of [73.92,74.43,75.7,77.04,78.4,80.36,81.62]){
+        const floor=grounds.height(x,10,1)
+        const hit=distance(new T.Vector3(x,floor+.5,10),new T.Vector3(x,floor-.15,10))
+        if(Math.abs(hit-.5)>.012)throw Error('Ramp mesh and walking height differ '+[x,hit])
+      }
+      for(const z of [7.61,9.86]){
+        if(isFinite(distance(point(81.14,z,1.04),point(82.59,z,1.04))))
+          throw Error('Cross rail left in gallery opening '+z)
+      }
       for(const [x,z] of coffeeLanding.stools){
         const floor=grounds.height(x,z,1)
         const hit=distance(new T.Vector3(x,floor+1.2,z),new T.Vector3(x,floor,z))
-        if(Math.abs(hit-.301)>.03)throw Error('Rear stool height above carpet '+hit)
+        if(Math.abs(hit-.301)>.03)throw Error('Rear stool height above landing '+hit)
       }
       if(isFinite(distance(point(82.42,2),point(82.42,4.35))) ||
          !isFinite(distance(point(coffeeLanding.pier,2),point(coffeeLanding.pier,4.35))))

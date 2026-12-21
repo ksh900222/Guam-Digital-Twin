@@ -1019,6 +1019,15 @@ rect(376,352,10,7,'#263c45',1)
 sub(345, 400, '범선 · 오른쪽 단말기')
 rect(267,417,71,23,'#8f664d',3,'none')
 txt(303,434,'카페',14,'#fff')
+// 13:47–49. The glass ramp and the two curved risers meet the same landing.
+rect(129,412,88,54,'#f0e9df',4)
+for(const x of [146,179])for(const y of [426,453])dot(x,y,5,'#947051')
+line('M216 411H227V465H216','#508d86',2,'#c7dfdb')
+line('M230 411Q247 416 265 411M230 417Q247 422 265 417','#648c86',3)
+for(let i=0;i<5;i++)dot(260,425+i*7,2.6,'#584334')
+line('M210 463H262','#343235',4)
+route('M96 402L126 439H221V391L261 370','sim')
+sub(171,482,'대기석')
 line('M340 439V419H355','#418aa5',4)
 line('M466 376L513 356','#af8256',9)
 for(let i=0;i<3;i++)dot(475+14*i,381-6*i,6,'#fff','#97785d')
@@ -1060,6 +1069,9 @@ point(
   'fan-boat',
   'C',
 )
+point('B1a',221,396,828,'카페 옆 경사로',
+  '범선 쪽 목재 바닥에서 유리 난간을 따라가면 붉은 전시물 세 점 아래로 대기석이 보입니다. 옆에는 돌계단 두 단과 높은 의자 다섯 개가 있습니다. 폭과 기울기는 추정했습니다.',
+  'cafe-ramp','','영상 · 배치 추정')
 point(
   'B2',
   274,
@@ -2751,7 +2763,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, terraceGlassX, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, terraceGlassX, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, cafeWing, cafePassTours, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2844,14 +2856,22 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
     'M3　커피 매장과 아쿠아리움의 분리',
   ].entries())
     txt(553, 181 + i * 43, t, 17, '#576c68', 500)
-  for (let path of [linkWalk, fanWalk, proaWalk, shopfrontWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
+  for (let path of [linkWalk, fanWalk, proaWalk, cafePassTours[0], shopfrontWalk, southTour, northWalk, upperWalk, coffeeWalk, coffeeBack, deskWalk, palmWalk, deskReturn, deskCross, directoryWalk])
     route('M' + path.map(([x, z]) => X(z) + ' ' + Y(x)).join('L'), 'sim')
   // C9 enlarged in the same orientation. The shaded area is visible
   // from the upper path. The descent is a branch, not a mandatory step.
-  const U=z=>179-11*z,V=x=>329+13*(x-76)
+  const U=z=>179-11*z,V=x=>324+11.5*(x-74)
   const bay=(x,z,X,Z,c)=>rect(U(Z),V(x),U(z)-U(Z),V(X)-V(x),c,2)
   txt(172,305,'C9　두짓비치 진입부',18)
-  bay(76,-11,l.outer,11.89,floor)
+  bay(74,-11,l.outer,11.89,floor)
+  const {foot,head:top,rail,edge:outer,steps}=cafeWing
+  bay(foot,rail,top,outer,sky)
+  for(const z of [rail,outer])line('M'+U(z)+' '+V(foot)+'V'+V(top),'#508d86',2)
+  for(const x of [foot,(foot+steps)/2,steps])
+    line('M'+U(rail)+' '+V(x)+'Q'+U(6)+' '+(V(x)-4)+' '+U(2.74)+' '+V(x),'#698686',1.8)
+  for(const [x,z] of l.stools)dot(U(z),V(x),2.9,'#534533')
+  bay(81.76,6.25,82.15,11.36,wall)
+  route('M'+cafePassTours[0].filter(([x])=>x>=74).map(([x,z])=>U(z)+' '+V(x)).join('L'),'sim')
   bay(southLink.courtX,southLink.courtZ,l.outer,11.89,park)
   bay(l.head,l.far,l.end,l.rail,sky)
   bay(l.timber,l.door,l.end,l.far,sky)
@@ -2873,7 +2893,7 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   stair(U(l.stairEnd),V(l.end),U(l.stairStart)-U(l.stairEnd),V(l.outer)-V(l.end),true)
   line('M'+U(l.door)+' '+V(l.timber)+'V'+V(l.end),'#559ea2',5)
   route('M'+landingWalk.map(([x,z])=>U(z)+' '+V(x)).join('L'),'sim')
-  sub(93,382,'카페')
+  sub(126,372,'카페')
   sub(90,508,'대기석')
   sub(251,368,'북관 →')
   sub(251,466,'하층')

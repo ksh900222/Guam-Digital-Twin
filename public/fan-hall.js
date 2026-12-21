@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
-import { fan, terraceGlassX, salonGroups, checkin, bow, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, terraceGlassX, salonGroups, checkin, cafeLip, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
-const {deck,hall,center,width,end,run}=checkin
+const {deck,hall,center,width}=checkin
 const {front,side,door,mid,pedestal}=fan
 export const terraceHead=deck+6.03, crown=deck+7.42
 const tray=deck+6.34
@@ -59,7 +59,8 @@ function ceilingBays(h,ceiling){
   box(65.925,crown+.083,19.56,8.77,.166,5.5,ivory)
   wall(70.31,19.54,.18,5.56,ivory,deck+3.79,ceiling-deck-3.79)
   wall(65.93,endZ,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
-  wall(82,11.45,.17,10.87,ivory,deck+3.8,ceiling-deck-3.8)
+  wall(82,8.89,.17,5.78,ivory,deck+3.8,ceiling-deck-3.8)
+  wall(82,14.29,.17,5.03,ivory,head,ceiling-head)
   // Rectangular white inset over the window seats. The outer corner
   // lines up with the dark post behind the instruments.
   const W=face-front
@@ -123,11 +124,11 @@ function ceilingBays(h,ceiling){
 function landing(h){
   const {part,box,wall,metal,stone,floor,wood}=h
   // Both ends of every tread follow the same arcs as beachFloor.
-  function sweep(left,right,top,depth,color,material,cross=false){
+  function sweep(left,right,top,depth,color,material,cross=false,z1=-4.95,z2=2.74){
     const g=new T.BoxGeometry(1,depth,1,cross?64:1,1,cross?1:64)
     const v=g.attributes.position
     const start=pedestal.x+pedestal.halfX
-    const coordinate=t=>cross ? start+(t+.5)*(center+width/2-start) : -1.105+t*7.69
+    const coordinate=t=>cross ? start+(t+.5)*(center+width/2-start) : z1+(t+.5)*(z2-z1)
     const a=coordinate(0), b=(left(a)+right(a))/2
     for(let i=0;i<v.count;i++){
       const p=coordinate(cross?v.getX(i):v.getZ(i))
@@ -150,11 +151,22 @@ function landing(h){
   sweep(z=>carpetLip(z)+fan.run,retailLip,mid,mid-deck,0xe8c195,floor)
   sweep(z=>retailLip(z)+fan.run,()=>78.75,hall,hall-deck,ivory,stone)
   for(let i=0;i<2;i++){
-    const edge=x=>end+bow(x-center)-(1-i)*run/2
+    const edge=x=>cafeLip(x,i)
     const top=mid-i*.12
-    sweep(i?x=>edge(x)-run/2:()=>2.74,edge,top,top-deck,i?0xada296:0xe8c195,i?stone:floor,true)
+    sweep(i?x=>cafeLip(x,false):()=>2.74,edge,top,top-deck,i?0xada296:0xe8c195,i?stone:floor,true)
     sweep(x=>edge(x)-.075,edge,top+.004,.01,bronze,metal,true)
   }
+  // Continue the upper pair around the end of the café, right up to the
+  // glass. Use a separate sweep so the handrail meets a flat landing.
+  const sideBand=(left,right,top,height,color)=>
+    sweep(left,right,top,height,color,stone,false,2.74,cafeWing.rail)
+  for(let i=0;i<2;i++){
+    const edge=z=>cafeStepX(z,i/2), top=mid+(i+1)*(hall-mid)/2
+    sideBand(edge,z=>cafeStepX(z,(i+1)/2),top,top-deck,0x788e85)
+    sideBand(z=>edge(z)-.004,z=>edge(z)+.006,top-.011,.103,0xb3c8bf)
+    sideBand(edge,z=>edge(z)+.052,top+.003,.006,0xaabeb6)
+  }
+  sideBand(z=>cafeStepX(z,1),()=>78.11,hall,hall-deck,0xe6d7bc)
   wall(78.425,3.49,.65,1.5,drum,deck,.48,wood)
   // The display case, rather than a rail, edges the high landing.
   const z=2.46,x=retailLip(z)

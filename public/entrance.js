@@ -1276,11 +1276,20 @@ export function entrance(scene, u, kit) {
   fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
   // C9. The glass behind the short display returns along the planted
   // recess, on the same footprint as the former blank wall.
-  wall(82,14.62,.23,5.7,cream,deck,.42)
-  wall(82,14.62,.23,5.7,cream,deck+3.33,.64)
-  wall(82,14.62,.024,5.7,0xabc7d1,deck+.42,2.91,windowPane)
-  for(let i=0;i<=5;i++)wall(82,11.83+i*1.114,.132,.075,ink,deck+.42,2.91,metal)
-  for(const h of [.44,2.51,3.32])box(82,deck+h,14.62,.136,.059,5.7,ink,metal)
+  // The 13:49 reverse view puts the tall transom directly beside the
+  // dark gallery. The low roof only begins at the return by the lounge.
+  wall(82,14.28,.18,5.02,cream,deck,.13)
+  wall(82,14.28,.024,5.02,0xbdd3da,deck+.13,terraceHead-deck-.13,windowPane)
+  for(let i=0;i<=4;i++)wall(82,11.81+i*1.236,.132,.075,ink,deck+.1,terraceHead-deck-.1,metal)
+  for(const h of [.14,2.88,4.46,6])box(82,deck+h,14.28,.136,h===2.88?.143:.059,5.02,ink,metal)
+  wall(82,17.13,.21,.69,cream,deck,3.82)
+  box(83.65,terraceHead+.09,14.28,3.32,.18,5.02,cream)
+  for(const z of [12.19,13.68,15.17,16.49]){
+    rod(81.24,terraceHead+.146,z,.07,.035,silk,glow)
+    u.roomLights.add(81.24,terraceHead+.12,z,1.08)
+  }
+  box(81.475,terraceHead+.22,14.28,1.05,.12,5.02,cream)
+  planter(81.21,12.92,1.27,deck,1)
   // The high window behind the proa returns into the deeper salon.
   // Keep the lower roof over the reception branch and terrace walkway.
   box(76.18,deck+3.91,21.4,11.75,.22,9.26,cream)
@@ -1319,7 +1328,7 @@ export function entrance(scene, u, kit) {
   lamps(70.31,82,16.95,26,deck)
   lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
-    [75.44, 10.25],
+    [75.44, 11.64],
     [69.52, 22.75],
     [69.72, 18.49],
     [75.44, 17.5],
@@ -1329,7 +1338,7 @@ export function entrance(scene, u, kit) {
   }
   // Terrace café tables, outside the diagonal. Keep the door axis clear.
   dining(63.12,16.88,deck,0xd3c7b6)
-  lounge(76.59, 12.76, deck)
+  lounge(76.59, 14.17, deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
   wall(82,22.76,.24,5.75,cream,deck)
   for(const z of [20.68,22.46,24.24]) {

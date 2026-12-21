@@ -1,6 +1,6 @@
 import {frondMesh} from './bay-entrance.js'
 import * as T from './three.module.min.js'
-import {landing as l, checkin, southLink} from './hotel-route.js'
+import {landing as l, checkin, southLink, fan, cafeWing} from './hotel-route.js'
 
 const {PI:pi, sin,cos}=Math
 const y=checkin.hall, ivory=0xeeeae1, charcoal=0x211e1c, oak=0xc4925c,
@@ -105,6 +105,7 @@ export function centralCourt(h){
   doorCourt(h)
   waitingRoom(h)
   kiosk(h)
+  gallery(h)
 }
 
 function doorCourt(h){
@@ -198,12 +199,7 @@ function doorCourt(h){
 }
 
 function waitingRoom(h){
-  const {box,rod,wall,part,panel,cushion,leaves,metal,wood,stone,cloth,planter,u,railPane,windowPane}=h
-  // At 13:03 the light across the lounge is visible above a low guard.
-  // Close the drop between the two floor levels, leave the head open.
-  wall(82.22,8.64,.022,5.55,0x7693a0,y+.067,.961,railPane)
-  for(const z of [5.92,7.43,8.95,10.47,11.42])wall(82.23,z,.054,.042,charcoal,y,1.02,metal)
-  for(const H of [.048,1.042])box(82.22,y+H,8.67,.085,.065,5.55,charcoal,metal)
+  const {box,rod,wall,part,panel,cushion,leaves,metal,wood,stone,cloth,planter,u,windowPane}=h
   // The two bright openings have different views. Keep continuous masonry
   // across the sill and lintel, with a reveal behind each dark frame.
   const end=southLink.courtX,mid=(82+end)/2
@@ -392,14 +388,18 @@ function kiosk(h){
   }
   box(81.599,y+.98,5.18,.46,.31,.52,steel,metal)
   box(81.586,y+1.116,5.18,.52,.112,.554,espresso,metal)
-  // The back stools stand below the serving platform, on the carpet.
-  const seatBase=checkin.deck
-  wall(80.055,6.096,3.89,.028,walnut,seatBase,y-seatBase,wood)
+  // The five ladder backs face the high serving ledge at 13:48.
+  box(80.025,y+1.126,6.106,3.867,.055,.316,ivory,stone)
+  wall(80.025,6.052,3.866,.066,graphite,y,1.11,stone)
   for(const [x,Z] of l.stools){
-    for(const dx of [-.15,.15])for(const dz of [-.13,.13])
-      rod(x+dx,seatBase+.42,Z+dz,.014,.84,charcoal,metal)
-    box(x,seatBase+.86,Z,.378,.078,.38,espresso,wood)
-    box(x,seatBase+.31,Z-.13,.32,.024,.022,bronze,metal)
+    for(const dx of [-.18,.18]){
+      for(const dz of [-.17,.17])rod(x+dx,y+.42,Z+dz,.014,.84,charcoal,metal)
+      box(x+dx,y+.326,Z,.024,.023,.36,charcoal,metal)
+      box(x+dx,y+1.07,Z+.19,.024,.462,.022,charcoal,metal,0,-.079)
+    }
+    box(x,y+.86,Z,.406,.078,.4,espresso,wood)
+    box(x,y+.33,Z-.17,.38,.025,.029,bronze,metal)
+    for(let j=0;j<6;j++)box(x,y+.954+.064*j,Z+.18+j*.005,.377,.034,.022,walnut,wood)
   }
   // Slats have actual gaps, an inset frame and steel supports.
   for(const x of [78.98,81.76])for(const Z of [4.194,5.757])
@@ -488,5 +488,100 @@ function kiosk(h){
   for(const R of [3.4,3.81]){
     const line=new T.RingGeometry(R,R+.179,84,1,-1.665,2.316)
     part(line,75.25,y+.014,-.42,1,1,1,0x553726,stone,0,-pi/2)
+  }
+}
+
+// Reverse view at 13:47. The ramp meets the stools at the high end,
+// leaving the waiting bay accessible across the whole of the opening.
+function gallery(h){
+  const {wall,box,part,rod,stone,metal,glow,wood,railPane,sphere,planter,u}=h
+  const {foot,head,rail,edge,pot}=cafeWing
+  const {mid}=fan, rise=y-mid
+  function paving(a,b,c,d,top,color){
+    wall((a+b)/2,(c+d)/2,b-a,d-c,color,checkin.deck,top-checkin.deck,stone)
+  }
+  const green=0x65776f
+  paving(78.11,82,6.11,rail,y,0xe6d7bc)
+  paving(head,82,rail,edge+.16,y,0xe6d7bc)
+  const run=head-foot, hyp=Math.hypot(run,rise), angle=Math.atan2(rise,run)
+  const cx=(head+foot)/2, cz=(edge+rail)/2
+  box(cx,mid+rise/2-.052,cz,hyp,.104,edge-rail,green,stone,0,0,angle)
+  for(let j=1;j<14;j++)
+    box(foot+run*j/14,mid+rise*j/14,cz,.011,.003,edge-rail,0x41443c,stone,0,0,angle)
+  for(const z of [rail,edge]){
+    for(let j=0;j<5;j++){
+      const f=(j+.5)/5
+      box(foot+run*f,mid+rise*f+.538,z,hyp/5-.011,.782,.018,0x91a8a8,railPane,0,0,angle)
+    }
+    for(let j=0;j<=5;j++)
+      wall(foot+run*j/5,z,.045,.057,charcoal,mid+rise*j/5,.95,metal)
+    box(cx,mid+rise/2+.058,z,hyp,.195,.145,green,stone,0,0,angle)
+    box(cx,mid+rise/2+.947,z,hyp+.04,.062,.082,charcoal,metal,0,0,angle)
+    box(cx,mid+rise/2+.984,z,hyp+.04,.017,.071,bronze,metal,0,0,angle)
+  }
+  // Timber planter between the outer rail and the lower lounge.
+  wall(78.14,11.61,7.72,1.04,walnut,checkin.deck,.832,wood)
+  box(78.14,y+.35,11.61,7.81,.079,1.098,bronze,wood)
+  for(let i=0;i<6;i++)planter(76.31+i*.963,11.57,.56+i%3*.086,y+.013,0,true)
+  const [px,pz]=pot
+  counterPalm(h,px,pz)
+
+  // Three lit recesses above the charcoal portal. The individual
+  // silhouettes are approximations of the backlit objects in the pan.
+  const black=0x252326
+  wall(81.824,8.82,.35,5.94,black,y+2.822,4.114,wood)
+  for(const z of [6.17,11.476]){
+    wall(81.825,z,.357,.604,black,y,2.83,wood)
+    wall(81.83,z,.37,.62,bronze,y,.108,metal)
+  }
+  for(const k of [-1,1])
+    box(81.822,y+2.806,8.822+k*2.345,.341,.344,.341,black,wood,0,pi/4)
+  for(const z of [7.17,8.29,9.4,10.52]){
+    rod(81.881,y+2.813,z,.057,.025,lit,glow)
+    u.roomLights.add(81.881,y+2.756,z,1.14)
+  }
+  const ring=new T.TorusGeometry(.324,.067,8,32)
+  for(let i=0;i<3;i++){
+    const z=7.294+i*1.535
+    wall(81.632,z,.038,1.485,0x55202b,y+4.224,2.102,wood)
+    box(81.431,y+4.22,z,.458,.104,1.534,walnut,wood)
+    box(81.413,y+6.32,z,.488,.116,1.534,black,wood)
+    box(81.35,y+6.251,z,.082,.026,.915,0xffdbad,glow)
+    u.roomLights.add(81.264,y+6.17,z,1.47)
+    wall(81.391,z,.264,.68,bronze,y+4.27,.1,metal)
+    part(ring,81.395,y+4.948,z,1.103,1.55,1,0x774126,wood,pi/2)
+    rod(81.395,y+5.073,z,.071,1.4,bronze,wood)
+    part(sphere,81.395,y+5.754,z,.122,.152,.109,walnut,wood)
+    for(const k of [-1,1]){
+      box(81.385,y+5.232,z+k*.149,.124,1.217,.091,0x904f2e,wood,0,k*(.29+i*.09))
+      part(sphere,81.393,y+5.786,z+k*(.32+.051*i),.081,.12,.08,bronze,metal)
+    }
+  }
+  for(let j=0;j<=3;j++)wall(81.42,6.526+j*1.535,.44,.051,black,y+4.244,2.083,wood)
+}
+
+// The gold planter is a landmark at the end of the stools. Fold each
+// blade along its midrib, with the older outer leaves arching over the rim.
+function counterPalm({part,rod,leaves,metal,stone},x,z){
+  const vessel=new T.LatheGeometry([[.212,0],[.212,.052],[.265,.082],
+    [.315,.17],[.341,.32],[.332,.416],[.278,.539],[.29,.565],[.255,.565],
+    [.237,.513]].map(v=>new T.Vector2(...v)),28)
+  part(vessel,x,y,z,1,1,1,0xaa8045,metal)
+  rod(x,y+.518,z,.254,.02,0x30231d,stone)
+  const blade=new T.PlaneGeometry(1,1,2,10)
+  const v=blade.attributes.position
+  for(let i=0;i<v.count;i++){
+    const t=v.getY(i)+.5, edge=v.getX(i), w=Math.pow(sin(pi*t),.52)
+    v.setXYZ(i,edge*w,.014*w*Math.abs(edge)*2+1.88*t-2.13*t*t,t)
+  }
+  blade.computeVertexNormals()
+  for(let i=0;i<4;i++){
+    const X=x+.134*cos(2.4*i),Z=z+.134*sin(2.4*i), height=.36+i*.226
+    rod(X,y+.51+height/2,Z,.026,height,bronze,stone)
+    for(let j=0;j<16;j++){
+      const a=2.399*j+i, f=j/15, d=.47+.11*sin(a*3.1)+f*.12
+      part(blade,X,y+.51+height-.046*f,Z,.084+.023*sin(a),d,d,
+        [0x285430,0x536f29,0x304820,0x3d682b][j%4],leaves,a,-1.11+1.6*f)
+    }
   }
 }

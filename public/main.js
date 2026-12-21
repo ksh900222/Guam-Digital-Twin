@@ -29,7 +29,7 @@ import {
   hotelViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
-  drivePoint, linkWalk, liftWalk, loungeWalks, liftShots, liftTours, courtDoorShots, courtDoorTours, screenViews, screenTours, wellViews, wellTours, bayViews, bayTours, hallViews, hallTours, reefViews, reefTours, voidViews, voidTours, trenchViews, trenchTours, coffeeCornerViews, coffeeCornerTours, atriumPace, liftExit, liftReturn, crossWalk, southWalk, sideWalk,
+  drivePoint, linkWalk, liftWalk, loungeWalks, liftShots, liftTours, courtDoorShots, courtDoorTours, screenViews, screenTours, wellViews, wellTours, bayViews, bayTours, hallViews, hallTours, reefViews, reefTours, voidViews, voidTours, trenchViews, trenchTours, coffeeCornerViews, coffeeCornerTours, cafePassViews, cafePassTours, atriumPace, liftExit, liftReturn, crossWalk, southWalk, sideWalk,
   advanceFloor,
   hotelLook,
 } from './hotel-route.js'
@@ -187,6 +187,7 @@ const reefStart=hotelStart+hotelViews.findIndex(v=>v[0]===reefViews[0][0])
 const oceanStart=hotelStart+hotelViews.indexOf(oceanViews[0])
 const seaPlace=hotelStart+hotelViews.indexOf(seaView)
 const shopStart=hotelStart+hotelViews.findIndex(([key])=>key==='lounge-shops')
+const cafePassStart=hotelStart+hotelViews.indexOf(cafePassViews[0])
 const coffeeCornerStart=hotelStart+hotelViews.indexOf(coffeeCornerViews[0])
 const trenchStart=hotelStart+hotelViews.indexOf(trenchViews[0])
 const voidStart=hotelStart+hotelViews.findIndex(v=>v[0]===voidViews[0][0])
@@ -222,7 +223,7 @@ hotelViews.forEach(([, title], i) => {
   button.dataset.place = hotelStart + i
   button.textContent = title
   const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
-  if(hotelStart+i>=shopStart && hotelStart+i<shopStart+3)placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
+  if((hotelStart+i>=shopStart && hotelStart+i<shopStart+3) || cafePassViews.includes(hotelViews[i]))placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
   else if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
   else if(hotelStart+i>=oceanStart)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
@@ -395,6 +396,7 @@ const tours = {
   ...Object.fromEntries(oceanTours.map((path,i)=>[oceanStart+i,path])),
   [seaPlace]:seaWalk,
   [shopStart]:shopfrontWalk, [shopStart+1]:shopfrontBack, [shopStart+2]:shopfrontCorner,
+  ...Object.fromEntries(cafePassTours.map((path,i)=>[cafePassStart+i,path])),
   ...Object.fromEntries(coffeeCornerTours.map((path,i)=>[coffeeCornerStart+i,path])),
   ...Object.fromEntries(trenchTours.map((path,i)=>[trenchStart+i,path])),
   ...Object.fromEntries(voidTours.map((path,i)=>[voidStart+i,path])),
@@ -734,6 +736,7 @@ function teleport(i) {
       ...Object.fromEntries(reefViews.map((_,i)=>[reefStart+i,74])),
       ...Object.fromEntries(oceanViews.map((shot,i)=>[oceanStart+i,shot[7]??72])),
       [seaPlace]:seaView[7], [shopStart]:76, [shopStart+1]:77, [shopStart+2]:79,
+      ...Object.fromEntries(cafePassViews.map((shot,i)=>[cafePassStart+i,shot[7]])),
       ...Object.fromEntries(coffeeCornerViews.map((shot,i)=>[coffeeCornerStart+i,shot[7]])),
       ...Object.fromEntries(trenchViews.map((shot,i)=>[trenchStart+i,shot[7]])),
       ...Object.fromEntries(voidViews.map((_,i)=>[voidStart+i,74])),
