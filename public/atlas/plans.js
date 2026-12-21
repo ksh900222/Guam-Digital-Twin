@@ -949,8 +949,9 @@ rect(82,208,128,108,'#efdfc8',2,'none')
 txt(362,184,'자연석 테라스',17)
 rect(210,218,297,128,'#f0eadb',1,'none')
 windows(210,213,320)
-line('M82 364H117M175 338L210 316','#518690',6)
-line('M117 364L175 338','#4facc1',3)
+line('M110 364L130 354M166 337L210 316','#518690',6)
+dot(110,364,6,'#865d3d')
+line('M130 354L166 337','#4facc1',3)
 sub(146,300,'정면 문')
 line('M210 213V247M210 290V316','#518690',7)
 line('M210 247V290','#4facc1',3)
@@ -1030,8 +1031,9 @@ for(const x of [146,179])for(const y of [426,453])dot(x,y,5,'#947051')
 line('M216 411H227V465H216','#508d86',2,'#c7dfdb')
 line('M230 411Q247 416 265 411M230 417Q247 422 265 417','#648c86',3)
 for(let i=0;i<5;i++)dot(245+i*7,423,2.6,'#584334')
-line('M210 463H262','#343235',4)
-route('M96 402L126 439H221V391L261 370','sim')
+line('M235 431V462','#343235',2,'none','stroke-dasharray="3 3"')
+for(const y of [431,462])rect(232,y-3,6,6,'#343235',1)
+route('M96 402L126 439H200V449H221V391L261 370','sim')
 sub(171,482,'대기석')
 line('M340 439V419H355','#418aa5',4)
 line('M466 376L513 356','#af8256',9)
@@ -1075,7 +1077,7 @@ point(
   'C',
 )
 point('B1a',221,396,828,'카페 옆 경사로',
-  '범선 쪽 목재 바닥에서 유리 난간을 따라가면 붉은 전시물 세 점 아래로 대기석이 보입니다. 옆에는 돌계단 두 단과 높은 의자 다섯 개가 있습니다. 폭과 기울기는 추정했습니다.',
+  '범선 쪽 목재 바닥에서 유리 난간을 따라 올라가 끝에서 옆으로 꺾으면 붉은 전시물 아래 통로로 들어갑니다. 옆에는 돌계단 두 단과 높은 의자 다섯 개가 있습니다. 폭과 기울기는 추정했습니다.',
   'cafe-ramp','','영상 · 배치 추정')
 point(
   'B2',
@@ -2768,7 +2770,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, galleryGlassZ, proaPoint, islandOffset, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, cafeWing, cafePassTours, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, terraceGate, gatePoint, proaPoint, islandOffset, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, cafeWing, cafePassTours, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2788,10 +2790,10 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
 
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
+  const [ax,az]=gatePoint(-terraceGate.half,0),[bx,bz]=gatePoint(terraceGate.half,0)
   line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(fan.door-1.04)+
-    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.returnEnd)+' '+Y(fan.turnX)+
-    'L'+X(galleryGlassZ(fan.gateX-1.12))+' '+Y(fan.gateX-1.12)+
-    'M'+X(galleryGlassZ(fan.gateX+1.12))+' '+Y(fan.gateX+1.12)+'L'+X(fan.galleryZ)+' '+Y(82)+
+    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(az)+' '+Y(ax)+
+    'M'+X(bz)+' '+Y(bx)+'L'+X(fan.returnEnd)+' '+Y(fan.turnX)+
     'M'+X(22.28)+' '+Y(68.94)+'H'+X(26),'#418aa5',3)
   for(const [x,z,row] of salonGroups)dot(X(z),Y(x),2.6,row?'#b08c67':'#403a42')
   for(const z of fan.lowTables)dot(X(z),Y(fan.lowRow),2.1,'#544332')
@@ -2804,6 +2806,7 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
     return proaPoint(islandOffset(v)+sign*halfX,v)
   })
   line(trace([...plinthEdge(1),...plinthEdge(-1).reverse()])+'Z',wall,1,wood)
+  dot(X(fan.pier[1]),Y(fan.pier[0]),3,'#8d582e')
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')
   dot(X(fan.drum[1]),Y(fan.drum[0]),4,'#8d582e')
   modelBox(45.8,-22.44,36.2,17.49,floor)
@@ -2884,7 +2887,8 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   for(const x of [foot,(foot+steps)/2,steps])
     line('M'+U(rail)+' '+V(x)+'Q'+U(6)+' '+(V(x)-4)+' '+U(2.74)+' '+V(x),'#698686',1.8)
   for(const [x,z] of l.stools)dot(U(z),V(x),2.9,'#534533')
-  bay(81.76,6.25,82.15,11.36,wall)
+  const arch=cafeWing.portal
+  for(const x of [arch.x-arch.post,arch.x+arch.post])bay(x-.3,arch.z-.18,x+.3,arch.z+.18,wall)
   route('M'+cafePassTours[0].filter(([x])=>x>=74).map(([x,z])=>U(z)+' '+V(x)).join('L'),'sim')
   bay(southLink.courtX,southLink.courtZ,l.outer,11.89,park)
   bay(l.head,l.far,l.end,l.rail,sky)

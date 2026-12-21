@@ -1274,8 +1274,7 @@ export function entrance(scene, u, kit) {
   flush(scene, false)
   const ceiling = 12.36
   fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
-  // The glass now joins the art portal directly. The sheltered space
-  // beyond is open at the side, without a second bank of mullions.
+  // Low parapet along the open gallery side of the terrace.
   wall(82,14.28,.18,5.02,cream,deck,.86,stone)
   box(82,deck+.89,14.28,.32,.065,5.02,oak,wood)
   wall(82,17.13,.21,.69,cream,deck,3.82)
@@ -1286,7 +1285,7 @@ export function entrance(scene, u, kit) {
   }
   box(81.475,terraceHead+.22,14.28,1.05,.12,5.02,cream)
   planter(81.21,12.92,1.27,deck,1)
-  // Keep the terrace crossing clear between the pots and the two leaves.
+  // Keep the open approach from the gallery clear between the pots.
   for(const [x,z,size] of fan.terracePots)planter(x,z,size,deck,1)
   // The high window behind the proa returns into the deeper salon.
   // Keep the lower roof over the reception branch and terrace walkway.

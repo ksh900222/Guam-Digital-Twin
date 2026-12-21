@@ -25,7 +25,7 @@ import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
   wellWalk,
-  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, fan, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
+  upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, terraceWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
@@ -348,11 +348,7 @@ const tours = {
   224:shopLine.slice(8),225:shopLine.slice(9),226:shopLine.slice(10),
   227:shopReturn,228:shopBranch,229:[[86.85,-16.28],...shopReturn.slice(-3)],
   230:northClimb.slice(4),231:[[97.73,-32.59],...northClimb.slice(0,7).reverse()],
-  94: [
-    [fan.gateX, 12.83],
-    [fan.gateX, 20.98],
-    [58.64, 20.99],
-  ],
+  94: terraceWalk,
   95: [...wellWalk, ...wellWalk.slice(0, -1).reverse()],
   96: [[94.4,7.62], ...linkWalk.slice(linkWalk.indexOf(southWalk[8]))],
   97: southTour.slice(11),

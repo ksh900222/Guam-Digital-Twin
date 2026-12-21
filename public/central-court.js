@@ -529,38 +529,39 @@ function gallery(h){
   const [px,pz]=pot
   counterPalm(h,px,pz)
 
-  // Three lit recesses above the charcoal portal. The individual
-  // silhouettes are approximations of the backlit objects in the pan.
-  const black=0x252326
-  wall(81.824,8.82,.35,5.94,black,y+2.822,4.114,wood)
-  for(const z of [6.17,11.476]){
-    wall(81.825,z,.357,.604,black,y,2.83,wood)
-    wall(81.83,z,.37,.62,bronze,y,.108,metal)
+  // Face the exhibits towards the café. The ramp runs along the back
+  // of the portal and the step landing passes in front of the jambs.
+  const arch=cafeWing.portal, black=0x252326
+  h.frame(arch.x,0,arch.z,-pi/2)
+  wall(0,0,.35,5.94,black,y+2.822,4.114,wood)
+  for(const k of [-1,1]){
+    wall(0,k*arch.post,.357,.604,black,y,2.83,wood)
+    wall(0,k*arch.post,.37,.62,bronze,y,.108,metal)
+    box(0,y+2.806,k*2.345,.341,.344,.341,black,wood,0,pi/4)
   }
-  for(const k of [-1,1])
-    box(81.822,y+2.806,8.822+k*2.345,.341,.344,.341,black,wood,0,pi/4)
-  for(const z of [7.17,8.29,9.4,10.52]){
-    rod(81.881,y+2.813,z,.057,.025,lit,glow)
-    u.roomLights.add(81.881,y+2.756,z,1.14)
+  for(const z of [-1.65,-.53,.58,1.7]){
+    rod(.057,y+2.813,z,.057,.025,lit,glow)
+    u.roomLights.add(arch.x-z,y+2.756,arch.z+.057,1.14)
   }
   const ring=new T.TorusGeometry(.324,.067,8,32)
   for(let i=0;i<3;i++){
-    const z=7.294+i*1.535
-    wall(81.632,z,.038,1.485,0x55202b,y+4.224,2.102,wood)
-    box(81.431,y+4.22,z,.458,.104,1.534,walnut,wood)
-    box(81.413,y+6.32,z,.488,.116,1.534,black,wood)
-    box(81.35,y+6.251,z,.082,.026,.915,0xffdbad,glow)
-    u.roomLights.add(81.264,y+6.17,z,1.47)
-    wall(81.391,z,.264,.68,bronze,y+4.27,.1,metal)
-    part(ring,81.395,y+4.948,z,1.103,1.55,1,0x774126,wood,pi/2)
-    rod(81.395,y+5.073,z,.071,1.4,bronze,wood)
-    part(sphere,81.395,y+5.754,z,.122,.152,.109,walnut,wood)
+    const z=(i-1)*1.535
+    wall(-.192,z,.038,1.485,0x55202b,y+4.224,2.102,wood)
+    box(-.393,y+4.22,z,.458,.104,1.534,walnut,wood)
+    box(-.411,y+6.32,z,.488,.116,1.534,black,wood)
+    box(-.474,y+6.251,z,.082,.026,.915,0xffdbad,glow)
+    u.roomLights.add(arch.x-z,y+6.17,arch.z-.56,1.47)
+    wall(-.433,z,.264,.68,bronze,y+4.27,.1,metal)
+    part(ring,-.429,y+4.948,z,1.103,1.55,1,0x774126,wood,pi/2)
+    rod(-.429,y+5.073,z,.071,1.4,bronze,wood)
+    part(sphere,-.429,y+5.754,z,.122,.152,.109,walnut,wood)
     for(const k of [-1,1]){
-      box(81.385,y+5.232,z+k*.149,.124,1.217,.091,0x904f2e,wood,0,k*(.29+i*.09))
-      part(sphere,81.393,y+5.786,z+k*(.32+.051*i),.081,.12,.08,bronze,metal)
+      box(-.439,y+5.232,z+k*.149,.124,1.217,.091,0x904f2e,wood,0,k*(.29+i*.09))
+      part(sphere,-.431,y+5.786,z+k*(.32+.051*i),.081,.12,.08,bronze,metal)
     }
   }
-  for(let j=0;j<=3;j++)wall(81.42,6.526+j*1.535,.44,.051,black,y+4.244,2.083,wood)
+  for(let j=0;j<=3;j++)wall(-.404,(j-1.5)*1.535,.44,.051,black,y+4.244,2.083,wood)
+  h.frame(0,0,0)
 }
 
 // The gold planter is a landmark at the end of the stools. Fold each

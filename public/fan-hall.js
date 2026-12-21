@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { fan, terraceGlassX, salonGroups, checkin, galleryGlassZ, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, terraceGlassX, salonGroups, checkin, terraceGate, gatePoint, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall}=checkin
@@ -196,12 +196,20 @@ function salon(h,ceiling){
     member(a,deck,.093,.179,head-deck,ink,metal)
     if(open){
       member(c,deck+2.66,b-a,.164,.122,ink,metal)
+      if(!returning)h.frame(terraceGate.x,0,terraceGate.z,terraceGate.yaw)
+      const base=returning?side:0
+      const half=returning?1.024:terraceGate.half
       for(const sign of [-1,1]){
-        const x=c+sign*1.024
-        wall(x,side+.51,.036,1.02,0xd1e9f3,deck,2.65,windowPane)
-        for(const y of [deck+.051,deck+2.596])box(x,y,side+.51,.089,.108,1.05,ink,metal)
-        wall(x,side+1.02,.081,.084,ink,deck,2.66,metal)
-        box(x-.094*sign,deck+1.1,side+.826,.04,.46,.045,brass,metal)
+        const x=(returning?c:0)+sign*half
+        wall(x,base+half/2,.036,half,0xd1e9f3,deck,2.65,windowPane)
+        for(const y of [deck+.051,deck+2.596])box(x,y,base+half/2,.089,.108,half+.03,ink,metal)
+        wall(x,base+half,.081,.084,ink,deck,2.66,metal)
+        box(x-.094*sign,deck+1.1,base+half-.2,.04,.46,.045,brass,metal)
+      }
+      if(!returning){
+        box(0,deck+.023,-.62,2*half-.08,.013,1.09,0x403932,rug)
+        box(0,deck+.02,0,2*half,.035,.123,brass,metal)
+        h.frame(0,0,0)
       }
     }
     const y=deck+(open?2.76:.08)
@@ -213,11 +221,10 @@ function salon(h,ceiling){
   for(let i=0;i<9;i++)bay(-4.95+i*span/9,-4.95+(i+1)*span/9)
   const posts=[front,53.98,55.41,56.84,door-1.04,door+1.04,fan.hinge]
   for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===5)
-  // 0:36 and 4:59. A continuous angled run turns at the pier, then
-  // the double doors and the gallery share one transom line.
-  const pitch=(endZ-side)/5
-  for(let i=0;i<5;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
-  galleryWindows(h,ceiling)
+  // Finish the glass at the timber pier. Leave the gallery side open.
+  const [,a]=gatePoint(-terraceGate.half,0), [,b]=gatePoint(terraceGate.half,0)
+  const bays=[side,(side+a)/2,a,b,(b+endZ)/2,endZ]
+  for(let i=1;i<bays.length;i++)bay(bays[i-1],bays[i],false,i===3,fan.hinge)
   wall(front,center,.27,span,ivory,top,ceiling-top)
   wall(57.05,side,9,.27,ivory,tray,ceiling-tray)
   // The cream parapet has a projecting cap and a recessed horizontal joint
@@ -234,7 +241,7 @@ function salon(h,ceiling){
   const edge=new T.Shape()
   edge.moveTo(terraceGlassX(checkin.end)+.08,-checkin.end)
   edge.lineTo(carpetLip(checkin.end)-.34,-checkin.end)
-  edge.lineTo(73.34,-galleryGlassZ(73.34)+.08)
+  edge.lineTo(73.34,-14.36)
   edge.lineTo(fan.turnX+.08,-endZ+.08)
   edge.closePath()
   const runner=new T.ShapeGeometry(edge)
@@ -259,33 +266,6 @@ function salon(h,ceiling){
   box(x,deck+.723,z-.837,.56,1.05,.016,0x55382b,h.wood)
   h.lettering(x,deck+1.34,z-.842,.49,.078,pi,'BAMBU','#432823')
   for(let i=0;i<5;i++)box(x,deck+.93-i*.102,z-.849,.35-i*.034,.012,.009,0xe1bd8a,metal)
-}
-
-function galleryWindows(h,ceiling){
-  const {box,wall,windowPane,metal,glow,rod}=h
-  const {turnX,gateX}=fan, yaw=Math.atan2(endZ-fan.galleryZ,82-turnX)
-  const slope=1/cos(yaw), H=terraceHead-deck
-  const grid=[turnX,68.85,gateX-1.12,gateX+1.12]
-  for(let i=1;i<=5;i++)grid.push(grid[3]+(82-grid[3])*i/5)
-  for(const x of grid)wall(x,galleryGlassZ(x),.096,.16,ink,deck,H,metal)
-  for(let i=1;i<grid.length;i++){
-    const x=(grid[i]+grid[i-1])/2,z=galleryGlassZ(x),width=(grid[i]-grid[i-1])*slope
-    const sill=i===3?2.69:.08
-    box(x,deck+(sill+H)/2,z,width-.06,H-sill,.024,0xc4dfec,windowPane,yaw)
-    for(const y of [sill,3.16,5.46])box(x,deck+y,z,width,.101,.165,ink,metal,yaw)
-    box(x,(terraceHead+ceiling)/2,z,width,ceiling-terraceHead,.21,ivory,undefined,yaw)
-    box(x-.14,terraceHead+.22,z-.46,width,.42,.96,ivory,undefined,yaw)
-    rod(x-.16,terraceHead-.013,z-.53,.063,.028,silk,glow)
-    h.u.roomLights.add(x-.16,terraceHead-.08,z-.53,1.17)
-  }
-  for(const k of [-1,1]){
-    const x=gateX+k*1.12,z=galleryGlassZ(x)
-    wall(x,z+.55,.03,1.1,0xb2d3df,deck,2.64,windowPane)
-    wall(x,z+1.1,.094,.094,ink,deck,2.64,metal)
-    for(const y of [.05,2.59])box(x,deck+y,z+.55,.09,.1,1.12,ink,metal)
-    box(x-.09*k,deck+1.12,z+.91,.042,.49,.045,brass,metal)
-  }
-  box(gateX,deck+.023,galleryGlassZ(gateX)-.62,2.16,.013,1.09,0x403932,h.rug,yaw)
 }
 
 function canopy(h,ceiling){
