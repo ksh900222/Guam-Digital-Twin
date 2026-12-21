@@ -1274,14 +1274,10 @@ export function entrance(scene, u, kit) {
   flush(scene, false)
   const ceiling = 12.36
   fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
-  // C9. The glass behind the short display returns along the planted
-  // recess, on the same footprint as the former blank wall.
-  // The 13:49 reverse view puts the tall transom directly beside the
-  // dark gallery. The low roof only begins at the return by the lounge.
-  wall(82,14.28,.18,5.02,cream,deck,.13)
-  wall(82,14.28,.024,5.02,0xbdd3da,deck+.13,terraceHead-deck-.13,windowPane)
-  for(let i=0;i<=4;i++)wall(82,11.81+i*1.236,.132,.075,ink,deck+.1,terraceHead-deck-.1,metal)
-  for(const h of [.14,2.88,4.46,6])box(82,deck+h,14.28,.136,h===2.88?.143:.059,5.02,ink,metal)
+  // The glass now joins the art portal directly. The sheltered space
+  // beyond is open at the side, without a second bank of mullions.
+  wall(82,14.28,.18,5.02,cream,deck,.86,stone)
+  box(82,deck+.89,14.28,.32,.065,5.02,oak,wood)
   wall(82,17.13,.21,.69,cream,deck,3.82)
   box(83.65,terraceHead+.09,14.28,3.32,.18,5.02,cream)
   for(const z of [12.19,13.68,15.17,16.49]){
@@ -1290,18 +1286,19 @@ export function entrance(scene, u, kit) {
   }
   box(81.475,terraceHead+.22,14.28,1.05,.12,5.02,cream)
   planter(81.21,12.92,1.27,deck,1)
+  // Keep the terrace crossing clear between the pots and the two leaves.
+  for(const [x,z,size] of fan.terracePots)planter(x,z,size,deck,1)
   // The high window behind the proa returns into the deeper salon.
   // Keep the lower roof over the reception branch and terrace walkway.
   box(76.18,deck+3.91,21.4,11.75,.22,9.26,cream)
   box(65.925,deck+3.91,24.155,8.77,.22,3.75,cream)
-  wall(76.18, 16.8, 11.75, 0.18, oak, deck + 3.79, ceiling - deck - 3.79, wood)
+  wall(76.18,16.8,11.75,.18,cream,deck+3.79,ceiling-deck-3.79)
   wall(82, 18.69, 0.24, 2.45, cream, deck)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
-  wall(71.78, 26, 20.48, 0.22, cream, deck)
-  facade(fan.gateX, 22.28, 26, deck)
+  wall(75.47,26,13.06,.22,cream,deck,1.02,stone)
+  box(75.47,deck+1.05,26,13.12,.06,.3,oak,wood)
+  facade(68.94, 22.28, 26, deck)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
-  box(fan.gateX-.54, deck + 0.015, 21, 1.31, 0.024, 2.49, ink, rug,.54)
-  box(70.04, deck + 0.011, 20.95, 2.16, 0.021, 4.63, 0x524031, rug)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing
   // full height all the way to the second pair of doors.
   box(59.8,terraceHead+.13,19.55,3.6,.26,12.9,cream)
@@ -1328,7 +1325,6 @@ export function entrance(scene, u, kit) {
   lamps(70.31,82,16.95,26,deck)
   lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
-    [75.44, 11.64],
     [69.52, 22.75],
     [69.72, 18.49],
     [75.44, 17.5],
@@ -1338,7 +1334,7 @@ export function entrance(scene, u, kit) {
   }
   // Terrace café tables, outside the diagonal. Keep the door axis clear.
   dining(63.12,16.88,deck,0xd3c7b6)
-  lounge(76.59, 14.17, deck)
+  lounge(78.58, 16.24, deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
   wall(82,22.76,.24,5.75,cream,deck)
   for(const z of [20.68,22.46,24.24]) {

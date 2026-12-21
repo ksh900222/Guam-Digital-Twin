@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, cafePassTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, salonGroups,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, galleryGlassZ, proaPoint, islandOffset, salonGroups,
       well,
       mall,
       checkin,
@@ -490,7 +490,7 @@ try {
       }
     }
     const wood = grounds.height(checkin.center, 3.2, 1)
-    for(const [x,z] of [[68.43,7.23],[71.75,7.68],[71.75,10],[74.4,10]]){
+    for(const [x,z] of [[70.12,7.23],[71.75,7.68],[71.75,10],[74.4,10]]){
       if(Math.abs(grounds.height(x,z,1)-wood)>.001)throw Error('Step between proa and ramp')
     }
     const shop = grounds.height(76.46,1.28,1)
@@ -498,12 +498,12 @@ try {
       if(Math.abs(wood-grounds.height(x,z,1)-.24)>.001 || Math.abs(shop-wood-.24)>.001)
         throw Error('Missing one pair of hall steps '+[x,z])
     }
-    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.glassPlants.map(z=>[terraceGlassX(z)+.6,z]),fan.bar,fan.stage,...salonGroups,[72.54,-.887]]){
+    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.bed,...fan.tillTables,...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.glassPlants.map(z=>[terraceGlassX(z)+.6,z]),fan.bar,fan.stage,...salonGroups,[72.54,-.887]]){
       if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked through hall glazing or furniture '+[x,z])
     }
     if(Math.hypot(fan.windowDrum[0]-fan.hinge,fan.windowDrum[1]-fan.side)>fan.windowRadius ||
-        terraceGlassX(18)-terraceGlassX(12)<3)throw Error('Disconnected drum or squared glazing')
-    for(const z of [13.35,18.28]){
+        terraceGlassX(16)-terraceGlassX(12)<3)throw Error('Disconnected drum or squared glazing')
+    for(const z of [11.67,13.35]){
       const x=terraceGlassX(z)
       if(grounds.allowed(x,z,x+.04,z,false,1) || !grounds.allowed(x+.7,z,x+.74,z,false,1))
         throw Error('Sloping terrace boundary '+[x,z])
@@ -512,7 +512,22 @@ try {
       throw Error('Former post still obstructs café sightline')
     // A free lap around all four faces of the proa, including the old
     // plinth and partition. No unmodelled step at the two floor joins.
-    const lap=[[63,1.92],[67.5,1.92],[67.5,9.15],[63,9.15],[63,1.92]]
+    for(const x of [68.5,fan.gateX,74.65]){
+      const z=galleryGlassZ(x)
+      if(grounds.allowed(x,z,x,z-.03,false,1)!==(x===fan.gateX))throw Error('Gallery door '+x)
+    }
+    for(const v of [-2.91,0,2.91]){
+      const [x,z]=proaPoint(islandOffset(v),v)
+      if(grounds.allowed(x,z,x,z-.02,false,1))throw Error('Missing rotated pedestal '+v)
+    }
+    for(const z of [14.31,15.62,16.92,18.41,20.98]){
+      if(!grounds.allowed(fan.gateX,z,fan.gateX,z-.02,false,1))throw Error('Door to terrace '+z)
+    }
+    if(!grounds.allowed(67.43,18.7,67.46,18.7,false,1))throw Error('Old glass wall on the terrace')
+    // Walk the timber aisle outside the two tables, then return along
+    // the carpet and between the separate planter and the terminal.
+    const lap=[[62.96,3.1],[63.34,.82],[68.63,.82],[70.14,5.34],[70.05,8.94],
+      [68.62,9.81],[63.6,9.15],[63.48,6.1],[63.11,4.21],[62.96,3.1]]
     for(const x of [63.47,68.34]){
       for(let i=1;i<=170;i++){
         const z=-2.6-i*.02
@@ -1229,7 +1244,7 @@ try {
     // The bar end is straight, then the face sweeps back across the
     // terrace. A low external podium slab used to hide the entire turn.
     const edgeX=z=>69-distance(new T.Vector3(69,13.68,z),new T.Vector3(60,13.68,z))
-    const [s0,s1,a,b,c]=[1,4,11,14,18].map(edgeX)
+    const [s0,s1,a,b,c]=[1,4,11,13.6,15.6].map(edgeX)
     if(!(Math.abs(s0-s1)<.03 && a>s1+.12 && b>a+.65 && c>b+1.25 && c<68))
       throw Error('Lounge soffit lost straight or curved section '+[s0,s1,a,b,c])
     const underside=(x,z)=>10+distance(new T.Vector3(x,10,z),new T.Vector3(x,15,z))
@@ -1240,8 +1255,8 @@ try {
       if(Math.abs(underside(x,3.6)-13.09)>.05 || !(underside(x,1)>13.95 && underside(x,1)<14.22))
         throw Error('Missing right-angle return at stage '+x)
     }
-    const {fan:salonPlan,terraceGlassX}=await import('/hotel-route.js')
-    for(const z of [13.35,18.28]){
+    const {fan:salonPlan,terraceGlassX,galleryGlassZ,proaPoint}=await import('/hotel-route.js')
+    for(const z of [11.67,13.35]){
       const hit=69-distance(new T.Vector3(69,10.53,z),new T.Vector3(60,10.53,z))
       if(!(Math.abs(hit-terraceGlassX(z))<.04))throw Error('Terrace glass position '+[z,hit])
     }
@@ -1258,25 +1273,33 @@ try {
     }
     if(Math.abs(overSeats(61.91,52.74,1.56)-(61.91-52.85))>.05)
       throw Error('Missing stage pier')
-    // From the timber floor one ray passes through the translucent sail,
-    // another clears the bow. Both must reach the exterior glazing.
-    for(const z of [5.15,3.44]){
-      ray.set(new T.Vector3(68.8,9.13,z),new T.Vector3(-1,0,0))
-      ray.far=16.48
-      const hits=ray.intersectObjects(solids,false)
-      const screen=hits.filter(h=>h.point.x>53)
-      if(!hits.some(h=>Math.abs(h.point.x-52.55)<.025) ||
-          screen.length!==(z===5.15?1:0) ||
-          screen.some(h=>!h.object.material.transparent || h.object.material.opacity>.7))
-        throw Error('Partition across proa sightline '+z)
+    // The oblique return meets the gallery above the doors. Check the
+    // clear opening at eye level as well as the transom over the opening.
+    for(const x of [68.53,salonPlan.gateX,74.52]){
+      const z=galleryGlassZ(x)
+      for(const y of [8.39,10.57]){
+        const d=distance(new T.Vector3(x,y,z-.64),new T.Vector3(x,y,z+.61))
+        if(x===salonPlan.gateX && y<9 ? isFinite(d) : Math.abs(d-.64)>.11)
+          throw Error('Gallery glazing '+[x,y,d])
+      }
     }
-    // From the shops, the peak is on the left (+Z), opposite the till.
-    for(const z of [6.14,4.94]){
-      ray.set(new T.Vector3(69,9.97,z),new T.Vector3(-1,0,0))
-      ray.far=4.4
-      const canvas=ray.intersectObjects(solids,false).some(h=>h.object.material.transparent)
-      if(canvas!==(z>5.54))throw Error('Reversed sail '+z)
+    // Test in boat space so the canvas, peak and hull keep their
+    // handedness when the whole plinth turns toward the doors.
+    for(const [y,v,expected] of [[9.13,-.39,true],[9.13,-2.1,false],[9.97,.6,true],[9.97,-.6,false]]){
+      const pt=u=>{const [x,z]=proaPoint(u,v);return new T.Vector3(x,y,z)}
+      const start=pt(1.8)
+      ray.set(start,pt(-1.8).sub(start).normalize())
+      ray.far=3.6
+      const screen=ray.intersectObjects(solids,false)
+      if(screen.length!==Number(expected) || screen.some(h=>!h.object.material.transparent||h.object.material.opacity>.7))
+        throw Error('Sail orientation or opacity '+[y,v,screen.length])
     }
+    // At carpet eye height the three exhibits project right of the sail.
+    // From the terminal the counter and the glass door bracket the bow.
+    const side=(x,z,a,b)=>(salonPlan.boat[0]-x)*(b-z)-(salonPlan.boat[1]-z)*(a-x)
+    if(side(63.6,9.15,81.4,7.29)<20 || side(63.34,.82,76.19,6)>-12 ||
+       side(63.34,.82,salonPlan.gateX,galleryGlassZ(salonPlan.gateX))<3)
+      throw Error('Proa landmark order')
     const barView=distance(new T.Vector3(salonPlan.door,8.39,salonPlan.side-.92),new T.Vector3(58.02,8.1,-3.87))
     if(isFinite(barView))throw Error('Bambu hidden from the terrace '+barView)
     await selectLobby('landing-void')

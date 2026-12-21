@@ -135,7 +135,8 @@ export function interiorFinish(u, type, floor, rise) {
       vec3 R=reflect(normalize(p-cameraPosition),n);
       float dayLight=1.-dusk;
       // Extents of the actual sea-facing bays, pond doors and vehicle court.
-      float terraceX=mix(${fan.hinge},${fan.gateX},clamp((p.z-${fan.side})/(${fan.returnEnd}-${fan.side}),0.,1.));
+      float terraceX=mix(${fan.hinge},${fan.turnX},clamp((p.z-${fan.side})/(${fan.returnEnd}-${fan.side}),0.,1.));
+      float galleryZ=mix(${fan.returnEnd},${fan.galleryZ},clamp((p.x-${fan.turnX})/(82.-${fan.turnX}),0.,1.));
       float windowX=beach?(salon||hall?52.55:terraceX):57.36;
       float dz=beach?max((salon||hall?-4.95:4.)-p.z,0.):max(p.z-(level<.5?126.25:level>1.5?${dining.windowEnd}:${lobbyWindow.piers.at(-1)}),0.);
       if(level<.5&&!beach)dz=min(dz, max(abs(p.z-136.65)-1.22,0.));
@@ -428,6 +429,10 @@ export function interiorFinish(u, type, floor, rise) {
           float seam=abs(mod(p.y-11.28,1.52)-.76);
           light+=vec3(.63,.51,.36)*exp(-seam*9.)*smoothstep(.2,.96,abs(n.z)+abs(n.x));
         }
+      }
+      if(beach && p.z>0. && p.x<82. && p.z<26.){
+        float d=length(vec2(max(0.,${fan.turnX}-p.x),p.z-galleryZ));
+        light+=vec3(.39,.54,.71)*dayLight*exp(-.28*d)*(.81+.54*n.z+.26*n.y);
       }
       if(timberCourt){
         // Cool light from the vertical bays stops at the timber return.
@@ -1036,7 +1041,7 @@ export function interiorFinish(u, type, floor, rise) {
         // Follow the height of the curved timber landing around the
         // proa, including the section that reaches beyond the salon.
         if(hall && p.y>6.78 || beach && abs(p.y-6.99)<.015 &&
-           p.x>66.8 && p.x<73. && p.z>=5.6 && p.z<8.47){
+           p.x>63. && p.x<74.41 && p.z>=5.6 && p.z<11.51){
           vec2 board=p.xz/vec2(.159,1.42);
           board.y+=cellHash(vec2(floor(board.x),.31));
           float joint=max(abs(fract(board.x)-.5),abs(fract(board.y)-.5));

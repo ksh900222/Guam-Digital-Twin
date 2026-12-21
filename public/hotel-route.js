@@ -227,15 +227,13 @@ export function bendX(z){
   return 103+(b[0]-103)*Math.min((a[1]-z)/(a[1]-b[1]),(z-c[1])/(b[1]-c[1]))
 }
 export const checkin = { deck: 2.49, hall: 2.97, center: 72.7, width: 10.8, end: 11.5, run: 1.08 }
-const pedestal={x:65.95,z:5.54,halfX:.92,halfZ:2.91,radius:.47}
-// 13:38 and 14:50. The till end curves back toward the carpet.
-export const islandOffset = dz => .122*dz-.042*dz*dz
-export const bow = dx => {
-  // Sweep the terrace-side treads to the far end of the island,
-  // so the timber continues past the hull to the café.
-  const t=ratio(dx+checkin.center,72.25,pedestal.x+pedestal.halfX)
-  const bend=-.055*Math.min(4,Math.max(0,-dx))**2
-  return bend+(pedestal.z+pedestal.halfZ-checkin.end-bend)*t*t*(3-2*t)
+// Fit the till → bow axis to GhostRdyer 0:34/0:39 and ちあログ 4:56.
+// Dimensions and yaw are estimates. Keep curvature in pedestal space.
+const pedestal={x:66.65,z:5.65,halfX:1.03,halfZ:3.17,radius:.51,yaw:.73}
+export const islandOffset = dz => .122*dz-.034*dz*dz
+export function proaPoint(u,v){
+  const {x,z,yaw}=pedestal, c=Math.cos(yaw),s=Math.sin(yaw)
+  return [x+c*u+s*v,z-s*u+c*v]
 }
 const ratio = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
 // 13:11 → 14:02 and the return at 14:48–56. The same two pairs
@@ -243,10 +241,12 @@ const ratio = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
 // 13:24, 13:49 and 14:48. The proa sits on a narrow island at the
 // end of the two carpet steps. The level changes terminate against it.
 export const fan = {
-  front:52.55, side:9.96, apron:11.7, door:59.32, hinge:61.55, gateX:68.94, gateZ:19.73, returnEnd:22.28, mid:2.73, run:.8,
-  drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.56,10.44], pier:[70.24,13.29],
+  front:52.55, side:9.96, apron:11.7, door:59.32, hinge:61.55, gateX:71.75, turnX:67.14, returnEnd:16.32, galleryZ:11.81, mid:2.73, run:.8,
+  drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.56,10.44], pier:[67.14,16.32],
   boat:[pedestal.x,pedestal.z], pedestal,
-  glassPlants:[12.62,15.08,17.56], lowRow:62.13, lowTables:[3.94,6.24],
+  terracePots:[[70.14,16.94,1.16],[73.98,16.14,1.29],[76.25,14.43,.9]],
+  glassPlants:[12.62,15.08], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
+  bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
   screen:[72.26,-1.31,-.31],
   // 14:45–47, from the terrace. The stage and both banks of chairs
@@ -259,15 +259,20 @@ export const fan = {
 }
 // 13:24, 13:53, 14:38. Fit the angled glass between the timber
 // column and the second portal. The outer slab retains its full depth.
-export const terraceGlassX = z => fan.hinge+(fan.gateX-fan.hinge)*ratio(z,fan.side,fan.returnEnd)
+export const terraceGlassX = z => fan.hinge+(fan.turnX-fan.hinge)*ratio(z,fan.side,fan.returnEnd)
+// The second door belongs to the run facing the terminal. The original
+// covered walk continues beyond it to the terrace at z=21.
+export const galleryGlassZ=x=>fan.returnEnd+(fan.galleryZ-fan.returnEnd)*ratio(x,fan.turnX,82)
 export const salonGroups = [
   ...fan.rows.flatMap((x,row)=>fan.tables.map(z=>[x,z,row])),
   ...fan.aisleTables.map(z=>[fan.aisleRow,z,2])
 ]
 function atProa(x,z,clearance=.26){
   const p=fan.pedestal
-  const dx=Math.max(0,Math.abs(x-p.x-islandOffset(Math.max(-p.halfZ,Math.min(p.halfZ,z-p.z))))-p.halfX+p.radius)
-  const dz=Math.max(0,Math.abs(z-p.z)-p.halfZ+p.radius)
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+  const u=c*(x-p.x)-s*(z-p.z), v=s*(x-p.x)+c*(z-p.z)
+  const dx=Math.max(0,Math.abs(u-islandOffset(Math.max(-p.halfZ,Math.min(p.halfZ,v))))-p.halfX+p.radius)
+  const dz=Math.max(0,Math.abs(v)-p.halfZ+p.radius)
   return dx*dx+dz*dz<(p.radius+clearance)**2
 }
 // Wrap the last two steps under the end of the planter. The two shop
@@ -277,11 +282,15 @@ export const retailLip = z => {
   const t=ratio(z,-1.59,arcade.front)
   return 74.51+.054*Math.min(3.6,Math.abs(z-1.36))**2-1.71*t*t*(3-2*t)
 }
-// 14:48. The first pair of steps ends under the terminal, short of
-// the hull. Share the bend with the height sampler and the stone nosings.
+// The stone border and timber share this continuous curve. The middle
+// portion is buried under the boat, so no extra step crosses the carpet.
 export const carpetLip = z => {
-  const t=ratio(z,-3.6,pedestal.z-pedestal.halfZ)
-  return 61.82+(pedestal.x+islandOffset(-pedestal.halfZ)-61.82-.42)*t*t*(3-2*t)
+  if(z<2.74){
+    const t=ratio(z,-2.15,2.74)
+    return 61.82+1.53*t*t*(2-t)
+  }
+  const d=z-2.74
+  return 63.35+d*(1.04-.013*d)+.232*Math.max(0,z-8.65)**2
 }
 export const benchAxis = x => -3.19+.215*Math.sin((x-65.95)*2.55)
 export const deskGaps = [[62.55,64.95],[66.95,arcade.left]]
@@ -292,7 +301,7 @@ export const fanWalk = [[76.46,1.28],[76.73,1.99],[72.4,1.51],[68.63,.82],[64.23
 // Alternative crossing on the terrace side of the sculpture. Keep the
 // direct walk and its reverse on the timber side for the video views.
 export const proaWalk = [
-  fanWalk[3],[68.1,3.09],[68,6.54],[67.62,8.94],[66.2,9.15],
+  fanWalk[3],[69.56,3.09],[70.14,6.54],[70.05,8.94],[68.62,9.81],[66.2,9.15],
   [63.52,9.15],[63.21,8.12],[61.66,7.91],[60.48,8.09],...fanWalk.slice(8,-1),[fan.door,15.27],
 ]
 export const fanReturn = [fanWalk.at(-1),fanWalk.at(-2),[fan.door,fan.side-.92],[fan.door,1.75],[62.22,.79],[64.56,.67],[66.31,.65],[69.64,.69],[72.18,1.35],[76.55,1.21]]
@@ -407,7 +416,7 @@ export const landing = {
   timber:83.42, door:-10.98, pier:83.21, palm:[83.56,86.97,3.54],
   benchWindows:[83.37,85.55], drum:[78.56,3.646,.565],
   tables:[[83.91,6.08],[86.44,6.27],[84.12,8.84],[86.73,8.54]],
-  stools:Array.from({length:5},(_,i)=>[78.56+i*.699,6.56]),
+  stools:Array.from({length:5},(_,i)=>[76.19,4.95+i*.48]),
   sign:[85.46,2.86], coffeeEnd:75.49, counter:[78.11,81.94,3.46,6.07],
 }
 // 13:47–49. Looking inland from the proa, the short stone flight and
@@ -418,7 +427,6 @@ export const cafeWing = {
 }
 // 13:49: uninterrupted timber from the proa to the toe of the ramp.
 // The lower pair turns past the end of the hull onto the carpet.
-export const cafeLip=(x,outer)=>checkin.end+bow(x-checkin.center)-(outer?0:checkin.run/2)
 export function cafeStepX(z,t){
   const u=ratio(z,2.74,7.68)
   // The first riser bows toward the display and straightens by the rail.
@@ -440,18 +448,15 @@ export function beachFloor(x, z) {
   if ((x >= landing.head && z < 6.1) || (x>=82 && z<=11.9)) return hall
   if (z < -4.95) return hall
   if (x < 61.55) return deck
-  // The carpet wraps around the exposed end of the first two treads.
-  if (x < pedestal.x)
-    return deck + (fan.mid-deck)*ratio(x-carpetLip(z),0,fan.run)*ratio(z,2.97,2.51)
-  if (z <= 2.74)
-    return deck + (fan.mid-deck)*ratio(x-carpetLip(z),0,fan.run) +
-      (hall-fan.mid)*ratio(x-retailLip(z),0,fan.run)
+  if(z>=checkin.end)return deck
+  const timber=deck+(fan.mid-deck)*ratio(x-carpetLip(z),0,fan.run)
+  if(z<=2.74)return timber+(hall-fan.mid)*ratio(x-retailLip(z),0,fan.run)
   const w=cafeWing
   if (z<w.rail && x>=cafeStepX(z,0))
     return fan.mid+(hall-fan.mid)*ratio(x,cafeStepX(z,0),cafeStepX(z,1))
   if (x>=w.foot && z>=w.rail && z<=w.edge+.14)
     return fan.mid+(hall-fan.mid)*ratio(x,w.foot,w.head)
-  return deck+(fan.mid-deck)*ratio(z,cafeLip(x,true),cafeLip(x,false))
+  return timber
 }
 // Dusit Place North opens through the shop bay past the lobby. Local
 // offsets are fitted to the video; the branch topology follows the 2F plan.
@@ -783,6 +788,8 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (atProa(x,z) || Math.hypot(x-columnX,z-columnZ)<fan.windowRadius+.25 ||
         near(columnX,columnZ-.81,.59,.36) || near(...fan.glassPot,.54,.54) ||
         near(60.87,9.19,.47,.47))return false
+    if(fan.bed.some(([a,b])=>Math.hypot(x-a,z-b)<.66) ||
+       fan.tillTables.some(([a,b])=>Math.hypot(x-a,z-b)<1.03))return false
     if (fan.lowTables.some(b=>near(fan.lowRow,b,.81,1.28)))return false
     if (portal(x,z) || corner(x,z)) {
       if(z>fan.side-.37 && x<61.86) return Math.abs(x-fan.door)<.76
@@ -827,11 +834,13 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       return !near(...m.counter,2.38,1.76) && !rect(109,117.14,3.34,8.8) &&
         !near(122.51,6.36,.68,.65) && !rect(109,m.stair[1]+.35,-5.34,-2.13)
     }
+    if(level===1 && (l.stools.some(([X,Z])=>near(X,Z,.47,.47)) ||
+        rect(76.38,77.32,4.69,7.32)))return false
     if(level===1 && x>=cafeWing.foot-.32 && x<82.64 && z>=5.5 && z<=12.43){
       const {head,rail,edge,pot}=cafeWing
       if(z>edge-.32 || x<head+.32 && Math.abs(z-rail)<.32)return false
       if(x>l.counter[0]-.32 && z<l.counter[3]+.33 || x>81.49 && z<6.79)return false
-      if(near(...pot,.58,.58)||l.stools.some(([X,Z])=>near(X,Z,.47,.47)))return false
+      if(near(...pot,.58,.58))return false
       if(x>=82 && (z>10.02 || l.tables.some(([a,b])=>near(a,b,1.28,.73))))return false
       return true
     }
@@ -945,10 +954,14 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       return true
     if (x >= 85) return false
     if (x >= 82) return between(z, 0.39, 3.48)
-    if (rect(59.5, fan.gateX+.5, 20.07, 21.94)) return true
-    if (z>fan.side && z<26 && x<terraceGlassX(z)+.36) return false
+    if (rect(59.5,69.46,20.07,21.94))return true
+    if(x>=fan.turnX-.35 && Math.abs(z-galleryGlassZ(x))<.36 && Math.abs(x-fan.gateX)>.78)return false
+    if(Math.abs(x-fan.gateX)<1.52 && Math.abs(x-fan.gateX)>.78 &&
+       z>galleryGlassZ(x) && z<galleryGlassZ(x)+1.38)return false
+    if(z>fan.side && z<fan.returnEnd+.32 && x<terraceGlassX(z)+.36)return false
+    if(z>=22.02 && x<69.3)return false
     if (!rect(62, 81.53, -3.97, 25.5) && !rect(81.5, 82, 0.39, 3.48)) return false
-    if (near(...fan.pier,.58,.62)) return false
+    if(near(...fan.pier,.58,.62)||fan.terracePots.some(([a,b,r])=>Math.hypot(x-a,z-b)<.27+.36*r))return false
     if (rect(l.coffeeEnd-.26,l.counter[0]+.2,2.64,5.49))return false
     if (z < 4.3) {
       if (z > 3.73 && x > 78.1) return false
@@ -968,14 +981,13 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (free) return true
     if (fan.glassPlants.some(b=>near(terraceGlassX(b)+.6,b,.48,.48)))return false
     for (const [a, b] of [
-      [75.44, 11.64],
       [81.21, 12.92],
       [69.52, 22.75],
       [69.72, 18.49],
       [75.44, 17.5],
     ])
       if (near(a, b, 0.68, 0.68)) return false
-    return !near(76.59, 14.17, 2.66, 2.1) && !rect(70, 77.5, 23, 24.77)
+    return !near(78.58, 16.24, 2.66, 2.1) && !rect(70, 77.5, 23, 24.77)
   }
   if (!level && rect(53.18, 57.75, 135.83, 137.47)) return true
   if(level===1 && z>130 && z<146){
@@ -1362,7 +1374,7 @@ export const cafePassViews=[
   ['cafe-gallery','두짓비치 · 전시 벽 아래 통로',...galleryApproach.at(-1),1.31,-.096,1,72],
 ]
 export const cafePassTours=[
-  [...galleryApproach,...galleryRamp,[71.75,7.68],[68.43,7.23]],
+  [...galleryApproach,...galleryRamp,[71.75,7.68],[70.12,7.23]],
   [...galleryRamp].reverse().concat([...galleryApproach].reverse()),
   [...gallerySteps,...galleryApproach.slice(0,-1).reverse()],
   [...gallerySteps].reverse().concat([[71.75,4.76],[71.75,1.66],[75.43,1.09]]),
@@ -1385,7 +1397,7 @@ export const linkWalk = [
   [94.42,-3.66],[93.28,-4.69],...landingWalk,
   [71.75, 1.8],
   [71.75, 8.75],
-  [71.75, 20.99],
+  [fan.gateX, 20.99],
   [58.64, 20.99],
 ]
 export const wellWalk = [
@@ -1693,7 +1705,7 @@ export const hotelViews = [
   ['arcade', '두짓비치 · 로비 진입', 89.31, 1.75, 1.57, -0.09, 1],
   ['beach-lobby', '두짓비치 · 로비', 71.21,-8.73,.367,-.099, 1],
   ['palm-cafe', '두짓비치 · 팜 카페', 55.25,-8.63,1.56,-.041, 1],
-  ['beach-terrace', '두짓비치 · 테라스', fan.gateX+1.6, 20.98, 1.57, -0.08, 1],
+  ['beach-terrace', '두짓비치 · 카펫에서 테라스 문으로', fan.gateX, 12.83, Math.PI, -.035, 1],
   ['link-stairs', '연결로 · 하층 계단', 103.61, 22.05, 0.246, -0.319, 1],
   ['place-entry', '두짓 플레이스 · 진입 홀', 94.4, 7.62, -.018, -.044, 1],
   ['aquarium', '아쿠아리움 · 상가 아트리움', 117.04, -1.88, -2.03, -.31, 1],
@@ -1782,9 +1794,9 @@ export const hotelViews = [
   ['fan-window','두짓비치 · 창가 살롱',...fanWalk[6],1.898,.023,1],
   ['fan-door','두짓비치 · 창가 테라스 문',59.46,8.58,2.877,-.04,1],
   ['fan-back','두짓비치 · 테라스에서 홀로',fan.door,15.27,.13,.141,0],
-  ['fan-timber','두짓비치 · 원목 단과 곡면 발코니',63.41,3.46,-1.46,.088,1],
+  ['fan-timber','두짓비치 · 카펫에서 본 범선과 전시 벽',63.6,9.15,-.94,.09,1,62],
   ['fan-cafe','두짓비치 · 카페 앞 두 단',72.18,1.35,-1.682,-.027,1],
-  ['fan-sail','두짓비치 · 돛과 원목 기둥',...fanWalk[1],1.865,-.043,1],
+  ['fan-sail','두짓비치 · 단말기에서 본 카페와 유리문',63.34,.82,-2.42,-.047,1,65],
   ['fan-bar','두짓비치 · 뱀부 바',59.41,.59,.18,.008,1],
   ['fan-profile','두짓비치 · 범선 뒤로 돌아 테라스까지',...proaWalk[0],2.366,-.046,1],
   ['fan-arc','두짓비치 · 곡면 아래 좌석',66.31,.65,-1.66,.39,1],

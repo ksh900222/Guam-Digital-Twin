@@ -1012,11 +1012,16 @@ for (let j = 0; j < 19; j++) {
 }
 dot(499, 301, 19, '#835837')
 sub(596, 290, '목재 기둥')
+add('<g transform="rotate(-36 344 363)">')
 rect(300,350,88,26,'#b08154',7)
 line('M310 363Q339 349 372 363Q342 377 310 363', '#65482d', 2, wood)
 line('M331 356L369 363L331 367Z','#785636',1,'#fff3db')
 rect(376,352,10,7,'#263c45',1)
-sub(345, 400, '범선 · 오른쪽 단말기')
+add('</g>')
+line('M368 314 Q394 316 415 341','#876445',12)
+line('M368 314 Q394 316 415 341','#779267',8)
+sub(390, 394, '단말기')
+sub(308, 347, '범선')
 rect(267,417,71,23,'#8f664d',3,'none')
 txt(303,434,'카페',14,'#fff')
 // 13:47–49. The glass ramp and the two curved risers meet the same landing.
@@ -1024,7 +1029,7 @@ rect(129,412,88,54,'#f0e9df',4)
 for(const x of [146,179])for(const y of [426,453])dot(x,y,5,'#947051')
 line('M216 411H227V465H216','#508d86',2,'#c7dfdb')
 line('M230 411Q247 416 265 411M230 417Q247 422 265 417','#648c86',3)
-for(let i=0;i<5;i++)dot(260,425+i*7,2.6,'#584334')
+for(let i=0;i<5;i++)dot(245+i*7,423,2.6,'#584334')
 line('M210 463H262','#343235',4)
 route('M96 402L126 439H221V391L261 370','sim')
 sub(171,482,'대기석')
@@ -1078,7 +1083,7 @@ point(
   368,
   818,
   '범선과 원목 기둥',
-  '카페에서 범선을 바라보면 왼쪽 정면 문에서 원목 기둥까지 유리벽이 비스듬히 이어집니다. 기둥 옆에서 창이 돌아가고 옆문 너머로 테라스가 보입니다. 위쪽 조명 띠는 완만한 곡선이고 바 쪽 천장은 직각입니다.',
+  '범선의 단말기 쪽에서 보면 왼쪽에 카페와 두 단, 오른쪽에 테라스 문이 있습니다. 카펫으로 돌아가서 돛을 바라보면 오른쪽으로 경사로와 붉은 전시물 세 점이 보입니다.',
   'fan-sail','','영상 · 곡률과 간격 추정',
 )
 point(
@@ -2763,7 +2768,7 @@ function revisedSheets({
   s = maps.find((m) => m.k === 'M')
 }
 
-function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, terraceGlassX, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, cafeWing, cafePassTours, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
+function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk, coffeeBack, plaza, directoryWalk, desk,deskWalk,palmWalk,deskReturn,deskCross, fan, galleryGlassZ, proaPoint, islandOffset, salonGroups, fanWalk, proaWalk, linkWalk, bendNodes, southLink, mall, mallFlights, southTour, landing, landingWalk, cafeWing, cafePassTours, northWalk, hotelViews, lobbyEsc, cafeEdge }) {
   const X = (z) => 943 - (z + 8) * (z < -8 ? 3.89 : 5.75),
     Y = (x) => 97 + (x - 53) * 5.13
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
@@ -2784,12 +2789,21 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   modelBox(61.55, -5, 21.45, 31, floor)
   modelBox(fan.front,-4.95,61.55-fan.front,fan.side+4.95,floor)
   line('M'+X(-4.95)+' '+Y(fan.front)+'H'+X(fan.side)+'V'+Y(fan.door-1.04)+
-    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.gateZ)+' '+Y(terraceGlassX(fan.gateZ))+
-    'M'+X(22.28)+' '+Y(fan.gateX)+'H'+X(26),'#418aa5',3)
+    'M'+X(fan.side)+' '+Y(fan.door+1.04)+'V'+Y(fan.hinge)+'L'+X(fan.returnEnd)+' '+Y(fan.turnX)+
+    'L'+X(galleryGlassZ(fan.gateX-1.12))+' '+Y(fan.gateX-1.12)+
+    'M'+X(galleryGlassZ(fan.gateX+1.12))+' '+Y(fan.gateX+1.12)+'L'+X(fan.galleryZ)+' '+Y(82)+
+    'M'+X(22.28)+' '+Y(68.94)+'H'+X(26),'#418aa5',3)
   for(const [x,z,row] of salonGroups)dot(X(z),Y(x),2.6,row?'#b08c67':'#403a42')
   for(const z of fan.lowTables)dot(X(z),Y(fan.lowRow),2.1,'#544332')
-  const {x,z,halfX,halfZ}=fan.pedestal
-  modelBox(x-halfX,z-halfZ,2*halfX,2*halfZ,wood)
+  for(const [x,z] of fan.tillTables)dot(X(z),Y(x),2.2,'#544332')
+  const trace=points=>'M'+points.map(([x,z])=>X(z)+' '+Y(x)).join('L')
+  line(trace(fan.bed),'#78935f',4)
+  const {halfX,halfZ}=fan.pedestal
+  const plinthEdge=sign=>Array.from({length:17},(_,i)=>{
+    const v=halfZ*(i/8-1)
+    return proaPoint(islandOffset(v)+sign*halfX,v)
+  })
+  line(trace([...plinthEdge(1),...plinthEdge(-1).reverse()])+'Z',wall,1,wood)
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')
   dot(X(fan.drum[1]),Y(fan.drum[0]),4,'#8d582e')
   modelBox(45.8,-22.44,36.2,17.49,floor)

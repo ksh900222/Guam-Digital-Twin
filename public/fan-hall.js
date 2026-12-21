@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
-import { fan, terraceGlassX, salonGroups, checkin, cafeLip, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, terraceGlassX, salonGroups, checkin, galleryGlassZ, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
-const {deck,hall,center,width}=checkin
+const {deck,hall}=checkin
 const {front,side,door,mid,pedestal}=fan
 export const terraceHead=deck+6.03, crown=deck+7.42
 const tray=deck+6.34
@@ -12,7 +12,7 @@ const corner=fan.windowDrum[1], endZ=fan.returnEnd
 // Leave a curved reveal over the café. At the drum the cove turns
 // with the glass, retaining a strip of plaster over all seven lights.
 const revealX=z=>z<corner ? 61.89+.022*Math.max(0,z-6.44)**2 :
-  62.093+.612*(z-corner)+.002*(z-corner)**2
+  62.093+.876*(z-corner)+.002*(z-corner)**2
 const ink=0x201c1d, brass=0xad824d, ivory=0xf2ede2, silk=0xffefd7, walnut=0x58301e,
   drum=0xa06234, bronze=0x4a3024, shale=0x797370
 
@@ -44,6 +44,7 @@ export function fanHall(h, ceiling){
   salon(h,ceiling)
   canopy(h,ceiling)
   proa(h)
+  carpetBed(h)
   bar(h)
 }
 
@@ -58,7 +59,7 @@ function ceilingBays(h,ceiling){
   box(71.77,crown+.083,5.9,20.51,.166,21.92,ivory)
   box(65.925,crown+.083,19.56,8.77,.166,5.5,ivory)
   wall(70.31,19.54,.18,5.56,ivory,deck+3.79,ceiling-deck-3.79)
-  wall(65.93,endZ,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
+  wall(65.93,22.28,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
   wall(82,8.89,.17,5.78,ivory,deck+3.8,ceiling-deck-3.8)
   wall(82,14.29,.17,5.03,ivory,head,ceiling-head)
   // Rectangular white inset over the window seats. The outer corner
@@ -108,11 +109,11 @@ function ceilingBays(h,ceiling){
     strip(a,b,offset(-.01),offset(.47),head+.49,.125,ivory)
     strip(a,b,offset(.0),offset(.07),head+.45,.039,bronze,metal)
   }
-  for(let i=0;i<10;i++){
+  for(let i=0;i<7;i++){
     const a=start+.13+i*2.4
     strip(a,a+2.12,offset(.98),offset(1.14),crown-.025,.028,ink,metal,5)
   }
-  for(let i=0;i<18;i++){
+  for(let i=0;i<14;i++){
     const z=start+.78+1.34*i, x=revealX(z)+.31
     if(Math.abs(z-corner)<.57)continue
     rod(x,head+.467,z,.082,.048,bronze,metal)
@@ -124,42 +125,39 @@ function ceilingBays(h,ceiling){
 function landing(h){
   const {part,box,wall,metal,stone,floor,wood}=h
   // Both ends of every tread follow the same arcs as beachFloor.
-  function sweep(left,right,top,depth,color,material,cross=false,z1=-4.95,z2=2.74){
-    const g=new T.BoxGeometry(1,depth,1,cross?64:1,1,cross?1:64)
-    const v=g.attributes.position
-    const start=pedestal.x+pedestal.halfX
-    const coordinate=t=>cross ? start+(t+.5)*(center+width/2-start) : z1+(t+.5)*(z2-z1)
-    const a=coordinate(0), b=(left(a)+right(a))/2
+  function sweep(left,right,top,depth,color,material,z1=-4.95,z2=2.74){
+    const g=new T.BoxGeometry(1,depth,1,1,1,64)
+    const v=g.attributes.position, mz=(z1+z2)/2, mx=(left(mz)+right(mz))/2
     for(let i=0;i<v.count;i++){
-      const p=coordinate(cross?v.getX(i):v.getZ(i))
-      const q=((cross?v.getZ(i):v.getX(i))<0?left:right)(p)
-      v.setXYZ(i,cross?p-a:q-b,v.getY(i),cross?q-b:p-a)
+      const z=mz+v.getZ(i)*(z2-z1)
+      v.setXYZ(i,(v.getX(i)<0?left:right)(z)-mx,v.getY(i),z-mz)
     }
     g.computeVertexNormals()
-    part(g,cross?a:b,top-depth/2,cross?b:a,1,1,1,color,material)
+    part(g,mx,top-depth/2,mz,1,1,1,color,material)
   }
-  sweep(()=>61.78,carpetLip,deck+.016,.016,0x746054,h.rug)
-  for(const [lip,y] of [[carpetLip,deck],[retailLip,mid]]){
+  const timber=z=>carpetLip(z)+fan.run
+  // Continue the carpet to the glass. A narrow stone border follows the
+  // curved face of the plinth instead of a rectangular patch of marble.
+  const border=z=>Math.max(61.79,carpetLip(z)-.34)
+  sweep(()=>61.78,border,deck+.016,.016,0x746054,h.rug,-4.95,side)
+  sweep(z=>terraceGlassX(z)+.08,border,deck+.016,.016,0x746054,h.rug,side,checkin.end)
+  for(const [lip,y,last] of [[carpetLip,deck,checkin.end],[retailLip,mid,2.74]]){
     for(let i=0;i<2;i++){
       const edge=z=>lip(z)+i*fan.run/2
       const top=y+.12*(i+1)
-      sweep(edge,z=>edge(z)+fan.run/2,top,top-deck,0xa69d8e,stone)
-      sweep(edge,z=>edge(z)+.044,top+.004,.01,bronze,metal)
-      sweep(z=>edge(z)+.052,z=>edge(z)+.068,top+.004,.01,brass,metal)
+      sweep(edge,z=>edge(z)+fan.run/2,top,top-deck,i?0xe8c195:0xa69d8e,i?floor:stone,-4.95,last)
+      sweep(edge,z=>edge(z)+.044,top+.004,.01,bronze,metal,-4.95,last)
+      sweep(z=>edge(z)+.052,z=>edge(z)+.068,top+.004,.01,brass,metal,-4.95,last)
     }
   }
-  sweep(z=>carpetLip(z)+fan.run,retailLip,mid,mid-deck,0xe8c195,floor)
+  sweep(timber,retailLip,mid,mid-deck,0xe8c195,floor)
   sweep(z=>retailLip(z)+fan.run,()=>78.75,hall,hall-deck,ivory,stone)
-  for(let i=0;i<2;i++){
-    const edge=x=>cafeLip(x,i)
-    const top=mid-i*.12
-    sweep(i?x=>cafeLip(x,false):()=>2.74,edge,top,top-deck,i?0xada296:0xe8c195,i?stone:floor,true)
-    sweep(x=>edge(x)-.075,edge,top+.004,.01,bronze,metal,true)
-  }
+  sweep(timber,z=>cafeStepX(z,0),mid,mid-deck,0xe8c195,floor,2.74,cafeWing.rail)
+  sweep(timber,()=>cafeWing.foot,mid,mid-deck,0xe8c195,floor,cafeWing.rail,checkin.end)
   // Continue the upper pair around the end of the café, right up to the
   // glass. Use a separate sweep so the handrail meets a flat landing.
   const sideBand=(left,right,top,height,color)=>
-    sweep(left,right,top,height,color,stone,false,2.74,cafeWing.rail)
+    sweep(left,right,top,height,color,stone,2.74,cafeWing.rail)
   for(let i=0;i<2;i++){
     const edge=z=>cafeStepX(z,i/2), top=mid+(i+1)*(hall-mid)/2
     sideBand(edge,z=>cafeStepX(z,(i+1)/2),top,top-deck,0x788e85)
@@ -199,14 +197,6 @@ function salon(h,ceiling){
     if(open){
       member(c,deck+2.66,b-a,.164,.122,ink,metal)
       for(const sign of [-1,1]){
-        if(!returning){
-          const z=c+sign*1.116, hinge=terraceGlassX(z)
-          wall(hinge-.54,z,1.08,.032,0xb0d5e0,deck,2.65,windowPane)
-          for(const h of [.059,2.591])box(hinge-.54,deck+h,z,1.1,.118,.09,ink,metal)
-          wall(hinge-1.08,z,.095,.097,ink,deck,2.65,metal)
-          box(hinge-.86,deck+1.18,z-sign*.112,.043,.69,.048,brass,metal)
-          continue
-        }
         const x=c+sign*1.024
         wall(x,side+.51,.036,1.02,0xd1e9f3,deck,2.65,windowPane)
         for(const y of [deck+.051,deck+2.596])box(x,y,side+.51,.089,.108,1.05,ink,metal)
@@ -223,11 +213,11 @@ function salon(h,ceiling){
   for(let i=0;i<9;i++)bay(-4.95+i*span/9,-4.95+(i+1)*span/9)
   const posts=[front,53.98,55.41,56.84,door-1.04,door+1.04,fan.hinge]
   for(let i=1;i<posts.length;i++)bay(posts[i-1],posts[i],true,i===5)
-  // 13:38. Six mullion intervals lead into the double door. The two
-  // open leaves have independent hinges along the same diagonal.
-  const pitch=(fan.gateZ-side)/6
-  for(let i=0;i<6;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
-  bay(fan.gateZ,endZ,false,true,fan.gateX)
+  // 0:36 and 4:59. A continuous angled run turns at the pier, then
+  // the double doors and the gallery share one transom line.
+  const pitch=(endZ-side)/5
+  for(let i=0;i<5;i++)bay(side+i*pitch,side+(i+1)*pitch,false,false,fan.hinge)
+  galleryWindows(h,ceiling)
   wall(front,center,.27,span,ivory,top,ceiling-top)
   wall(57.05,side,9,.27,ivory,tray,ceiling-tray)
   // The cream parapet has a projecting cap and a recessed horizontal joint
@@ -241,16 +231,15 @@ function salon(h,ceiling){
   box(57.19,deck+.008,center,9.19,.016,span-.14,0x746054,rug)
   // Continue the carpet past both faces of the column. Clip its outer
   // edge to the glass so the outdoor paving stays visible on the terrace.
-  box(62.47,deck+.008,6.23,1.37,.016,7.34,0x746054,rug)
   const edge=new T.Shape()
-  edge.moveTo(fan.hinge+.12,0)
-  edge.lineTo(68.36,0)
-  edge.lineTo(68.36,-6.1)
-  edge.lineTo(terraceGlassX(side+6.1)+.12,-6.1)
+  edge.moveTo(terraceGlassX(checkin.end)+.08,-checkin.end)
+  edge.lineTo(carpetLip(checkin.end)-.34,-checkin.end)
+  edge.lineTo(73.34,-galleryGlassZ(73.34)+.08)
+  edge.lineTo(fan.turnX+.08,-endZ+.08)
   edge.closePath()
   const runner=new T.ShapeGeometry(edge)
   runner.rotateX(-pi/2)
-  h.part(runner,0,deck+.016,side,1,1,1,0x746054,rug)
+  h.part(runner,0,deck+.016,0,1,1,1,0x746054,rug)
   box(door,deck+.022,side-.83,2.06,.013,1.51,0x383836,rug)
   box(door,deck-.073,12.82,2.26,.148,2.3,0xcab89d,stone)
   box(door,deck+.02,side,2.02,.035,.123,brass,metal)
@@ -260,11 +249,43 @@ function salon(h,ceiling){
   planter(60.87,9.19,.72,deck,1)
   planter(...fan.glassPot,.84,deck,2)
   const [x,z]=fan.windowDrum
+  // The vertical amber insert and dark menu mark the turn at 0:36.
+  for(let i=0;i<4;i++){
+    box(x+.27,deck+1.66+1.22*i,z-.629,.48,1.195,.055,0xffc263,glow,-.41)
+    h.u.roomLights.add(x+.36,deck+1.61+1.22*i,z-.78,.94)
+  }
   box(x,deck+.072,z-.81,.68,.12,.24,bronze,metal)
   box(x,deck+.786,z-.81,.64,1.32,.047,0xc6a16a,metal)
   box(x,deck+.723,z-.837,.56,1.05,.016,0x55382b,h.wood)
   h.lettering(x,deck+1.34,z-.842,.49,.078,pi,'BAMBU','#432823')
   for(let i=0;i<5;i++)box(x,deck+.93-i*.102,z-.849,.35-i*.034,.012,.009,0xe1bd8a,metal)
+}
+
+function galleryWindows(h,ceiling){
+  const {box,wall,windowPane,metal,glow,rod}=h
+  const {turnX,gateX}=fan, yaw=Math.atan2(endZ-fan.galleryZ,82-turnX)
+  const slope=1/cos(yaw), H=terraceHead-deck
+  const grid=[turnX,68.85,gateX-1.12,gateX+1.12]
+  for(let i=1;i<=5;i++)grid.push(grid[3]+(82-grid[3])*i/5)
+  for(const x of grid)wall(x,galleryGlassZ(x),.096,.16,ink,deck,H,metal)
+  for(let i=1;i<grid.length;i++){
+    const x=(grid[i]+grid[i-1])/2,z=galleryGlassZ(x),width=(grid[i]-grid[i-1])*slope
+    const sill=i===3?2.69:.08
+    box(x,deck+(sill+H)/2,z,width-.06,H-sill,.024,0xc4dfec,windowPane,yaw)
+    for(const y of [sill,3.16,5.46])box(x,deck+y,z,width,.101,.165,ink,metal,yaw)
+    box(x,(terraceHead+ceiling)/2,z,width,ceiling-terraceHead,.21,ivory,undefined,yaw)
+    box(x-.14,terraceHead+.22,z-.46,width,.42,.96,ivory,undefined,yaw)
+    rod(x-.16,terraceHead-.013,z-.53,.063,.028,silk,glow)
+    h.u.roomLights.add(x-.16,terraceHead-.08,z-.53,1.17)
+  }
+  for(const k of [-1,1]){
+    const x=gateX+k*1.12,z=galleryGlassZ(x)
+    wall(x,z+.55,.03,1.1,0xb2d3df,deck,2.64,windowPane)
+    wall(x,z+1.1,.094,.094,ink,deck,2.64,metal)
+    for(const y of [.05,2.59])box(x,deck+y,z+.55,.09,.1,1.12,ink,metal)
+    box(x-.09*k,deck+1.12,z+.91,.042,.49,.045,brass,metal)
+  }
+  box(gateX,deck+.023,galleryGlassZ(gateX)-.62,2.16,.013,1.09,0x403932,h.rug,yaw)
 }
 
 function canopy(h,ceiling){
@@ -291,6 +312,8 @@ function canopy(h,ceiling){
       const a=angle+i*L, y=crown-.11-.014*(i%6)
       part(sector,x,y,z,1,1,1,i%6===0?0x392725:0x4a3531,wood,a)
       box(x+sin(a)*r/2,y-.124,z+cos(a)*r/2,.058,.207,r,ink,wood,a)
+      if(x>70 && i%6===0)
+        box(x+sin(a)*r*.55,y+.067,z+cos(a)*r*.55,.105,.052,r*.85,0x2465ec,glow,a)
       if(i%4===1)rod(x+sin(a+.05)*r*.85,y-.1,z+cos(a+.05)*r*.85,.063,.06,silk,glow)
     }
   }
@@ -319,9 +342,35 @@ function canopy(h,ceiling){
   wall(72.8,-2.16,.81,.81,0x403934,mid,y-mid,metal)
 }
 
+// At 4:56–59 the bed ends short of the terminal, leaving a crossing
+// to the carpet. Rounded ends share the same centreline as collision.
+function carpetBed(h){
+  const {part,stone,wood,rod}=h
+  const path=new T.CatmullRomCurve3(fan.bed.map(([x,z])=>new T.Vector3(x,0,z)))
+  for(const [r,Y,H,c,m] of [[.37,0,.53,walnut,wood],[.395,.53,.052,brass,stone],[.32,.582,.012,0x38271e,stone]]){
+    const g=new T.BoxGeometry(1,H,1,1,1,24), v=g.attributes.position
+    for(let i=0;i<v.count;i++){
+      const t=.5+v.getZ(i), p=path.getPoint(t), a=path.getTangent(t)
+      const d=v.getX(i)*2*r
+      v.setXYZ(i,p.x+d*a.z-62,v.getY(i),p.z-d*a.x-3.6)
+    }
+    g.computeVertexNormals()
+    part(g,62,deck+Y+H/2,3.6,1,1,1,c,m)
+    for(const [x,z] of [fan.bed[0],fan.bed.at(-1)])rod(x,deck+Y+H/2,z,r-.002,H-.003,c,m)
+  }
+  for(const [i,[x,z]] of fan.bed.entries()){
+    if(i===1){
+      part(new T.CylinderGeometry(.25,.16,.83,4),x,deck+.999,z,1,1,1,ink,h.metal,pi/4)
+      h.planter(x,z,.76,deck+1.003,0,true)
+    }else h.planter(x,z,i%2?.45:.65,deck+.22,1,true)
+  }
+}
+
 function proa(h){
   const {box,rod,wood,metal,stone,part,leaves,blade,cloth}=h
-  const {x,z,halfX:w,halfZ:d,radius:r}=pedestal
+  const {halfX:w,halfZ:d,radius:r}=pedestal
+  h.frame(pedestal.x,0,pedestal.z,pedestal.yaw)
+  const x=0,z=0
   // The stone cap and the collision shape have the same rounded corners.
   function layer(inset,bottom,height,color,material){
     const X=w-inset,Z=d-inset,R=r-inset
@@ -347,9 +396,9 @@ function proa(h){
   for(const sign of [-1,1]){
     for(let j=-27;j<=27;j++)box(x+sign*(w-.06)+islandOffset(j*(d-r)/27),deck+.399,z+j*(d-r)/27,.015,.549,.012,bronze,wood)
     for(let j=-5;j<=5;j++)box(x+j*.085+islandOffset(sign*(d-.06)),deck+.399,z+sign*(d-.06),.012,.549,.015,bronze,wood)
-    const Z=z+sign*(d-.52),X=x+islandOffset(Z-z)+sign*.06
+    const Z=z+sign*(d-.58),X=x+islandOffset(Z-z)+sign*.31
     part(new T.CylinderGeometry(.22,.145,.99,4),X,deck+1.261,Z,1,1,1,ink,metal,pi/4)
-    h.planter(X,Z,.58,deck+1.38,0,true)
+    h.planter(X,Z,.47,deck+1.46,0,true)
   }
   let seed=819
   const sample=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -363,8 +412,7 @@ function proa(h){
       part(blade,x+islandOffset(dz)+side*.575+.07*sin(a),deck+.882,z+dz+.07*cos(a),.091,.32,.123,j%2?0x627834:0x436432,leaves,a,.36+.19*(j%6))
     }
   }
-  // Looking towards the sea (-X), +Z is screen left. The short yard
-  // and high end of the sail are opposite the terminal (13:24).
+  // High end of the sail opposite the terminal (13:24).
   const a=pi/2+Math.atan(.122),y=deck+.81,scale=.965
   // The raised ends and the two yards are visible in profile at 13:38.
   const hull=new T.BoxGeometry(4.01,.478,.559,42,1,4)
@@ -408,12 +456,13 @@ function proa(h){
     const t=j/8
     stay([-1.83+3.75*t,.86,-.052-.24*sin(t*pi)],[-.68,3.47,-.052],.005,0xc4ac81)
   }
-  const kioskX=x+islandOffset(.28-d)-.41,kioskZ=z-d+.28
+  const kioskX=x+islandOffset(.28-d)-.18,kioskZ=z-d+.28
   box(kioskX,deck+.813,kioskZ,.434,.09,.366,ink,metal,-2.18)
   box(kioskX,deck+.855,kioskZ,.382,.02,.31,shale,metal,-2.18)
   rod(kioskX,deck+.883,kioskZ,.062,.282,ink)
   box(kioskX,deck+1.067,kioskZ,.432,.291,.06,ink,metal,-2.18,-.6)
   box(kioskX-.028,deck+1.095,kioskZ-.021,.389,.25,.023,0x53737b,metal,-2.18,-.6)
+  h.frame(0,0,0)
 }
 
 function bar(h){
@@ -491,21 +540,21 @@ function loungeSeats(h){
   horseshoe.closePath()
   const back=new T.ExtrudeGeometry(horseshoe,{depth:.114,bevelThickness:.006,bevelSize:.005,bevelSegments:2})
   back.rotateX(-pi/2)
-  for(const z of fan.lowTables){
-    const x=fan.lowRow
+  for(const [x,z] of [...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.tillTables]){
+    const timber=x>64, y=(timber?mid:deck)+.018
     rod(x,y+.458,z,.362,.038,ink,metal)
     rod(x,y+.236,z,.051,.446,bronze)
-    rod(x+.519,y+.202,z,.214,.36,ink,cloth)
+    if(!timber)rod(x+.519,y+.202,z,.214,.36,ink,cloth)
     for(const k of [-1,1]){
-      const Z=z+.727*k
+      const Z=z+(timber?.403:.727)*k, X=x+(timber?.401:0)*k
       for(const i of [-1,1])for(const j of [-1,1])
-        rod(x+i*.183,y+.153,Z+j*.18,.019,.304,ink)
-      rod(x,y+.289,Z,.295,.048,ink,wood)
-      part(cushion,x,y+.375,Z,.552,.154,.521,0xdcd1bf,cloth,-k*.52)
-      const yaw=-k*2.56
+        rod(X+i*.183,y+.153,Z+j*.18,.019,.304,ink)
+      rod(X,y+.289,Z,.295,.048,ink,wood)
+      part(cushion,X,y+.375,Z,.552,.154,.521,0xdcd1bf,cloth,-k*.52)
+      const yaw=timber?(k===1?-2.36:.78):-k*2.56
       for(const a of [-.84,.84])
-        rod(x-.305*sin(yaw+a),y+.448,Z-.305*cos(yaw+a),.024,.321,ink)
-      part(back,x,y+.558,Z,1,1,1,ink,wood,yaw)
+        rod(X-.305*sin(yaw+a),y+.448,Z-.305*cos(yaw+a),.024,.321,ink)
+      part(back,X,y+.558,Z,1,1,1,ink,wood,yaw)
     }
   }
   for(const z of fan.windowSeats){

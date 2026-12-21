@@ -389,18 +389,21 @@ function kiosk(h){
   box(81.599,y+.98,5.18,.46,.31,.52,steel,metal)
   box(81.586,y+1.116,5.18,.52,.112,.554,espresso,metal)
   // The five ladder backs face the high serving ledge at 13:48.
-  box(80.025,y+1.126,6.106,3.867,.055,.316,ivory,stone)
-  wall(80.025,6.052,3.866,.066,graphite,y,1.11,stone)
-  for(const [x,Z] of l.stools){
+  // The ledge presents its long face to the boat, not the back aisle.
+  box(76.81,y+1.126,5.86,.56,.055,2.53,ivory,stone)
+  wall(76.88,5.86,.31,2.5,graphite,y,1.11,stone)
+  for(const [x,z] of l.stools){
+    h.frame(x,0,z,-pi/2)
     for(const dx of [-.18,.18]){
-      for(const dz of [-.17,.17])rod(x+dx,y+.42,Z+dz,.014,.84,charcoal,metal)
-      box(x+dx,y+.326,Z,.024,.023,.36,charcoal,metal)
-      box(x+dx,y+1.07,Z+.19,.024,.462,.022,charcoal,metal,0,-.079)
+      for(const dz of [-.17,.17])rod(dx,y+.42,dz,.014,.84,charcoal,metal)
+      box(dx,y+.326,0,.024,.023,.36,charcoal,metal)
+      box(dx,y+1.07,.19,.024,.462,.022,charcoal,metal,0,-.079)
     }
-    box(x,y+.86,Z,.406,.078,.4,espresso,wood)
-    box(x,y+.33,Z-.17,.38,.025,.029,bronze,metal)
-    for(let j=0;j<6;j++)box(x,y+.954+.064*j,Z+.18+j*.005,.377,.034,.022,walnut,wood)
+    box(0,y+.86,0,.406,.078,.4,espresso,wood)
+    box(0,y+.33,-.17,.38,.025,.029,bronze,metal)
+    for(let j=0;j<6;j++)box(0,y+.954+.064*j,.18+j*.005,.377,.034,.022,walnut,wood)
   }
+  h.frame(0,0,0)
   // Slats have actual gaps, an inset frame and steel supports.
   for(const x of [78.98,81.76])for(const Z of [4.194,5.757])
     wall(x,Z,.065,.065,charcoal,y+.85,1.933,metal)
