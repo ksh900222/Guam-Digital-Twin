@@ -497,7 +497,7 @@ function kiosk(h){
 // Reverse view at 13:47. The ramp meets the stools at the high end,
 // leaving the waiting bay accessible across the whole of the opening.
 function gallery(h){
-  const {wall,box,part,rod,stone,metal,glow,wood,railPane,sphere,planter,u}=h
+  const {wall,box,stone,metal,wood,railPane,planter}=h
   const {foot,head,rail,edge,pot}=cafeWing
   const {mid}=fan, rise=y-mid
   function paving(a,b,c,d,top,color){
@@ -528,40 +528,6 @@ function gallery(h){
   for(let i=0;i<6;i++)planter(76.31+i*.963,11.57,.56+i%3*.086,y+.013,0,true)
   const [px,pz]=pot
   counterPalm(h,px,pz)
-
-  // Face the exhibits towards the café. The ramp runs along the back
-  // of the portal and the step landing passes in front of the jambs.
-  const arch=cafeWing.portal, black=0x252326
-  h.frame(arch.x,0,arch.z,-pi/2)
-  wall(0,0,.35,5.94,black,y+2.822,4.114,wood)
-  for(const k of [-1,1]){
-    wall(0,k*arch.post,.357,.604,black,y,2.83,wood)
-    wall(0,k*arch.post,.37,.62,bronze,y,.108,metal)
-    box(0,y+2.806,k*2.345,.341,.344,.341,black,wood,0,pi/4)
-  }
-  for(const z of [-1.65,-.53,.58,1.7]){
-    rod(.057,y+2.813,z,.057,.025,lit,glow)
-    u.roomLights.add(arch.x-z,y+2.756,arch.z+.057,1.14)
-  }
-  const ring=new T.TorusGeometry(.324,.067,8,32)
-  for(let i=0;i<3;i++){
-    const z=(i-1)*1.535
-    wall(-.192,z,.038,1.485,0x55202b,y+4.224,2.102,wood)
-    box(-.393,y+4.22,z,.458,.104,1.534,walnut,wood)
-    box(-.411,y+6.32,z,.488,.116,1.534,black,wood)
-    box(-.474,y+6.251,z,.082,.026,.915,0xffdbad,glow)
-    u.roomLights.add(arch.x-z,y+6.17,arch.z-.56,1.47)
-    wall(-.433,z,.264,.68,bronze,y+4.27,.1,metal)
-    part(ring,-.429,y+4.948,z,1.103,1.55,1,0x774126,wood,pi/2)
-    rod(-.429,y+5.073,z,.071,1.4,bronze,wood)
-    part(sphere,-.429,y+5.754,z,.122,.152,.109,walnut,wood)
-    for(const k of [-1,1]){
-      box(-.439,y+5.232,z+k*.149,.124,1.217,.091,0x904f2e,wood,0,k*(.29+i*.09))
-      part(sphere,-.431,y+5.786,z+k*(.32+.051*i),.081,.12,.08,bronze,metal)
-    }
-  }
-  for(let j=0;j<=3;j++)wall(-.404,(j-1.5)*1.535,.44,.051,black,y+4.244,2.083,wood)
-  h.frame(0,0,0)
 }
 
 // The gold planter is a landmark at the end of the stools. Fold each

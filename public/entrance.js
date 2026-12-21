@@ -1274,9 +1274,8 @@ export function entrance(scene, u, kit) {
   flush(scene, false)
   const ceiling = 12.36
   fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
-  // Low parapet along the open gallery side of the terrace.
-  wall(82,14.28,.18,5.02,cream,deck,.86,stone)
-  box(82,deck+.89,14.28,.32,.065,5.02,oak,wood)
+  // Solid return from the display wall to the café side of the lounge.
+  wall(82,14.28,.18,5.02,cream,deck,terraceHead-deck)
   wall(82,17.13,.21,.69,cream,deck,3.82)
   box(83.65,terraceHead+.09,14.28,3.32,.18,5.02,cream)
   for(const z of [12.19,13.68,15.17,16.49]){
@@ -1291,7 +1290,10 @@ export function entrance(scene, u, kit) {
   // Keep the lower roof over the reception branch and terrace walkway.
   box(76.18,deck+3.91,21.4,11.75,.22,9.26,cream)
   box(65.925,deck+3.91,24.155,8.77,.22,3.75,cream)
-  wall(76.18,16.8,11.75,.18,cream,deck+3.79,ceiling-deck-3.79)
+  // The exhibition bay in fanHall replaces the left part of this header.
+  const [jamb,face]=fan.galleryPier
+  wall((jamb+82.055)/2,face,82.055-jamb,.18,cream,deck,ceiling-deck)
+  wall((jamb+fan.turnX)/2,face,jamb-fan.turnX,.18,cream,crown,ceiling-crown)
   wall(82, 18.69, 0.24, 2.45, cream, deck)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(75.47,26,13.06,.22,cream,deck,1.02,stone)
@@ -1325,15 +1327,14 @@ export function entrance(scene, u, kit) {
   lamps(62,70.31,22.3,26,deck)
   for (const [x, z] of [
     [69.52, 22.75],
-    [69.72, 18.49],
-    [75.44, 17.5],
+    fan.galleryPier,
   ]) {
-    wall(x,z,.774,.74,oak,deck,(z<16.8 || (x<70.31 && z<22.28)) ? crown-deck : 3.8,wood)
+    wall(x,z,.774,.74,oak,deck,x===jamb ? crown-deck : 3.8,wood)
     for (const h of [0.18, 1.89, 3.57]) box(x, deck + h, z, 0.81, 0.062, 0.79, bronze, metal)
   }
   // Terrace café tables, outside the diagonal. Keep the door axis clear.
   dining(63.12,16.88,deck,0xd3c7b6)
-  lounge(78.58, 16.24, deck)
+  lounge(...fan.alcove,deck)
   for (const x of [65.68, 71.62, 75.95]) dining(x, 23.88, deck, 0xa5774c)
   wall(82,22.76,.24,5.75,cream,deck)
   for(const z of [20.68,22.46,24.24]) {

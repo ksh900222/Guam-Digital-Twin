@@ -168,7 +168,8 @@ function draw() {
     (p.place ? link('../?place=' + p.place + '&time=13:00&speed=0' + (p.id==='D2'?'&fov=53':''), '현재 모델 ↗') : '')
   if (p.id === 'B2' || p.id === 'B4b') {
     $('links').insertAdjacentHTML('beforeend',
-      link('../?place=beach-terrace&time=13:00&speed=0','테라스 정면 문 ↗') +
+      link('../?place=retail-steps&time=13:00&speed=0','전시 벽 아래 통로 ↗') +
+      link('../?place=beach-terrace&time=13:00&speed=0','테라스 유리문 ↗') +
       link('../?place=fan-door&time=13:00&speed=0','살롱 옆문 ↗') +
       link('../?place=fan-profile&auto=1&time=13:00&speed=0','범선 뒤로 돌아보기 ↗') +
       link('../?place=fan-back&auto=1&time=13:00&speed=0','테라스에서 매장까지 ↗'))

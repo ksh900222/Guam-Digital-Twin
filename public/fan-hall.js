@@ -42,6 +42,7 @@ export function fanHall(h, ceiling){
   lettering(77.97,hall+3.75,-4.708,1.92,.176,0,'DUSIT PLACE   /   NORTH','#fff5d8')
   ceilingBays(h,ceiling)
   salon(h,ceiling)
+  exhibitionBay(h)
   canopy(h,ceiling)
   proa(h)
   carpetBed(h)
@@ -58,7 +59,7 @@ function ceilingBays(h,ceiling){
   box(65.93,ceiling+.12,19.56,8.79,.24,5.5,ivory)
   box(71.77,crown+.083,5.9,20.51,.166,21.92,ivory)
   box(65.925,crown+.083,19.56,8.77,.166,5.5,ivory)
-  wall(70.31,19.54,.18,5.56,ivory,deck+3.79,ceiling-deck-3.79)
+  wall(70.31,19.79,.18,5.06,ivory,deck+3.79,ceiling-deck-3.79)
   wall(65.93,22.28,8.76,.16,ivory,deck+3.8,ceiling-deck-3.8)
   wall(82,8.89,.17,5.78,ivory,deck+3.8,ceiling-deck-3.8)
   wall(82,14.29,.17,5.03,ivory,head,ceiling-head)
@@ -113,7 +114,7 @@ function ceilingBays(h,ceiling){
     const a=start+.13+i*2.4
     strip(a,a+2.12,offset(.98),offset(1.14),crown-.025,.028,ink,metal,5)
   }
-  for(let i=0;i<14;i++){
+  for(let i=0;i<13;i++){
     const z=start+.78+1.34*i, x=revealX(z)+.31
     if(Math.abs(z-corner)<.57)continue
     rod(x,head+.467,z,.082,.048,bronze,metal)
@@ -266,6 +267,105 @@ function salon(h,ceiling){
   box(x,deck+.723,z-.837,.56,1.05,.016,0x55382b,h.wood)
   h.lettering(x,deck+1.34,z-.842,.49,.078,pi,'BAMBU','#432823')
   for(let i=0;i<5;i++)box(x,deck+.93-i*.102,z-.849,.35-i*.034,.012,.009,0xe1bd8a,metal)
+}
+
+// 13:48 and 0:41. The exhibits are recessed into the wall over the
+// terrace walk. Its right end shares the mullion at the angled doors.
+function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
+  const [jamb,face]=fan.galleryPier
+  const start=fan.turnX+.29, end=jamb-.387
+  const x=(start+end)/2, width=end-start, soffit=deck+3.8, sill=soffit+.63
+  const dark=0x292632, span=width-.94, pitch=span/3
+  // Extend the existing low ceiling to the oblique window pier.
+  const join=70.305, depth=22.28-face
+  box((join+fan.turnX)/2,soffit+.11,face+depth/2,join-fan.turnX,.22,depth,ivory)
+  for(const X of [68.12,69.56])for(const Z of [18.14,20.3]){
+    rod(X,soffit-.014,Z,.071,.033,silk,glow)
+    u.roomLights.add(X,soffit-.085,Z,1.19)
+  }
+  // Timber continues left from the display and turns
+  // back to the café above the seating bay. Leave the ramp rail low.
+  const cornerX=81.91, veneer=0x91512e
+  function panels(a,b,low,n,side){
+    const step=(b-a)/n
+    for(let i=0;i<n;i++){
+      const center=a+(i+.5)*step
+      const strip=(h,H,color,d)=>{
+        if(side)wall(cornerX-d/2,center,d,step+.001,color,h,H,wood)
+        else wall(center,face-.09-d/2,step+.001,d,color,h,H,wood)
+      }
+      strip(low,crown-low,veneer,.06)
+      for(let h=crown-.94;h>low;h-=.94)strip(h,.014,walnut,.066)
+    }
+  }
+  panels(jamb+.38,cornerX,deck,5,false)
+  panels(11.82,face-.12,deck,4,true)
+  panels(6,11.82,deck+3.8,5,true)
+  // Recessed dark trim in the panelling behind the café canopy.
+  for(const level of [deck+.18,deck+3.8,crown-.2])
+    box(78.8,level,face-.17,6.1,.044,.062,walnut,wood)
+  box(79.17,deck+5.51,face-.175,3.11,1.19,.07,walnut,wood)
+  for(let i=-3;i<=3;i++)
+    box(79.17+i*.428,deck+5.51,face-.218,.385,1.08,.028,0x28201d,wood)
+  for(const X of [76.74,78.83,80.92]){
+    rod(X,crown-.119,face-.55,.074,.032,bronze,metal)
+    rod(X,crown-.14,face-.55,.052,.014,silk,glow)
+    u.roomLights.add(X,crown-.239,face-.55,1.24)
+  }
+  box(78.72,crown-.05,face-.42,6.39,.107,.854,ivory)
+  // Deep shadow line below the display, light plaster on the underside.
+  wall(x,face-.067,width,.272,dark,soffit,sill-soffit,wood)
+  wall(x,face+.488,width,.14,dark,sill,crown-sill,wood)
+  wall(x,face+.15,width,.56,dark,sill,.066,wood)
+  wall(x,face+.136,width,.573,dark,crown-.135,.14,wood)
+  for(const k of [-1,1]){
+    const X=x+k*(width/2-.209)
+    wall(X,face+.165,.42,.68,dark,sill,crown-sill,wood)
+    wall(X,face-.11,.42,.214,dark,deck,soffit-deck,wood)
+    box(X-k*.21,soffit,face-.114,.293,.286,.18,dark,wood,0,0,pi/4)
+  }
+  for(let i=-1;i<=1;i++){
+    const X=x+i*pitch
+    wall(X,face-.103,pitch-.012,.019,0x485461,sill+.05,.684,railPane)
+    wall(X,face+.398,pitch*.812,.047,0x441c2c,sill+.29,2.42,wood)
+    box(X,crown-.16,face+.038,1.48,.059,.218,bronze,metal)
+    box(X,crown-.195,face+.038,1.37,.017,.165,0xffebd9,glow)
+    u.roomLights.add(X,crown-.348,face+.074,1.49)
+  }
+  box(x,sill+.75,face-.103,width-.832,.041,.055,bronze,metal)
+  // One texture for all three panels. The precise motifs aren't visible
+  // in the footage, so use original curved strokes in the red ground.
+  panel(x,sill+1.496,face+.37,span,2.36,pi,c=>{
+    c.scale(256,768)
+    for(let i=0;i<3;i++){
+      c.save()
+      c.translate(i+.5,0)
+      c.beginPath()
+      c.rect(-.386,0,.772,1)
+      c.clip()
+      const wash=c.createLinearGradient(0,0,0,1)
+      for(const [stop,tone] of [[0,'#dc817d'],[.12,'#9c263e'],[.45,'#761f35'],[1,'#331726']])
+        wash.addColorStop(stop,tone)
+      c.fillStyle=wash
+      c.fillRect(-.4,0,.8,1)
+      c.translate(.09*(i-1),.5+.064*i)
+      c.rotate((i-1)*.46)
+      c.scale(.78+.24*i,1.13)
+      for(let j=0;j<12;j++){
+        c.rotate(.45+i*.074)
+        c.beginPath()
+        c.moveTo(-.03,0)
+        c.bezierCurveTo(-.44,-.24,.14,-.17,.06,-.52)
+        c.quadraticCurveTo(.27,-.16,0,0)
+        c.fillStyle=j%3?'#38142389':'#cc76554d'
+        c.fill()
+        c.lineWidth=.006
+        c.strokeStyle='#f3ba8c83'
+        c.stroke()
+      }
+      c.restore()
+    }
+  })
 }
 
 function canopy(h,ceiling){

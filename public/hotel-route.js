@@ -243,8 +243,11 @@ const ratio = (v, lo, hi) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
 export const fan = {
   front:52.55, side:9.96, apron:11.7, door:59.32, hinge:61.55, turnX:67.14, returnEnd:16.32, mid:2.73, run:.8,
   drum:[62.33,-2], windowDrum:[62.01,9.48], windowRadius:.7, glassPot:[62.56,10.44], pier:[67.14,16.32],
+  // The opening is in the existing terrace header, between the end
+  // of the glass and the timber pier beside the low seating.
+  galleryPier:[75.44,16.8], alcove:[78.86,14.5],
   boat:[pedestal.x,pedestal.z], pedestal,
-  terracePots:[[70.14,16.94,1.16],[73.98,16.14,1.29],[76.25,14.43,.9]],
+  terracePots:[[68.15,16.83,1.16],[74.62,16.16,1.29],[76.14,15.85,.9]],
   glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
   bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
@@ -436,8 +439,6 @@ export const landing = {
 // Widths are fitted to the existing kiosk and bench bay.
 export const cafeWing = {
   foot:74.4, steps:75.49, head:80.4, rail:9.12, edge:11.08, pot:[77.82,6.35],
-  // The opening is parallel to the ramp. Turn across it at the landing.
-  portal:{x:79.28,z:8.48,post:2.653},
 }
 // 13:49: uninterrupted timber from the proa to the toe of the ramp.
 // The lower pair turns past the end of the hull onto the carpet.
@@ -850,8 +851,6 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     }
     if(level===1 && (l.stools.some(([X,Z])=>near(X,Z,.47,.47)) ||
         rect(76.38,77.32,4.69,7.32)))return false
-    const arch=cafeWing.portal
-    if(level===1 && Math.abs(z-arch.z)<.46 && Math.abs(Math.abs(x-arch.x)-arch.post)<.59)return false
     if(level===1 && x>=cafeWing.foot-.32 && x<82.64 && z>=5.5 && z<=12.43){
       const {head,rail,edge,pot}=cafeWing
       if(z>edge-.32 || x<head+.32 && Math.abs(z-rail)<.32)return false
@@ -978,7 +977,10 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if(!free && near(63.12,16.88,1.58,.88))return false
     if(z>=22.02 && x<69.3)return false
     if (!rect(62, 81.53, -3.97, 25.5) && !rect(81.5, 82, 0.39, 3.48)) return false
-    if(near(...fan.pier,.58,.62)||fan.terracePots.some(([a,b,r])=>Math.hypot(x-a,z-b)<.27+.36*r))return false
+    if(near(...fan.pier,.58,.62)||near(...fan.galleryPier,.68,.75))return false
+    const [jamb,face]=fan.galleryPier
+    if(Math.abs(z-face)<.5 && (x>jamb-.99 || x<fan.turnX+1 && x>fan.turnX-.41))return false
+    if(fan.terracePots.some(([a,b,r])=>Math.hypot(x-a,z-b)<.27+.36*r))return false
     if (rect(l.coffeeEnd-.26,l.counter[0]+.2,2.64,5.49))return false
     if (z < 4.3) {
       if (z > 3.73 && x > 78.1) return false
@@ -1000,11 +1002,9 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     for (const [a, b] of [
       [81.21, 12.92],
       [69.52, 22.75],
-      [69.72, 18.49],
-      [75.44, 17.5],
     ])
       if (near(a, b, 0.68, 0.68)) return false
-    return !near(78.58, 16.24, 2.66, 2.1) && !rect(70, 77.5, 23, 24.77)
+    return !near(...fan.alcove,2.66,2.1) && !rect(70, 77.5, 23, 24.77)
   }
   if (!level && rect(53.18, 57.75, 135.83, 137.47)) return true
   if(level===1 && z>130 && z<146){
@@ -1382,13 +1382,13 @@ export const coffeeCornerTours=[
 // Enter from the window seats, then return by the café steps.
 const galleryApproach=[[88.35,1.75],[88.35,4.52],[88.18,6.42],[88.17,7.38],
   [85.27,7.38],[84.31,7.61],[82.45,7.61],[81.18,7.7]]
-const galleryRamp=[[81.18,cafeWing.portal.z],[81.18,10],[79.73,10],[74.22,10],[71.75,10]]
+const galleryRamp=[[81.18,10],[79.73,10],[74.22,10],[71.75,10]]
 const gallerySteps=[[71.75,7.68],[74.23,7.68],[75.62,7.68],[81.18,7.7]]
 export const cafePassViews=[
   ['cafe-arrival','두짓비치 · 대기석에서 범선으로',...galleryApproach[0],2.48,-.065,1,74],
   ['cafe-ramp','두짓비치 · 유리 난간 경사로',...galleryRamp.at(-1),-1.36,.065,1,71],
   ['cafe-steps','두짓비치 · 카페 옆 두 단',...gallerySteps[0],-1.62,.085,1,72],
-  ['cafe-gallery','두짓비치 · 전시 벽 아래 통로',...galleryApproach.at(-1),1.31,-.096,1,72],
+  ['cafe-gallery','두짓비치 · 카페 계단 내려가기',...galleryApproach.at(-1),1.31,-.096,1,72],
 ]
 export const cafePassTours=[
   [...galleryApproach,...galleryRamp,[71.75,7.68],[70.12,7.23]],
@@ -1728,7 +1728,7 @@ export const hotelViews = [
   ['aquarium', '아쿠아리움 · 상가 아트리움', 117.04, -1.88, -2.03, -.31, 1],
   ['coffee', '북관 2층 · 호놀룰루 커피', ...coffeeWalk.at(-1),1.57,-.012,1],
   ['fan-hall', '두짓비치 · 곡면 홀', 79.98, 2.71, 1.44, 0.15, 1],
-  ['retail-steps', '두짓비치 · 매장 앞 단차', 71.76, 7.24, -0.69, -0.07, 1],
+  ['retail-steps', '두짓비치 · 전시 벽 아래 통로', 71.76, 7.24, 3.092, .145, 1, 65],
   ['check-in', '두짓비치 · 체크인', 71.56,-9.96,.071,-.081, 1],
   ['aquarium-desk', '아쿠아리움 · 안내대 내려다보기', 118.7, -1.54, -2.73, -.691, 1],
   ['boutiques', '남관 · 레아레아 쇼윈도', 118.5, -2.55, -.92, -.02, 1],
@@ -1811,7 +1811,7 @@ export const hotelViews = [
   ['fan-window','두짓비치 · 창가 살롱',...fanWalk[6],1.898,.023,1],
   ['fan-door','두짓비치 · 창가 테라스 문',59.46,8.58,2.877,-.04,1],
   ['fan-back','두짓비치 · 테라스에서 홀로',fan.door,15.27,.13,.141,0],
-  ['fan-timber','두짓비치 · 카펫에서 본 범선과 전시 벽',63.6,9.15,-.94,.09,1,62],
+  ['fan-timber','두짓비치 · 카펫에서 본 범선과 카페',63.6,9.15,-.94,.09,1,62],
   ['fan-cafe','두짓비치 · 카페 앞 두 단',72.18,1.35,-1.682,-.027,1],
   ['fan-sail','두짓비치 · 단말기에서 본 카페와 유리문',63.34,.82,-2.42,-.047,1,65],
   ['fan-bar','두짓비치 · 뱀부 바',59.41,.59,.18,.008,1],
@@ -2304,6 +2304,10 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   }
   if (level === 1 && dx < 0 && z < 3 && between(x, 74.3, 84.3))
     return [71.62, -0.68, 0.17 + 0.135 * Math.sin((84.3 - x) * 0.314)]
+  if(level===1 && dz>0 && between(z,7.2,17.1) && between(x,71.55,71.95) && destination===linkWalk.at(-1)){
+    const t=ratio(z,8.75,14.2)
+    return [71.29+.46*t,z+5,.145-.19*t]
+  }
   if (level === 1 && dz > 0 && between(z, 3.21, 8.19) && between(x, 70, 73)) return [71.75, 11, -0.31]
   if (level === 1 && dz > 0 && between(z, 9.15, 13) && between(x, 70, 72)) return [65.29, 6.69, -0.12]
   if (level === 1 && dz > 0 && between(z, 17, 20.79) && between(x, 70, 72)) return [81, 21.23, -0.03]

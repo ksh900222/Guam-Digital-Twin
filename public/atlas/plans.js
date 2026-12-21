@@ -1031,8 +1031,9 @@ for(const x of [146,179])for(const y of [426,453])dot(x,y,5,'#947051')
 line('M216 411H227V465H216','#508d86',2,'#c7dfdb')
 line('M230 411Q247 416 265 411M230 417Q247 422 265 417','#648c86',3)
 for(let i=0;i<5;i++)dot(245+i*7,423,2.6,'#584334')
-line('M235 431V462','#343235',2,'none','stroke-dasharray="3 3"')
-for(const y of [431,462])rect(232,y-3,6,6,'#343235',1)
+line('M110 364V412','#343235',2,'none','stroke-dasharray="3 3"')
+line('M110 412V465H129','#8f664d',4)
+dot(110,412,5,'#865d3d')
 route('M96 402L126 439H200V449H221V391L261 370','sim')
 sub(171,482,'대기석')
 line('M340 439V419H355','#418aa5',4)
@@ -1077,7 +1078,7 @@ point(
   'C',
 )
 point('B1a',221,396,828,'카페 옆 경사로',
-  '범선 쪽 목재 바닥에서 유리 난간을 따라 올라가 끝에서 옆으로 꺾으면 붉은 전시물 아래 통로로 들어갑니다. 옆에는 돌계단 두 단과 높은 의자 다섯 개가 있습니다. 폭과 기울기는 추정했습니다.',
+  '유리 난간을 따라 올라가면 카페 옆 대기석으로 이어집니다. 옆에는 돌계단 두 단과 높은 의자 다섯 개가 있습니다. 폭과 기울기는 추정했습니다.',
   'cafe-ramp','','영상 · 배치 추정')
 point(
   'B2',
@@ -1085,7 +1086,7 @@ point(
   368,
   818,
   '범선과 원목 기둥',
-  '범선의 단말기 쪽에서 보면 왼쪽에 카페와 두 단, 오른쪽에 테라스 문이 있습니다. 카펫으로 돌아가서 돛을 바라보면 오른쪽으로 경사로와 붉은 전시물 세 점이 보입니다.',
+  '단말기에서 보면 원목 기둥 왼쪽에 붉은 장식 세 점과 그 아래 통로가 있습니다. 통로 왼편은 목재 벽이고 기둥 오른편은 테라스 유리문입니다.',
   'fan-sail','','영상 · 곡률과 간격 추정',
 )
 point(
@@ -2806,7 +2807,9 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
     return proaPoint(islandOffset(v)+sign*halfX,v)
   })
   line(trace([...plinthEdge(1),...plinthEdge(-1).reverse()])+'Z',wall,1,wood)
-  dot(X(fan.pier[1]),Y(fan.pier[0]),3,'#8d582e')
+  const [galleryX,galleryZ]=fan.galleryPier
+  line('M'+X(galleryZ)+' '+Y(galleryX)+'V'+Y(82)+'H'+X(11.89),'#8d582e',3)
+  for(const [x,z] of [fan.pier,fan.galleryPier])dot(X(z),Y(x),3,'#8d582e')
   dot(X(fan.windowDrum[1]),Y(fan.windowDrum[0]),4,'#8d582e')
   dot(X(fan.drum[1]),Y(fan.drum[0]),4,'#8d582e')
   modelBox(45.8,-22.44,36.2,17.49,floor)
@@ -2887,8 +2890,6 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   for(const x of [foot,(foot+steps)/2,steps])
     line('M'+U(rail)+' '+V(x)+'Q'+U(6)+' '+(V(x)-4)+' '+U(2.74)+' '+V(x),'#698686',1.8)
   for(const [x,z] of l.stools)dot(U(z),V(x),2.9,'#534533')
-  const arch=cafeWing.portal
-  for(const x of [arch.x-arch.post,arch.x+arch.post])bay(x-.3,arch.z-.18,x+.3,arch.z+.18,wall)
   route('M'+cafePassTours[0].filter(([x])=>x>=74).map(([x,z])=>U(z)+' '+V(x)).join('L'),'sim')
   bay(southLink.courtX,southLink.courtZ,l.outer,11.89,park)
   bay(l.head,l.far,l.end,l.rail,sky)

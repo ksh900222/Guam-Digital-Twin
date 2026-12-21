@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, cafePassTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, gatePoint, terraceGate, cafeWing, proaPoint, islandOffset, salonGroups,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, gatePoint, terraceGate, proaPoint, islandOffset, salonGroups,
       well,
       mall,
       checkin,
@@ -515,10 +515,17 @@ try {
     for(const [x,z] of [[68.5,15.91],[71.75,14.92],[74.65,14.04]]){
       if(!grounds.allowed(x,z,x,z-.03,false,1))throw Error('Old gallery partition '+x)
     }
-    const arch=cafeWing.portal
+    for(const x of [76.627,81.933]){
+      if(!grounds.allowed(x,8.48,x,8.45,false,1))throw Error('Ghost café post '+x)
+    }
+    for(const [x,z] of [fan.galleryPier,[78.9,16.8],[67.67,16.8],[74.9,16.8]]){
+      if(grounds.allowed(x,z,x,z-.03,true,1))throw Error('Gallery wall missing '+x)
+    }
     for(const sign of [-1,1]){
-      const post=arch.x+sign*arch.post
-      if(grounds.allowed(post,arch.z,post,arch.z-.03,false,1))throw Error('Missing gallery post')
+      for(let i=-85;i<=85;i++){
+        const z=fan.galleryPier[1]+i*.025
+        if(!grounds.allowed(71.75,z,71.75,z-sign*.025,false,1))throw Error('Gallery passage '+z)
+      }
       for(let i=-60;i<=60;i++){
         const [x,z]=gatePoint(0,i*.025)
         if(!grounds.allowed(x,z,...gatePoint(0,(i-sign)*.025),false,1))throw Error('Obstructed glass door '+i)
@@ -1258,14 +1265,14 @@ try {
     if(!(Math.abs(s0-s1)<.03 && a>s1+.12 && b>a+.65 && c>b+1.25 && c<68))
       throw Error('Lounge soffit lost straight or curved section '+[s0,s1,a,b,c])
     const underside=(x,z)=>10+distance(new T.Vector3(x,10,z),new T.Vector3(x,15,z))
-    for(const z of [10,14,18]){
-      if(Math.abs(underside(69,z)-14.17)>.08)throw Error('Roof intersects café bay '+z)
+    for(const [z,roof] of [[10,14.17],[14,14.17],[18,10.55]]){
+      if(Math.abs(underside(69,z)-roof)>.08)throw Error('Roof intersects café bay '+z)
     }
     for(const x of [55,59]){
       if(Math.abs(underside(x,3.6)-13.09)>.05 || !(underside(x,1)>13.95 && underside(x,1)<14.22))
         throw Error('Missing right-angle return at stage '+x)
     }
-    const {fan:salonPlan,terraceGlassX,terraceGate,gatePoint,cafeWing,proaPoint}=await import('/hotel-route.js')
+    const {fan:salonPlan,terraceGlassX,terraceGate,gatePoint,proaPoint}=await import('/hotel-route.js')
     for(const z of [12.42,14.93]){
       const hit=69-distance(new T.Vector3(69,10.53,z),new T.Vector3(60,10.53,z))
       if(!(Math.abs(hit-terraceGlassX(z))<.04))throw Error('Terrace glass position '+[z,hit])
@@ -1295,12 +1302,26 @@ try {
       const d=distance(at(-.8),at(.8))
       if(y<9 ? isFinite(d) : !(Math.abs(d-.8)<.04))throw Error('Oblique door or transom '+[y,d])
     }
-    const arch=cafeWing.portal
-    for(const x of [arch.x-arch.post,81.18,arch.x+arch.post]){
-      for(const y of [8.87,10.84]){
-        const hit=distance(new T.Vector3(x,y,arch.z-.55),new T.Vector3(x,y,arch.z+.55))
-        if(x===81.18 && y<9 ? isFinite(hit) : !(Math.abs(hit-.375)<.03))
-          throw Error('Quarter-turn portal '+[x,y,hit])
+    // The café landing no longer carries a freestanding display.
+    for(const x of [76.627,79.28,81.933]){
+      for(const y of [8.87,10.84,12.45]){
+        const d=distance(new T.Vector3(x,y,7.98),new T.Vector3(x,y,8.96))
+        if(isFinite(d))throw Error('Obsolete café arch '+[x,y,d])
+      }
+    }
+    // From the terminal, the three inset panels are left of the glass
+    // pier, above the same passage as the low ceiling on the terrace.
+    const [jamb,face]=salonPlan.galleryPier
+    const center=(jamb+salonPlan.turnX)/2
+    const toWall=(x,y)=>distance(new T.Vector3(x,y,face-.7),new T.Vector3(x,y,face+.8))
+    for(const x of [center-2.2,center,center+2.2]){
+      if(isFinite(toWall(x,8.39)) || !(Math.abs(toWall(x,10.82)-.497)<.04) ||
+         !(Math.abs(toWall(x,12.54)-1.074)<.04))throw Error('Gallery opening or display '+x)
+      if(!(Math.abs(underside(x,19.8)-10.55)<.05))throw Error('Gallery ceiling '+x)
+    }
+    for(const x of [77,80.35]){
+      for(const y of [8.55,12.66]){
+        if(!(Math.abs(toWall(x,y)-.55)<.11))throw Error('Timber wall left of gallery '+[x,y])
       }
     }
     // Test in boat space so the canvas, peak and hull keep their
@@ -1314,10 +1335,9 @@ try {
       if(screen.length!==Number(expected) || screen.some(h=>!h.object.material.transparent||h.object.material.opacity>.7))
         throw Error('Sail orientation or opacity '+[y,v,screen.length])
     }
-    // At carpet eye height the three exhibits project right of the sail.
     // From the terminal the counter and the glass door bracket the bow.
     const side=(x,z,a,b)=>(salonPlan.boat[0]-x)*(b-z)-(salonPlan.boat[1]-z)*(a-x)
-    if(side(63.6,9.15,arch.x,arch.z-.5)<20 || side(63.34,.82,76.19,6)>-12 ||
+    if(side(63.34,.82,center,face)<0 || side(63.34,.82,76.19,6)>-12 ||
        side(63.34,.82,terraceGate.x,terraceGate.z)<3)
       throw Error('Proa landmark order')
     const barView=distance(new T.Vector3(salonPlan.door,8.39,salonPlan.side-.92),new T.Vector3(58.02,8.1,-3.87))
