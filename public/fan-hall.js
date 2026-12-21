@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { fan, terraceGlassX, salonGroups, checkin, terraceGate, gatePoint, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, landing as court, terraceGlassX, salonGroups, checkin, terraceGate, gatePoint, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall}=checkin
@@ -271,7 +271,7 @@ function salon(h,ceiling){
 
 // 13:48 and 0:41. The exhibits are recessed into the wall over the
 // terrace walk. Its right end shares the mullion at the angled doors.
-function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
+function exhibitionBay({box,wall,wood,cloth,metal,glow,rod,railPane,panel,u}){
   const [jamb,face]=fan.galleryPier
   const start=fan.turnX+.29, end=jamb-.387
   const x=(start+end)/2, width=end-start, soffit=deck+3.8, sill=soffit+.63
@@ -305,27 +305,38 @@ function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
   // The café blades end at the timber pier. Their fascia and the
   // long upper reveal run along Z. The stepped return, picture rail
   // and passage lintel all run along X, independent of the glass angle.
-  const lip=jamb-.36, from=6.32, to=face-.29, run=to-from
-  const reach=cornerX-lip, midZ=(from+to)/2, midX=(cornerX+lip)/2
-  const height=deck+4.23
+  const lip=jamb-.36, from=6.32, to=face-.29
+  const reach=cornerX-lip, midX=(cornerX+lip)/2
+  // 13:47–49 from the till and 0:39 across the carpet. One set
+  // of blades runs above the display, stools and ramp to the pier.
+  // The ends project past the load-bearing rails over the counter.
+  const height=deck+cafeWing.canopyRise
+  const leading=2.68, length=to-leading, edge=cafeWing.steps-.19
   for(const X of [lip+.051,cornerX-.16])
-    box(X,height-.099,midZ,.102,.124,run,ink,metal)
-  // Tie the free edge back to the slab, keeping the ramp clear below.
-  box(midX,height,from+.05,reach,.185,.1,ink,metal)
-  for(const Z of [from+.08,midZ]){
+    box(X,height-.099,(leading+to)/2,.102,.124,length,ink,metal)
+  box(edge+.32,height-.11,5.97,.1,.157,6.42,ink,metal)
+  for(const Z of [8.92,12.56]){
     const H=crown-height
-    rod(lip+.05,height+H/2,Z,.023,H,bronze,metal)
+    rod(lip+.05,height+H/2,Z,.021,H,bronze,metal)
   }
-  const count=Math.ceil(run/.41)
+  const count=Math.ceil(length/.326)
   for(let i=0;i<count;i++){
-    const Z=from+(i+.5)*run/count
-    box(midX,height,Z,reach,.185,.092,ink,metal)
-    if(i%4===1){
-      box(midX,height-.045,Z+.152,reach-.44,.091,.204,bronze,metal)
-      box(midX,height-.095,Z+.152,reach-.56,.016,.147,silk,glow)
-      u.roomLights.add(midX,height-.18,Z+.152,1.36)
+    const Z=leading+(i+.5)*length/count
+    // Keep a collar clear around the round timber shaft.
+    const [cx,cz,r]=court.drum, dz=Z-cz, gap=Math.sqrt(Math.max(0,(r+.115)**2-dz*dz))
+    const start=Z<cafeWing.rail?edge:lip
+    const slat=(a,b)=>box((a+b)/2,height,Z,b-a,.186,.093,ink,metal)
+    if(gap){
+      slat(start,cx-gap)
+      slat(cx+gap,cornerX)
+    }else slat(start,cornerX)
+    if(i%3===1)for(const X of [start+.71,80.97]){
+      rod(X,height-.114,Z,.125,.067,bronze,metal)
+      rod(X,height-.152,Z,.087,.016,silk,glow)
+      if(i%6===1)u.roomLights.add(X,height-.22,Z,1.46)
     }
   }
+  box((edge+lip)/2,height-.089,cafeWing.rail-.09,lip-edge,.124,.102,ink,metal)
   const inset=face-2.48
   box(cornerX-.54,crown-.147,(from+inset)/2,1.08,.298,inset-from,ivory)
   box(midX,crown-.147,(inset+to)/2,reach,.298,to-inset,ivory)
@@ -334,8 +345,27 @@ function exhibitionBay({box,wall,wood,metal,glow,rod,railPane,panel,u}){
     u.roomLights.add(cornerX-.55,crown-.41,Z,1.08)
   }
   box(midX,crown-.308,to-.15,reach-.84,.028,.055,0xffda9a,glow)
-  box(cornerX-.175,deck+5.28,12.05,.24,1.38,2.04,walnut,wood)
-  for(const k of [-1,1])box(cornerX-.301,deck+5.28,12.05+k*.47,.02,1.21,.865,bronze,metal)
+  // Upper inset in the timber lining, well above the open café.
+  // Reflections and warm blinds stay inside the recess.
+  const high=deck+5.57
+  box(cornerX-.16,high,9.89,.212,1.64,5.91,walnut,wood)
+  for(let i=0;i<6;i++){
+    const Z=7.53+i*.946
+    box(cornerX-.273,high,Z,.025,1.478,.928,i%3===1?0xefe4b9:0x766651,i%3===1?glow:metal)
+    box(cornerX-.296,high,Z,.014,1.49,.932,0x655951,railPane)
+    box(cornerX-.33,high,Z-.47,.112,1.55,.061,ink,metal)
+  }
+  for(const sign of [-1,1])box(cornerX-.33,high+sign*.764,9.89,.111,.064,5.77,ink,metal)
+  // Deep dark side returns and speaker boxes flank the three red panels.
+  for(const sign of [-1,1]){
+    const X=x+sign*(width/2-.292)
+    box(X,sill+1.65,face-.303,.402,.925,.4,ink,metal)
+    box(X,sill+1.65,face-.51,.367,.87,.022,0x13151b,cloth)
+    box(X,sill+.135,face-.215,.36,.127,.058,0xb5aa96,metal)
+  }
+  box(jamb,deck+2.63,face-.39,.172,.412,.093,bronze,metal)
+  box(jamb,deck+2.63,face-.45,.133,.338,.044,0xffce7f,glow)
+  u.roomLights.add(jamb,deck+2.63,face-.51,1.24)
   // Deep shadow line below the display, light plaster on the underside.
   wall(x,face-.067,width,.272,dark,soffit,sill-soffit,wood)
   wall(x,face+.488,width,.14,dark,sill,crown-sill,wood)
@@ -408,16 +438,22 @@ function canopy(h,ceiling){
   }
   // Sector joints converge at the drums. Keep the ceiling over the
   // window seats lower than the high fans on the timber landing.
-  for(const [x,z,angle,sweep,r] of [[cx,cz,-.21,2.28,7.96],[78.56,3.646,-2.65,1.94,5.54]]){
-    const n=24,L=sweep/n
-    const sector=new T.CylinderGeometry(r,r,.138,4,1,false,0,L+.0003)
+  // 0:30 and 0:39 show separate scalloped leaves on the café drum.
+  // The longest folds face the hall, the short ones clear the return.
+  for(const [x,z,angle,sweep,r] of [[cx,cz,-.21,2.28,7.96],[...court.drum.slice(0,2),-2.43,3.05,5.58]]){
+    const cafe=x>70, n=cafe?42:24, L=sweep/n
+    const sector=new T.CylinderGeometry(1,1,.138,4,1,false,0,L+.0003)
     for(let i=0;i<n;i++){
-      const a=angle+i*L, y=crown-.11-.014*(i%6)
-      part(sector,x,y,z,1,1,1,i%6===0?0x392725:0x4a3531,wood,a)
-      box(x+sin(a)*r/2,y-.124,z+cos(a)*r/2,.058,.207,r,ink,wood,a)
-      if(x>70 && i%6===0)
-        box(x+sin(a)*r*.55,y+.067,z+cos(a)*r*.55,.105,.052,r*.85,0x2465ec,glow,a)
-      if(i%4===1)rod(x+sin(a+.05)*r*.85,y-.1,z+cos(a+.05)*r*.85,.063,.06,silk,glow)
+      const a=angle+i*L, k=i%6
+      const len=cafe?r*(1.04-.032*(k-2.5)**2):r
+      const y=crown-(cafe?.22:.11)-.014*k
+      part(sector,x,y,z,len,1,len,k===0?0x392725:0x4a3531,wood,a)
+      box(x+sin(a)*len/2,y-.124,z+cos(a)*len/2,.058,.207,len,ink,wood,a)
+      if(cafe && !k){
+        const A=a+.021
+        box(x+sin(A)*len*.715,y-.093,z+cos(A)*len*.715,.058,.041,len*.55,0x1447ea,glow,A)
+      }
+      if(!cafe && i%4===1)rod(x+sin(a+.05)*r*.85,y-.1,z+cos(a+.05)*r*.85,.063,.06,silk,glow)
     }
   }
   const y=6.26
@@ -493,15 +529,21 @@ function proa(h){
     part(g,x,deck+bottom,z,1,1,1,color,material)
   }
   layer(.114,0,.12,bronze,wood)
-  layer(.062,.12,.559,0x8b4f2b,wood)
-  layer(0,.679,.064,shale,stone)
+  layer(.062,.12,.523,0x663620,wood)
+  layer(.036,.643,.036,bronze,metal)
+  layer(0,.679,.064,0x806658,stone)
   layer(.123,.743,.026,0x433529,stone)
   for(const sign of [-1,1]){
-    for(let j=-27;j<=27;j++)box(x+sign*(w-.06)+islandOffset(j*(d-r)/27),deck+.399,z+j*(d-r)/27,.015,.549,.012,bronze,wood)
-    for(let j=-5;j<=5;j++)box(x+j*.085+islandOffset(sign*(d-.06)),deck+.399,z+sign*(d-.06),.012,.549,.015,bronze,wood)
+    for(let j=-27;j<=27;j++)box(x+sign*(w-.06)+islandOffset(j*(d-r)/27),deck+.379,z+j*(d-r)/27,.015,.514,.012,bronze,wood)
+    for(let j=-5;j<=5;j++)box(x+j*.085+islandOffset(sign*(d-.06)),deck+.379,z+sign*(d-.06),.012,.514,.015,bronze,wood)
     const Z=z+sign*(d-.58),X=x+islandOffset(Z-z)+sign*.31
     part(new T.CylinderGeometry(.22,.145,.99,4),X,deck+1.261,Z,1,1,1,ink,metal,pi/4)
-    h.planter(X,Z,.47,deck+1.46,0,true)
+    h.planter(X,Z,.48,deck+1.46,0,true)
+    // The carpet side has a continuous low stone ledge below the pots.
+    for(let i=0;i<10;i++){
+      const v=sign*(i+.5)*(d-r)/10
+      box(islandOffset(v)-w+.075,deck+.754,v,.19,.036,.277,0x947864,stone,Math.atan(.122-.068*v))
+    }
   }
   let seed=819
   const sample=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -553,8 +595,8 @@ function proa(h){
   // In the backlit approach the mullions remain visible through the cloth.
   sail.transparent=true
   sail.depthWrite=false
-  sail.opacity=.53
-  part(g,x,y,z,scale,scale,scale,0xf4e5bd,sail,a)
+  sail.opacity=.68
+  part(g,x,y,z,scale,scale,scale,0xfff4e6,sail,a)
   for(let j=1;j<8;j++){
     const t=j/8
     stay([-1.83+3.75*t,.86,-.052-.24*sin(t*pi)],[-.68,3.47,-.052],.005,0xc4ac81)

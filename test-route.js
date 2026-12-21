@@ -1326,6 +1326,11 @@ try {
       const d=distance(new T.Vector3(77,10.87,z),new T.Vector3(79,10.87,z))
       if(!(Math.abs(d-.58)<.02))throw Error('Café canopy edge '+[z,d])
     }
+    // The same beam continues above the register and stool row.
+    for(const z of [3.25,5.67,7.22,8.76]){
+      if(Math.abs(underside(75.62,z)-10.79)>.025)
+        throw Error('Disconnected café return '+z)
+    }
     for(const x of [center-3.04,center,center+3.04]){
       if(isFinite(toWall(x,8.39)) || !(Math.abs(toWall(x,10.82)-.497)<.04) ||
          !(Math.abs(toWall(x,12.54)-1.074)<.04))throw Error('Gallery opening or display '+x)

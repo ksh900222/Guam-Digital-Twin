@@ -438,7 +438,7 @@ export const landing = {
 // the glazed ramp run side by side to the same opening under the gallery.
 // Widths are fitted to the existing kiosk and bench bay.
 export const cafeWing = {
-  foot:74.4, steps:75.49, head:80.4, rail:9.12, edge:11.08, pot:[77.82,6.35],
+  foot:74.4, steps:75.49, head:80.4, canopyRise:4.23, rail:9.12, edge:11.08, pot:[77.82,6.35],
 }
 // 13:49: uninterrupted timber from the proa to the toe of the ramp.
 // The lower pair turns past the end of the hull onto the carpet.

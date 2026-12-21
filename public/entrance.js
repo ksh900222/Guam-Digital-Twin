@@ -1300,6 +1300,10 @@ export function entrance(scene, u, kit) {
     rod(x,deck+3.78,25.42,.085,.033,silk,glow)
     u.roomLights.add(x,deck+3.61,25.42,1.7)
   }
+  // Leaves crown the sill behind the tables at the back of the passage.
+  box(74.56,deck+1.18,25.86,6.18,.29,.422,cream,stone)
+  for(let j=0;j<9;j++)
+    planter(71.85+j*.675,25.86,.36+.083*cos(j*2.4),deck+1.107,0,true)
   facade(68.94, 22.28, 26, deck)
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing

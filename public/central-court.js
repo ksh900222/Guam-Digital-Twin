@@ -352,13 +352,11 @@ function kiosk(h){
     rod(x,y+1.202,4.32,.084,.257,0xccb68e,railPane)
     rod(x,y+1.338,4.32,.104,.026,steel,metal)
   }
-  for(const x of [tip+.2,a-.21])wall(x,4.39,.056,.056,charcoal,y+.946,1.85,metal)
-  box(center,y+2.717,4.39,span,.17,.094,charcoal,metal)
-  for(let i=1;i<=10;i++){
-    const x=78.002-i*.262
-    box(x,y+2.862,3.963,.116,.185,2.748,charcoal,metal)
-    if(i%3===1)rod(x,y+2.756,3.21,.055,.035,lit,glow)
-  }
+  // The upper lattice is shared with the gallery, in fan-hall.
+  const lintel=checkin.deck+cafeWing.canopyRise-.12
+  for(const x of [tip+.2,a-.21])
+    wall(x,4.39,.075,.075,charcoal,y+.946,lintel-y-.946,metal)
+  box(center,lintel,4.39,span,.17,.094,charcoal,metal)
   h.planter(tip+.11,4.38,.468,y+.957,0)
   // Shallow display niches continue around the warm side.
   wall(a+.492,5.58,.243,.823,0x746453,y+.47,.57,wood)
@@ -404,20 +402,9 @@ function kiosk(h){
     for(let j=0;j<6;j++)box(0,y+.954+.064*j,.18+j*.005,.377,.034,.022,walnut,wood)
   }
   h.frame(0,0,0)
-  // Slats have actual gaps, an inset frame and steel supports.
   for(const x of [78.98,81.76])for(const Z of [4.194,5.757])
-    wall(x,Z,.065,.065,charcoal,y+.85,1.933,metal)
-  for(const Z of [4.115,5.757])box(80.06,y+2.71,Z,3.657,.184,.104,charcoal,metal)
-  for(let i=0;i<16;i++){
-    const x=78.002+i*.262
-    // Stop the canopy at the pillar instead of cutting through the screen.
-    const start=i<4?4.27:3.105
-    box(x,y+2.862,(start+6.435)/2,.116,.185,6.435-start,charcoal,metal)
-    if(i%3===1)for(const Z of i<4?[5.51]:[3.56,5.51]){
-      rod(x,y+2.762,Z,.054,.027,lit,glow)
-      u.roomLights.add(x,y+2.704,Z,1.31)
-    }
-  }
+    wall(x,Z,.073,.073,charcoal,y+.85,lintel-y-.85,metal)
+  for(const Z of [4.115,5.757])box(80.06,lintel,Z,3.657,.184,.104,charcoal,metal)
   // Only the corner on the hall side is a full drum.
   // From the register the wood pier is behind the camera at 13:09.
   // Return the glass guard along the gap to the planter end.
@@ -436,7 +423,7 @@ function kiosk(h){
   // Suspended order screen and the open end frame seen above the till.
   box(79.34,y+2.45,3.94,.689,.413,.064,espresso,metal,-2.81,-.32)
   box(79.33,y+2.44,3.903,.642,.375,.011,0x6489ce,metal,-2.81,-.32)
-  box(79.34,y+2.686,3.93,.035,.248,.042,charcoal,metal)
+  wall(79.34,3.93,.035,.042,charcoal,y+2.61,lintel-y-2.61,metal)
   // 13:46 reverse view. Open counter at the rear with cups and a
   // planter at the end of the glazed shelf.
   box(80.43,y+.891,5.807,1.03,.024,.382,espresso,metal)
