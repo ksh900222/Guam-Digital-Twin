@@ -1,3 +1,4 @@
+import { RoomBatch } from './room-batch.js'
 import { mobileDetail } from './mobile-detail.js'
 import { indexInstances, instancePass } from './instance-visibility.js'
 import { lite } from './render-profile.js'
@@ -120,6 +121,7 @@ export function regions(scene, renderer, u) {
     uploads = []
   let pending = 0
   const stats = { hidden: 0, proxy: 0, ready: 0, failed: 0 }
+  if (lite) Object.assign(stats, { roomCount: 0, dormant: 0, loads: 0, releases: 0 })
   function schedule(asset, priority) {
     if (asset && !asset.promise) asset.rank = Math.min(priority, asset.rank ?? Infinity)
   }
@@ -159,9 +161,16 @@ export function regions(scene, renderer, u) {
     if (plant) assets.add(plant.asset)
     if (finish) assets.add(finish)
     const lod = mesh.userData.lod
+    const deferred = mesh instanceof RoomBatch
+    if (deferred) {
+      stats.roomCount += mesh.total
+      stats.dormant += mesh.total
+      mesh.count = 0
+      mesh.visible = false
+    }
     records.push({
-      mesh,
-      index: indexInstances(mesh, source, plant, finish),
+      mesh, deferred, idle: 0,
+      index: deferred ? null : indexInstances(mesh, source, plant, finish),
       box,
       source,
       low,
@@ -192,6 +201,17 @@ export function regions(scene, renderer, u) {
   // otherwise bind a compact attribute that has not been uploaded yet.
   // The solar atlas may have consumed needsUpdate before update() runs.
   let shadowVersion, fullBuffers
+  function activate(r) {
+    const mesh = r.mesh
+    mesh.activate()
+    r.index = indexInstances(mesh, r.source, r.plant, r.finish)
+    // The clipped per-camera scratch buffers are independent of the full
+    // instance attributes. Reuse their bounded capacity across visits.
+    if (r.index && r.clips) Object.assign(r.index, r.clips)
+    r.clips = null
+    stats.dormant -= mesh.total
+    stats.loads++
+  }
   function update(camera, dx, dz, route) {
     fullBuffers = renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion
     shadowVersion = u.shadowVersion
@@ -231,6 +251,7 @@ export function regions(scene, renderer, u) {
     u.elevated = elevated
     stats.hidden = stats.proxy = 0
     active.length = 0
+    let releaseBudget = 2400
     for (const a of assets) {
       a.rank = Infinity
       a.nearest = Infinity
@@ -262,6 +283,31 @@ export function regions(scene, renderer, u) {
       r.sleep = d > limit + (r.sleep ? 0 : 9)
       const cross = r.room && ((thani && box.max.z < 90) || (beach && box.min.z > 45))
       mesh.visible = !r.sleep && !cross
+      if (r.deferred) {
+        // Only static non-casters enter this path. With planar/cube
+        // reflections enabled, retain the original multi-camera visibility.
+        const demand = mesh.visible && (inFrame || u.rt.value || d < 16 || far < 12)
+        if (demand) {
+          r.idle = 0
+          if (mesh.packed) activate(r)
+        } else if (!mesh.packed && ++r.idle > 75 && releaseBudget > 0) {
+          if (r.index) {
+            r.clips = {}
+            for (const pass of ['main', 'mirror']) {
+              const cache = r.index[pass]
+              if (!cache?.matrix) continue
+              cache.count = -1
+              r.clips[pass] = cache
+            }
+          }
+          r.index = null
+          mesh.retire()
+          releaseBudget -= mesh.total
+          stats.dormant += mesh.total
+          stats.releases++
+        }
+        if (mesh.packed) mesh.visible = false
+      }
       if (!mesh.visible) {
         stats.hidden++
         continue
@@ -335,6 +381,7 @@ export function regions(scene, renderer, u) {
   async function fullDetail() {
     await Promise.all([...assets].map((a) => a.promise || start(a)))
     if (stats.failed) throw Error('Incomplete bake assets')
+    for (const r of records) if (r.deferred && r.mesh.packed) activate(r)
     for (const { mesh, plant, source, lod, cast } of records) {
       mesh.visible = true
       mesh.castShadow = cast

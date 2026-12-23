@@ -103,7 +103,7 @@ function select(index, frustum, guard, pass, count) {
 }
 
 export function instancePass(records) {
-  const dense = records.filter(r => r.index)
+  const dense = records.filter(r => r.index || r.deferred)
   const modified = [], hidden = [], guard = new T.Frustum()
   return function drawInstances(camera, frustum, pass, draw) {
     guard.copy(frustum)

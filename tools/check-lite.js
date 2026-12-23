@@ -43,6 +43,11 @@ for (const [engine, device, phone] of [
       assert.equal(start.x, 62.6)
       const sky = 'kloofendal_48d_partly_cloudy_puresky.jpg'
       assert(files.has(lite ? 'm-' + sky : sky))
+      const compressed = lite && await p.evaluate(() => typeof DecompressionStream === 'function')
+      for (const name of ['garden-gi', 'tumon-bay']) {
+        assert(files.has(compressed ? 'm-' + name + '-delta.bin' : name + '.bin'), name)
+        assert(!files.has(compressed ? name + '.bin' : 'm-' + name + '-delta.bin'), name)
+      }
       if (!lite) {
         await p.setViewportSize({width: 414, height: 834})
         assert.equal(await p.getAttribute('#world', 'data-lite'), 'false')
@@ -69,7 +74,7 @@ for (const [engine, device, phone] of [
             !c.getContext('webgl2').isContextLost()
         }))
       }
-      for (const id of [21, 41, 0, 620, 21, 0]) {
+      for (const id of [21, 41, 0, 277, 268, 620, 21, 0]) {
         await p.evaluate(id => document.querySelector('[data-place="' + id + '"]').click(), id)
         await p.waitForTimeout(300)
         assert(await p.isHidden('#loading'))

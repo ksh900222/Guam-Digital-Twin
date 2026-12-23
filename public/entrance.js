@@ -41,7 +41,8 @@ const cream = 0xe9dfcf,
   terra = 0xb85638
 
 export async function entrance(scene, u, kit) {
-  const { block, put, pole, cushion, D, flush, pane } = kit
+  const { block, put, pole, cushion, D, pane } = kit
+  const flush = (target, shadows, layer) => kit.flush(target, shadows, layer, lite && target === scene)
   const base = D + 0.09,
     first = scene.children.length
   u.roomLights = roomLights()

@@ -1,3 +1,4 @@
+import { patterns } from './paving-pattern.js'
 import * as T from './three.module.min.js'
 import { lite } from './render-profile.js'
 
@@ -22,6 +23,45 @@ export function printedMap(w, h, paint, limit = 128) {
   return texture
 }
 
+// Keep the same height field for bump mapping and colour. Only the two
+// large procedural pavements need off-thread generation.
+export function pavingMap(key, radius) {
+  const size = key === 'court' ? 1536 : 1024
+  const map = printedMap(size, size, ctx => patterns[key](ctx, radius), size / 4)
+  if (lite) artwork.get(map).job = { key, size, radius }
+  return map
+}
+
+function prepare(item) {
+  const { job } = item.source
+  if (!job || item.ready || item.fallback || typeof OffscreenCanvas === 'undefined') return true
+  if (item.worker) return false
+  try {
+    const worker = new Worker(new URL('./paving-worker.js', import.meta.url), { type: 'module' })
+    item.worker = worker
+    worker.onmessage = ({ data }) => {
+      if (worker !== item.worker) return
+      item.ready = data
+      worker.terminate()
+      item.worker = null
+    }
+    worker.onerror = event => {
+      event.preventDefault()
+      if (worker !== item.worker) return
+      worker.terminate()
+      item.worker = null
+      item.fallback = true
+    }
+    worker.postMessage(job)
+    return false
+  } catch {
+    item.worker?.terminate()
+    item.worker = null
+    item.fallback = true
+    return true
+  }
+}
+
 // A material can be shared across several sign faces or several batches.
 // Its closest user decides residency. Leave the small image in place on
 // teleports until the detailed replacement is ready.
@@ -38,14 +78,21 @@ export function mobileDetail(scene, stats) {
   })
   const items = [...entries.values()]
   const queue = []
-  stats.upgrades = stats.evictions = 0
+  stats.pavements = stats.upgrades = stats.evictions = 0
   function change(item, full) {
     const { map, source } = item
-    const next = full ? source.raster(1) : source.preview
+    let next = source.preview
+    if (full && item.ready) {
+      next = document.createElement('canvas')
+      next.width = next.height = source.job.size
+      next.getContext('2d').putImageData(item.ready, 0, 0)
+      item.ready = null
+    } else if (full) next = source.raster(1)
     map.dispose()
     if (!full) map.image.width = map.image.height = 0
     map.image = next
     map.needsUpdate = true
+    if (source.job) stats.pavements += full ? 1 : -1
     item.full = full
     if (full) stats.upgrades++
     else stats.evictions++
@@ -59,8 +106,16 @@ export function mobileDetail(scene, stats) {
         ahead = Math.min(ahead, box.distanceToPoint(aim))
         visible ||= frustum.intersectsBox(box)
       }
-      if (item.full) {
-        if (near > 29 && ahead > 22) change(item, false)
+      if (item.source.job && near > 38 && ahead > 30) {
+        item.worker?.terminate()
+        item.worker = item.ready = null
+        if (item.full) change(item, false)
+      } else if (item.source.job && !item.full && (near < 26 || ahead < 18)) {
+        if (!prepare(item)) continue
+        item.rank = near
+        queue.push(item)
+      } else if (item.full) {
+        if (!item.source.job && near > 29 && ahead > 22) change(item, false)
       } else if (near < 16 || ahead < 11) {
         item.rank = Math.min(near + (visible ? 0 : 8), ahead + 9)
         queue.push(item)

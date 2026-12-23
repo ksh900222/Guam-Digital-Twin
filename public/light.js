@@ -1,3 +1,4 @@
+import { loadGrid } from './mobile-grids.js'
 import { gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
 import { lite } from './render-profile.js'
 import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
@@ -383,7 +384,7 @@ export function bounceLighting(scene, u, water) {
 // Local irradiance for the garden uplights, steps, dining canopy and rail
 // strips. Bake the footprint once so light count does not limit the walk.
 export async function gardenLights(scene, u, bridges) {
-  const data = new Uint8Array(await (await fetch('assets/garden-gi.bin')).arrayBuffer())
+  const data = await loadGrid('garden-gi', 160, 160 * 368 * 32)
   const transport = gardenVolume(data)
   transport.magFilter = transport.minFilter = T.LinearFilter
   transport.needsUpdate = true

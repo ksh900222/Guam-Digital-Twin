@@ -7,9 +7,10 @@
     "test": "node test.js",
     "start": "node server.js",
     "test:route": "node test-route.js",
-    "bake": "node tools/bake.js",
-    "test:stream": "node tools/check-stream.js",
-    "lod": "node tools/proxies.js"
+    "bake": "node tools/bake.js && npm run pack:mobile",
+    "test:stream": "node tools/pack-mobile.js --check && node tools/check-stream.js",
+    "lod": "node tools/proxies.js",
+    "pack:mobile": "node tools/pack-mobile.js"
   },
   "keywords": [],
   "author": "",

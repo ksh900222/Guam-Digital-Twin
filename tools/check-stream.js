@@ -1,6 +1,7 @@
 // Hold only optional downloads. Keep one live animation loop, physics and
 // rendering on the server's normal code path while switching viewpoints.
 import './check-mobile-light.js'
+import './check-room-batch.js'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -68,8 +69,14 @@ try {
   console.log('Door crossing, barriers and jump round trip passed. Unique optional files', requested)
   // Phone signs should regain detail on return, without retaining a second
   // hotel's full-size canvases. A still clock must not prevent trace opt-in.
+  let recovered = false
+  await p.route('**/m-garden-gi-delta.bin', r => r.fulfill({ status: 200, body: 'broken' }))
+  p.on('response', r => {
+    if (r.url().endsWith('/garden-gi.bin') && r.ok()) recovered = true
+  })
   await p.goto(base + '/?lite=1&place=beach&time=13:00&speed=0', { waitUntil: 'domcontentloaded' })
   await p.waitForFunction(() => window.stream && document.getElementById('loading').hidden)
+  assert(recovered)
   assert.equal(await p.evaluate(() => atlasReady()), false)
   assert.deepEqual(await jump(73), pose)
   await p.waitForFunction(() => stream.stats.upgrades > 0)
@@ -78,6 +85,20 @@ try {
   assert(away.evictions > 0)
   assert.deepEqual(await jump(73), pose)
   await p.waitForFunction(n => stream.stats.upgrades > n, away.upgrades)
+  assert(await p.evaluate(() => stream.stats.roomCount > 0))
+  await p.waitForFunction(() => stream.stats.dormant < stream.stats.roomCount)
+  // In landscape, part of the hotel is still in the beach frustum.
+  const indoors = await p.evaluate(() => stream.stats)
+  await jump(0)
+  await p.waitForFunction(s => stream.stats.dormant > s.dormant && stream.stats.releases > s.releases, indoors)
+  const outside = await p.evaluate(() => stream.stats.loads)
+  await jump(277)
+  await p.waitForFunction(() => stream.stats.pavements > 0)
+  await jump(0)
+  await p.waitForFunction(() => stream.stats.pavements === 0)
+  assert.deepEqual(await jump(73), pose)
+  await p.waitForFunction(n => stream.stats.loads > n && stream.stats.dormant < stream.stats.roomCount, outside)
+  console.log('Grid fallback, room and pavement round trip passed')
   await p.evaluate(() => document.querySelector('#trace').click())
   await p.waitForFunction(() => atlasReady())
   assert.deepEqual(errors, [])

@@ -1,3 +1,4 @@
+import { loadGrid } from './mobile-grids.js'
 import { lite, textureRoot } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
 import {lowerFoot} from './beach-gate.js'
@@ -97,9 +98,8 @@ export async function shore(scene) {
   // texel and mip level, without allocating unused RGB/alpha channels.
   sand.format = wet.format = T.RedFormat
   norm.format = sd.format = sw.format = T.RGFormat
-  const samples = await (await fetch('assets/tumon-bay.bin')).arrayBuffer()
-  if (samples.byteLength !== 512 * 1024 * 4) throw Error('Basin grid size')
-  const bay = new T.DataTexture(new Uint8Array(samples), 512, 1024)
+  const samples = await loadGrid('tumon-bay', 512, 512 * 1024)
+  const bay = new T.DataTexture(samples, 512, 1024)
   bay.magFilter = T.LinearFilter
   bay.minFilter = T.LinearMipmapLinearFilter
   bay.generateMipmaps = true

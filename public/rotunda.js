@@ -1,3 +1,4 @@
+import { pavingMap } from './mobile-detail.js'
 import {southWalk} from './south-walk.js'
 import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
 import { boulevard } from './boulevard.js'
@@ -17,73 +18,7 @@ const { x: X, z: Z, r: R, n } = rotunda
 // The paving follows the centre of the drum. Stagger radial joints between
 // successive courses and interrupt the dark arcs at the entrance and drive.
 function mosaic(night) {
-  const c = document.createElement('canvas')
-  c.width = c.height = 1536
-  const g = c.getContext('2d')
-  g.translate(768, 768)
-  g.scale(768 / R, 768 / R)
-  let seed = 812
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  g.fillStyle = '#b9ab95'
-  g.fillRect(-R, -R, R * 2, R * 2)
-  for (let j = 0; j < 10; j++) {
-    const r = 1.41 + 0.546 * j,
-      N = 18 + 4 * j
-    for (let i = 0; i < N; i++) {
-      const a = ((i + (j % 2) * 0.5) * 2 * PI) / N,
-        b = a + (2 * PI) / N
-      const dark = j % 2 === 0 && (a < 1.53 || (a > 2.72 && a < 3.6) || a > 5.75)
-      const k = Math.floor(4 * random())
-      g.fillStyle = dark
-        ? ['#454a47', '#4d4a43', '#373f41', '#394344'][k]
-        : ['#bcb29d', '#a59c91', '#c7bfb0', '#a89988'][k]
-      g.beginPath()
-      g.arc(0, 0, r, a, b)
-      g.arc(0, 0, r + 0.55, b, a, true)
-      g.closePath()
-      g.fill()
-      g.strokeStyle = '#756b5f'
-      g.lineWidth = 0.009
-      g.stroke()
-    }
-  }
-  g.fillStyle = '#efe2c7'
-  g.beginPath()
-  g.arc(0, 0, 1.405, 0, PI * 2)
-  g.fill()
-  for (let i = 0; i < 4; i++) {
-    g.rotate(PI / 2)
-    g.fillStyle = '#985944'
-    g.beginPath()
-    g.moveTo(0, 0)
-    g.quadraticCurveTo(0.93, -0.1, 0.93, -0.93)
-    g.quadraticCurveTo(0.1, -0.93, 0, 0)
-    g.fill()
-    g.fillStyle = '#d2a379'
-    g.beginPath()
-    g.ellipse(0.39, -0.39, 0.244, 0.108, -0.785, 0, 2 * PI)
-    g.fill()
-    g.strokeStyle = '#523c36'
-    g.lineWidth = 0.039
-    g.beginPath()
-    g.moveTo(0.94, -0.78)
-    g.bezierCurveTo(1.36, -0.35, 1.33, 0.43, 0.991, 0.27)
-    g.quadraticCurveTo(0.85, 0.19, 0.989, 0.087)
-    g.stroke()
-  }
-  g.fillStyle = '#bd894a'
-  g.beginPath()
-  g.arc(0, 0, 0.141, 0, 2 * PI)
-  g.fill()
-  const data = g.getImageData(0, 0, c.width, c.height)
-  for (let y = 0, k = 0; y < c.height; y++)
-    for (let x = 0; x < c.width; x++, k += 4) {
-      const a = x * 0.026 + sin(y * 0.022) * 1.4 + sin(x * 0.054 + y * 0.03)
-      const d = 4 * sin(a) + 8 * Math.pow(Math.abs(sin(a * 2 + y * 0.012)), 20) + 17 * (random() - 0.5)
-      for (let l = 0; l < 3; l++) data.data[k + l] += d
-    }
-  g.putImageData(data, 0, 0)
-  const map = new T.CanvasTexture(c)
+  const map = pavingMap('court', R)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
   const m = new T.MeshStandardMaterial({ map, roughness: 0.42, bumpMap: map, bumpScale: 0.003 })

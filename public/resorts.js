@@ -1,3 +1,4 @@
+import { RoomBatch } from './room-batch.js'
 import { nextStage } from './mobile-detail.js'
 import { lite, textureRoot } from './render-profile.js'
 import {watch} from './tideline-plan.js'
@@ -99,7 +100,7 @@ function beam(p, q, r, c, r2 = r) {
   const mid = p.clone().lerp(q, 0.5)
   put(pole, ...mid, r, delta.length() + 0.01, r2, c, Q.setFromUnitVectors(new V(0, 1, 0), delta.normalize()))
 }
-function flush(scene, shadows, layer = 0) {
+function flush(scene, shadows, layer = 0, rooms = false) {
   for (const [geo, types] of batches)
     for (const [mat, parts] of types) {
       // Group dense repeated meshes spatially so frustum culling can
@@ -137,8 +138,9 @@ function flush(scene, shadows, layer = 0) {
           const order = runs.flat()
           order.forEach((part, i) => (group[i] = part))
         }
-        const mesh = new T.InstancedMesh(geo, mat, group.length)
-        group.forEach(([m, c], i) => {
+        const deferred = rooms && !shadows && !thin && group.length >= 12
+        const mesh = deferred ? new RoomBatch(geo, mat, group) : new T.InstancedMesh(geo, mat, group.length)
+        if (!deferred) group.forEach(([m, c], i) => {
           mesh.setMatrixAt(i, m)
           mesh.setColorAt(i, c)
         })

@@ -1,3 +1,4 @@
+import { pavingMap } from './mobile-detail.js'
 import * as T from './three.module.min.js'
 import { atCorner, outside, cornerYaw, blocks as b, aisleEdge, approach } from './street-plan.js'
 import { checkin } from './hotel-route.js'
@@ -14,30 +15,7 @@ const white = 0xf6f2e8,
 // A two-to-one paver interlocks with its neighbour. Reuse one seamless
 // tile throughout the plaza, with bands across the walking direction.
 function paving(night) {
-  const c = document.createElement('canvas')
-  c.width = c.height = 1024
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#775d4b'
-  ctx.fillRect(0, 0, 1024, 1024)
-  for (let y = -1; y < 16; y++)
-    for (let x = -1; x < 16; x++) {
-      const k = (x - y + 16) % 4
-      if (k === 1 || k === 2) continue
-      const i = (x + 16) % 16,
-        j = (y + 16) % 16
-      ctx.fillStyle = ['#bf805e', '#a46c56', '#cc926f', '#af765c', '#be8566', '#ad684f'][
-        Math.abs(((i * 37) ^ (j * 89) ^ (i * j)) % 6)
-      ]
-      ctx.fillRect(64 * x + 1.2, 64 * y + 1.2, (k === 0 ? 128 : 64) - 2.4, (k === 0 ? 64 : 128) - 2.4)
-    }
-  let seed = 42
-  const d = ctx.getImageData(0, 0, 1024, 1024)
-  for (let i = 0; i < d.data.length; i += 4) {
-    const n = 30 * ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5)
-    for (let j = 0; j < 3; j++) d.data[i + j] += n
-  }
-  ctx.putImageData(d, 0, 0)
-  const map = new T.CanvasTexture(c)
+  const map = pavingMap('street')
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
   map.colorSpace = T.SRGBColorSpace
