@@ -17,6 +17,9 @@ function direction(out, { azimuth, altitude }) {
   out.set(-Math.sin(a) * c, Math.sin(altitude), Math.cos(a) * c)
 }
 export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
+  // The dusk sampler contributes exactly zero in full daylight. Reuse the
+  // day map until just before twilight, including a manual jump to night.
+  const sunsetMap = u.dusk.value
   const stars = starField(scene, u, latitude, longitude, heading)
   const speeds = [0, 1, 60, 360, 1440]
   u.probeReset = u.probeVersion = u.shadowVersion = 0
@@ -61,6 +64,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     sunAlt = toDeg(star.altitude)
     moonAlt = toDeg(moon.altitude)
     const dusk = (u.evening.value = 1 - smooth(sunAlt, 1, 23))
+    u.dusk.value = sunAlt > 25 ? u.day.value : sunsetMap
     const night = (u.night.value = 1 - smooth(sunAlt, -10, 1.5))
     const moonlight = phase.fraction * smooth(moonAlt, -0.4, 9)
     const direct = smooth(sunAlt, -1.1, 5)

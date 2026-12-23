@@ -103,6 +103,12 @@ export function optics(renderer, scene, camera, u) {
    float dt=min(46.,length(P))*.1;
    vec3 mist=vec3(0.);
    vec3 size=vec3(80.,184.,16.);
+   // A camera higher than the volume plus the full 46 m ray cannot
+   // reach illuminated mist. Keep the same sample count inside it.
+   if(world[3].y>61.){
+     gl_FragColor=vec4(clamp(1.-occlusion*.149,.28,1.),0.,0.,0.);
+     return;
+   }
    float forward=pow(max(dot(dir,normalize(sunDir)),0.),9.);
    for(int i=0;i<10;i++){
      vec3 site=(world[3].xyz+dir*dt*(float(i)+phase*.15915)).xzy+vec3(8.,16.,1.);

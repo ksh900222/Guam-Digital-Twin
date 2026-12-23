@@ -72,7 +72,9 @@ canvas.addEventListener('webglcontextlost', () => {
 })
 window.addEventListener('error', fail)
 window.addEventListener('unhandledrejection', fail)
-const renderer = new T.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' })
+// Geometry is multisampled in the HDR target below. The canvas only
+// receives a full-screen colour pass with depth testing disabled.
+const renderer = new T.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' })
 canvas.addEventListener('webglcontextrestored', () => {
   lost = false
   renderer.shadowMap.needsUpdate = true
@@ -1184,7 +1186,7 @@ function render(now) {
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
   stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
-  stream.drawVisible(draw)
+  stream.drawVisible(camera, draw)
   if (!lost) $('loading').hidden = true
   requestAnimationFrame(render)
 }

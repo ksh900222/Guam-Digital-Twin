@@ -93,7 +93,11 @@ async function finishes() {
         side: T.DoubleSide,
         roughness: [0.84, 0.94, 0.78, 0.95, 0.79, 0.56, 0.92][i],
       })
-      if (roughnessMap) roughnessMap.wrapS = roughnessMap.wrapT = T.RepeatWrapping
+      if (roughnessMap) {
+        // MeshStandardMaterial reads roughness from green.
+        roughnessMap.format = T.RGFormat
+        roughnessMap.wrapS = roughnessMap.wrapT = T.RepeatWrapping
+      }
       if (normalMap) {
         normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping
         normalMap.anisotropy = 4

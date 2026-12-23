@@ -1380,7 +1380,7 @@ export function floorReflections(scene, objects, floor, base, rise, u) {
     reflectPlane(camera, mirror, plane, vp)
     const previous = renderer.getRenderTarget()
     renderer.setRenderTarget(target)
-    renderer.render(scene, mirror)
+    u.stream.drawMirror(mirror)
     renderer.setRenderTarget(previous)
   }
 }

@@ -93,6 +93,10 @@ export async function shore(scene) {
       return tx
     }),
   )
+  // These shaders only sample red for grit and RG for slopes. Keep every
+  // texel and mip level, without allocating unused RGB/alpha channels.
+  sand.format = wet.format = T.RedFormat
+  norm.format = sd.format = sw.format = T.RGFormat
   const samples = await (await fetch('assets/tumon-bay.bin')).arrayBuffer()
   if (samples.byteLength !== 512 * 1024 * 4) throw Error('Basin grid size')
   const bay = new T.DataTexture(new Uint8Array(samples), 512, 1024)
@@ -295,7 +299,9 @@ export async function shore(scene) {
  void main(){gl_FragColor=vec4(pow(sky(normalize(W-cameraPosition)),vec3(2.2)),1.);}`,
     }),
   )
-  dome.renderOrder = -10
+  // Let opaque buildings and foliage reject hidden sky fragments before
+  // evaluating the panorama. Transparent water and stars follow this pass.
+  dome.renderOrder = 10
   scene.add(dome)
   const beach = new T.MeshLambertMaterial({ color: 0xffffff })
   beach.onBeforeCompile = (s) => {
@@ -380,6 +386,28 @@ export async function shore(scene) {
     }),
     beach,
   )
+  // Contiguous strips share the original vertices, normals and UVs. Clip
+  // just the draw range for each camera, retaining a single beach draw.
+  const strips = [], rows = 32
+  const { widthSegments: columns, heightSegments: lines } = land.geometry.parameters
+  const position = land.geometry.attributes.position
+  const vertex = new T.Vector3(), vp = new T.Matrix4(), view = new T.Frustum()
+  for (let line = 0; line < lines; line += rows) {
+    const strip = new T.Box3()
+    const end = Math.min(lines, line + rows) + 1
+    for (let v = line * (columns + 1); v < end * (columns + 1); v++)
+      strip.expandByPoint(vertex.fromBufferAttribute(position, v))
+    strips.push(strip.expandByScalar(.05))
+  }
+  land.onBeforeRender = (renderer, scene, camera) => {
+    view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    let start = 0, end = strips.length
+    while (start < end && !view.intersectsBox(strips[start])) start++
+    while (end > start && !view.intersectsBox(strips[end - 1])) end--
+    const stride = rows * columns * 6
+    land.geometry.setDrawRange(start * stride, (end - start) * stride)
+  }
+  land.renderOrder = 5
   land.receiveShadow = true
   scene.add(land)
   const water = new T.ShaderMaterial({

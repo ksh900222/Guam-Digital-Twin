@@ -1,3 +1,4 @@
+import { indexInstances, instancePass } from './instance-visibility.js'
 import { lite } from './render-profile.js'
 // All collision surfaces and architectural envelopes are resident. Streaming
 // owns only optional GPU detail; neither fetch nor upload can block movement.
@@ -159,6 +160,7 @@ export function regions(scene, renderer, u) {
     const lod = mesh.userData.lod
     records.push({
       mesh,
+      index: indexInstances(mesh, source, plant, finish),
       box,
       source,
       low,
@@ -174,6 +176,8 @@ export function regions(scene, renderer, u) {
       range: plant ? 24 : mesh.userData.interior ? 32 : 36,
     })
   }
+  const drawInstances = instancePass(records)
+  const mirrorFrustum = new T.Frustum()
   const aim = new T.Vector3(),
     front = aim.clone(),
     probe = aim.clone(),
@@ -181,7 +185,14 @@ export function regions(scene, renderer, u) {
     vp = new T.Matrix4()
   const active = [],
     suppressed = []
+  // Three uploads instance attributes once per render frame. The shadow
+  // pass runs after its frame counter advances, so the next camera can
+  // otherwise bind a compact attribute that has not been uploaded yet.
+  // The solar atlas may have consumed needsUpdate before update() runs.
+  let shadowVersion, fullBuffers
   function update(camera, dx, dz, route) {
+    fullBuffers = renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion
+    shadowVersion = u.shadowVersion
     const p = camera.position,
       { x, y, z } = p
     camera.updateMatrixWorld()
@@ -226,11 +237,21 @@ export function regions(scene, renderer, u) {
       const d = box.distanceToPoint(p),
         far = box.distanceToPoint(aim)
       const inFrame = frustum.intersectsBox(box)
-      if (plant || finish) {
+      if (!lite && (plant || finish)) {
         const asset = plant?.asset || finish
-        asset.nearest = Math.min(asset.nearest, d)
-        if (!lite && garden && (d < 34 || far < 32))
-          schedule(asset, Math.min(d + (inFrame ? 0 : 7), far + 5) + (finish ? 4 : 0))
+        // A batch box can span an empty courtyard. Request the high-res
+        // finish only near actual geometry, including the upcoming route.
+        let here = d, ahead = far
+        if (r.index && (d < 39 || far < 32)) {
+          here = ahead = Infinity
+          for (const cell of r.index.cells) {
+            here = Math.min(here, cell.distanceToPoint(p))
+            ahead = Math.min(ahead, cell.distanceToPoint(aim))
+          }
+        }
+        asset.nearest = Math.min(asset.nearest, here)
+        if (garden && (here < 34 || ahead < 32))
+          schedule(asset, Math.min(here + (inFrame ? 0 : 7), ahead + 5) + (finish ? 4 : 0))
       }
       // Room furnishings behind the separate hotel's shell or below its
       // roof are never responsible for the outside silhouette.
@@ -287,20 +308,26 @@ export function regions(scene, renderer, u) {
     while (pending < 2 && todo.length) start(todo.shift())
     if (uploads.length) uploads.shift()()
   }
-  function drawVisible(draw) {
+  function drawVisible(camera, draw) {
     // During a shadow refresh the main camera's culled objects may still
     // be needed by Three's light camera.
-    if (renderer.shadowMap.needsUpdate) return draw()
+    if (fullBuffers || renderer.shadowMap.needsUpdate) return draw()
     for (const m of active) {
       m.visible = false
       suppressed.push(m)
     }
     try {
-      draw()
+      drawInstances(camera, frustum, 'main', draw)
     } finally {
       for (const m of suppressed) m.visible = true
       suppressed.length = 0
     }
+  }
+  function drawMirror(camera) {
+    const draw = () => renderer.render(scene, camera)
+    if (fullBuffers || renderer.shadowMap.needsUpdate) return draw()
+    mirrorFrustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    drawInstances(camera, mirrorFrustum, 'mirror', draw)
   }
   async function fullDetail() {
     await Promise.all([...assets].map((a) => a.promise || start(a)))
@@ -312,5 +339,5 @@ export function regions(scene, renderer, u) {
       if (lod) mesh.count = lod.total
     }
   }
-  return { update, drawVisible, fullDetail, stats }
+  return { update, drawVisible, drawMirror, fullDetail, stats }
 }

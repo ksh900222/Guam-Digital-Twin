@@ -144,6 +144,9 @@ function flush(scene, shadows, layer = 0) {
         let span = 0
         for (const [m] of group) span = Math.max(span, m.getMaxScaleOnAxis())
         if (!geo.boundingSphere) geo.computeBoundingSphere()
+        // Transforms are already baked in world coordinates by put().
+        mesh.matrixAutoUpdate = false
+        if (scene.isScene) mesh.matrixWorldAutoUpdate = false
         mesh.userData.span = span * geo.boundingSphere.radius * 2
         mesh.userData.interior = !!mat.userData.interior
         mesh.castShadow = mesh.receiveShadow = shadows
@@ -978,6 +981,7 @@ async function vegetation(name) {
     normal.flipY = arm.flipY = alpha.flipY = false
     material.normalMap = normal
     material.normalScale.setScalar(0.65)
+    arm.format = alpha.format = T.RGFormat
     material.roughnessMap = arm
     material.alphaMap = alpha
   }
@@ -1026,6 +1030,7 @@ export async function resorts(scene, u) {
     ),
   )
   bark.roughnessMap = await new T.TextureLoader().loadAsync(textureRoot + 'palm_tree_bark_rough_1k.jpg')
+  bark.roughnessMap.format = T.RGFormat
   bark.roughnessMap.wrapT = T.RepeatWrapping
   bark.roughnessMap.repeat.y = 0.48
   bark.normalMap.wrapT = T.RepeatWrapping

@@ -359,7 +359,9 @@ export function pools(scene, u, level, patch = sunPatch(u)) {
     deckVP = { value: vp }
   let last = '',
     lastUpdate = -Infinity,
-    lastPhase = -Infinity
+    lastPhase = -Infinity,
+    previousFountains,
+    previousShadow
   const previousEye = new T.Vector3(),
     previousView = new T.Quaternion()
   const frustum = new T.Frustum()
@@ -386,11 +388,19 @@ export function pools(scene, u, level, patch = sunPatch(u)) {
     // Reproject from the previous eye for small steps. The sampling matrix
     // and its corresponding colour texture must always change together.
     const now = performance.now()
+    // With a stationary eye, a turn reuses the same world-space reflection.
+    // Limit reuse to the guard band of the expanded mirror, even at zoom.
+    const shift = previousEye.distanceToSquared(camera.position)
+    const turning = shift < 1e-7
+    const guard = .09 / Math.max(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5])
+    const angle = Math.min(guard, remote ? .055 : turning ? .052 : .025)
     if (
       (key === last && Math.abs(u.clock.value - lastPhase) < (remote ? 0.43 : 0.1)) ||
-      (now - lastUpdate < (remote ? 145 : 47) &&
-        previousEye.distanceToSquared(camera.position) < (remote ? 0.21 : 0.051) &&
-        previousView.angleTo(camera.quaternion) < (remote ? 0.055 : 0.025) &&
+      (now - lastUpdate < (remote ? 145 : turning ? 90 : shift < .012 ? 68 : 47) &&
+        shift < (remote ? 0.21 : 0.051) &&
+        previousView.angleTo(camera.quaternion) < angle &&
+        fountains.value === previousFountains &&
+        u.shadowVersion === previousShadow &&
         mirror.aspect === camera.aspect &&
         mirror.fov === camera.fov)
     ) {
@@ -399,13 +409,15 @@ export function pools(scene, u, level, patch = sunPatch(u)) {
       return
     }
     last = key
+    previousFountains = fountains.value
+    previousShadow = u.shadowVersion
     lastUpdate = now
     lastPhase = u.clock.value
     previousEye.copy(camera.position)
     previousView.copy(camera.quaternion)
     reflectPlane(camera, mirror, level, vp)
     renderer.setRenderTarget(target)
-    renderer.render(scene, mirror)
+    u.stream.drawMirror(mirror)
     renderer.setRenderTarget(null)
     mirrorReady.value = weight
     reflectedDeck.value = target.texture
