@@ -1,3 +1,4 @@
+import { gardenCoords, gardenSample } from './garden-volume.js'
 import * as T from './three.module.min.js'
 
 // Screen-space contact shading. View-space reconstruction keeps the sample
@@ -75,6 +76,7 @@ export function optics(renderer, scene, camera, u) {
  }`)
   const shadow = quad(`
  uniform highp sampler3D volume;
+ ${gardenCoords}
  uniform mat4 world;
  uniform vec3 sunDir;
  void main(){
@@ -114,7 +116,7 @@ export function optics(renderer, scene, camera, u) {
      vec3 site=(world[3].xyz+dir*dt*(float(i)+phase*.15915)).xzy+vec3(8.,16.,1.);
      vec3 border=min(site,size-site);
      float inside=smoothstep(0.,2.,min(border.x,min(border.y,border.z)));
-     vec4 v=texture(volume,site/size);
+     vec4 v=texture(volume,${gardenSample('site/size')});
      mist+=inside*dt*mix(vec3(1.,.875,.68)*v.r*v.r*(.000063+.0019*forward),
        vec3(1.,.59,.27)*.0024*v.a*v.a*v.a,night);
    }

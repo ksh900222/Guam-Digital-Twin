@@ -1,5 +1,6 @@
 // Hold only optional downloads. Keep one live animation loop, physics and
 // rendering on the server's normal code path while switching viewpoints.
+import './check-mobile-light.js'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -22,7 +23,7 @@ try {
     const res = await r.fetch()
     await r.fulfill({
       response: res,
-      body: (await res.text()) + '\nObject.assign(window,{state,teleport,grounds,stream})',
+      body: (await res.text()) + '\nObject.assign(window,{state,teleport,grounds,stream,atlasReady:()=>!!renderer.properties.get(u.facade.value).__webglTexture})',
     })
   })
   const base = process.env.SIMULATOR_URL || 'http://localhost:5000'
@@ -65,6 +66,22 @@ try {
   assert.equal(new Set(requested).size, count)
   assert.deepEqual(errors, [])
   console.log('Door crossing, barriers and jump round trip passed. Unique optional files', requested)
+  // Phone signs should regain detail on return, without retaining a second
+  // hotel's full-size canvases. A still clock must not prevent trace opt-in.
+  await p.goto(base + '/?lite=1&place=beach&time=13:00&speed=0', { waitUntil: 'domcontentloaded' })
+  await p.waitForFunction(() => window.stream && document.getElementById('loading').hidden)
+  assert.equal(await p.evaluate(() => atlasReady()), false)
+  assert.deepEqual(await jump(73), pose)
+  await p.waitForFunction(() => stream.stats.upgrades > 0)
+  await jump(41)
+  const away = await p.evaluate(() => stream.stats)
+  assert(away.evictions > 0)
+  assert.deepEqual(await jump(73), pose)
+  await p.waitForFunction(n => stream.stats.upgrades > n, away.upgrades)
+  await p.evaluate(() => document.querySelector('#trace').click())
+  await p.waitForFunction(() => atlasReady())
+  assert.deepEqual(errors, [])
+  console.log('Phone detail eviction, return and paused ray tracing passed')
 } finally {
   release()
   await b.close()

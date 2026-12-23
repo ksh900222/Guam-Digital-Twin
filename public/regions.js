@@ -1,3 +1,4 @@
+import { mobileDetail } from './mobile-detail.js'
 import { indexInstances, instancePass } from './instance-visibility.js'
 import { lite } from './render-profile.js'
 // All collision surfaces and architectural envelopes are resident. Streaming
@@ -176,6 +177,7 @@ export function regions(scene, renderer, u) {
       range: plant ? 24 : mesh.userData.interior ? 32 : 36,
     })
   }
+  const updateDetail = lite && mobileDetail(scene, stats)
   const drawInstances = instancePass(records)
   const mirrorFrustum = new T.Frustum()
   const aim = new T.Vector3(),
@@ -213,6 +215,7 @@ export function regions(scene, renderer, u) {
       if (probe.lengthSq() < 1e-7) probe.set(front.x, 0, front.z)
       aim.addScaledVector(probe.normalize(), 12)
     }
+    if (updateDetail) updateDetail(p, aim, frustum)
     const wing=diningPlan.wing
     const oceanHall=x>wing.front && x<57.72 && z>wing.near && z<wing.far && y>12.9 && y<16
     const thani = oceanHall || x > 57.72 && x < 82.8 && z > 109.2 && z < 145.7 && y > 4 && y < 15.9

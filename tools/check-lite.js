@@ -11,6 +11,15 @@ for (const [engine, device, phone] of [
   const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {})
   try {
     const p = await browser.newPage(devices[device])
+    await p.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype
+      const allocate = gl.texStorage3D
+      window.volumes = []
+      gl.texStorage3D = function (target, levels, format, w, h, d) {
+        if (target === this.TEXTURE_3D) window.volumes.push([w, h, d])
+        return allocate.call(this, target, levels, format, w, h, d)
+      }
+    })
     const errors = []
     let files = new Set()
     p.on('pageerror', e => errors.push(e.message))
@@ -41,6 +50,9 @@ for (const [engine, device, phone] of [
         console.log(device, 'original textures and lighting passed')
         continue
       }
+      const grids = await p.evaluate(() => window.volumes)
+      assert(grids.some(([w, h, d]) => w === 160 && h === 186 && d === 64))
+      assert(grids.every(shape => Math.max(...shape) <= 256))
       await p.tap('#auto')
       await p.waitForTimeout(1300)
       await p.tap('#auto')
@@ -62,6 +74,15 @@ for (const [engine, device, phone] of [
         await p.waitForTimeout(300)
         assert(await p.isHidden('#loading'))
         assert.equal(await p.locator('[data-place][aria-current]').getAttribute('data-place'), String(id))
+      }
+      for (const enabled of [true, false]) {
+        await p.evaluate(() => document.querySelector('#trace').click())
+        await p.waitForTimeout(350)
+        assert.equal((await state()).ray, Number(enabled))
+        assert(await p.evaluate(() => {
+          const gl = document.querySelector('#world').getContext('webgl2')
+          return !gl.isContextLost() && gl.getError() === gl.NO_ERROR
+        }))
       }
       for (const name of files) {
         if (name.endsWith('.jpg')) assert(name.startsWith('m-'), name)

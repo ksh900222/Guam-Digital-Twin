@@ -1,3 +1,4 @@
+import { printedMap, nextStage } from './mobile-detail.js'
 import { lite } from './render-profile.js'
 import {oceanLounge} from './ocean-lounge.js'
 import {ocean} from './ocean-plan.js'
@@ -39,7 +40,7 @@ const cream = 0xe9dfcf,
   silk = 0xfff5df,
   terra = 0xb85638
 
-export function entrance(scene, u, kit) {
+export async function entrance(scene, u, kit) {
   const { block, put, pole, cushion, D, flush, pane } = kit
   const base = D + 0.09,
     first = scene.children.length
@@ -193,13 +194,12 @@ export function entrance(scene, u, kit) {
       }
   }
   function panel(x, y, z, w, h, a, paint, lit = false, pitch = 0) {
-    const canvas = document.createElement('canvas')
-    canvas.width = lite ? 256 : 768
-    canvas.height = Math.max(1, Math.min(canvas.width * 2, Math.round((canvas.width * h) / w)))
-    const ctx = canvas.getContext('2d')
-    ctx.scale(canvas.width / 768, canvas.height / 768)
-    paint(ctx)
-    const map = new T.CanvasTexture(canvas)
+    const width = lite ? 256 : 768
+    const height = Math.max(1, Math.min(width * 2, Math.round((width * h) / w)))
+    const map = printedMap(width, height, ctx => {
+      ctx.scale(width / 768, height / 768)
+      paint(ctx)
+    }, 80)
     map.colorSpace = T.SRGBColorSpace
     const material = new T.MeshBasicMaterial({
       map,
@@ -474,6 +474,7 @@ export function entrance(scene, u, kit) {
   spaHall({floor,box,wall,part,pole,rod,seat,planter,sphere,lettering,stone,cloth,wood,metal,glow,u})
   galleryCorner(galleryKit)
   flush(scene, false)
+  if (lite) await nextStage()
   // Keep the two atrium openings real, including the underside of the landing.
   const second = rise,
     third = rise * 2
@@ -1072,6 +1073,7 @@ export function entrance(scene, u, kit) {
     u.roomLights.add(79.2, third + 1.66, z, 1.74)
   }
   flush(scene, false)
+  if (lite) await nextStage()
 
   buildCrossing({...halls,rail,slab,pole,blade,leaves,windscreen:interiorFinish(u,'WINDSCREEN',base,rise)})
   // West stair seen at 11:30. Cut all the way through to a short, enclosed
@@ -1183,6 +1185,7 @@ export function entrance(scene, u, kit) {
     if (j % 3 === 0 && z > well.head) wall(103, z, 2.4, 1.24, 0x867463, -5.9, 10)
   }
   flush(scene, false)
+  if (lite) await nextStage()
   // Dusit Beach: retail arcade, curved lights, reception, Palm Café and stone terrace.
   // The cut between Dusit Place and the resort doesn't establish their
   // separation. The wood landing absorbs the difference between model datums.
@@ -1270,6 +1273,7 @@ export function entrance(scene, u, kit) {
   kit.frame(0,0,0)
   northShops({...halls,sphere,windowPane,floor})
   flush(scene, false)
+  if (lite) await nextStage()
   const ceiling = 12.36
   fanHall({...halls,slab,sphere,windowPane,floor,blade,leaves},ceiling)
   // Solid return from the display wall to the café side of the lounge.
@@ -1473,6 +1477,7 @@ export function entrance(scene, u, kit) {
   wall(79.96, 136.52, 5.91, 0.148, bronze, 2.97, 0.8, wood)
   for (const z of [126.5, 134.5]) planter(82.06, z, 1.02)
   flush(scene, false)
+  if (lite) await nextStage()
   u.roomLights.finish()
   for (const mesh of scene.children.slice(first)) mesh.userData.room = true
   const polish = floorReflections(scene, scene.children.slice(first), floor, base, rise, u)

@@ -370,7 +370,31 @@ export async function shore(scene) {
     #include <opaque_fragment>`,
         )
   }
-  function grid(nx, nz, position) {
+  function grid(nx, nz, position, sand = false) {
+    if (lite) {
+      // PlaneGeometry builds JS arrays for normals and UVs even though
+      // the water uses only position, and sand computes UVs in world space.
+      const count = (nx + 1) * (nz + 1)
+      const vertices = new Float32Array(3 * count)
+      const indices = count > 65535 ? new Uint32Array(6*nx*nz) : new Uint16Array(6*nx*nz)
+      let offset = 0
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        const a = j * (nx + 1) + i, b = a + nx + 1
+        vertices.set(position(i / nx, j / nz), 3*a)
+        if (i === nx || j === nz) continue
+        indices[offset++] = a
+        indices[offset++] = b
+        indices[offset++] = a+1
+        indices[offset++] = b
+        indices[offset++] = b+1
+        indices[offset++] = a+1
+      }
+      const g = new T.BufferGeometry()
+      g.setIndex(new T.BufferAttribute(indices, 1))
+      g.setAttribute('position', new T.BufferAttribute(vertices, 3))
+      if (sand) g.computeVertexNormals()
+      return g
+    }
     const g = new T.PlaneGeometry(1, 1, nx, nz)
     for (let j = 0; j <= nz; j++)
       for (let i = 0; i <= nx; i++)
@@ -378,18 +402,18 @@ export async function shore(scene) {
     g.computeVertexNormals()
     return g
   }
+  const columns = 118, lines = 1600
   const land = new T.Mesh(
-    grid(118, 1600, (a, b) => {
+    grid(columns, lines, (a, b) => {
       let z = b * 500 - 230,
         x = coast(z) - 4 + a * 35
       return [x, lowerGround(x,z,ground(x, z)), z]
-    }),
+    }, true),
     beach,
   )
   // Contiguous strips share the original vertices, normals and UVs. Clip
   // just the draw range for each camera, retaining a single beach draw.
   const strips = [], rows = 32
-  const { widthSegments: columns, heightSegments: lines } = land.geometry.parameters
   const position = land.geometry.attributes.position
   const vertex = new T.Vector3(), vp = new T.Matrix4(), view = new T.Frustum()
   for (let line = 0; line < lines; line += rows) {

@@ -1,3 +1,4 @@
+import { printedMap } from './mobile-detail.js'
 import * as T from './three.module.min.js'
 
 export function plantSurface(material, clock) {
@@ -123,44 +124,41 @@ export function runner() {
 
 // Printed faces on the tapered wet-floor marker at the beach end.
 export function warning(scene, x, y, z) {
-  const c = document.createElement('canvas')
-  c.width = 384
-  c.height = 1024
-  const g = c.getContext('2d')
-  g.fillStyle = '#201813'
-  g.textAlign = 'center'
-  g.font = '900 68px Arial'
-  g.fillText('CAUTION', 192, 96, 349)
-  g.font = 'bold 53px Arial'
-  g.fillText('WET FLOOR', 192, 160, 354)
-  g.fillText('미끄럼주의', 192, 914, 360)
-  g.strokeStyle = '#961b11'
-  g.lineWidth = 20
-  g.lineJoin = 'round'
-  g.beginPath()
-  g.moveTo(192, 290)
-  g.lineTo(369, 674)
-  g.lineTo(15, 674)
-  g.closePath()
-  g.stroke()
-  g.strokeStyle = '#241714'
-  g.lineWidth = 23
-  g.lineCap = 'round'
-  g.beginPath()
-  g.arc(238, 466, 24, 0, Math.PI * 2)
-  g.fill()
-  g.beginPath()
-  g.moveTo(234, 511)
-  g.lineTo(188, 566)
-  g.lineTo(145, 520)
-  g.lineTo(110, 560)
-  g.moveTo(190, 566)
-  g.lineTo(122, 610)
-  g.moveTo(171, 462)
-  g.lineTo(219, 533)
-  g.lineTo(269, 567)
-  g.stroke()
-  const tex = new T.CanvasTexture(c)
+  const tex = printedMap(384, 1024, (g) => {
+    g.fillStyle = '#201813'
+    g.textAlign = 'center'
+    g.font = '900 68px Arial'
+    g.fillText('CAUTION', 192, 96, 349)
+    g.font = 'bold 53px Arial'
+    g.fillText('WET FLOOR', 192, 160, 354)
+    g.fillText('미끄럼주의', 192, 914, 360)
+    g.strokeStyle = '#961b11'
+    g.lineWidth = 20
+    g.lineJoin = 'round'
+    g.beginPath()
+    g.moveTo(192, 290)
+    g.lineTo(369, 674)
+    g.lineTo(15, 674)
+    g.closePath()
+    g.stroke()
+    g.strokeStyle = '#241714'
+    g.lineWidth = 23
+    g.lineCap = 'round'
+    g.beginPath()
+    g.arc(238, 466, 24, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.moveTo(234, 511)
+    g.lineTo(188, 566)
+    g.lineTo(145, 520)
+    g.lineTo(110, 560)
+    g.moveTo(190, 566)
+    g.lineTo(122, 610)
+    g.moveTo(171, 462)
+    g.lineTo(219, 533)
+    g.lineTo(269, 567)
+    g.stroke()
+  }, 96)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
   const mat = new T.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false })

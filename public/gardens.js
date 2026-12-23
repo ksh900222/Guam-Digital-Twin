@@ -1,4 +1,5 @@
-import { textureRoot } from './render-profile.js'
+import { printedMap, nextStage } from './mobile-detail.js'
+import { lite, textureRoot } from './render-profile.js'
 import {pondBasin} from './pond-entry-plan.js'
 import {lilyCourt,landingCourt} from './pond-entry.js'
 import {buildJunction} from './palm-junction.js'
@@ -178,25 +179,22 @@ export async function gardens(scene, u, kit) {
   }
   const world = () => frame(0, 0, 0)
   function sign(x, y, z, angle, w, h, name, small = '') {
-    const c = document.createElement('canvas')
-    c.width = 1024
-    c.height = Math.round((1024 * h) / w)
-    const t = c.getContext('2d')
-    t.fillStyle = '#888584'
-    t.fillRect(0, 0, c.width, c.height)
-    t.strokeStyle = '#555454'
-    t.lineWidth = 4
-    t.strokeRect(10, 10, 1004, c.height - 20)
-    t.fillStyle = '#0757ac'
-    t.textAlign = 'center'
-    t.textBaseline = 'middle'
-    t.font = 'bold 456px "Bradley Hand", "Comic Sans MS", cursive'
-    t.fillText(name, 512, c.height * (small ? 0.37 : 0.51), 930)
-    if (small) {
-      t.font = 'bold 94px Arial'
-      t.fillText(small, 512, c.height * 0.76, 913)
-    }
-    const map = new T.CanvasTexture(c)
+    const map = printedMap(1024, Math.round((1024 * h) / w), (t, width, height) => {
+      t.fillStyle = '#888584'
+      t.fillRect(0, 0, width, height)
+      t.strokeStyle = '#555454'
+      t.lineWidth = 4
+      t.strokeRect(10, 10, 1004, height - 20)
+      t.fillStyle = '#0757ac'
+      t.textAlign = 'center'
+      t.textBaseline = 'middle'
+      t.font = 'bold 456px "Bradley Hand", "Comic Sans MS", cursive'
+      t.fillText(name, 512, height * (small ? 0.37 : 0.51), 930)
+      if (small) {
+        t.font = 'bold 94px Arial'
+        t.fillText(small, 512, height * 0.76, 913)
+      }
+    }, 128)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map }))
@@ -442,6 +440,7 @@ export async function gardens(scene, u, kit) {
     }
   }
   flush(scene, true)
+  if (lite) await nextStage()
   // Spline perimeters drive both rendering and collision.
   const rock = new T.IcosahedronGeometry(1, 1)
   function basin(path, islands, width, depth) {
@@ -1257,6 +1256,7 @@ export async function gardens(scene, u, kit) {
     stop(x, z, 0.31)
   }
   flush(scene, true)
+  if (lite) await nextStage()
   // Separate sprays grow out from the interior of short shrubs. Vary the
   // branch tips and let gaps show through between overlapping leaves.
   const sprig = new T.OctahedronGeometry(1)
@@ -1523,21 +1523,18 @@ export async function gardens(scene, u, kit) {
   daybed(...waterSeat, true)
   for (let i = 0; i < 7; i++) basalt(26.9 + 0.22 * i, 0.14, 127.02 + 0.18 * i, 0.36, 0.27)
   function panel(x, y, z, a, w, h, rows, background = '#512e22') {
-    const c = document.createElement('canvas')
-    c.width = 512
-    c.height = Math.round((512 * h) / w)
-    const ctx = c.getContext('2d'),
-      dy = c.height / rows.length
-    ctx.textBaseline = 'middle'
-    ctx.textAlign = 'center'
-    rows.forEach((label, j) => {
-      ctx.fillStyle = background
-      ctx.fillRect(0, j * dy, 512, dy - 6)
-      ctx.fillStyle = '#fff3da'
-      ctx.font = dy * 0.5 + 'px Georgia'
-      ctx.fillText(label, 256, dy * (j + 0.5), 455)
-    })
-    const map = new T.CanvasTexture(c)
+    const map = printedMap(512, Math.round((512 * h) / w), (ctx, width, height) => {
+      const dy = height / rows.length
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      rows.forEach((label, j) => {
+        ctx.fillStyle = background
+        ctx.fillRect(0, j * dy, 512, dy - 6)
+        ctx.fillStyle = '#fff3da'
+        ctx.font = dy * 0.5 + 'px Georgia'
+        ctx.fillText(label, 256, dy * (j + 0.5), 455)
+      })
+    }, 128)
     map.anisotropy = 8
     map.colorSpace = T.SRGBColorSpace
     const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map, alphaTest: 0.5 }))
@@ -2328,7 +2325,7 @@ export async function gardens(scene, u, kit) {
     pond(true)
   }
   let updateDoors
-  function entryCourt() {
+  async function entryCourt() {
     world()
     const {wall:left,glass:right,end}=pondBasin
     const border = [
@@ -2365,13 +2362,14 @@ export async function gardens(scene, u, kit) {
       }
     landingCourt({D,kit,round,grit,strip,timber,ribbon,leaves,chrome})
     flush(scene, true)
-    updateDoors = entrance(scene, u, { ...kit, pane, D })
+    if (lite) await nextStage()
+    updateDoors = await entrance(scene, u, { ...kit, pane, D })
     world()
     lilyCourt({D,kit,round,grit,chrome,leaves,ribbon})
     flush(lilies, true)
     fountainCourt()
   }
-  entryCourt()
+  await entryCourt()
   // Steep white chapel gable immediately south of the restaurant.
   frame(30, 0, 179, -PI / 2)
   block(0, 2.1, -5, 13, 4.2, 21, 0xc1b091, 0, stone)
@@ -2409,6 +2407,7 @@ export async function gardens(scene, u, kit) {
   world()
 
   flush(scene, true)
+  if (lite) await nextStage()
   const patio = grill(scene, u, {
     ...kit,
     shape,
@@ -2710,6 +2709,7 @@ export async function gardens(scene, u, kit) {
     wax,
   })
   flush(scene, true)
+  if (lite) await nextStage()
   // Connect the raised terrace to the lower garden. The runner terminates at
   // the coping, with a separate landing so the walker can turn towards the pool.
   world()
@@ -2751,22 +2751,19 @@ export async function gardens(scene, u, kit) {
   for (const s of [-1, 1]) block(s * 0.86, 0.93, 0, 0.052, 1.86, 0.055, 0x247bba)
   block(0, 1.36, 0, 1.84, 1.05, 0.083, 0x176898)
   for (let i = 0; i < 2; i++) {
-    const tex = document.createElement('canvas')
-    tex.width = 768
-    tex.height = 420
-    const ctx = tex.getContext('2d')
-    ctx.fillStyle = '#14679b'
-    ctx.fillRect(0, 0, 768, 420)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#f6f7e5'
-    ctx.font = '32px Georgia'
-    ctx.fillText('DUSIT BEACH RESORT', 384, 85)
-    ctx.fillRect(58, 122, 652, 2)
-    ctx.font = 'bold 56px Arial'
-    ctx.fillText(i ? '←    POOL' : 'POOL    →', 384, 241)
-    ctx.font = '28px Arial'
-    ctx.fillText('T U M O N    B A Y     ·     G U A M', 384, 353)
-    const map = new T.CanvasTexture(tex)
+    const map = printedMap(768, 420, (ctx) => {
+      ctx.fillStyle = '#14679b'
+      ctx.fillRect(0, 0, 768, 420)
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#f6f7e5'
+      ctx.font = '32px Georgia'
+      ctx.fillText('DUSIT BEACH RESORT', 384, 85)
+      ctx.fillRect(58, 122, 652, 2)
+      ctx.font = 'bold 56px Arial'
+      ctx.fillText(i ? '←    POOL' : 'POOL    →', 384, 241)
+      ctx.font = '28px Arial'
+      ctx.fillText('T U M O N    B A Y     ·     G U A M', 384, 353)
+    }, 128)
     map.colorSpace = T.SRGBColorSpace
     const panel = new T.Mesh(new T.PlaneGeometry(1.81, 1.02), new T.MeshLambertMaterial({ map }))
     panel.rotation.y = 2.83 + i * PI
@@ -2884,6 +2881,7 @@ export async function gardens(scene, u, kit) {
     }
   }
   flush(scene, true)
+  if (lite) await nextStage()
   // Staggered roadside palms below the gallery, clear of the bridge glazing.
   world()
   for (const [z, h] of [
@@ -2948,6 +2946,7 @@ export async function gardens(scene, u, kit) {
   buildJunction({kit,scene,D,world,stop,chrome,leaves,grit,timber,stone,pane,solid,round,ribbon})
   buildCanal({kit,scene,D,u,world,stop,round,chrome,tube,grit,stone,timber,matting,ribbon,leaves,solid})
   flush(scene,true)
+  if (lite) await nextStage()
   water.field.value = poolField(wet, benches)
   playWater.field.value = water.field.value
   const light = bounceLighting(scene, u, water)

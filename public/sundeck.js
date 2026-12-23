@@ -1,3 +1,4 @@
+import { printedMap } from './mobile-detail.js'
 import * as T from './three.module.min.js'
 import { deck, terraceLane, gardenCrossing } from './layout.js'
 import { shells, chaiseBays, seaEdge, rails, stones } from './sundeck-plan.js'
@@ -7,11 +8,7 @@ const ivory = 0xeeeae0,
   plum = 0x382826
 
 function canvasMap(w, h, draw) {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  draw(c.getContext('2d'))
-  const map = new T.CanvasTexture(c)
+  const map = printedMap(w, h, draw, 256)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
   map.colorSpace = T.SRGBColorSpace

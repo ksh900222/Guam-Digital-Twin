@@ -1,3 +1,4 @@
+import { printedMap } from './mobile-detail.js'
 import * as T from './three.module.min.js'
 import { front, rim, pool, playY, deckY, sign, streams, cannons } from './splash-plan.js'
 const V = T.Vector3
@@ -9,11 +10,7 @@ const marine = 0x058bc9,
   wood = 0x694331
 
 function printed(draw, w = 1024, h = 512) {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  draw(c.getContext('2d'), w, h)
-  const map = new T.CanvasTexture(c)
+  const map = printedMap(w, h, draw, 256)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   return new T.MeshLambertMaterial({ map, side: T.DoubleSide })

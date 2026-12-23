@@ -1,4 +1,5 @@
-import { textureRoot } from './render-profile.js'
+import { nextStage } from './mobile-detail.js'
+import { lite, textureRoot } from './render-profile.js'
 import {watch} from './tideline-plan.js'
 import {buildTideline} from './tideline.js'
 import { plantProxies } from './regions.js'
@@ -1095,6 +1096,7 @@ export async function resorts(scene, u) {
   }
   seed = terrainSeed
   flush(scene, true)
+  if (lite) await nextStage()
   beachLife()
 
   // Preserve the random stream and move whole plants outside the play court.
@@ -1144,6 +1146,7 @@ export async function resorts(scene, u) {
     }
   }
   flush(scene, true)
+  if (lite) await nextStage()
   for (let z = -154; z < 222; z += range(1.5, 2.9)) {
     if (z > -9 && z < 165) continue
     let x = coast(z) + range(15.7, 17.4)
@@ -1213,6 +1216,7 @@ export async function resorts(scene, u) {
   }
   frame(0, 0, 0)
   flush(scene, true)
+  if (lite) await nextStage()
   // Secondary planting at the feet of the towers, kept clear of the deck.
   for (let i = 0; i < 57; i++) {
     const z = range(-91, 210)

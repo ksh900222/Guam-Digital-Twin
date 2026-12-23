@@ -1,3 +1,4 @@
+import { lite } from './render-profile.js'
 // SunCalc 1.9.0, UTC instants throughout. Guam uses UTC+10 year round.
 // The model's local -X points out to sea. Its heading is approximate.
 import { starField } from './stars.js'
@@ -45,6 +46,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
     lastProbe = -Infinity,
     lastZ = Infinity, focusX=21, oldX=21,
     stamp = ''
+  let traced = false
   let dirty = true,
     z = 70,
     sunAlt,
@@ -107,7 +109,10 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
       u.probeVersion++
       if (dirty) u.probeReset = u.probeVersion
     }
-    if ((force && instant !== lastAtlas) || Math.abs(instant - lastAtlas) > (fast ? 140000 : 450000)) {
+    // Both shoreline shaders skip their atlas lookups when tracing is off.
+    // Switching it on must work even while the simulation clock is frozen.
+    if (lite && !u.rt.value) lastAtlas = -Infinity
+    else if ((force && instant !== lastAtlas) || Math.abs(instant - lastAtlas) > (fast ? 140000 : 450000)) {
       lastAtlas = instant
       bake(renderer)
     }
@@ -166,7 +171,9 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
       focusX = (x>100 && pos< -24 || x>115 && pos<12) ? Math.round(x/24)*24 : 21
       z = pos
       if (!dirty) instant += Math.max(0, elapsed) * speed
-      if (force || dirty || speed || oldX !== focusX || Math.round(z / 24) !== Math.round(lastZ / 24)) update(force || dirty)
+      const toggle = lite && traced !== !!u.rt.value
+      traced = !!u.rt.value
+      if (toggle || force || dirty || speed || oldX !== focusX || Math.round(z / 24) !== Math.round(lastZ / 24)) update(force || dirty)
       dirty = false
     },
     state: () => ({

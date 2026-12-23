@@ -1,3 +1,5 @@
+import { lite } from './render-profile.js'
+import { roomTiles, readRoomTile } from './room-tiles.js'
 import {ocean,loungeFootprints} from './ocean-plan.js'
 import {stairLounge as suite,overlook} from './rail-plan.js'
 import {artBay} from './boutique-plan.js'
@@ -12,11 +14,14 @@ export function roomLights() {
   const w = 176,
     h = 42,
     d = 352,
-    data = new Uint8Array(w * h * d * 4)
-  let sums = new Float32Array(data.length)
-  const texture = new T.Data3DTexture(data, w, h, d)
-  texture.format = T.RGBAFormat
-  texture.minFilter = texture.magFilter = T.LinearFilter
+    tiles = lite ? roomTiles() : null,
+    data = tiles ? null : new Uint8Array(w * h * d * 4)
+  let sums = tiles ? null : new Float32Array(data.length)
+  const texture = tiles ? null : new T.Data3DTexture(data, w, h, d)
+  if (texture) {
+    texture.format = T.RGBAFormat
+    texture.minFilter = texture.magFilter = T.LinearFilter
+  }
   function add(x, y, z, power = 1) {
     const layer = inNorth(x,z) && y>=checkin.hall+rise ? 6 : z < 27 ? (!inNorth(x,z) && x >= landing.head && y < (x<landing.outer ? checkin.hall-.06 : 4.33) ? 5 : 3) : z < 109 ? 4 : Math.floor(y / 4.33)
     const offset = layer===6?checkin.hall+rise:layer === 5 ? 0 : layer === 3 ? beachFloor(x, z) : layer === 4 ? 4.33 : layer * 4.33
@@ -33,6 +38,10 @@ export function roomLights() {
             r2 = dx * dx + dz * dz
           const len = Math.hypot(dx, dy, dz) + 0.01
           const e = (power * Math.exp(-r2 / (0.29 + 0.19 * dy * dy)) * 1.18) / (1 + 0.13 * len * len)
+          if (tiles) {
+            tiles.add(i, layer, j, k, (e * dx) / len, (e * dy) / len, (e * dz) / len, e)
+            continue
+          }
           const p = ((k * h + layer * 6 + j) * w + i) * 4
           sums[p] += (e * dx) / len
           sums[p + 1] += (e * dy) / len
@@ -41,12 +50,14 @@ export function roomLights() {
         }
   }
   function finish() {
+    if (tiles) return Object.assign(lights, tiles.finish())
     for (let i = 0; i < data.length; i++)
       data[i] = Math.max(0, Math.min(255, Math.round((i % 4 === 3 ? 0 : 128) + sums[i] * 60)))
     texture.needsUpdate = true
     sums = null
   }
-  return { add, finish, texture }
+  const lights = { add, finish, texture }
+  return lights
 }
 // Same clear openings as the lobby facade. Only used for the rail reflection.
 const railWindowMask = lobbyWindow.counts.map((count,i)=>{
@@ -65,6 +76,7 @@ export function interiorFinish(u, type, floor, rise) {
     Object.assign(s.uniforms, mat.userData.uniforms)
     s.uniforms.dusk = u.night
     s.uniforms.emitters = { value: u.roomLights.texture }
+    if (lite) s.uniforms.roomPage = { value: u.roomLights.lookup }
     const vary = 'varying vec3 roomPos, roomN, localPos;\n'
     s.vertexShader =
       vary +
@@ -82,6 +94,7 @@ export function interiorFinish(u, type, floor, rise) {
       vary +
       `
       uniform float dusk; uniform highp sampler3D emitters;
+      ${lite ? readRoomTile : ''}
       #ifdef PAVING
       uniform sampler2D floorImage, shadowAtlas;
       uniform mat4 floorVP;
@@ -130,7 +143,7 @@ export function interiorFinish(u, type, floor, rise) {
       vec3 at=vec3((p.x-53.)*2.,6.*layer+clamp(h/.76,0.,5.),(p.z+28.)*2.);
       if(layer==3.||layer==6.)at+=vec3(16.,0.,32.);
       if(layer==2.||layer==1.)at+=vec3(46.,0.,-40.);
-      vec4 flux=(texture(emitters,(at+.5)/vec3(176.,42.,352.))*255.-vec4(128.,128.,128.,0.))/60.;
+      vec4 flux=${lite ? 'fluxAt(at)' : '(texture(emitters,(at+.5)/vec3(176.,42.,352.))*255.-vec4(128.,128.,128.,0.))/60.'};
       float spot=max(0.,dot(n,flux.xyz))+.22*flux.w;
       vec3 R=reflect(normalize(p-cameraPosition),n);
       float dayLight=1.-dusk;
@@ -1315,6 +1328,7 @@ function floorShadows(objects, base, rise) {
     }
   }
   const tex = new T.CanvasTexture(sheet)
+  if (lite) tex.format = T.RedFormat
   tex.flipY = false
   return tex
 }

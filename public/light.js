@@ -1,3 +1,4 @@
+import { gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
 import { lite } from './render-profile.js'
 import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
 import { waterfall, flume, smallSlide, towelStand } from './layout.js'
@@ -383,8 +384,7 @@ export function bounceLighting(scene, u, water) {
 // strips. Bake the footprint once so light count does not limit the walk.
 export async function gardenLights(scene, u, bridges) {
   const data = new Uint8Array(await (await fetch('assets/garden-gi.bin')).arrayBuffer())
-  if (data.length !== 160 * 368 * 32 * 4) throw Error('Incomplete probe grid')
-  const transport = new T.Data3DTexture(data, 160, 368, 32)
+  const transport = gardenVolume(data)
   transport.magFilter = transport.minFilter = T.LinearFilter
   transport.needsUpdate = true
   u.transport = { value: transport }
@@ -580,7 +580,7 @@ export async function gardenLights(scene, u, bridges) {
       s.uniforms.twilight = u.evening
       s.uniforms.lamps = { value: tex }
       s.fragmentShader =
-        'uniform highp sampler3D transport;uniform sampler2D lamps;uniform float afterDark,twilight;\n' +
+        'uniform highp sampler3D transport;uniform sampler2D lamps;uniform float afterDark,twilight;\n' + gardenCoords +
         s.fragmentShader
           .replace(
             '#include <lights_fragment_end>',
@@ -591,7 +591,7 @@ export async function gardenLights(scene, u, bridges) {
         vec3 probeSite=((positionG+normalG*.32).xzy+vec3(8.,16.,1.))/vec3(80.,184.,16.);
         vec3 borderG=min(probeSite,1.-probeSite)*vec3(80.,184.,16.);
         float probeFadeG=smoothstep(0.,2.5,min(borderG.x,min(borderG.y,borderG.z)));
-        vec4 transfer=texture(transport,probeSite);
+        vec4 transfer=texture(transport,${gardenSample('probeSite')});
         // Diffuse transfer channels are stored independently of the clock.
         float skyG=mix(1.,.32+.74*transfer.r,probeFadeG);
         reflectedLight.indirectDiffuse*=skyG;
