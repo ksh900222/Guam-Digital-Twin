@@ -402,10 +402,10 @@ export async function shore(scene) {
     g.computeVertexNormals()
     return g
   }
-  const columns = 118, lines = 1600
+  const columns = 118, lines = 1792
   const land = new T.Mesh(
     grid(columns, lines, (a, b) => {
-      let z = b * 500 - 230,
+      let z = b * 560 - 230,
         x = coast(z) - 4 + a * 35
       return [x, lowerGround(x,z,ground(x, z)), z]
     }, true),
@@ -669,10 +669,10 @@ export async function shore(scene) {
   // Adjacent tiles share their edge samples and use the same world-space
   // waves. The camera can cull shore sectors behind it during a walk.
   const tileRows = lite ? 96 : 170,
-    shoreRows = 14 * tileRows
+    shoreRows = 16 * tileRows
   for (let first = 0; first < shoreRows; first += tileRows) {
     const geometry = grid(lite ? 138 : 230, tileRows, (a, b) => {
-      const z = -230 + (500 * (first + Math.round(b * tileRows))) / shoreRows
+      const z = -230 + (560 * (first + Math.round(b * tileRows))) / shoreRows
       return [coast(z) + 3 - 48 * a * (0.32 + 0.68 * a), 0, z]
     })
     geometry.computeBoundingSphere()
@@ -685,14 +685,14 @@ export async function shore(scene) {
   const far = new T.Mesh(
     grid(92, 500, (a, b) => {
       let z = (b - 0.5) * 620 + Math.sign(b - 0.5) * Math.pow(Math.abs(2 * b - 1), 12) * 3600
-      let edge = coast(Math.max(-230, Math.min(270, z))) - 44
+      let edge = coast(Math.max(-230, Math.min(330, z))) - 44
       return [edge + (!a ? 0 : -Math.pow(a, 2) * 3800), 0, z]
     }),
     water,
   )
   far.receiveShadow = true
   scene.add(far)
-  for (const z of [-230, 270]) {
+  for (const z of [-230, 330]) {
     const cap = new T.Mesh(new T.PlaneGeometry(480, 3800), water)
     cap.geometry.rotateX(-Math.PI / 2).translate(0, 0, z + Math.sign(z) * 1900)
     scene.add(cap)

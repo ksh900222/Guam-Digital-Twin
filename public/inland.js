@@ -1,3 +1,4 @@
+import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
 import {localSouth} from './south-walk-plan.js'
@@ -146,6 +147,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   // Preserve the deterministic distant neighbourhood when replacing
   // the two proxy footprints with the street-facing North wing.
   function frontage(x,z){
+    if(onSite(x,z))return true
     const [offset,station]=localSouth(x,z)
     if(offset> -22 && offset<37 && station> -28 && station<82)return true
     if(x>107&&x<203&&z> -97&&z<15)return true
@@ -177,7 +179,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     const [offset,station]=localSouth(x,z)
     const south=Math.max(Math.abs(offset-9)-27,Math.abs(station-25)-54)
     const drop=Math.min(south,Math.max(Math.abs(x-137)-28,Math.abs(z+17)-24),Math.max(Math.abs(x-166)-34,Math.abs(z+50)-39))
-    return T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10))
+    return siteGrade(x,z,T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10)))
   }
   const map = document.createElement('canvas')
   map.width = map.height = lite ? 1024 : 2048
@@ -279,7 +281,11 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   }
   for (const [u, v, w, d, h, a] of blocks) {
     const [x,z]=local(u,v), yaw=.59-a
-    if (u===367.1 || u===414) {
+    if (v===566 || v===542 || v===484) {
+      // These proxy roofs are replaced by the traced hotel and garage.
+      footprints.push([x,z,w,d,yaw])
+      for(let i=0;i<9;i++)rand()
+    } else if (u===367.1 || u===414) {
       for(let i=0;i<9;i++)rand()
       const cut=u===367.1?25.5:0
       footprints.push([x+Math.cos(yaw)*cut/2,z-Math.sin(yaw)*cut/2,w-cut,d,yaw])

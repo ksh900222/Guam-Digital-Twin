@@ -1,3 +1,4 @@
+import {hyattViews, floor as hyattFloor} from './public/hyatt-plan.js'
 import {railViews,railEyes} from './public/rail-plan.js'
 import {boutiqueViews} from './public/boutique-plan.js'
 import {spaHallViews,spaHeight} from './public/spa-plan.js'
@@ -168,6 +169,13 @@ try {
     await p.keyboard.press('h')
     await shot('place' + i)
     await p.keyboard.press('h')
+    const resortView = hyattViews[i - (placeCount - hyattViews.length)]
+    if (resortView) {
+      const [key, , x, z] = resortView
+      const v = await read()
+      assert(!v.inWater && Math.hypot(v.x-x, v.z-z, v.height-hyattFloor(x,z,ground(x,z))) < .01, key)
+      continue
+    }
     if (swimFinish[i]) {
       assert((await read()).inWater && (await read()).eyeHeight < 0.55)
       await p.click('#auto')

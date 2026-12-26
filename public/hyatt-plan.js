@@ -1,0 +1,266 @@
+// Register to the same shoreline control as inland.js. Local u goes inland
+// along the fountain axis, v runs towards the southern guest wing.
+// The aerial roof edges constrain the wings, not the indoor survey dimensions.
+export const angle = 0.3,
+  deck = 3.62,
+  lobby = 7.46
+const c = Math.cos(angle),
+  s = Math.sin(angle)
+export const at = (u, v) => [128 + c * u + s * v, 202 - s * u + c * v]
+export const local = (x, z) => [c * (x - 128) - s * (z - 202), s * (x - 128) + c * (z - 202)]
+export const wings = [
+  [-30, -44],
+  [0, -18],
+  [0, 18],
+  [-45, 69],
+]
+export const terrace = [
+  [13, 169],
+  [51, 166],
+  [77, 178],
+  [102, 176],
+  [124, 189],
+  [136, 224],
+  [104, 250],
+  [75, 262],
+  [13, 262],
+  [13, 211.22],
+  [22, 211.22],
+  [22, 206.78],
+  [13, 206.78],
+]
+// A closed, interpolating spline. Collision and water triangles share vertices.
+function lagoon(points) {
+  const n = points.length
+  return points.flatMap((b, i) =>
+    Array.from({ length: 8 }, (_, j) => {
+      const t = j / 8
+      return b.map((v, k) => {
+        const a = points[(i + n - 1) % n][k],
+          d = points[(i + 1) % n][k],
+          e = points[(i + 2) % n][k]
+        return v + 0.5 * t * (d - a + t * (2 * a - 5 * v + 4 * d - e + t * (3 * (v - d) + e - a)))
+      })
+    }),
+  )
+}
+export const pools = [
+  lagoon([
+    [36, 188],
+    [44, 187],
+    [49, 185],
+    [48, 190],
+    [52, 199],
+    [50, 207],
+    [51, 218],
+    [62, 218],
+    [69, 224],
+    [65, 234],
+    [69, 241],
+    [64, 246],
+    [59, 238],
+    [49, 235],
+    [38, 240],
+    [33, 236],
+    [37, 224],
+    [44, 217],
+    [44, 207],
+    [41, 196],
+    [34, 192],
+  ]),
+  lagoon([
+    [54, 172],
+    [60, 172],
+    [67, 180],
+    [70, 188],
+    [66, 191],
+    [60, 186],
+    [55, 185],
+    [51, 179],
+  ]),
+  lagoon([
+    [82, 186],
+    [87, 181],
+    [93, 184],
+    [91, 189],
+    [95, 195],
+    [90, 200],
+    [83, 198],
+    [85, 192],
+  ]),
+]
+function inside(x, z, p) {
+  let hit = false
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i],
+      [d, e] = p[j]
+    if (b > z !== e > z && x < a + ((z - b) * (d - a)) / (e - b)) hit = !hit
+  }
+  return hit
+}
+export const onBridge = (x, z) => x >= 40 && x <= 54 && Math.abs(z - 209) < 1.43
+export const wet = (x, z) =>
+  x > 31 && x < 97 && z > 169 && z < 248 && !onBridge(x, z) && pools.some((p) => inside(x, z, p))
+export const beds = [
+  [26, 191],
+  [30, 194],
+  [31, 198],
+  [35, 215],
+  [31, 221],
+  [26, 229],
+  [32, 244],
+  [40, 246],
+  [52, 243],
+  [54, 214],
+  [75, 232],
+  [77, 224],
+  [76, 197],
+  [78, 189],
+  [99, 192],
+]
+export const columns = [-12, -6, 6, 12]
+export const seats = [
+  [6, -9],
+  [6, 9],
+  [15, -9],
+  [15, 9],
+  [27, -10],
+]
+export const stairs = 22
+export const approach = [
+  [54, 0],
+  [39, 0],
+  [32, 0],
+  [29, -2.9],
+  [25, 2.6],
+  [21, 3.3],
+  [18, 2.6],
+  [14, 0],
+  [7, 0],
+  [0, 0],
+  [-14, 0],
+  [-24, 0],
+  [-25, 0],
+  [-25, 10.5],
+  [-35, 11],
+  [-44, 10.5],
+].map((p) => at(...p))
+export const garden = [
+  approach.at(-1),
+  [79, 221],
+  [71, 214],
+  [60, 209],
+  [54, 209],
+  [47, 209],
+  [40, 209],
+  [23, 209],
+  [13, 209],
+  [4, 209],
+]
+export const complete = [...approach, ...garden.slice(1)]
+const turn = [at(21.75, -19), at(18, -20.3), at(15, -20.3), at(15, -26.1), at(21, -26.1), at(21, -39)]
+const event = [at(65, 23), at(45, 23), at(29, 23), at(29, 16), at(29, 6), at(27, 3)]
+const hotel = complete.slice().reverse()
+function shot(key, title, path, to, pitch = 0) {
+  const [x, z] = path[0]
+  return ['hyatt-' + key, title, x, z, Math.atan2(x - to[0], z - to[1]), pitch, 0, path]
+}
+export const hyattViews = [
+  shot('arrival', '정문과 승하차장', complete, at(31, 0), 0.13),
+  shot('lobby', '로비와 프런트', complete.slice(3), at(20, 5), 0.055),
+  shot('reception', '중앙 꽃장식과 체크인', [at(19, -5), at(19, 0), ...complete.slice(7)], at(23, 10), 0.09),
+  shot('lounge', '더 라운지', [at(13, 0), ...complete.slice(8)], at(4, 1.4), 0.085),
+  shot('deli', '델리와 상점가', turn, at(12, -20)),
+  shot('foyer', '연회장 앞 유리 회랑', event, at(30, 23)),
+  shot('garden', '라운지에서 정원으로', complete.slice(9), at(-34, 0), -0.16),
+  shot('fountain', '중앙 분수와 객실동', [at(-51, 0), at(-46, 10.5), ...hotel.slice(9)], at(0, 0), 0.185),
+  shot('bridge', '리버풀 아치교', hotel.slice(4), [26, 203], -0.18),
+  shot(
+    'pool',
+    '야외 수영장',
+    [[29, 235], [29, 226], [26, 222], [26, 213], [31, 209], ...hotel.slice(3)],
+    at(0, 0),
+    0.22,
+  ),
+  shot('beach', '해변에서 로비로', hotel, [47, 209], 0.12),
+  shot('coast', '두짓타니에서 하얏트로', [[3, 155], [3, 182], ...hotel], [7, 211], 0.04),
+]
+// Follow the cross axis on the stairs but glance towards the fountain on
+// the bypass. Limit the change of direction on the approach to the desk.
+export function hyattLook(x, z, dx, dz) {
+  const [u, v] = local(x, z)
+  const du = dx * c - dz * s
+  if (u > -24.5 && u < -10 && Math.abs(v) < 4) return [...at(u + Math.sign(du) * 9, 0), du < 0 ? -0.32 : 0.21]
+  if (u > -44 && u < -27 && v > 9 && v < 12) return [...at(u + Math.sign(du) * 8, 6.3), -0.07]
+  if (u > 19 && u < 26 && v > 1 && v < 4 && du < 0) return [...at(17, 8), 0.044]
+}
+export function siteGrade(x, z, original) {
+  if (z < 150 || z > 304 || x > 260) return original
+  const [u, v] = local(x, z)
+  const limit = Math.max(
+    Math.min(z - 165, 268 - z, 137 - x, x - 12),
+    Math.min(83 - Math.abs(v), 105 - u, u + 22),
+  )
+  const top = u > -10 ? 6.65 : 3.05
+  return original + (Math.min(original, top) - original) * Math.max(0, Math.min(1, (limit + 7) / 7))
+}
+export function onSite(x, z) {
+  if (z < 150 || z > 301 || x > 258) return false
+  const [u, v] = local(x, z)
+  return (x > 15 && x < 130 && z > 165 && z < 267) || (u > -12 && u < 96 && Math.abs(v) < 76)
+}
+export function floor(x, z, sand) {
+  if (x < 13) return sand
+  if (x < 22) return sand + (deck - sand) * Math.min(1, (x - 13) / 9)
+  if (onBridge(x, z)) return deck + 0.86 * Math.sin((Math.PI * (x - 40)) / 14)
+  const [u, v] = local(x, z)
+  if (u >= -14) return lobby
+  if (u > -24 && Math.abs(v) < 4)
+    return deck + ((lobby - deck) * Math.ceil(((u + 24) * stairs) / 10)) / stairs
+  return deck
+}
+// Solid fixtures are recorded by the builder in the same frame as the geometry.
+export function access(x, z, coast, wade, free, objects) {
+  if (z > 265 || x < coast - 10) return false
+  if (x <= coast + 10.7) return free || x < 10.1 || Math.abs(z - 215.75) > 2.58
+  const [u, v] = local(x, z),
+    a = Math.abs(v)
+  const inBox = (X, Z, w, d) => Math.abs(u - X) < w && Math.abs(v - Z) < d
+  if (u >= -14) {
+    const room = inBox(16, 0, 16, 14.7)
+    const annex =
+      inBox(15.6, -21.74, 3.36, 5.23) ||
+      inBox(21, -27, 3.2, 14) ||
+      inBox(29, 17, 2.62, 8.55) ||
+      inBox(48, 23, 21, 2.53)
+    const porch = u >= 32 && u < 60 && a < 10
+    if (free) return room || annex || porch || inBox(-7, 0, 7.2, 15)
+    if (!(room || annex || porch || inBox(-7, 0, 7.1, 14.5))) return false
+    if ((Math.abs(u) < 0.35 || (Math.abs(u - 32) < 0.35 && a < 20)) && a > 2) return false
+    if (u < -13.4 && a > 3.65) return false
+    if (v < -15 && Math.abs(u - 17.22) < 0.85 && Math.abs(v + 22) < 0.56) return false
+    if (Math.abs(v - 14.5) < 0.6 && u < 26.5) return false
+    if (Math.abs(v + 14.5) < 0.6 && Math.abs(u - 21) > 2.8) return false
+    if (inBox(22.6, 10.3, 3.54, 0.24)) return false
+    if (Math.hypot(u - 22.5, v) < 2.04 || inBox(21, 13, 4.9, 1.85)) return false
+    if (columns.some((b) => [10, 18, 26].some((q) => inBox(q, b, 0.79, 0.79)))) return false
+    if (seats.some(([q, b]) => inBox(q, b, 2.55, 2.26))) return false
+    return !objects.some(([q, b, w, d]) => inBox(q, b, w, d))
+  }
+  if (u > -24) return a < 3.65
+  if (x < 22) return free || Math.abs(z - 209) < 2.12
+  if (x > 22.01 && !inside(x, z, terrace)) return false
+  // Exclude the inward-facing ground floor beneath both balcony wings.
+  if (v > 18 - (u * 51) / 45 - 0.45 || v < -18 + (u * 26) / 30 + 0.45) return false
+  if (free) return true
+  if (x > 40 && x < 54 && Math.abs(z - 209) < 1.98) return onBridge(x, z)
+  if (
+    (x > 23 && x < 46.6 && z < 186.2) ||
+    (x > 37 && x < 57 && z > 193 && z < 199 && (!wade || Math.abs(x - 47) > 2.6))
+  )
+    return false
+  if (wet(x, z)) return wade
+  if (beds.some(([a, b]) => Math.abs(a - x) < 1.8 && Math.abs(b - z) < 1.85)) return false
+  if (inBox(-35, 0, 6.45, 8.45) || inBox(-35, 0, 8.45, 4.45)) return false
+  return !objects.some(([q, b, w, d]) => inBox(q, b, w, d))
+}

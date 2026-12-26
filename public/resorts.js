@@ -1,3 +1,4 @@
+import { hyatt } from './hyatt.js'
 import { RoomBatch } from './room-batch.js'
 import { nextStage } from './mobile-detail.js'
 import { lite, textureRoot } from './render-profile.js'
@@ -78,7 +79,9 @@ const cylinder = new T.CylinderGeometry(0.8, 1, 1, 10)
 const batches = new Map()
 const Q = new T.Quaternion()
 let parent = new T.Matrix4()
+let skipVerge=false
 function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, roll = 0) {
+  if(skipVerge)return
   const q =
     angle instanceof T.Quaternion
       ? angle
@@ -814,6 +817,7 @@ function hills(scene, noise) {
             if (b > -850 && k < 4) s += 1.6 * irregularity + 1.12 * sin(a * 0.085) + range(-0.93, 0.91)
           }
           if (k > 0) high += Math.min(4, high * 0.18) * (irregularity * 0.56 + range(-0.46, 0.46))
+          if(path!==cape && b<312)high=Math.min(high,2.35+.062*Math.max(0,b-274))
           let u = 0.62 * off
           p.push(a + s * (1 - u * 0.65), high, b + sign * s * u)
           colors.push(
@@ -880,6 +884,8 @@ function hills(scene, noise) {
             )
           }
         }
+        // Consume the same seeds, but omit background crowns on the new parcel.
+        skipVerge = b>155 && b<305
         if (Math.abs(b) > 172 && Math.abs(b) < 950) {
           for (let k = 0; k < 7; k++) {
             const depth = b < -435 ? range(4, 21) : range(7, 74)
@@ -909,6 +915,7 @@ function hills(scene, noise) {
           0,
           cliff,
         )
+        skipVerge=false
       }
     }
     let g = new T.BufferGeometry()
@@ -1061,8 +1068,9 @@ export async function resorts(scene, u) {
   resort(-47, -295, -0.55, 14, 19, 'westin')
   resort(-151, -545, -0.49, 13, 13)
   headland(scene, u, { frame, put, block, beam, ball, pole, matte, flush })
+  // Keep the distant elevations and subsequent terrain random stream stable.
+  for (let i=0;i<19*12;i++)rand()
   for (let [x, z, n] of [
-    [136, 318, 12],
     [168, 579, 17],
     [130, 994, 17],
     [-53, 1468, 19],
@@ -1102,11 +1110,12 @@ export async function resorts(scene, u) {
   beachLife()
 
   // Preserve the random stream and move whole plants outside the play court.
-  const verge = (x,z) => z < -6 && z > -53 ? 31.3 + .35*cos(z+x) : x
+  const verge = (x,z) => z>178 && z<238 ? 14.3+.55*cos(z) : z < -6 && z > -53 ? 31.3 + .35*cos(z+x) : x
   seed = vegetationSeed
   frame(0, 0, 0)
   for (let z = -185; z < 237; z += range(2.9, 6)) {
     if (z > -10 && z < 168) continue
+    skipVerge=z>199 && z<219
     let x = verge(coast(z) + range(16, 23), z)
     const scale = z > -68 && z < -30 ? .58 : 1
     if (z < 6 || z > 42) palm(x, z, range(6, 15), range(0.8, 1.17), true, undefined, false, scale)
@@ -1151,6 +1160,7 @@ export async function resorts(scene, u) {
   if (lite) await nextStage()
   for (let z = -154; z < 222; z += range(1.5, 2.9)) {
     if (z > -9 && z < 165) continue
+    skipVerge=z>202 && z<216
     let x = coast(z) + range(15.7, 17.4)
     if (z > -16 && z < -8) x += 5 // Keep the seafront path clear.
     x = verge(x,z)
@@ -1161,6 +1171,7 @@ export async function resorts(scene, u) {
     }
     if (z % 28 < 3 && z % 28 > 0) flush(scene, true)
   }
+  skipVerge=false
   const beachSeats = []
   for (let z of [
     -128, -121, -110, -84, -78, -72, -66, -60, -54, 62, 67, 72, 77, 82, 141, 146, 151, 156, 174, 180, 186,
@@ -1223,8 +1234,10 @@ export async function resorts(scene, u) {
   for (let i = 0; i < 57; i++) {
     const z = range(-91, 210)
     if (z > -9 && z < 168) continue
+    skipVerge=z>202
     palm(verge(coast(z) + range(20, 26),z), z, range(4.5, 9), range(0.72, 0.95), false)
   }
+  skipVerge=false
   flush(scene, true)
   // Pale coral fragments and darker grains at the last tide mark.
   const chip = new T.IcosahedronGeometry(1, 0)
@@ -1250,7 +1263,7 @@ export async function resorts(scene, u) {
     put(ball, -37 + coast(z), 0.04, z, 0.152, 0.155, 0.155, i % 4 === 0 ? 0xff682c : 0xfff9dc)
   }
   flush(scene, false, 1)
-  return gardens(scene, u, {
+  const grounds = await gardens(scene, u, {
     beachSeats,
     broad,
     frame,
@@ -1269,5 +1282,9 @@ export async function resorts(scene, u) {
     matte,
     umbrella,
     cushion,
+  })
+  return hyatt(scene,u,grounds,{
+    frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,
+    palm,umbrella,bush,fern,broad,cliff,canopy,
   })
 }

@@ -26,13 +26,14 @@ import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
   wellWalk,
   upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, terraceWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
-  hotelViews, toAquariumDoor,fromAquariumDoor,
+  hotelViews as existingViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
   diningWalk, aquaAisle, aquaHall, stairUp, stairDown, stairPassage, stairDesk, stairBack, stairDetail,
   drivePoint, linkWalk, liftWalk, loungeWalks, liftShots, liftTours, courtDoorShots, courtDoorTours, screenViews, screenTours, wellViews, wellTours, bayViews, bayTours, hallViews, hallTours, reefViews, reefTours, voidViews, voidTours, trenchViews, trenchTours, coffeeCornerViews, coffeeCornerTours, cafePassViews, cafePassTours, atriumPace, liftExit, liftReturn, crossWalk, southWalk, sideWalk,
   advanceFloor,
   hotelLook,
 } from './hotel-route.js'
+import { hyattViews, hyattLook, onSite } from './hyatt-plan.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -181,7 +182,9 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
+const hotelViews = existingViews.concat(hyattViews)
 const hotelStart = 73
+const hyattStart = hotelStart + existingViews.length
 const wellStart=hotelStart+hotelViews.findIndex(v=>v[0]===wellViews[0][0])
 const bayStart=hotelStart+hotelViews.findIndex(v=>v[0]===bayViews[0][0])
 const hallStart=hotelStart+hotelViews.findIndex(v=>v[0]===hallViews[0][0])
@@ -214,6 +217,9 @@ const playStart = hotelStart + hotelViews.indexOf(splashViews[0])
 const isletStart = hotelStart + hotelViews.indexOf(courtShots[0])
 const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
 const placeList = $('interiorPlaces')
+$('toHyatt').onclick = () => {
+  $('places').scrollTop = $('hyattPlaces').offsetTop - 46
+}
 $('toCoast').onclick = () => {
   $('places').scrollTop = 0
 }
@@ -225,13 +231,15 @@ hotelViews.forEach(([, title], i) => {
   button.dataset.place = hotelStart + i
   button.textContent = title
   const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
-  if((hotelStart+i>=shopStart && hotelStart+i<shopStart+3) || cafePassViews.includes(hotelViews[i]))placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
+  if (hotelStart+i>=hyattStart) $('hyattPlaces').append(button)
+  else if((hotelStart+i>=shopStart && hotelStart+i<shopStart+3) || cafePassViews.includes(hotelViews[i]))placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
   else if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
   else if(hotelStart+i>=oceanStart)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else group.append(button)
 })
 const tours = {
+  ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
   73: spaWalk,
   127: poolLobby,
   131: hostWalk,
@@ -521,6 +529,11 @@ function aerial(enable) {
     overhead = { yaw, pitch, specialFov, fov: $('fov').value, position: new T.Vector3(ax, fork ? Math.max(21,9+13/camera.aspect) : porch ? Math.max(26,7+22/camera.aspect) : span ? Math.max(29,7+20/camera.aspect) : strand ? Math.max(42,12+36/camera.aspect) : canal ? Math.max(33,10+17/camera.aspect) : lane ? Math.max(46,10+24/camera.aspect) : sunDeck ? Math.max(40,9+21/camera.aspect) : ochre ? Math.max(30,10+19/camera.aspect) : house ? Math.max(38, (camera.aspect<.95?47:63)/camera.aspect) : play ? (camera.aspect<.95?43:26) : islet ? (camera.aspect<.95?42:30) : beachPool ? (camera.aspect<.95?55:44) : south ? (camera.aspect < .95 ? 87 : 109) : boulevard ? Math.max(60,plazaHeight) : court ? Math.max(43,plazaHeight) : plaza ? plazaHeight : 68, az) }
     yaw = fork ? Math.PI : south ? bend : boulevard || court ? 0 : plaza ? cornerYaw : Math.PI / 2
     pitch = fork ? -1.06 : porch || span || strand || canal || lane || sunDeck || ochre || house ? -1.565 : beachPool || south ? -1.39 : boulevard || court || street ? -1.36 : -1.13
+    if (onSite(x,z) || (x<25 && z>168)) {
+      overhead.position.set(112, Math.max(191, 48 + 113 / camera.aspect), 208)
+      yaw=Math.PI/2
+      pitch=-1.46
+    }
     specialFov = camera.aspect < 0.95 ? 80 : 61
     $('fov').value = specialFov
   } else {
@@ -707,6 +720,7 @@ function teleport(i) {
   if (!specialFov) normalFov = +$('fov').value
   specialFov =
     {
+      ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
       37: 11,
       38: 10,
@@ -1069,7 +1083,7 @@ function render(now) {
     dx = (a - x) * move
     dz = (b - z) * move
     if (guide) {
-      const look = hotelLook(x, z, level, dx, dz, route.at(-1))
+      const look = onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
       const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
       pitch +=
@@ -1106,7 +1120,7 @@ function render(now) {
   } else if (auto) {
     dz = dt * auto * 1.55
     dx = coast(z + dz) - coast(z) + clamp(coast(z) + 2.35 - x, -1, 1) * dt
-    if (z + dz > 207 || z + dz < -140) walk(0)
+    if (z + dz > 264 || z + dz < -140) walk(0)
   }
   const oldX = x,
     oldZ = z
@@ -1161,7 +1175,7 @@ function render(now) {
   phase += stride * 4.15
   const swimming = grounds.inPool(x, z)
   if (preset !== 36 && preset !== 65) {
-    const waterEye = inSplash(x, z) ? 1.37 : entryEye(x, z)
+    const waterEye = z>166 ? .52 : inSplash(x, z) ? 1.37 : entryEye(x, z)
     eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
   }
   const floor = grounds.height(x, z, level)

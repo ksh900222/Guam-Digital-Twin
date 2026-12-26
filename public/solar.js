@@ -168,7 +168,7 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
   $('findMoon').onclick = () => look(u.moonDir.value)
   return {
     advance(elapsed, pos, force = false, x = 21) {
-      focusX = (x>100 && pos< -24 || x>115 && pos<12) ? Math.round(x/24)*24 : 21
+      focusX = (pos>161 || x>100 && pos< -24 || x>115 && pos<12) ? Math.round(x/24)*24 : 21
       z = pos
       if (!dirty) instant += Math.max(0, elapsed) * speed
       const toggle = lite && traced !== !!u.rt.value

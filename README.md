@@ -4,7 +4,7 @@
 
 Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial WebGL 2 simulation runs in a browser. Terrain and architecture are approximations. The simulation does not provide live weather or tide data.
 
-괌 투몬만의 두짓비치와 두짓타니 사이를 걷고, 수영과 항공뷰로 둘러보는 3D 시뮬레이터입니다. 브라우저에서 WebGL 2와 하드웨어 가속이 필요합니다. 첫 실행 시 지형과 재질, 조명 데이터를 내려받습니다.
+괌 투몬만의 두짓비치와 두짓타니, 하얏트 리젠시 괌을 걷고, 수영과 항공뷰로 둘러보는 3D 시뮬레이터입니다. 브라우저에서 WebGL 2와 하드웨어 가속이 필요합니다. 첫 실행 시 지형과 재질, 조명 데이터를 내려받습니다.
 
 스마트폰에서는 처음부터 작은 텍스처와 그림자 지도를 사용하는 경량 모드가 열리고 수중 광선추적은 기본으로 꺼집니다. iPad와 PC에서는 원래 화질을 유지합니다. 화면을 회전하거나 분할해도 바뀌지 않습니다. 기기와 관계없이 [경량 모드](https://ksh900222.github.io/Guam-Digital-Twin/?lite=1)와 [기존 모드](https://ksh900222.github.io/Guam-Digital-Twin/?lite=0)를 직접 선택할 수도 있습니다.
 
@@ -12,9 +12,19 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 이동 방향과 거리에 맞춰 안내판과 장식, 원형 광장과 보도 무늬의 원본 해상도를 복원합니다. 위치를 옮긴 직후에는 작은 글씨와 바닥 무늬가 잠시 흐릴 수 있습니다. 실내 가구 등은 배치 정보를 유지하고 시야와 이동 경로에 맞춰 렌더링용 배열을 생성합니다. 멀리 떠나면 상세 텍스처와 실내 배열을 순차적으로 해제합니다. 시야각과 가시거리, 보행·충돌 경로는 유지됩니다.
 
+## 하얏트 리젠시 괌
+
+[정문에서 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-arrival&time=13:00&auto=1&speed=0) · [로비](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-lobby&time=13:00&speed=0) · [분수에서 본 객실동](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-fountain&time=13:00&speed=0) · [두짓타니 해변에서 걸어가기](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-coast&time=13:00&auto=1&speed=0)
+
+위치 이동에서 **하얏트**를 선택하면 12개 시점으로 갈 수 있다. 정문과 로비, 라운지, 단차가 있는 정원, 분수 옆 보도, 리버풀 다리, 해변 계단이 이어진다. 델리와 연회장 앞 회랑은 로비 양쪽으로 나뉜다. 실내 탐색 범위는 로비가 있는 진입층의 공용부이며 상층 객실과 연회장 안쪽은 포함하지 않는다.
+
+[현장 영상의 로비와 상점가](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=115s), [수영장과 정원](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=535s), [호텔 연회장 도면](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/home/GUAMHFloorPlan.pdf), [시설 소개](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/archive/HyattRegencyGuamFactSheetEN05152018.pdf), [Esri 위성영상](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)을 대조했다. 연회장 도면은 건물 전체 평면을 보여 주지 않는다. 영상의 컷 사이 거리와 연결 방향, 외벽 길이, 계단 수, 수면 경계와 조명은 추정했다. 기존 두짓타니와 예배당 공간을 보존하려고 인접 객실동과 수로의 북쪽 끝을 조정했다.
+
+로컬 서버에서 `node tools/check-hyatt.js`와 `WK=1 node tools/check-hyatt.js`로 Chrome과 WebKit의 출발 위치, 자동 산책 도착점, 수영장 진입 판정과 항공뷰를 검사한다.
+
 ## 호텔 실내 산책
 
-위치 이동 메뉴에서 **호텔 실내와 연결로**를 누르면 두 호텔의 실내 시점으로 바로 이동한다.
+위치 이동 메뉴에서 **호텔 실내**를 누르면 두 호텔의 실내 시점으로 바로 이동한다.
 
 - [수영장 유리문에서 로비까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=spa-walk&auto=1&speed=0)는 연못과 스파, 두짓 고메 카페를 지나 에스컬레이터를 따라 로비층으로 올라간다. [로비 라운지](https://ksh900222.github.io/Guam-Digital-Twin/?place=lobby&speed=0)는 프런트를 바라볼 때 오른쪽에 있다. 입구에서 테라스까지 걸어갈 수 있다.
 - [금빛 장식 계단](https://ksh900222.github.io/Guam-Digital-Twin/?place=gold-stairs&auto=1&speed=0)을 따라 올라가면 [아쿠아](https://www.dusit.com/dusitthani-guamresort/dining/aqua/)와 알프레도스 입구로 이어진다.
