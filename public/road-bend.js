@@ -2,7 +2,7 @@ import { signal, lantern } from './avenue.js'
 // Cross sections through the north junction use the same stations as navigation.
 // Merge strips of like finish, including all dash marks, into indexed ribbons.
 import * as T from './three.module.min.js'
-import { curveAt, spine, crest, north } from './route14-plan.js'
+import { apronWidth, junctionHeight, curveAt, spine, crest, north } from './route14-plan.js'
 const stone = 0xe5dfd2,
   white = 0xeee9d9,
   yellow = 0xeab847
@@ -21,7 +21,8 @@ export function junction(scene, k) {
       const [x, z] = curveAt(t, l),
         [a, b] = curveAt(t, r)
       const j = xyz.length / 3
-      xyz.push(x, h, z, a, h2, b)
+      const rise = (d) => junctionHeight(t, -d - spine(t)[4]) - 7.23
+      xyz.push(x, h + rise(l), z, a, h2 + rise(r), b)
       if (i) idx.push(j - 2, j, j + 1, j - 2, j + 1, j - 1)
     }
   }
@@ -37,6 +38,9 @@ export function junction(scene, k) {
       const outer = (t, w) => w + (side < 0 ? 5.4 + 4.9 * clamp((t - 10) / 7) : 5.4 + 4 * clamp((t - 10) / 5))
       const H = (t) => road + 0.16 * clamp((Math.abs(t) - 7) / 2.6)
       const N = (b - a) * 2
+      const split = (t, w) => Math.min(outer(t, w), w + apronWidth(t))
+      if (side < 0 && b === crest)
+        strip(19, b, (b - 19) * 2, (t, w) => [-outer(t, w), -split(t, w), H(t)], 0xe3c1af, paving)
       strip(
         a,
         b,
@@ -44,7 +48,7 @@ export function junction(scene, k) {
         (t, w) => {
           const v = inner(t, w),
             u = outer(t, w)
-          return side < 0 ? [-u, -v, H(t)] : [v, u, H(t)]
+          return side < 0 ? [-split(t, w), -v, H(t)] : [v, u, H(t)]
         },
         side < 0 ? 0xe3c1af : stone,
         paving,
@@ -111,7 +115,7 @@ export function junction(scene, k) {
     put(g, 0, 0, 0, 1, 1, 1, col, 0, mat)
   }
   // Side road and crossings share a tangent through the centre of the junction.
-  frame(north.start[0], road, north.start[1], north.yaw)
+  frame(north.start[0], junctionHeight(0) - 0.16, north.start[1], north.yaw)
   for (const side of [-1, 1]) {
     B(side * 33, -0.255, 0, 48, 0.51, 14.02, 0x555457, 0, asphalt)
     for (const s of [-1, 1]) {
@@ -139,7 +143,7 @@ export function junction(scene, k) {
   // The feeder bends into the lower parking court behind the shops.
   for (const side of [-1, 1]) {
     const [x, z] = curveAt(0, side * 57)
-    frame(x, 7.07, z, north.yaw)
+    frame(x, junctionHeight(0) - 0.16, z, north.yaw)
     B(side * 2.5, -0.45, 0, 5, 0.54, 14, 0x555457, 0, asphalt, 0, side * -0.072)
   }
   frame(0, 0, 0)
@@ -148,12 +152,12 @@ export function junction(scene, k) {
     const t = side * 11.21
     const [, , nx, nz, w] = spine(t)
     const [x, z] = curveAt(t, side * (w + 0.55))
-    signal(k, north, t, side, [x, z, 7.23, Math.atan2(-nz, nx)])
+    signal(k, north, t, side, [x, z, junctionHeight(t), Math.atan2(-nz, nx)])
   }
   frame(0, 0, 0)
   for (const t of [19, 24, 31, 38, 43]) {
     const [x, z] = curveAt(t, 0)
-    k.trees.clump(x, 7.1, z, 1.46, 0.87, t)
+    k.trees.clump(x, junctionHeight(t) - 0.13, z, 1.46, 0.87, t)
   }
   for (const [t, dir] of [
     [18, 1],
@@ -161,7 +165,7 @@ export function junction(scene, k) {
   ]) {
     const [x, z] = curveAt(t, dir * (spine(t)[4] + 0.53))
     const [, , nx, nz] = spine(t)
-    frame(x, 7.23, z, Math.atan2(-nz, nx))
+    frame(x, junctionHeight(t, dir < 0 ? 0.53 : 0), z, Math.atan2(-nz, nx))
     lantern(k, 0, 0, 0, dir, 0)
   }
   frame(0, 0, 0)
@@ -181,9 +185,15 @@ function cornerShops(k) {
   const sand = 0xf4e5cb,
     terra = 0xca8060,
     iron = 0x3f3530
-  frame(x, 7.23, z, Math.atan2(X - x, Z - z))
+  frame(x, junctionHeight(26), z, Math.atan2(X - x, Z - z))
   B(5, 3.9, length / 2, 10, 11.8, length + 0.05, sand, 0, plaster)
-  B(-2.79, -0.62, length / 2, 5.98, 1.21, length + 0.12, 0xefe4d1, 0, paving)
+  // Stepped recessed bays behind a sloping outer walk.
+  const high = junctionHeight(12.7) - junctionHeight(26)
+  const low = junctionHeight(crest) - junctionHeight(26)
+  B(-2.53, (high + low) / 2 - 0.93, length / 2, 5.18, 1.82, length + 0.12, 0xefe4d1, 0, paving, 0, 0, [
+    0,
+    low - high,
+  ])
   B(-1.69, 4.14, length / 2, 4.16, 0.33, length + 0.5, terra, 0, plaster)
   B(-1.65, 4.37, length / 2, 4.47, 0.16, length + 0.65, sand)
   B(1.9, 9.44, length / 2, 11.34, 0.22, length + 0.66, sand)
@@ -199,13 +209,14 @@ function cornerShops(k) {
   outline.closePath()
   const arch = new T.ExtrudeGeometry(outline, { depth: 0.48, curveSegments: 12, bevelEnabled: false })
   for (let i = 0; i < 5; i++) {
-    const v = (i + 0.5) * bay
+    const v = (i + 0.5) * bay,
+      step = high + ((low - high) * v) / length
     for (const [h, col] of [
       [0, sand],
       [4.46, terra],
     ]) {
       put(arch, -2.94, h + 2.19, v, 1, 1, 1, col, -Math.PI / 2, plaster)
-      B(-0.061, h + 1.97, v, 0.18, 3.84, bay - 0.33, 0x97adba, 0, pane)
+      B(-0.061, h + 1.97 + (h ? 0 : step / 2), v, 0.18, h ? 3.84 : 3.84 - step, bay - 0.33, 0x97adba, 0, pane)
       for (const j of [-1, 0, 1]) B(-0.17, h + 1.84, v + j * bay * 0.29, 0.107, 3.71, 0.062, iron)
       B(-0.17, h + 2.76, v, 0.12, 0.1, bay - 0.3, iron)
       B(-1.7, h + 3.95, v, 0.68, 0.073, 0.38, 0xffdda3, 0, lit)
@@ -217,8 +228,8 @@ function cornerShops(k) {
     for (const side of [-1, 1]) {
       B(-0.86, 1.052, v + side * bay * 0.315, 0.932, 1.927, 0.09, iron)
       B(-1.405, 1.108, v + side * bay * 0.315, 0.191, 0.823, 0.045, 0xa78554)
-      put(pole, -2.87, 0.298, v + side * bay * 0.368, 0.358, 0.689, 0.358, 0x785340)
-      k.trees.clump(-2.87, 0.501, v + side * bay * 0.368, 0.815, 0.913, v + side)
+      put(pole, -2.87, step + 0.298, v + side * bay * 0.368, 0.358, 0.689, 0.358, 0x785340)
+      k.trees.clump(-2.87, step + 0.501, v + side * bay * 0.368, 0.815, 0.913, v + side)
     }
     for (let j = -4; j <= 4; j++) B(-3.04, 4.99, v + (j * bay) / 9, 0.073, 0.97, 0.052, iron)
     B(-3.05, 5.46, v, 0.14, 0.108, bay, iron)
@@ -226,7 +237,7 @@ function cornerShops(k) {
   }
   for (let j = 0; j <= 5; j++) {
     const v = bay * j
-    put(pole, -3.18, 4.59, v, 0.33, 9.17, 0.33, sand, 0, plaster)
+    put(pole, -3.18, 3.84, v, 0.33, 10.67, 0.33, sand, 0, plaster)
     for (const h of [0.23, 2.24, 4.33, 6.65]) B(-3.18, h, v, 0.77, 0.32, 0.77, terra, 0, plaster)
   }
   for (const i of [0, 1, 2]) {
@@ -238,9 +249,9 @@ function cornerShops(k) {
   // Canopy breaks at storefront openings. Avoid a continuous row at eye height.
   for (const t of [13, 21, 35]) {
     const [x, z] = curveAt(t, spine(t)[4] + 0.98)
-    k.palm(x, z, 6.91 + 1.38 * Math.sin(t * 0.78), 0.68, false, 7.04, true, 1, true)
-    k.contact(put, x, 7.24, z, 2.7, 3.7)
-    k.trees.clump(x, 7.18, z, 1.21, 0.65, t)
+    k.palm(x, z, 6.91 + 1.38 * Math.sin(t * 0.78), 0.68, false, junctionHeight(t) - 0.19, true, 1, true)
+    k.contact(put, x, junctionHeight(t) + 0.01, z, 2.7, 3.7)
+    k.trees.clump(x, junctionHeight(t) - 0.05, z, 1.21, 0.65, t)
   }
   for (const [x, z, h] of [
     [155.11, -98, 8.32],

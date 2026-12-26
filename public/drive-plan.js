@@ -37,7 +37,30 @@ function section(i) {
       span * t * (1 - t) * (((1 - t) * (b[k] - p[k])) / (b[0] - p[0]) - (t * (q[k] - x)) / (q[0] - a[0])),
   )
 }
-export function hotelDrive(street) {
+// Median height across the mapped drive at 0, 30, 60, 90 and 120 m
+// is about 2.5, 2.9, 4.2, 5.8 and 7.2 m (NGS Guam DEM 2020).
+// Fit that profile to the model's shorter approach and fixed lobby.
+// Keep the parking apron flush across its opening at rows 21–24.
+export const parkingHeight = 5.94
+const grades = [
+  [8, 3.79],
+  [11, 3.98],
+  [16, 4.86],
+  [21, parkingHeight],
+  [24, parkingHeight],
+  [30, 6.94],
+  [33, 7.31],
+  [36, lobby],
+  [48, lobby],
+]
+function grade(i, throat) {
+  if (i <= 8) return throat + (grades[0][1] - throat) * Math.max(0, (i - 3) / 5)
+  const j = grades.findIndex(([a]) => a >= i)
+  const [a, y] = grades[j - 1],
+    [b, h] = grades[j]
+  return y + ((h - y) * (i - a)) / (b - a)
+}
+export function hotelDrive(street, throat) {
   const rows = []
   for (let i = 0; i <= steps; i++) {
     const [, u, v, theta, half] = section(i)
@@ -48,8 +71,7 @@ export function hotelDrive(street) {
     const X = a - x,
       Z = b - z,
       norm = X * X + Z * Z
-    const t = Math.min(1, Math.max(0, (i - 3) / 20))
-    const h = 3.56 + (lobby - 3.56) * t * t * (3 - 2 * t)
+    const h = grade(i, throat)
     const median = i < 2 || i >= 12 ? 0 : i < 7 ? 7.5 : (7.5 * (12 - i)) / 5
     rows.push({
       i,
@@ -68,7 +90,8 @@ export function hotelDrive(street) {
   function sample(x, z, edge) {
     if (x < 148 || x > 350 || z < 175 || z > 342) return
     const [u, v] = local(x, z)
-    if (u >= 121.5 && u <= 130.5 && v >= -7 && v <= 12) return { part: 'drive', h: lobby, blocked: false }
+    if (u >= 121.5 && u <= 130.5 && v >= -7 && v <= 12)
+      return { part: 'drive', h: parkingHeight, blocked: false }
     let lo = 0,
       hi = steps
     if (rows[0].along(x, z) < -1e-6 || rows[hi].along(x, z) > 1e-6) return

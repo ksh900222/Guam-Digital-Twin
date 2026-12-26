@@ -3,7 +3,7 @@
 import * as T from './three.module.min.js'
 import { drive } from './route14-plan.js'
 import { at, angle, lobby } from './hyatt-plan.js'
-import { island } from './drive-plan.js'
+import { island, parkingHeight } from './drive-plan.js'
 import { rainTree } from './avenue.js'
 import { lite } from './render-profile.js'
 const { sin, cos, atan2, PI } = Math
@@ -231,7 +231,7 @@ export function arrivalCourt(scene, k) {
     B(-drive.rows[8].half - 1.41, 0.106, -0.9 + i * 0.35, 2.41, 0.014, 0.18, 0xf6ede3)
   }
   const [x, z] = at(0, 0)
-  frame(x, lobby, z, angle)
+  frame(x, parkingHeight, z, angle)
   // Short perpendicular parking spur, with its own throat and stop line.
   B(126, -0.08, 1.47, 10.4, 0.16, 23.8, 0x8b837e, 0, k.asphalt)
   for (const s of [-1, 1]) {
@@ -240,6 +240,7 @@ export function arrivalCourt(scene, k) {
     for (let j = 0; j < 5; j++) trees.clump(126 + s * 6.5, -0.08, j * 2, 2, 0.87, j + s)
   }
   B(123.7, 0.009, -4.1, 4.4, 0.018, 0.28, cream)
+  frame(x, lobby, z, angle)
   // A shallow speed table and crosswalk perpendicular to the kerb.
   for (let j = 0; j < 14; j++)
     B(80, 0.022, -16.76 + j * 0.949, 0.41, 0.048, 0.931, j % 2 ? 0xe8d0a4 : 0x423e35)
@@ -253,6 +254,7 @@ export function arrivalCourt(scene, k) {
   // Parking-side garden and the smaller tree island before the flags.
   for (let j = 0; j < 13; j++) {
     const u = 70 + 4.1 * j
+    frame(x, drive.rows[Math.round(35 - (u - 87) / 3.2)].h, z, angle)
     trees.clump(u, -0.18, 11.4, 4.8, 1.9 + 0.4 * sin(j), j)
     if (j % 3 === 0) rainTree(k, u, 0, 9.34, 7.3 + sin(j), 5.8, j)
     if (j % 2 === 1) palm(u, 5.7 + cos(j), 9 + 0.83 * cos(j), 1, !lite, 0.05, true)
@@ -261,6 +263,7 @@ export function arrivalCourt(scene, k) {
       if (!lite) bloom(u + m * 0.92, 0.98, 5.93 + 0.67 * sin(m + j), 0.18, m, 0xfbc347)
     }
   }
+  frame(x, parkingHeight, z, angle)
   for (let j = 0; j < 3; j++) palm(133.6 + j * 3.3, -4 + 3 * j, 8.86 + sin(j), 0.9, !lite, 0.07, true)
   for (let j = 0; j < 6; j++) trees.clump(133.88, -0.07, 1.5 * j - 4.11, 2.92, 1.72 + 0.4 * cos(j), j)
   // Follow the outside kerb around the bend. A straight row across the

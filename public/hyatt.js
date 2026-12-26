@@ -1,3 +1,4 @@
+import { parkingHeight } from './drive-plan.js'
 import { finishes } from './hyatt-finishes.js'
 import { plants } from './hyatt-botany.js'
 import { reflections } from './hyatt-optics.js'
@@ -131,23 +132,44 @@ export function hyatt(scene, u, grounds, kit) {
   // fork. Keep the recessed gallery at v=23 clear on the lobby level.
   block(47, 11.7, 40, 44, 17, 26, 0xc5a68b)
   block(47, 20.43, 40, 45, 0.54, 27, ivory)
-  const concrete = 0xe3d0bf
+  const concrete = 0xdbc1ae
+  // Retaining base follows the rising lawn, with the portal at the fork
+  // cut into the low end. Only the top three levels span the opening.
+  block(92.56, 5.01, 33.25, 55.4, 4.52, 37.8, 0xa89585)
+  block(126.77, parkingHeight - 0.36, 23.2, 13.6, 0.72, 23.2, 0x696763)
+  block(126.78, parkingHeight + 1.21, 28.8, 13.61, 3.37, 0.42, 0x282829)
+  block(126.8, 9.37, 20.5, 13.66, 0.38, 14.41, 0xb19c90)
+  for (const u of [120.06, 131.84]) {
+    block(u, 7.04, 14.34, 0.8, 4.58, 1.13, concrete)
+    for (let j = 0; j < 6; j++)
+      block(u, parkingHeight + 0.15 + j * 0.23, 13.74, 0.72, 0.222, 0.08, j % 2 ? 0x413826 : 0xf2c570)
+  }
+  block(126, 9.18, 13.51, 10.74, 0.22, 0.22, 0x51483e)
+  for (let i = 0; i < 7; i++) block(121.08 + i * 1.61, 9.17, 13.37, 0.92, 0.18, 0.08, 0xffd153)
   for (let j = 0; j < 4; j++) {
     const y = lobby + 3.16 * j
-    block(99, y - 0.12, 34, 68, 0.37, 40, concrete)
-    block(99, y + 1.47, 35, 67.3, 2.89, 37.4, 0x272425)
-    block(99, y + 0.49, 14, 68, 1.12, 0.42, concrete)
-    block(99, y + 1.07, 14, 68, 0.14, 0.53, ivory)
+    const span = j ? 68 : 55,
+      mid = 65 + span / 2
+    block(mid, y - 0.12, 34, span, 0.37, 40, concrete)
+    block(mid, y + 1.47, 35.75, span - 0.7, 2.89, 35.9, 0x272425)
+    block(mid, y + 0.37, 14, span, 0.83, 0.42, concrete)
+    block(mid, y + 2.87, 14.24, span, 0.38, 0.77, 0xb39a88)
+    block(mid, y - 0.25, 14.02, span, 0.11, 0.48, 0x9f8271)
+    block(mid, y + 0.78, 14, span, 0.14, 0.53, ivory)
     block(132.89, y + 0.49, 37.6, 0.41, 1.13, 32.9, concrete)
-    for (let i = 0; i <= 16; i++) {
+    for (let i = 0; i <= (j ? 16 : 13); i++) {
       const u = 65 + i * 4.23
       block(u, y + 1.42, 14.37, 0.44, 3.16, 0.75, concrete)
-      for (const dy of [1.23, 1.42]) block(u + 2, y + dy, 14, 4.15, 0.035, 0.048, 0x695649)
+      if (i < (j ? 16 : 13)) {
+        for (const dy of [1.01, 1.21]) block(u + 2.1, y + dy, 14, 4.16, 0.048, 0.055, ivory)
+        for (let v = 1; v < 6; v++) block(u + v * 0.705, y + 0.98, 14, 0.052, 0.49, 0.062, 0xbbaea2)
+        block(u + 2.1, y + 2.61, 15.42, 2.52, 0.032, 0.16, 0xa69b87)
+      }
     }
     for (let i = 0; i < 9; i++) block(132.8, y + 1.4, 15 + i * 4.8, 0.75, 3.16, 0.51, concrete)
   }
   block(99, 20.12, 34, 68.5, 0.56, 40.8, concrete)
-  for (const u of [68, 101, 130]) {
+  for (const u of [68, 101, 132]) {
     block(u, 13.3, 14, 5.21, 14.8, 3.2, 0xd7bfa7)
     for (let i = 0; i < 4; i++) block(u, 9 + 3.18 * i, 12.36, 1.15, 1.31, 0.16, 0x3d3735, 0, rooms)
   }

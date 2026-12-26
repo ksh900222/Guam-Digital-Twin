@@ -1,6 +1,16 @@
 // Follow the road builders' five coordinate systems in travel order.
 // Integrate arc length once so steep and curved segments don't change speed.
-import { north, south, section, station, curveAt, spine, crest, streetSignals } from './route14-plan.js'
+import {
+  north,
+  south,
+  section,
+  station,
+  curveAt,
+  junctionHeight,
+  spine,
+  crest,
+  streetSignals,
+} from './route14-plan.js'
 import { roadside } from './boulevard-plan.js'
 import { arc, bend, southAt } from './south-walk-plan.js'
 
@@ -34,7 +44,7 @@ function lane(side, outer, index) {
   }
   end(north)
   for (let t = -11; t <= crest; t++) {
-    add(curveAt(t, (d * spine(t)[4]) / 9.55), 7.07)
+    add(curveAt(t, (d * spine(t)[4]) / 9.55), junctionHeight(t) - 0.16)
     if (side > 0 && t === 0) stops.push({ s: length, phase: offset(north, 0), setback: 15.75 })
   }
   for (let z = -93; z <= -7; z++) add([172.05 + d, z], 4.1 + roadside(-z))

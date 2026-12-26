@@ -7,6 +7,11 @@ import { lantern, roadside, rainTree } from './avenue.js'
 import * as T from './three.module.min.js'
 import {
   pika,
+  pikaLevel,
+  jpLevel,
+  jpApron,
+  junctionHeight,
+  apronHeight,
   jpCorner,
   jpFront,
   jpCoffee,
@@ -66,7 +71,7 @@ export function route14(scene, u, hotels, kit) {
 function signs(scene, u) {
   const c = document.createElement('canvas')
   // Label coordinates and UVs stay in the same 1024 x 2048 design grid.
-  const density = safe ? .375 : lite ? .5 : 1
+  const density = safe ? 0.375 : lite ? 0.5 : 1
   c.width = 1024 * density
   c.height = 2048 * density
   const g = c.getContext('2d'),
@@ -320,8 +325,8 @@ function buildings(scene, k) {
     bound = (mid, h, q, w, d) => k.solids?.add(x + q * s, y + mid, z + q * c, angle, w, h, d)
     display = (a, b, q, w, h, depth, kind) =>
       k.display(kind, x + a * c + q * s, b + y, z - a * s + q * c, angle, w, h, depth)
-    sign = (a, b, q, w, h, ...rest) =>
-      label(x + a * c + q * s, b + y, z - a * s + q * c, angle, w, h, ...rest)
+    sign = (a, b, q, w, h, text, bg, fg, turn = 0) =>
+      label(x + a * c + q * s, b + y, z - a * s + q * c, angle + turn, w, h, text, bg, fg)
   }
   function facade(w, h, depth, color, top = true, recess = 0, lintel = 3.68) {
     bound(h / 2 - 2, h + 4, -(depth + recess) / 2, w, depth - recess)
@@ -431,7 +436,7 @@ function buildings(scene, k) {
   // On the seaward side the stepped hotel presents its END to the road.
   // Wrap the exposed blank returns with stone ribs and a lower glazed arcade.
   lot(north, -15.05, -29)
-  B(0, 2.69, -1.19, 26, 5.53, 2.38, stone)
+  B(0, 2.09, -1.19, 26, 6.73, 2.38, stone)
   glass(0, 0.18, 0.09, 25.12, 4.07, 16)
   B(0, 4.68, 1.13, 26.34, 0.33, 2.71, dark)
   for (let i = -4; i <= 4; i++) {
@@ -462,7 +467,13 @@ function buildings(scene, k) {
   // louvred gallery above the three stone piers.
   lot(north, ...jpFront)
   const JP = k.display ? 3.63 : 0
-  B(0, -0.55, 6.24, 16.83, 1.1, 4.58, 0xd7b193, 0, k.paving)
+  const jpBase = section(north, jpFront[1])[1]
+  B(0, -0.55, 4.47, 16.83, 1.1, 1.08, 0xd7b193, 0, k.paving)
+  for (let i = 0; i < 22; i++) {
+    const x = (i - 10.5) * 0.765
+    const rise = jpApron(x, 8.54) - jpBase
+    B(x, (rise - 1.54) / 2, 6.77, 0.766, 1.54, 3.55, 0xd7b193, 0, k.paving, 0, 0, [0, rise])
+  }
   facade(20.7, 10.9, 19, 0xe2c893, true, JP, 5.68)
   glass(0, 1.52, 0.11 - JP, 16, 4.09, 12)
   if (JP) {
@@ -492,8 +503,12 @@ function buildings(scene, k) {
     B(side * 4.014, 5.753, 1.981, 6.897, 0.054, 0.081, 0xf4d5a3, 0, lit)
   }
   B(0, 6, 0.76, 18.1, 0.59, 2.73, dark)
-  B(0, 8.39, 0.52, 17.15, 4.13, 0.81, iron)
-  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.084, 0.42, 0x987c60, 0, undefined, -0.14)
+  B(0, 8.39, 0.52, 17.15, 4.13, 0.81, 0x312820)
+  for (const x of [-7.2, -3.6, 0, 3.6, 7.2]) {
+    B(x, 8.46, 0.966, 0.123, 4.25, 0.25, 0x493321)
+    B(x, 6.14, 1.83, 0.218, 0.37, 1.52, 0x3e281d)
+  }
+  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.134, 0.42, 0x80614a, 0, undefined, -0.14)
   for (let j = -4; j <= 4; j++) {
     B(j * 2.07, 8.26, 1.54, 0.113, 4.11, 0.16, dark)
     B(j * 2.07, 8.26, 1.634, 0.056, 4.14, 0.045, 0xa69379)
@@ -655,7 +670,7 @@ function buildings(scene, k) {
   flush(scene, true)
   // A single shopping block, with a recessed, oblique entrance beyond
   // the bus stop. The lower ice cream outlet faces the paved forecourt.
-  lot(north, ...jpCorner)
+  lot(north, ...jpCorner, jpLevel - section(north, jpCorner[1])[1])
   facade(16.1, 11.86, 17, 0xc39968, false, 5.9, 4.45)
   B(0, 0.015, -2.8, 16.3, 0.12, 6.5, stone, 0, k.tile)
   B(-4.05, 4.39, -1.99, 8.4, 0.31, 8.6, 0x53392b)
@@ -688,21 +703,38 @@ function buildings(scene, k) {
   B(-3, 3.79, 0.66, 6.6, 0.86, 1.76, 0x781c32)
   sign(-3, 3.79, 1.553, 5.1, 0.75, 'Häagen-Dazs', '#79182e')
   // The setback between the two JP facades is an open pedestrian apron.
-  lot(north, 14.94, -42)
-  B(0, -0.728, -13.1, 41, 1.44, 27.95, 0xd9bf9e, 0, k.paving)
-  B(25.85, -0.729, -9.5, 11.56, 1.44, 20.71, 0xd9bf9e, 0, k.paving)
-  B(-15, -0.87, -4, 20, 1.52, 8.5, 0xc4ab8c, 0, k.tile)
-  for (let j = 0; j < 6; j++) B(-16, -0.21 + 0.076 * j, -2.87 - j * 0.44, 14, 0.52, 0.47, stone)
-  for (let j = -2; j <= 2; j++) B(j * 3.82, 0.012, -7, 0.11, 0.041, 13, 0xb2876b)
-  for (const [a, v] of [
-    [-16, -3.86],
-    [4, -2.22],
-    [13, -5.99],
+  // A single cambered mesh ties the sloping pavement to the flat shop
+  // landings. Keep the trees and expansion joints on that same surface.
+  frame(north.start[0], 0, north.start[1], north.yaw)
+  const apron = new T.BufferGeometry(),
+    pos = [],
+    index = []
+  const widths = [14.09, 15, 16, 17, 18, 35.7, 42.88]
+  for (let i = 0; i <= 54; i++) {
+    const t = i - 63
+    for (let j = 0; j < widths.length; j++) {
+      const d = widths[j],
+        id = pos.length / 3,
+        back = id - widths.length
+      pos.push(d, apronHeight(d, t) - 0.013, t)
+      if (i && j) index.push(back - 1, id - 1, id, back - 1, id, back)
+    }
+  }
+  apron.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  apron.setIndex(index)
+  apron.computeVertexNormals()
+  put(apron, 0, 0, 0, 1, 1, 1, 0xd9bf9e, 0, k.paving)
+  B(25.34, 8.36, -9.04, 21.06, 4.4, 0.23, 0xb4886c)
+  for (const [d, t] of [
+    [17.81, -58],
+    [17.16, -38],
+    [20.93, -29],
   ]) {
-    B(a, 0.24, v, 4.65, 0.61, 2.3, 0xb79068, 0, k.tile)
-    palm(a, v, 7.64 + Math.cos(a), 0.91, true, 0.36, true)
+    const h = apronHeight(d, t)
+    B(d, h + 0.12, t, 2.3, 0.87, 4.65, 0xb79068, 0, k.tile)
+    if (t !== -29) palm(d, t, 7.64 + Math.cos(t), 0.91, true, h + 0.36, true)
     for (let i = -3; i <= 3; i++)
-      k.trees.clump(a + i * 0.62, 0.53, v + 0.38, 1.12, 0.82 + 0.18 * Math.sin(a + i), i)
+      k.trees.clump(d - 0.38, h + 0.53, t + i * 0.62, 1.12, 0.82 + 0.18 * Math.sin(i), i)
   }
   lot(north, 32.9, -60.1, 0.19)
   B(0, 5.15, -11, 27, 15.2, 23, 0xe5b779)
@@ -724,8 +756,44 @@ function buildings(scene, k) {
   B(0, 12.13, -12.3, 29.5, 0.33, 25.7, cream)
   B(1, 7, -0.44, 21, 13.98, 10.89, 0xd8ad7a)
   B(1, 13.97, -0.34, 21.3, 0.26, 11.28, cream)
-  B(9.8, 6.64, 3.7, 6.63, 14.64, 4.42, 0xba997a, 0, k.tile)
-  for (let i = -2; i <= 2; i++) B(9.8 + i * 1.04, 10.12, 5.972, 0.73, 0.87, 0.127, iron, 0, k.upper)
+  // Recessed window ribbon in the rough stone stair core behind Pika's.
+  // The side facing the feeder is visible all the way across the junction.
+  B(9.8, 6.64, 3.7, 6.63, 14.64, 4.42, 0x998572, 0, k.tile)
+  const limestone = [0xb29880, 0x8f786d, 0xbaa18e, 0xbda99a, 0x958273, 0xa68c7e]
+  for (let j = 0; j < 26; j++) {
+    const h = 4.18 + j * 0.38
+    if (h > 9.48 && h < 10.75) continue
+    for (let i = 0; i < 6; i++) {
+      const x = 6.53 + i * 1.1 + (j % 2) * 0.52
+      const w = Math.min(1.08, 13.11 - x)
+      B(
+        x + w / 2,
+        h,
+        5.93,
+        w,
+        0.368,
+        0.088 + 0.038 * Math.sin(i + j),
+        limestone[(j * 7 + i * 5) % 6],
+        0,
+        k.tile,
+      )
+    }
+  }
+  B(9.8, 9.44, 6.1, 6.64, 0.13, 0.46, stone)
+  // The service face steps up to the set-back Guam Plaza tower.
+  B(-9.64, 12.78, -8.37, 7.49, 11.66, 8.54, 0xdab891)
+  B(-9.64, 18.66, -8.37, 7.68, 0.15, 8.73, cream)
+  sign(-9.64, 17.11, -4.071, 5.92, 0.96, 'GUAM PLAZA', '#d6b690', '#385273')
+  for (let i = 0; i < 5; i++) {
+    B(14.61, 4.16, -3.02 - i * 4.8, 0.38, 15.65, 0.62, 0xd1a66d)
+    B(14.57, 6.76, -3.92 - i * 4.8, 0.38, 5.32, 0.55, 0x584133)
+  }
+  for (let i = 0; i < 4; i++) B(14.58, 3.3 + i * 2.88, -12.29, 0.46, 0.086, 24.46, 0xc29664)
+  // A raised hedge on the corner, below the five dark clerestory openings.
+  palm(11.32, 7.18, 6.16, 0.78, true, -0.4, true)
+  for (let i = 0; i < 8; i++)
+    k.trees.clump(10.67 + Math.sin(i * 1.7), 0.49, 6.69 + i * 0.58, 2.28, 2.38 + Math.cos(i), i)
+  for (let i = -2; i <= 2; i++) B(9.8 + i * 1.04, 10.12, 5.972, 0.73, 0.87, 0.181, 0x1f2d3a, 0, k.upper)
   for (let i = -7; i < 7; i++) B(i * 0.96 - 4, 7.84, 5.17, 0.74, 2.1, 0.17, 0xb33926, 0, undefined, 0, -0.42)
   sign(-4.59, 7.84, 5.32, 6.98, 1.49, 'TGI FRIDAYS', '#fff7e9', '#251e1a')
   glass(-0.64, 0.84, 5.16, 16.1, 3.72, 11)
@@ -792,7 +860,7 @@ function buildings(scene, k) {
   flush(scene, true)
   // Little Pika's. Front steps face across the junction, the red side
   // awning shelters a separate, shallower approach along the street.
-  lot(north, ...pika)
+  lot(north, ...pika, pikaLevel - section(north, pika[1])[1])
   const red = 0x953a30,
     wood = 0x4d3026
   B(0, -0.68, 0, 11.96, 3.55, 8.43, 0xffebcc)
@@ -873,6 +941,13 @@ function buildings(scene, k) {
   roof.computeVertexNormals()
   put(roof, 0, 0, 0, 1, 1, 1, 0xd5d0c2, 0, k.matte)
   B(0, 4.413, 0, 12.92, 0.17, 9.57, wood)
+  // Thin standing seam edge and dark, regularly spaced canopy brackets.
+  for (const side of [-1, 1]) {
+    B(0, 4.526, 4.81 * side, 13, 0.106, 0.126, 0xd5cbb9)
+    B(6.47 * side, 4.526, 0, 0.126, 0.106, 9.67, 0xd5cbb9)
+    for (let j = -7; j <= 7; j++)
+      B(j * 0.79, 3.84, 4.67 * side, 0.082, 0.118, 1.74, wood, 0, k.matte, side * 0.18)
+  }
   B(0, 3.96, 4.01, 12.39, 0.154, 2.93, red, 0, undefined, 0.164)
   B(0, 3.573, 5.44, 12.36, 0.34, 0.126, red)
   for (let i = -24; i <= 24; i++) put(k.ball, 0.251 * i, 3.42, 5.45, 0.141, 0.09, 0.059, red)
@@ -917,7 +992,7 @@ function buildings(scene, k) {
     k.trees.clump(5.67 + 0.64 * f, 0.67, 4.96 - 6 * f, 1.61, 1.43 - 0.48 * f, i)
   }
   // Café service side, with its own lower stair and kerb-side tables.
-  lot(north, pika[0], pika[1], pika[2] - pi / 2)
+  lot(north, pika[0], pika[1], pika[2] - pi / 2, pikaLevel - section(north, pika[1])[1])
   glass(0.1, 1.16, 3.04, 5.93, 2.8, 5)
   for (const side of [-1, 1]) {
     B(side * 2.51, 0.565, 7.21, 2.84, 1.12, 0.24, cream)
@@ -942,17 +1017,36 @@ function buildings(scene, k) {
       B(s * 2.43, 1.524, z, 0.128, 0.739, 0.128, iron)
     }
   }
+  for (const side of [-1, 1]) {
+    B(side * 2.57, 0.74, 7.64, 2.7, 0.99, 0.86, 0x854939)
+    for (let i = 0; i < 5; i++)
+      k.trees.clump(side * (1.38 + 0.593 * i), 1.111, 7.65, 0.78, 0.66 + 0.14 * Math.sin(i), i)
+  }
   B(0, 0.065, 6.63, 8.4, 2.09, 1.31, 0x995243)
   for (let i = 0; i < 6; i++) B(0, 0.095 * (6 - i), 7.405 + i * 0.283, 2.1, 0.19 * (6 - i), 0.29, 0x8c4833)
   flush(scene, true)
+  // The tall blank return across the side road belongs to DFS. Step it
+  // back behind the last bay of the arched frontage, facing the crosswalk.
+  lot(north, 43, 12.61, -pi / 2, junctionHeight(0) - section(north, 12.61)[1])
+  B(0, 3.83, -10.82, 31.3, 14.84, 21.65, 0xeeeae5)
+  B(0, 11.32, -10.82, 31.57, 0.24, 21.88, white)
+  B(-7.1, 4.18, 0.36, 10.8, 14.73, 0.87, 0xf9f7f4)
+  for (const x of [-7.1, 7.82]) {
+    const z = x < 0 ? 0.81 : 0.016
+    B(x, 8.36, z, 0.49, 3.04, 0.18, 0x48454b)
+    B(x, 9.94, z, 2.64, 0.49, 0.18, 0x48454b)
+    sign(x, 5.76, z + 0.045, 6.53, 0.86, 'G A L L E R I A', '#f3f0ee', '#4d4444')
+    for (const side of [-1, 1]) B(x + side * 4.64, 4.76, z, 0.048, 10.66, 0.095, 0xcec8bd)
+  }
+  B(0, 0.04, 1.07, 31.38, 0.29, 2.33, 0xebdbce)
   // Covered bus stop with open boarding edge.
   lot(north, 10.79, -38.5)
-  for (const i of [-1, 1]) B(i * 2.73, 1.53, 0, 0.123, 3.13, 0.129, iron)
+  for (const i of [-1, 1]) B(i * 2.73, 1.39, 0, 0.123, 3.41, 0.129, iron)
   B(0, 3.04, 0.18, 6.03, 0.18, 1.98, iron)
   B(0, 2.79, 1.08, 5.93, 0.44, 0.12, 0xbe4d33)
   sign(0, 2.8, 1.151, 4.75, 0.43, 'TUMON   •   BUS STOP', '#a53222')
   B(0, 0.47, 0.27, 4.41, 0.15, 0.62, stone)
-  for (const a of [-1, 1]) B(a * 1.73, 0.21, 0.27, 0.18, 0.46, 0.54, iron)
+  for (const a of [-1, 1]) B(a * 1.73, 0.11, 0.27, 0.18, 0.66, 0.54, iron)
   B(2.19, 1.53, 0, 0.76, 1.28, 0.16, cream)
   for (let i = 0; i < 6; i++) B(2.19, 1.19 + i * 0.123, 0.09, 0.58, 0.034, 0.02, iron)
   flush(scene, true)
@@ -962,6 +1056,12 @@ function buildings(scene, k) {
   arcade(23, 7.95, 5, 0xe5d0ac, 0x935044, true)
   put(pier, 0, 4.28, 2.42, 5.68, 9.66, 4.81, cream, 0, k.tile)
   B(0, 8.97, 2.57, 6.78, 0.39, 6.35, white)
+  // Open steel cupola above Dos' white return. Keep the view through it.
+  for (const side of [-1, 1]) {
+    for (const x of [-0.78, 0.78]) B(x, 10.61, 3.01 + side * 0.76, 0.095, 1.42, 0.095, iron)
+    B(0.49 * side, 11.62, 3.01, 1.33, 0.092, 2.18, iron, 0, k.matte, 0, -0.647 * side)
+    B(0, 11.18, 3.01 + side * 0.79, 1.71, 0.119, 0.133, iron)
+  }
   B(0, 9.53, 2.64, 4.55, 0.88, 3.6, white)
   for (let j = -5; j <= 5; j++) B(j * 0.6, 9.221, 2.57, 0.061, 0.13, 6.37, 0x8f7867)
   for (let j = 0; j < 4; j++) B(0, 0.062 * (4 - j), 5.16 + j * 0.41, 4, 0.123 * (4 - j), 0.47, 0xbd8b64)
@@ -1242,62 +1342,79 @@ function buildings(scene, k) {
   // Open-sided Park Arcade, street floor food counters below the pub.
   lot(south, 20.62, 277)
   const food = k.display ? 3.51 : 0
-  facade(26, 9.38, 16, cream, true, food, 3.55)
-  glass(0, 0, 0.19 - food, 25.6, 3.17, 15)
-  if (food) {
-    B(0, -0.085, -1.71, 26, 0.17, 3.73, stone, 0, k.tile)
-    for (let i = -3; i < 3; i++) {
-      const x = (i + 0.5) * 4.25
-      display(x, 0.012, 0.249, 4.13, 3.21, 3.44, i === -2 ? 'fashion' : 'cafe')
-      B(x, 3.38, -1.61, 4.25, 0.31, 3.94, 0x875338)
-      B(x, 2.85, 0.364, 4.25, 0.092, 0.145, iron)
-      for (let j = -1; j <= 1; j++) B(x + j * 1.16, 2.593, 0.431, 0.82, 0.462, 0.031, j ? 0x573324 : 0x392921)
-      B(i * 4.25, 1.71, -1.61, 0.163, 3.54, 3.91, stone, 0, k.tile)
+  // The west opening runs through to the recessed shop. The two columns
+  // next to it frame the change in direction of the upper gallery.
+  bound(3.2, 11.2, -10, 19, 11)
+  B(3.26, 3.33, -8.14 - food / 2, 19.51, 11.71, 16.33 - food, cream)
+  B(3.26, 6.17, -food / 2, 19.51, 5.34, food + 0.12, cream)
+  B(0, -0.89, -4.62, 28.4, 1.72, 21.54, 0xb2a69c, 0, k.paving)
+  B(3.22, 0.028, 0.39, 19.55, 0.153, 8.33, stone, 0, k.tile)
+  glass(3.27, 0.12, 0.18 - food, 19.36, 3.14, 15)
+  for (let i = 0; i < 5; i++) {
+    const a = -4.48 + i * 3.87
+    if (food) display(a, 0.107, 0.249, 3.72, 3.16, 3.44, i === 0 ? 'market' : 'cafe')
+    B(a, 3.39, -1.57, 3.91, 0.27, 3.94, cream)
+    B(a, 2.89, 0.39, 3.8, 0.093, 0.156, iron)
+    B(a - 1.94, 1.81, -1.55, 0.18, 3.47, 3.97, white)
+    for (const side of [-1, 1]) {
+      const col = i < 2 ? 0x325980 : 0xe7a34c
+      B(a + side * 1.29, 1.55, 0.47, 0.86, 2.42, 0.078, col)
+      for (const h of [1.08, 2.04]) put(k.ball, a + side * 1.29, h, 0.526, 0.305, 0.305, 0.031, 0xf9e6be)
     }
   }
-  for (const [h, col] of [
-    [8.64, 0x763b2b],
-    [8.795, 0x975339],
-    [8.955, 0xca7b51],
-  ])
-    put(ledge, 0, h, 2.17, 27.32 - (h - 8.64) * 2, 0.153, 5.61, col, 0, k.plaster)
-  for (const side of [-1, 1]) {
-    put(pier, side * 12.67, 4.08, 4.21, 0.985, 8.27, 0.966, cream, 0, k.tile)
-    for (let j = 0; j < 4; j++) B(side * 12.62, j * 2 + 0.7, 4.683, 0.32, 0.39, 0.134, 0xffd289, 0, lit)
-    for (const y of [0.31, 3.19, 7.68])
-      put(ledge, side * 12.76, y, 2.25, 1.45, 0.165, 5.35, 0xa66141, 0, k.tile)
+  // Short wing behind the drive-through opening.
+  B(-10.16, 3.11, -14.6, 8.11, 10.03, 7.51, 0xcdab86)
+  glass(-10.16, 4.04, -10.77, 7.84, 3.49, 4)
+  glass(-10.16, 0.14, -10.77, 7.84, 2.97, 4)
+  B(-10.16, 3.22, -9.22, 8, 0.27, 3.26, 0x9a3326)
+  sign(-10.16, 3.81, -10.31, 7.26, 0.96, 'ABANDON SHIP', '#8e312d')
+  // The pub has a deep terrace with a separate dark open roof deck.
+  glass(3.24, 4.07, 0.15, 19.35, 3.54, 11)
+  for (const h of [3.67, 8.16]) {
+    const upper = h > 5
+    B(upper ? 0 : 3.26, h, 2.12, upper ? 26.44 : 19.45, 0.35, 4.83, cream)
+    for (let j = upper ? -3 : -1; j <= 3; j++) B(j * 3.88, h - 0.24, 2.24, 0.52, 0.11, 0.33, 0xffdf96, 0, lit)
   }
-  glass(0, 4.1, 0.19, 25.6, 3.81, 12)
-  for (const y of [3.7, 8.32]) {
-    B(0, y, 2.26, 26.4, 0.41, 4.86, cream)
-    for (let j = -3; j <= 3; j++) B(3.99 * j, y - 0.32, 2.29, 0.63, 0.11, 0.39, 0xffe5b3, 0, lit)
+  B(-9.5, 8.24, -5.55, 7.2, 0.39, 11.83, cream)
+  for (const x of [-12.82, -5.82, -2.57, -0.49, 12.79]) {
+    const back = x === -5.82
+    const z = back ? 1.07 : 4.18
+    put(pier, x, 4.08, z, 0.586, 8.38, 0.632, 0xfff6df, 0, k.tile)
+    B(x, 0.72, z, 0.627, 1.51, 0.682, 0x896254)
+    B(x, 7.84, z - 2.25, 0.42, 0.41, 4.89, cream)
   }
-  for (let i = -3; i <= 3; i++) {
-    B(i * 4.25, 4, 4.15, 0.58, 8.47, 0.62, cream)
-    B(i * 4.25, 0.92, 4.15, 0.66, 1.91, 0.66, 0x94644e)
+  for (let j = 0; j <= 39; j++) B(-0.56 + j * 0.34, 4.52, 4.14, 0.042, 1.32, 0.042, iron)
+  for (const h of [4.39, 4.79, 5.17]) {
+    B(6.22, h, 4.14, 13.61, 0.072, 0.086, iron)
+    B(-1.58, h, 4.14, 2, 0.064, 0.079, 0x7f4932)
   }
-  for (let j = -36; j <= 36; j++) B(j * 0.35, 4.48, 4.12, 0.042, 1.33, 0.042, iron)
-  B(0, 5.11, 4.12, 26, 0.082, 0.084, iron)
-  for (const side of [-1, 1]) {
-    B(12.93 * side, 6.06, 2.04, 0.55, 4.54, 4.1, cream)
-    B(12.8 * side, 1.48, 2.14, 0.16, 2.9, 4.28, cream)
+  const bevel = Math.atan2(3.08, 3.27)
+  B(-4.195, 3.66, 2.616, 4.54, 1.27, 0.196, 0x305884, -bevel)
+  B(-4.195, 4.95, 2.616, 4.54, 1.28, 0.131, 0x84a84c, -bevel)
+  B(0, 8.49, 4.32, 26.42, 1.38, 0.51, cream)
+  B(0, 9.06, -2.68, 26.84, 0.18, 14.9, cream)
+  B(0, 11.38, -2.93, 26.72, 0.2, 14.11, 0x22232b)
+  for (let i = -4; i <= 4; i++) {
+    B(i * 3.2, 10.19, 3.74, 0.14, 2.21, 0.16, iron)
+    B(i * 3.2, 11.21, -2.76, 0.14, 0.16, 13.79, iron)
+    if (!lite)
+      for (let j = 0; j < 4; j++) B(i * 3.2 + j * 0.74, 11.12, 3.72, 0.056, 0.102, 0.056, 0xffc364, 0, lit)
   }
-  for (let j = -5; j <= 5; j++) {
-    B(j * 2.16, 0.56, 1.54, 1.68, 0.93, 0.39, j % 3 === 0 ? 0xf5ce6b : 0xd8afa5)
-    B(j * 2.16, 1.071, 1.57, 1.83, 0.11, 0.51, iron)
-    B(j * 2.16, 6.14, 0.91, 1.35, 1.48, 0.23, 0x322c28)
+  for (const h of [9.42, 9.81]) B(0, h, 3.74, 25.78, 0.073, 0.084, iron)
+  sign(-6.43, 8.43, 4.607, 9.43, 1.16, 'PARK  ARCADE', '#eee4cf', '#59534c')
+  sign(4.3, 8.47, 4.684, 8.39, 1.26, 'SHAMROCKS   PUB', '#26364a')
+  B(6.22, 3.74, 4.55, 12.86, 1.78, 0.082, 0xa93b29)
+  sign(6.19, 4.06, 4.602, 12.67, 0.94, 'THAI Noodle Cuisine', '#bc503c')
+  sign(-4.3, 3.68, 2.742, 3.76, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
+  for (let j = 0; j < 8; j++) {
+    const x = 1.14 + j * 1.44
+    put(k.ball, x, 3.25, 4.61, 0.338, 0.314, 0.048, 0xfff1d7)
+    put(k.ball, x, 3.25, 4.652, 0.259, 0.211, 0.048, [0xecaa57, 0xbc5831, 0x90863c][j % 3])
   }
-  for (let j = 0; j < 6; j++) {
-    B(1 + j * 1.85, 2.61, 4.64, 1.72, 0.57, 0.09, [0xe1b051, 0x6e872f, 0xa64b31][j % 3])
-  }
-  sign(-6.43, 8.44, 5.041, 10.87, 1.28, 'PARK  ARCADE', '#eee4cf', '#45464a')
-  sign(4.3, 8.33, 5.041, 8.31, 1.49, 'SHAMROCKS   PUB', '#253443')
-  sign(5.94, 3.73, 4.827, 11.97, 1.57, 'THAI Noodle Cuisine', '#c24433')
-  sign(-4.01, 3.73, 4.827, 7.12, 1.44, 'Onigiri Seven', '#477148')
-  for (const x of [-6, 0, 6]) {
-    B(x, 9.89, 4, 0.073, 2.76, 0.073, iron)
+  for (const x of [-10, -4, 2, 8, 12]) {
+    B(x, 10.34, 4.61, 0.054, 2.61, 0.054, iron)
     for (let j = 0; j < 3; j++)
-      B(x + 0.24 + 0.48 * j, 10.57, 4, 0.49, 0.92, 0.052, [0x167644, white, 0xe37836][j])
+      B(x + 0.2 + 0.38 * j, 11.11, 4.61, 0.39, 0.82, 0.052, [0x167644, white, 0xe37836][j])
   }
   flush(scene, true)
   // Frame the south fork with broadleaf crowns at street scale.

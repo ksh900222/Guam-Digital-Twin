@@ -1,4 +1,4 @@
-import {avenueViews,corridor,roadFloor} from './public/route14-plan.js'
+import {avenueViews,corridor,roadFloor,section,north,south,junctionHeight,drive,crest} from './public/route14-plan.js'
 import {hyattViews, floor as hyattFloor} from './public/hyatt-plan.js'
 import {railViews,railEyes} from './public/rail-plan.js'
 import {boutiqueViews} from './public/boutique-plan.js'
@@ -28,6 +28,39 @@ const dir = await mkdtemp(tmpdir() + '/tumon-')
 console.log('Screenshots', dir)
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import {feederHeight} from './public/approach-plan.js'
+import {roadside} from './public/boulevard-plan.js'
+import {outside} from './public/street-plan.js'
+
+// Slopes meet at the box, the shopping street, the two hotel drives and
+// the parking spur. A visually flush mesh can still have a walking step.
+const joins = (a,b) => assert(Math.abs(a-b) < 1e-5, 'grade seam '+a+' / '+b)
+joins(section(north,-12)[1],junctionHeight(-12))
+joins(junctionHeight(crest),4.26 + roadside(94))
+// The ABC exit meets the inside of the bend at an oblique angle.
+for (const offset of [-.85,0,.85]) {
+  let previous=7.23
+  for (let step=0; step<=100; step++) {
+    const surface=corridor(...outside(offset, step*.05))
+    const height=surface ? roadFloor(surface) : 7.23
+    assert(Math.abs(height-previous)<.03, 'ABC exit step at '+offset+' / '+step)
+    previous=height
+  }
+}
+joins(section(south,98)[1],4.26 + feederHeight(226) + .073)
+joins(section(south,270)[1]-.082,drive.rows[0].h)
+joins(drive.rows[21].h,drive.rows[24].h)
+assert(section(north,-95)[1]-junctionHeight(0)>6)
+assert(junctionHeight(0)-junctionHeight(crest)>2)
+assert(section(south,78)[1]-section(south,95)[1]<.4)
+assert(section(south,260)[1]<section(south,301)[1])
+assert(drive.rows[30].h>drive.rows[24].h+.8)
+for (const [i,row] of drive.rows.entries()) {
+  if(!i) continue
+  const previous=drive.rows[i-1]
+  const slope=(row.h-previous.h)/Math.hypot(row.x-previous.x,row.z-previous.z)
+  assert(slope>=0 && slope<.08, 'Hyatt drive slope at row '+i)
+}
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-gpu'] })
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 760 } })
@@ -185,7 +218,7 @@ try {
     // The downhill hotel access sidewalk joins Route 14 below lobby grade.
     if(i===hyattStart-1) {
       const v=await read()
-      assert(Math.hypot(v.x-226,v.z-91.49,v.height-3.37)<.01,'thani-street')
+      assert(Math.hypot(v.x-226,v.z-91.49,v.height-3.96)<.01,'thani-street')
       continue
     }
     const avenue = avenueViews[i-hyattStart-hyattViews.length]

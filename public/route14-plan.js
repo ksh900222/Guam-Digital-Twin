@@ -1,7 +1,11 @@
 // Metres along the two end tangents of the existing shopping district.
 // Each control point is [station, lateral correction, sidewalk elevation].
-// The edges follow the aerial trace. Grades between the existing thresholds
-// are estimates, blended into the five-metre terrain in inland.js.
+// Road-axis samples from NOAA NGS Guam 2020 DEM (InPort 64812, 1 m,
+// GUVD04). Median over both carriageways at offsets 3–7 m. The X crossing
+// is station 0. Relative rises, NOT absolute elevations: the scene has
+// shorter blocks and fixed shop, hotel and stair landings. Measured road
+// heights at -155/-95/-35/+25/+55/+115 m: 19.64/15.27/11.05/6.79/5.04/3.33.
+import { thaniApron } from './approach-plan.js'
 import { hotelDrive } from './drive-plan.js'
 import { roadside } from './boulevard-plan.js'
 import { bend, southAt, localSouth, arc } from './south-walk-plan.js'
@@ -11,13 +15,13 @@ export const north = {
   yaw: -Math.atan2(16.72, 51.54),
   half: 9,
   knots: [
-    [-168, -39, 16.6],
-    [-146, -28, 14.1],
-    [-116, -14.2, 11.15],
-    [-83, -3, 8.78],
-    [-60, 0, 7.56],
-    [-43, 0, 7.23],
-    [-12, 0, 7.23],
+    [-168, -39, 22.25],
+    [-146, -28, 20.43],
+    [-116, -14.2, 17.94],
+    [-83, -3, 15.38],
+    [-60, 0, 13.66],
+    [-43, 0, 12.42],
+    [-12, 0, 10.16],
   ],
   crossings: [-146, -74, -17],
   trees: [-160, -131, -115, -91, -64, -53, -27],
@@ -28,13 +32,14 @@ export const south = {
   half: 9.55,
   knots: [
     [78, 0, 4.26],
-    [95, 0, 3.37],
-    [110, 0, 3.37],
-    [137, 0, 3.6],
-    [198, 0, 3.75],
-    [226, -3, 3.73],
-    [260, -9, 3.65],
-    [301, -26, 3.56],
+    // Long shallow descent past SandCastle, low point before the Hyatt turn.
+    [95, 0, thaniApron],
+    [110, 0, thaniApron],
+    [137, 0, 3.87],
+    [198, 0, 3.78],
+    [226, -3, 3.71],
+    [260, -9, 3.63],
+    [301, -26, 3.76],
   ],
   crossings: [93, 188, 258],
   trees: [84, 117, 132, 147, 163, 178, 211, 225, 240, 249, 286, 297],
@@ -89,27 +94,36 @@ function shopLocal([d, t, yaw], u, v) {
     (d - u) * Math.cos(yaw) + (v - t) * Math.sin(yaw),
   ]
 }
+// The two stone thresholds stay level. The apron follows the street at
+// its lip and rolls between the landings behind the bus stop.
+export const pikaLevel = 10.58
+export const jpLevel = 12.41
+export function apronHeight(d, t) {
+  const road = section(north, t)[1]
+  const landing = pikaLevel + (jpLevel - pikaLevel) * Math.min(1, Math.max(0, (-t - 22) / 18))
+  return road + (landing - road) * Math.min(1, Math.max(0, (d - 15) / 3))
+}
 function forecourt(d, t) {
   if (d < 14.12 || t < -52 || t > -9.43 || d > 39) return
-  const slab = (rise = 0) => ({ part: 'plaza', h: 7.23 + rise })
+  const slab = (rise = 0, base = apronHeight(d, t)) => ({ part: 'plaza', h: base + rise })
   const [x, z] = shopLocal(pika, d, t)
   if (Math.abs(x - 0.11) < 0.82 && z > 2.16 && z < 6.4)
-    return slab(0.163 * Math.min(7, Math.ceil((6.36 - z) / 0.31)))
+    return slab(0.163 * Math.min(7, Math.ceil((6.36 - z) / 0.31)), pikaLevel)
   if (Math.abs(z) < 0.82 && x < -4.41 && x > -9)
-    return slab(x > -7.3 ? 1.145 : Math.max(0, 1.14 - 0.19 * Math.floor((-x - 7.263) / 0.283)))
+    return slab(x > -7.3 ? 1.145 : Math.max(0, 1.14 - 0.19 * Math.floor((-x - 7.263) / 0.283)), pikaLevel)
   if (x > -7.45 && x < 7.24 && z > -4.5 && z < 5.92) return
   if (t > -24.6 && d < 19.42) return slab()
   if (t > -24.6 || (d > 22 && t > -32) || (d > 25 && t > -36)) return
   const [a, b] = shopLocal(jpCorner, d, t)
   if (Math.abs(a - 2.36) < 0.76 && b >= -3.42 && b <= 0.38)
-    return slab(0.2 + 0.168 * Math.max(0, Math.round(-b / 0.25)))
+    return slab(0.2 + 0.168 * Math.max(0, Math.round(-b / 0.25)), jpLevel)
   if (b < 0.32 || (Math.abs(a) > 6.25 && b < 4.14) || (d > 29.3 && a > 5.36)) return
   if (Math.abs(t + 38) < 2.72 && d < 19 && d > 14.85) return
   if (Math.abs(t + 29) < 2.72 && d < 22.4 && d > 19.36) return
   if (d > 23 && t < -50) return
   return slab()
 }
-export const drive = hotelDrive((d, t) => station(south, d, t))
+export const drive = hotelDrive((d, t) => station(south, d, t), section(south, 270)[1] - 0.082)
 // From the JP stop to the crest of the DFS hill. The tangent at each
 // end is fixed by the adjoining road. Distances through the cut between
 // video shots are approximate, unlike the shared stair landing heights.
@@ -117,6 +131,18 @@ export const crest = 46
 const c = Math.cos(north.yaw),
   s = Math.sin(north.yaw)
 const [x0, z0] = north.start
+// The ABC portico is oblique to the kerb. Leave its slab level up to
+// the piers, shortening the sloping apron as the bend closes in.
+export const apronWidth = (t) => 10.3 - 7.3 * Math.min(1, Math.max(0, (t - 19) / 13))
+export function junctionHeight(t, west = 0) {
+  const box = 9.72
+  const h =
+    t < -7
+      ? box + (north.knots.at(-1)[2] - box) * ((-7 - t) / 5)
+      : box - (box - 7.23) * Math.max(0, (t - 7) / (crest - 7)) * (1 + 0.54 * (crest - t) / (crest - 7))
+  const apron = Math.min(1, Math.max(0, (t - 10) / 10)) * Math.min(1, Math.max(0, west / apronWidth(t)))
+  return h + (7.23 - h) * apron
+}
 export function spine(t) {
   if (t <= 8) return [x0 + t * s, z0 + t * c, c, -s, 9]
   const u = (t - 8) / (crest - 8),
@@ -159,7 +185,7 @@ function middleRoad(x, z) {
       if (v > 11.6 && v < 14.95 && a < -2.13) return
       if (Math.hypot(a + 0.63, v - 14.36) < 0.46 || Math.hypot(a - 3.08, v - 3.77) < 0.88) return
     }
-    return { part: 'junction', d, t, w, h: 7.23 }
+    return { part: 'junction', d, t, w, h: junctionHeight(t, -d - w) }
   }
   if (z < -7) {
     const west = z < -85.5 ? 153 : z < -34.6 ? 162.46 : 158.23
@@ -240,13 +266,20 @@ const ja = north.yaw + Math.atan(jSlope) - Math.PI / 2,
   jc = Math.cos(ja),
   js = Math.sin(ja)
 const landing = (a, b) => [jx + a * jc + b * js, jz - a * js + b * jc]
+// Blend the last part of the level JP landing to the crossfall along
+// the kerb. The stairs themselves keep horizontal nosings.
+export function jpApron(a, b) {
+  const [x, z] = landing(a, b)
+  const t = (x - x0) * s + (z - z0) * c
+  return jh + (section(north, t)[1] - jh) * Math.max(0, Math.min(1, (b - 5) / 3.5))
+}
 function jpLanding(x, z) {
   const a = (x - jx) * jc - (z - jz) * js,
     b = (x - jx) * js + (z - jz) * jc
   if (b < 0.86 || b > 8.61 || Math.abs(a) < 1.18 || Math.abs(a) > 7.14 || Math.abs(Math.abs(a) - 4) < 0.27)
     return
   const stair = Math.max(0, Math.min(9, Math.ceil((4.057 - b) / 0.429)))
-  return { part: 'plaza', h: jh + 0.168 * stair }
+  return { part: 'plaza', h: jpApron(a, b) + 0.168 * stair }
 }
 // The north doors share the shallow steps under the coffee sign. Their
 // floor is level while the road slopes uphill, so blend the apron only.
@@ -537,13 +570,7 @@ avenueViews.push(
     'pika',
     '리틀 피카스 · 광장 모서리',
     north,
-    [
-      [-12, -17],
-      [12, -17],
-      [12.41, -12.1],
-      shopPoint(pika, 0.11, 6.79),
-      shopPoint(pika, 0.11, 2.39),
-    ],
+    [[-12, -17], [12, -17], [12.41, -12.1], shopPoint(pika, 0.11, 6.79), shopPoint(pika, 0.11, 2.39)],
     [23, -15],
     0.075,
   ),

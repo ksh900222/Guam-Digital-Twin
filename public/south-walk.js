@@ -149,8 +149,7 @@ function streetBend({ box, put, matte, road }, pavers) {
     box(x, 2.71, 2.62, 1.61, 0.079, 0.18, 0xa08768)
     box(x, 3.19, 3.11, 0.29, 0.066, 0.19, 0xffd99e, road.lit)
   }
-  for (const z of [6.41, 10.65, 14.8])
-    box(147.61, 2.11, z, 0.48, 4.29, 0.52, 0xd5b68f, road.plaster)
+  for (const z of [6.41, 10.65, 14.8]) box(147.61, 2.11, z, 0.48, 4.29, 0.52, 0xd5b68f, road.plaster)
 }
 
 export function southWalk(scene, kit, ctx, base) {
@@ -187,7 +186,10 @@ export function southWalk(scene, kit, ctx, base) {
       if (vertical) g.rotate(-PI / 2)
       const aspect = vertical ? H / w : w / H
       g.scale(1, aspect)
-      g.font = '500 ' + Math.round(Math.min(450 / aspect, 1130 / str.length)) + 'px Georgia'
+      g.font =
+        '500 ' +
+        Math.round(str === 'SEA GRILL' ? 135 : Math.min(450 / aspect, 1130 / str.length)) +
+        'px Georgia'
       g.fillText(str, 0, 0, 714)
     })
   }
@@ -277,11 +279,18 @@ export function southWalk(scene, kit, ctx, base) {
   // Leave the opening under the lintel clear and project only above it.
   B(-7.95, 4.43, 6.51, 5.78, 0.89, 0.61, white, plaster)
   B(-7.95, 4.01, 6.51, 5.85, 0.094, 0.72, 0x413633, metal)
-  B(-7.95, 7.13, 6.25, 5.74, 4.44, 0.245, 0x485a69, ctx.road.upper)
+  // Recess the blue glazing behind the white return. The grid is
+  // five lights across, with a deep shadow at the edge of the bridge.
+  B(-7.95, 7.13, 6.12, 5.74, 4.44, 0.245, 0x2c4255, ctx.road.upper)
+  for (let i = 0; i < 5; i++) {
+    B(-10.17 + i * 1.11, 7.12, 6.249, 1.056, 4.31, 0.056, i % 2 ? 0x394f65 : 0x385064, ctx.road.upper)
+  }
+  B(-7.95, 9.27, 6.46, 5.87, 0.13, 0.81, 0x5c584f, metal)
+  B(-7.95, 4.032, 6.77, 5.8, 0.061, 0.85, 0x342c2b, metal)
   B(-6.62, 7.13, 3.15, 3.16, 4.55, 6.15, 0xded8d3, plaster)
   grid(-4.97, 7.14, 3.12, 5.91, 4.37, 5)
-  for (let i = 0; i <= 5; i++) B(-10.7 + 1.11 * i, 7.12, 6.44, 0.102, 4.53, 0.148, white, metal)
-  for (const y of [5.03, 6.42, 7.78, 9.15]) B(-7.95, y, 6.48, 5.81, 0.087, 0.182, white, metal)
+  for (let i = 0; i <= 5; i++) B(-10.7 + 1.11 * i, 7.12, 6.32, 0.059, 4.53, 0.127, white, metal)
+  for (const y of [5.03, 6.42, 7.78, 9.15]) B(-7.95, y, 6.34, 5.81, 0.061, 0.15, white, metal)
   B(-7.95, 9.94, 3.12, 6.02, 1.41, 7.05, white, plaster)
   B(-7.95, 10.669, 6.47, 6.17, 0.131, 0.604, 0xcebfae, plaster)
   for (const side of [-1, 1]) {
@@ -308,7 +317,9 @@ export function southWalk(scene, kit, ctx, base) {
     B(x, 0.643, 7.21, 0.433, 0.056, 0.055, 0xb7aba2, metal)
   }
   label(-7.88, 3.903, 6.925, 2.6, 0.32, 0, 'R E S T A U R A N T', '#fff7f3', '#913d31')
-  label(-7.92, 4.46, 6.842, 5.18, 0.872, 0, 'SEAGRILL', '#1b2227', '#f4f0e8')
+  // Individual metal letter tray above the dark, projecting lintel.
+  B(-7.92, 4.47, 6.846, 5.01, 0.96, 0.184, 0xd7d6cd, metal)
+  label(-7.92, 4.46, 6.945, 4.97, 0.944, 0, 'SEA GRILL', '#1b2227', '#f4f0e8')
   label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
   label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
   align(frontageShift)
@@ -335,6 +346,14 @@ export function southWalk(scene, kit, ctx, base) {
       B(-10.46, 1.22, s + side * 0.25, 0.061, 0.65, 0.045, 0x988060, metal)
     }
     B(-9.62, 0.018, s, 1.67, 0.035, 1.59, 0x3a332c)
+  }
+  // Photographed loading strip between the café planters. Shallow
+  // threshold and flush cross bands leave room for the through walk.
+  B(-9.38, 0.028, 12.5, 2.54, 0.056, 11.12, 0x908981, plaster)
+  B(-8.108, 0.061, 12.5, 0.096, 0.015, 11.12, 0xe5b749)
+  for (const v of [7.82, 13.63, 19.66, 25.64, 31.62, 37.6, 43.58, 49.56, 55.54, 61.52, 67.5]) {
+    B(-4.11, 0.008, v, 9.68, 0.013, 0.126, 0xcba686, plaster)
+    B(-4.11, 0.008, v + 0.226, 9.68, 0.013, 0.046, 0xdab894, plaster)
   }
   align(0)
   // Twin-lit street furniture, wave-profile concrete seating and flags.
@@ -554,6 +573,14 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       for (const z of [57.27, 58.56, 59.87]) B(-10.166, 1.41, z, 0.093, 2.82, 0.081, steel, metal)
       for (const z of [58.39, 58.74]) C(-10.056, 1.23, z, 0.032, 0.591, steel, metal)
       B(-9.52, 0.012, 58.57, 1.13, 0.024, 2.75, 0x242123)
+      // Suspended blue soffit above the sliding leaves, illuminated
+      // return and a second line of track recessed behind the valance.
+      B(-9.36, 3.19, 58.48, 2.19, 0.154, 6.41, 0x203866)
+      for (let j = 0; j < 5; j++) {
+        const v = 55.89 + 1.25 * j
+        C(-9.55, 3.106, v, 0.105, 0.019, 0xfff4d4, light)
+        B(-10.19, 2.87, v, 0.221, 0.09, 1.26, 0x293548)
+      }
       // Stack of pool floats next to the sliding doors.
       const ring = new T.TorusGeometry(0.406, 0.119, 9, 32)
       const x = -8.97,

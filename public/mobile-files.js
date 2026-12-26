@@ -2,6 +2,7 @@
 export const modules = [
   'main.js',
   'route14-plan.js',
+  'approach-plan.js',
   'drive-plan.js',
   'hyatt-plan.js',
   'boulevard-plan.js',
@@ -9,7 +10,6 @@ export const modules = [
   'south-walk-plan.js',
   'street-plan.js',
   'places.js',
-  'approach-plan.js',
   'ocean-plan.js',
   'rail-plan.js',
   'boutique-plan.js',

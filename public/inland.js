@@ -1,4 +1,13 @@
-import { drive, corridor, north, south, station, curveAt } from './route14-plan.js'
+import {
+  drive,
+  corridor,
+  junctionHeight,
+  apronHeight,
+  north,
+  south,
+  station,
+  curveAt,
+} from './route14-plan.js'
 import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite, safe } from './render-profile.js'
@@ -198,9 +207,9 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       const d = dx * Math.cos(north.yaw) - dz * Math.sin(north.yaw)
       const t = dx * Math.sin(north.yaw) + dz * Math.cos(north.yaw)
       if (d > 9 && d < 75 && t < 12 && t > -107) {
-        const height = 6.71 + Math.max(0, -t - 43) * 0.036
+        const height = (t > -12 ? junctionHeight(t) : apronHeight(d, t)) - 0.83
         const border = Math.max(d - 61, t - 7, -93 - t)
-        return T.MathUtils.lerp(Math.min(original, height), original, T.MathUtils.smoothstep(border, 0, 14))
+        return T.MathUtils.lerp(height, original, T.MathUtils.smoothstep(border, 0, 14))
       }
     }
     // Feather the road cut beyond the two landscaped verges.
@@ -218,7 +227,12 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       const across = T.MathUtils.smoothstep(Math.abs(d) - r.half, 11, 27)
       // Do not extrapolate the falling grade backwards through the flat
       // arcade. At the other end, resume the DEM past the painted shoulder.
-      const surface = r === south && t < south.knots[0][0] ? south.knots[0][2] : h
+      const surface =
+        r === south && t < 78
+          ? south.knots[0][2]
+          : r === north && t > -12
+            ? junctionHeight(t, -d - r.half)
+            : h
       return T.MathUtils.lerp(surface - 0.49, original, Math.max(across, along))
     }
     return T.MathUtils.lerp(
@@ -421,7 +435,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
   for (let j = 0; j <= 336; j++)
     for (let i = 0; i <= cols; i++) {
       const z = j * 5 - 960,
-        fraction = i <= 128 ? i / 256 : .5 + (i - 128) / (2 * (cols - 128)),
+        fraction = i <= 128 ? i / 256 : 0.5 + (i - 128) / (2 * (cols - 128)),
         x = T.MathUtils.lerp(edge(z), 1100, fraction),
         k = j * (cols + 1) + i
       g.attributes.position.setXYZ(k, x, lowerGround(x, z, height(x, z)), z)

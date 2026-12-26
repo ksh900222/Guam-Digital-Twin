@@ -141,7 +141,10 @@ approachViews.push([
 // Join the traced inland bend near (206,102) and stop walkers on the
 // hotel side of Pale San Vitores rather than crossing the wider road.
 export const feeder = (x) => (x < 206 ? 96 + ((x - 162) * 6) / 44 : 102 - (x - 206) * 0.3)
-export const feederHeight = (x) => Math.min(0, (202 - x) * 0.043)
+// Join the Route 14 apron at x=226. The raised pavement is 73 mm
+// above this centreline. Clamp the overshoot buried beneath the road.
+export const thaniApron = 3.96
+export const feederHeight = (x) => (thaniApron - 4.26 - 0.073) * Math.min(1, Math.max(0, (x - 202) / 24))
 const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, feeder(x) - 4.51])
 approachViews.push([
   'thani-street',

@@ -75,9 +75,32 @@ export function signal(k, r, t, side, pose) {
   put(pole, 0, 3.29, 0, 0.124, 6.68, 0.124, zinc)
   put(pole, 0, 0.41, 0, 0.322, 0.84, 0.322, 0x837e71)
   for (const h of [0.86, 1.28, 5.86, 6.27, 6.57]) put(pole, 0, h, 0, 0.148, 0.07, 0.148, 0x565659)
-  put(pole, 4.5, 6.12, 0, 0.09, 9.14, 0.09, 0xb7b4aa, 0, undefined, 0, PI / 2)
+  // Up-swept galvanised cantilever and amber backs, as seen from the
+  // opposite side of the crossing. Signal timing remains shared with cars.
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.53,
+      b = a + 1.53
+    const rise = (d) => 6.06 - 0.009 * (d - 7.5) ** 2
+    const dy = rise(b) - rise(a)
+    put(
+      pole,
+      (a + b) / 2,
+      (rise(a) + rise(b)) / 2,
+      0,
+      0.105 - i * 0.008,
+      Math.hypot(1.55, dy),
+      0.105 - i * 0.008,
+      zinc,
+      0,
+      undefined,
+      0,
+      PI / 2 + Math.atan2(dy, 1.53),
+    )
+  }
   for (const d of [3.52, 7.42]) {
     B(d, 5.72, 0, 0.43, 1.14, 0.196, dark)
+    B(d, 5.73, -0.111, 0.399, 1.09, 0.074, 0xe0a439)
+    B(d, 6.14, 0, 0.079, 0.66, 0.082, zinc)
     for (let j = 0; j < 3; j++) {
       const h = 6.055 - j * 0.333
       put(ball, d, h, -0.119, 0.124, 0.124, 0.049, new T.Color(offset(r, t) / cycle, j / 2, 0), 0, k.lenses)
@@ -215,9 +238,13 @@ export function roadside(scene, k) {
       B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
       for (let i = 0; i < 3; i++) {
         const z = (i - 1) * 1.31
-        if (Math.abs(t + z - 218) < 3.6 || Math.abs(t + z - 116) < 3.1) continue
+        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 145)) continue
         trees.clump(-0.22 + sin(t + i) * 0.35, -0.16, z, 1.69, 1.41 + 0.29 * cos(i + t), i + t)
         plant(0.8, -0.12, z, 0.95, 1.03, i + t, i % 2 ? 0x93b43e : 0x57772c)
+      }
+      if (t > 118 && t < 145) {
+        B(-5.63, -0.508, 0, 9.41, 0.918, 4.43, 0x81964e, 0, k.plaster)
+        trees.clump(-7.73, -0.09, 0, 2.23, 1.14, t)
       }
       if (t > 225) {
         put(pole, 1.61, 0.43, 0, 0.026, 0.93, 0.026, 0x576951)
@@ -305,6 +332,22 @@ export function roadside(scene, k) {
   for (const d of [-1.26, 1.26]) {
     B(d, 2.16, 0, 0.24, 4.42, 0.35, 0xe2bf85)
     for (const y of [0.26, 3.07, 4.22]) B(d, y, 0, 0.37, 0.14, 0.47, 0xe5d2ac)
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = (PI * (i + 0.5)) / 20
+    B(
+      1.34 * cos(a),
+      4.19 + 0.68 * sin(a),
+      0,
+      0.248,
+      0.082,
+      0.33,
+      0xe8cc8e,
+      0,
+      k.matte,
+      0,
+      Math.atan2(-0.68 * cos(a), 1.34 * sin(a)),
+    )
   }
   B(0, 3.71, 0, 2.43, 1.1, 0.23, bronze)
   put(new T.CircleGeometry(1, 22, 0, PI), 0, 4.19, 0.123, 1.31, 0.65, 1, bronze)
