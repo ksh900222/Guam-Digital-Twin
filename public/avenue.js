@@ -138,8 +138,8 @@ export function roadside(scene, k) {
     [south, 175],
     [south, 221],
     [south, 235],
-    [south, 250],
-    [south, 277],
+    [south, 243],
+    [south, 294],
   ]) {
     verge(r, t, -r.half - 11.2)
     rainTree(k, 0, -0.07, 0, 8.1 + sin(t) * 1.17, r === north ? 5.6 : 7.49, t)
@@ -149,10 +149,10 @@ export function roadside(scene, k) {
   flush(scene, true)
   // Break up the opaque returns beside the coffee terrace and JP tower.
   for (const [t, d] of [
-    [-66, 19],
-    [-69, 21],
-    [-102, 21],
-    [-146, 22],
+    [-60, 20],
+    [-63, 20],
+    [-117, 18],
+    [-130, 18],
     [-19, -12.99],
     [-36, -13.14],
     [-42, -13.28],
@@ -207,8 +207,8 @@ export function roadside(scene, k) {
   }
   // South of the theatre the road edge is green, with a low bench and a dark open shelter.
   for (const [a, b] of [
-    [111, 181],
-    [216, 299],
+    [111, 252],
+    [288, 299],
   ]) {
     for (let t = a; t < b; t += 3.72) {
       verge(south, t, -16.73)

@@ -317,7 +317,7 @@ try {
     for(const [x,z] of [[13.03,27.79],[24.83,24.73],[27.36,27.85],[23.04,22.39],[24.1,26.98],[17.83,32.23],[24.42,29.1]]){
       if(grounds.allowed(x,z,x-.02,z))throw Error('Beach path fixture '+[x,z])
     }
-    const {southAt,shadeRows,terraces,southPath}=await import('./south-walk-plan.js')
+    const {southAt,shadeRows,terraces,southPath,grillPoint,frontageShift}=await import('./south-walk-plan.js')
     const {boulevardTours:outdoor,flights:outsideStairs}=await import('./boulevard-plan.js')
     for(const {x,w,foot,top} of outsideStairs){
       const z=-(foot+top)/2
@@ -585,9 +585,19 @@ try {
     }
     const [laneX,laneZ]=southAt(1.4,48)
     if(!grounds.allowed(laneX,laneZ,laneX,laneZ,false,0)) throw Error('South carriageway blocked')
+    // The former glass infill and planters were removed. Cross beneath
+    // the oblique Sea Grill portal and check its actual piers instead.
+    const through=[[-8,9],[-8,4],[-7,1],[-5.4,-1],[-4.3,-4]]
+    for(let i=1;i<through.length;i++){
+      const [a,b]=through[i-1], [c,d]=through[i]
+      for(let j=0;j<=45;j++){
+        const [x,z]=southAt(a+(c-a)*j/45,b+(d-b)*j/45)
+        if(!grounds.allowed(x,z,x,z,false,0))throw Error('Sea Grill passage blocked '+[x,z])
+      }
+    }
     for(const [x,z,level] of [
-      ...[[-6.07,3.68],[-8.51,2.58],[-1.84,15.9],[-1.4,48],[-1.82,1.87],
-        ...shadeRows.map(s=>[-2.67,s]),...terraces.map(([a,b,d])=>[d,(a+b)/2])]
+      ...[grillPoint(-5.39,6.27),grillPoint(-5.39,.28),grillPoint(-6.45,7.21),[-7.77+frontageShift,7.31],[-1.84,15.9],[-1.4,48],[-1.82,1.87],
+        ...shadeRows.map(s=>[-2.67,s]),...terraces.map(([a,b,d])=>[d+frontageShift,(a+b)/2])]
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[147.72,-7.06,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],

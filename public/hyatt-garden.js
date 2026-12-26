@@ -603,7 +603,6 @@ export function courtyard(scene, u, k) {
   ]
   for (const side of [-1, 1]) {
     for (const x of [-26, -33, -42]) clumps.push(at(x, side * 16.8))
-    for (const x of [48, 55, 62]) clumps.push(at(x, side * 13))
   }
   for (const [i, [x, z]] of clumps.entries()) {
     const [q, v] = local(x, z)
@@ -627,7 +626,7 @@ export function courtyard(scene, u, k) {
     [58, 205],
     [61, 213],
     [38, 215],
-    [80, 216],
+    [81.7, 214],
     [75, 227],
     [27, 203],
     [32, 213],

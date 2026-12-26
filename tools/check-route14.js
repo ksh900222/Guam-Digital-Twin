@@ -27,7 +27,7 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-coast','r14-shops','r14-hyatt','r14-resort'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
+      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-coast','r14-shops','r14-hyatt','r14-resort','r14-pika','r14-terrace','r14-plaza','r14-coffee','r14-jp'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
         teleport(avenueStart+i)
         const [key,,,,,,,original]=avenueViews[i]
         const points=back?[...original].reverse():original
@@ -187,7 +187,11 @@ try {
       return false
     }
     return avenueViews
-      .filter(([key]) => ['r14-coast', 'r14-shops', 'r14-hyatt'].includes(key))
+      .filter(([key]) =>
+        ['r14-coast', 'r14-shops', 'r14-hyatt', 'r14-pika', 'r14-terrace', 'r14-plaza', 'r14-coffee', 'r14-jp'].includes(
+          key,
+        ),
+      )
       .map(([key, , , , , , , path]) => {
         let samples = 0
         for (let i = 1; i < path.length; i++) {
@@ -207,7 +211,7 @@ try {
   })
   console.log('Supported pavement samples', counts)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, avenueViews.length + 4)
+  assert.equal(results.length, avenueViews.length + 9)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 10000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)

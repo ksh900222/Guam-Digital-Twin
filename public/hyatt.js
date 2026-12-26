@@ -127,16 +127,45 @@ export function hyatt(scene, u, grounds, kit) {
   }
   block(17, 16.1, 0, 36, 0.96, 33, ivory)
   block(15, 4.43, 0, 38, 5.6, 33, sand)
-  // Parking court extends along the right return. The opposite, shorter
-  // roof is the event wing. Its public glazed gallery is built separately.
-  block(53, 10.3, 39, 56, 13, 26, 0xd2b99e)
-  block(53, 16.97, 39, 57, 0.55, 27, ivory)
-  for (let j = 0; j < 5; j++) {
-    block(36, 6 + j * 3.4, 70, 89, 0.62, 22, ivory)
-    block(36, 7.7 + j * 3.4, 70, 86, 3, 18, 0x373433)
-    for (let k = -2; k <= 2; k++) block(36, 7.25 + j * 3.4 + k * 0.22, 59, 89, 0.08, 0.13, 0x948879)
+  // Looking in from Route 14 the parking decks are to the left of the
+  // fork. Keep the recessed gallery at v=23 clear on the lobby level.
+  block(47, 11.7, 40, 44, 17, 26, 0xc5a68b)
+  block(47, 20.43, 40, 45, 0.54, 27, ivory)
+  const concrete = 0xe3d0bf
+  for (let j = 0; j < 4; j++) {
+    const y = lobby + 3.16 * j
+    block(99, y - 0.12, 34, 68, 0.37, 40, concrete)
+    block(99, y + 1.47, 35, 67.3, 2.89, 37.4, 0x272425)
+    block(99, y + 0.49, 14, 68, 1.12, 0.42, concrete)
+    block(99, y + 1.07, 14, 68, 0.14, 0.53, ivory)
+    block(132.89, y + 0.49, 37.6, 0.41, 1.13, 32.9, concrete)
+    for (let i = 0; i <= 16; i++) {
+      const u = 65 + i * 4.23
+      block(u, y + 1.42, 14.37, 0.44, 3.16, 0.75, concrete)
+      for (const dy of [1.23, 1.42]) block(u + 2, y + dy, 14, 4.15, 0.035, 0.048, 0x695649)
+    }
+    for (let i = 0; i < 9; i++) block(132.8, y + 1.4, 15 + i * 4.8, 0.75, 3.16, 0.51, concrete)
   }
-  for (let j = 0; j <= 15; j++) block(-8 + j * 5.88, 14.5, 59, 0.6, 17, 0.8, sand)
+  block(99, 20.12, 34, 68.5, 0.56, 40.8, concrete)
+  for (const u of [68, 101, 130]) {
+    block(u, 13.3, 14, 5.21, 14.8, 3.2, 0xd7bfa7)
+    for (let i = 0; i < 4; i++) block(u, 9 + 3.18 * i, 12.36, 1.15, 1.31, 0.16, 0x3d3735, 0, rooms)
+  }
+  for (let i = 0; i < 6; i++) {
+    const u = 37.6 + i * 5.24
+    block(u, 14.46, 26.41, 5.06, 5.79, 0.24, 0x445258, 0, rooms)
+    block(u, 11.37, 26.1, 5.29, 0.41, 1.4, ivory)
+    for (const h of [13.44, 15.41, 17.37]) block(u, h, 26.27, 5.22, 0.091, 0.18, ivory)
+    for (const a of [-1, 0, 1]) block(u + 1.68 * a, 14.47, 26.23, 0.122, 5.8, 0.22, ivory)
+  }
+  // Long pale roof across the planted verge, with an inset service colonnade.
+  block(69, 10.2, -43, 70, 14, 32, 0xe2d1bf)
+  block(69, 17.36, -43, 71, 0.54, 33, 0xfff4e4)
+  block(69, 12.43, -25.2, 70, 0.62, 4.7, ivory)
+  for (let i = 0; i < 14; i++) {
+    block(36.5 + i * 5, 9.72, -26.78, 4.96, 4.74, 0.32, 0x35413e, 0, rooms)
+    block(34 + i * 5, 9.72, -23.56, 0.57, 4.94, 0.58, concrete)
+  }
   block(53, 4.81, 19, 43, 5.18, 79, 0x837974)
   block(39, 13, 0, 15, 0.48, 17, ivory)
   block(39, 13.45, 0, 15, 0.45, 17, 0xe5d9ca)
@@ -165,7 +194,7 @@ export function hyatt(scene, u, grounds, kit) {
     const x = z > 0 ? 39 : 43,
       b = z * 0.56
     solid(x, b, 2.14, 4.95)
-    kit.car(2,x,lobby+.012,b,z>0?0:PI,z>0?ivory:0x565455)
+    kit.car(2, x, lobby + 0.012, b, z > 0 ? 0 : PI, z > 0 ? ivory : 0x565455)
   }
   // Covered walkway from curb to the glass doors.
   for (const side of [-1, 1])
@@ -173,11 +202,8 @@ export function hyatt(scene, u, grounds, kit) {
       const z = (i + 1) * side * 1.55
       block(35.1, lobby + 0.012, z, 5.67, 0.018, 0.056, brass)
     }
-  // Arrival island, drop-off loop and the high garden-side portico.
-  for (const z of [-13, 13]) {
-    block(55, lobby - 0.05, z, 19, 0.44, 5, ivory)
-    block(55, lobby + 0.23, z, 18, 0.28, 4.6, 0x577434)
-  }
+  // The round flag island and loop are part of the shared approach mesh.
+  block(40, lobby - 0.17, 0, 17, 0.32, 28, 0x837974)
   for (const z of [-12, -4, 4, 12]) {
     put(pole, -12.6, 11.2, z, 0.39, 7.84, 0.39, sand)
     put(pole, -12.6, 14.98, z, 0.63, 0.46, 0.63, ivory)

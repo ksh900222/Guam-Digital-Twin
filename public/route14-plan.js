@@ -11,16 +11,16 @@ export const north = {
   yaw: -Math.atan2(16.72, 51.54),
   half: 9,
   knots: [
-    [-168, -78, 19.2],
-    [-146, -62, 17.1],
-    [-116, -40, 14.85],
-    [-83, -17, 11.65],
-    [-60, -4, 9],
+    [-168, -39, 16.6],
+    [-146, -28, 14.1],
+    [-116, -14.2, 11.15],
+    [-83, -3, 8.78],
+    [-60, 0, 7.56],
     [-43, 0, 7.23],
     [-12, 0, 7.23],
   ],
   crossings: [-146, -74, -17],
-  trees: [-160, -131, -108, -92, -62, -52, -26],
+  trees: [-160, -131, -115, -91, -64, -53, -27],
 }
 export const south = {
   start: southAt(9.55, 0),
@@ -37,7 +37,7 @@ export const south = {
     [301, -26, 3.56],
   ],
   crossings: [93, 188, 258],
-  trees: [84, 117, 132, 147, 163, 178, 211, 225, 240, 271, 286, 297],
+  trees: [84, 117, 132, 147, 163, 178, 211, 225, 240, 249, 286, 297],
 }
 export function section(r, t) {
   const i = r.knots.findIndex((p) => p[0] >= t)
@@ -72,6 +72,42 @@ export function station(r, d, t) {
     c = Math.cos(r.yaw),
     s = Math.sin(r.yaw)
   return [r.start[0] + c * u + s * t, r.start[1] - s * u + c * t]
+}
+// Common placement for the two independent buildings, their doors and
+// their walking surfaces. +Z is out of the shop, local X along the facade.
+export const pika = [22.52, -15.63, 0.695]
+export const jpFront = [22.3, -79]
+export const jpCoffee = [19.93, -102, 0, 0.54]
+export const jpCorner = [32.9, -45.9, 0.931]
+const shopPoint = ([d, t, yaw], x, z) => [
+  d + Math.sin(yaw) * x - Math.cos(yaw) * z,
+  t + Math.cos(yaw) * x + Math.sin(yaw) * z,
+]
+function shopLocal([d, t, yaw], u, v) {
+  return [
+    (u - d) * Math.sin(yaw) + (v - t) * Math.cos(yaw),
+    (d - u) * Math.cos(yaw) + (v - t) * Math.sin(yaw),
+  ]
+}
+function forecourt(d, t) {
+  if (d < 14.12 || t < -52 || t > -9.43 || d > 39) return
+  const slab = (rise = 0) => ({ part: 'plaza', h: 7.23 + rise })
+  const [x, z] = shopLocal(pika, d, t)
+  if (Math.abs(x - 0.11) < 0.82 && z > 2.16 && z < 6.4)
+    return slab(0.163 * Math.min(7, Math.ceil((6.36 - z) / 0.31)))
+  if (Math.abs(z) < 0.82 && x < -4.41 && x > -9)
+    return slab(x > -7.3 ? 1.145 : Math.max(0, 1.14 - 0.19 * Math.floor((-x - 7.263) / 0.283)))
+  if (x > -7.45 && x < 7.24 && z > -4.5 && z < 5.92) return
+  if (t > -24.6 && d < 19.42) return slab()
+  if (t > -24.6 || (d > 22 && t > -32) || (d > 25 && t > -36)) return
+  const [a, b] = shopLocal(jpCorner, d, t)
+  if (Math.abs(a - 2.36) < 0.76 && b >= -3.42 && b <= 0.38)
+    return slab(0.2 + 0.168 * Math.max(0, Math.round(-b / 0.25)))
+  if (b < 0.32 || (Math.abs(a) > 6.25 && b < 4.14) || (d > 29.3 && a > 5.36)) return
+  if (Math.abs(t + 38) < 2.72 && d < 19 && d > 14.85) return
+  if (Math.abs(t + 29) < 2.72 && d < 22.4 && d > 19.36) return
+  if (d > 23 && t < -50) return
+  return slab()
 }
 export const drive = hotelDrive((d, t) => station(south, d, t))
 // From the JP stop to the crest of the DFS hill. The tangent at each
@@ -196,11 +232,55 @@ function centralPass({ part, d, t, w }) {
   if (t > 48.55 && t < 55.46 && d > 11.92) return false
   return true
 }
+// Street-facing JP landing follows the local street tangent, which
+// differs from that of the corner building/ice-cream shop.
+const [jx, jz] = station(north, ...jpFront)
+const [, jh, jSlope] = section(north, jpFront[1])
+const ja = north.yaw + Math.atan(jSlope) - Math.PI / 2,
+  jc = Math.cos(ja),
+  js = Math.sin(ja)
+const landing = (a, b) => [jx + a * jc + b * js, jz - a * js + b * jc]
+function jpLanding(x, z) {
+  const a = (x - jx) * jc - (z - jz) * js,
+    b = (x - jx) * js + (z - jz) * jc
+  if (b < 0.86 || b > 8.61 || Math.abs(a) < 1.18 || Math.abs(a) > 7.14 || Math.abs(Math.abs(a) - 4) < 0.27)
+    return
+  const stair = Math.max(0, Math.min(9, Math.ceil((4.057 - b) / 0.429)))
+  return { part: 'plaza', h: jh + 0.168 * stair }
+}
+// The north doors share the shallow steps under the coffee sign. Their
+// floor is level while the road slopes uphill, so blend the apron only.
+const [cx, cz] = station(north, jpCoffee[0], jpCoffee[1])
+const [, ch, coffeeSlope] = section(north, jpCoffee[1])
+const ca = north.yaw + Math.atan(coffeeSlope) - Math.PI / 2,
+  cc = Math.cos(ca),
+  cs = Math.sin(ca)
+const coffeeEntry = (b) => [cx - 6.31 * cc + b * cs, cz + 6.31 * cs + b * cc]
+function coffeeLanding(x, z) {
+  const a = (x - cx) * cc - (z - cz) * cs,
+    b = (x - cx) * cs + (z - cz) * cc
+  if (a < -6.96 || a > -5.6 || b < 0.88 || b > 5.41) return
+  const step = Math.max(0, Math.min(3, Math.floor((b - 3.27) / 0.398)))
+  return { part: 'plaza', h: ch + jpCoffee[3] + (b < 3.27 ? 0.014 : 0.048 - step * 0.07) }
+}
+const plazaAt = (x, z) => forecourt((x - x0) * c - (z - z0) * s, (x - x0) * s + (z - z0) * c)
 export function corridor(x, z, pad = 0) {
   if (x < 105) return
   if (!pad) {
     const entry = drive.sample(x, z)
     if (entry) return entry
+    if (z < -114 && z > -209) {
+      const plaza = plazaAt(x, z)
+      if (plaza) return plaza
+    }
+    if (z < jz + 12 && z > jz - 12) {
+      const q = jpLanding(x, z)
+      if (q) return q
+    }
+    if (z < cz && z > cz - 10) {
+      const q = coffeeLanding(x, z)
+      if (q) return q
+    }
     const middle = middleRoad(x, z)
     if (middle) return middle
   }
@@ -219,7 +299,7 @@ export function corridor(x, z, pad = 0) {
   if (edge <= pad) return { r, d, t, h, edge }
 }
 export function roadFloor({ r, d, t, h, part, w }) {
-  if (part === 'drive') return h
+  if (part === 'drive' || part === 'plaza') return h
   if (part) {
     if (part === 'junction' && Math.abs(t) < 9.6)
       return (
@@ -232,7 +312,7 @@ export function roadFloor({ r, d, t, h, part, w }) {
     if (part === 'hill' && d < -9.55 && t < 19 && t > 10) return h - 0.115
     return h - 0.16 * Math.min(1, Math.max(0, (w + 0.18 - Math.abs(d)) / 0.36))
   }
-  if (r === south && d < -9.55 && ((t >= 98 && t < 110) || (t >= 187 && t < 213))) return h - 0.082
+  if (r === south && d < -9.55 && ((t >= 98 && t < 110) || (t >= 257 && t < 283))) return h - 0.082
   const side = Math.max(0, Math.min(1, (Math.abs(d) - r.half) * 3))
   const ramp = r.crossings.some((a) => Math.abs(t - a) < 2.2)
   return h - 0.16 + 0.16 * side * (ramp ? Math.min(1, Math.max(0, Math.abs(d) - r.half - 1)) : 1)
@@ -240,7 +320,7 @@ export function roadFloor({ r, d, t, h, part, w }) {
 export function median(r, t) {
   return (
     !r.crossings.some((a) => t >= a - 5 && t <= a + 5) &&
-    !(r === south && ((t >= 98 && t <= 110) || (t >= 187 && t <= 213) || t > 258)) &&
+    !(r === south && ((t >= 98 && t <= 110) || (t >= 257 && t <= 283) || t > 258)) &&
     !(r === north && t > -17)
   )
 }
@@ -251,8 +331,9 @@ export const streetSignals = [
   [south, 188],
   [south, 258],
 ]
-export const roadSeats = [146, 237, 267]
+export const roadSeats = [146, 237, 291]
 export function roadPass(q) {
+  if (q.part === 'plaza') return true
   if (q.part === 'drive') return !q.blocked
   if (q.part) return centralPass(q)
   const { r, d, t } = q
@@ -294,7 +375,8 @@ export const avenueViews = [
     '메스클라 도스 버거',
     north,
     [
-      [-12, -100],
+      [-12, -137],
+      [-12, -116],
       [-12, -83],
       [-12, -74],
       [12, -74],
@@ -302,24 +384,26 @@ export const avenueViews = [
       [12, -43],
       [12, -22],
     ],
-    [20, -116],
+    [21, -143],
     0.14,
   ),
-  view(
-    'jp',
-    'JP 슈퍼스토어 정면',
-    north,
-    [
-      [-12, -33],
-      [-12, -17],
-      [12, -17],
-      [12, -43],
-      [12, -60],
-      [12, -74],
-    ],
-    [19, -33],
+  [
+    'r14-jp',
+    'JP 슈퍼스토어 · 정면 계단',
+    ...station(north, -12, -80),
+    north.yaw - Math.PI / 2,
     0.11,
-  ),
+    0,
+    [
+      station(north, -12, -80),
+      station(north, -12, -74),
+      station(north, 12, -74),
+      station(north, 12, -76.5),
+      landing(2.53, 7.5),
+      landing(2.53, 4.17),
+      landing(2.53, 1.04),
+    ],
+  ],
   view(
     'stop',
     'JP 정류장 · 교차로',
@@ -332,7 +416,7 @@ export const avenueViews = [
       [-12, -43],
       [-12, -60],
     ],
-    [10, -33],
+    [26, -37],
     0.005,
   ),
   view(
@@ -435,7 +519,7 @@ function through(sea) {
   for (let i = 1; i <= 12; i++) path.push(arc(sea ? -3.66 : 21.04, (bend * i) / 12))
   if (sea)
     path.push(
-      southAt(-3.9, 5),
+      southAt(-3.33, 5),
       southAt(-5.6, 10),
       southAt(-5.75, 27),
       southAt(-5.63, 65),
@@ -446,6 +530,67 @@ function through(sea) {
   leg(south, 78, 294, side * 12)
   return path
 }
+// Keep the two continuous pavement routes last (also used by the crowd).
+const bendPath = drive.path.slice(18)
+avenueViews.push(
+  view(
+    'pika',
+    '리틀 피카스 · 광장 모서리',
+    north,
+    [
+      [-12, -10],
+      [-12, -17],
+      [12, -17],
+      [12.41, -12.1],
+      shopPoint(pika, 0.11, 6.79),
+      shopPoint(pika, 0.11, 2.39),
+    ],
+    [24, -16],
+    0.093,
+  ),
+  view(
+    'terrace',
+    '리틀 피카스 · 테라스',
+    north,
+    [[12.41, -31], [12.39, -24], shopPoint(pika, -9.36, 0), shopPoint(pika, -4.71, 0)],
+    pika,
+    0.092,
+  ),
+  [
+    'r14-coffee',
+    'JP 슈퍼스토어 · 호놀룰루 커피 쪽',
+    ...coffeeEntry(7.61),
+    ca,
+    0.08,
+    0,
+    [coffeeEntry(7.61), coffeeEntry(5.13), coffeeEntry(3.2), coffeeEntry(1.07)],
+  ],
+  view(
+    'plaza',
+    '괌 플라자 · 하겐다즈 입구',
+    north,
+    [
+      [12, -25],
+      [14.45, -34],
+      [20, -35],
+      [23, -36.5],
+      shopPoint(jpCorner, 2.36, 6),
+      shopPoint(jpCorner, 2.36, 0.2),
+      shopPoint(jpCorner, 2.36, -3.21),
+    ],
+    [32, -46],
+    0.12,
+  ),
+  [
+    'r14-bend',
+    '하얏트 · 주차동 갈림길',
+    ...bendPath[0],
+    Math.atan2(bendPath[0][0] - drive.rows[25].x, bendPath[0][1] - drive.rows[25].z),
+    0.055,
+    0,
+    bendPath,
+  ],
+)
 // Leave the two end-to-end pavements last for the pedestrian simulation.
 const trunk = through(true).filter(([, z]) => z < drive.path[0][1] - 1)
 avenueViews.push([

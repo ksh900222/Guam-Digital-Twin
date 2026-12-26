@@ -26,7 +26,7 @@ export function reflections(u, grounds) {
     planeImage.value = null
     grounds.reflect(renderer, main)
     const { x, y, z } = main.position
-    if (z < 149 || z > 275 || x < 9 || x > 185 || y > 51 || (!lite && !u.rt.value)) {
+    if (z < 149 || z > 304 || x < 9 || x > 201 || y > 51 || (!lite && !u.rt.value)) {
       planeY.value = 0
       return
     }

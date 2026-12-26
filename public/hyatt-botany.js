@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { at, angle } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 const { sin, cos, PI } = Math
 
@@ -71,7 +72,7 @@ export function plants(u, put) {
         '#include <opaque_fragment>',
         `
       vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
-      float interior=smoothstep(-4.,1.,dot(p.xz-vec2(128.,202.),vec2(.955336,-.29552)));
+      float interior=smoothstep(-4.,1.,dot(p.xz-vec2(${at(0,0)}),vec2(${Math.cos(angle)},${-Math.sin(angle)})));
       outgoingLight+=diffuseColor.rgb*mix(.085+.062*night,.43,interior)*vec3(1.,.86,.62);
       #include <opaque_fragment>`,
       )

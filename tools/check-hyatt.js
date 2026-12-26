@@ -2,7 +2,7 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { hyattViews } from '../public/hyatt-plan.js'
+import { at, hyattViews } from '../public/hyatt-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -89,12 +89,15 @@ try {
   await p.waitForFunction((x) => window.read().x < x - 1, hyattViews[0][2])
   await p.click('#auto')
   assert.deepEqual(
-    await p.evaluate(() => [
-      pass(45, 209, false),
-      pass(47, 204, false),
-      pass(47, 204, true),
-      pass(128, 202, false),
-    ]),
+    await p.evaluate(
+      (lobbyOrigin) => [
+        pass(45, 209, false),
+        pass(47, 204, false),
+        pass(47, 204, true),
+        pass(...lobbyOrigin, false),
+      ],
+      at(0, 0),
+    ),
     [true, false, true, true],
   )
   const swim = await p.evaluate(() => window.crossArch())

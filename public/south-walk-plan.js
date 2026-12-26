@@ -11,6 +11,22 @@ export const localSouth = (x, z) => [
   0.6 * (x - origin[0]) + 0.8 * (z - origin[1]),
 ]
 export const shadeRows = [31.1, 39.6, 51.1, 58.05, 65.1]
+export const frontageShift = 0.92
+// Sea Grill projects back towards the aquarium at the turn in the road.
+// The corner of the adjoining shop is the hinge, including for collision.
+export const grillAngle = 0.335
+export const grillPivot = [-10.7, 6.44]
+export function grillPoint(d, t) {
+  const [a, b] = grillPivot,
+    c = Math.cos(grillAngle),
+    s = Math.sin(grillAngle)
+  return [a + frontageShift + c * (d - a) + s * (t - b), b - s * (d - a) + c * (t - b)]
+}
+const [postU, postS] = grillPoint(-5.39, 6.27)
+const [backU, backS] = grillPoint(-5.39, 0.28)
+const racks = [-5.37, -5.91, -6.45].map((u) => grillPoint(u, 7.21))
+export const shopAwnings = [9.16, 15.01]
+const boxes = shopAwnings.flatMap((s) => [s - 1.85, s + 1.85])
 export const terraces = [
   [18.4, 24, -8.06],
   [39, 54.7, -7.73],
@@ -40,17 +56,21 @@ export function southPass(x, z) {
   if (z < -3.09 && x < 158.1)
     return z > -6.97 && !(x > 147.09 && x < 151.83 && z > -5.01) && Math.hypot(x - 147.72, z + 7.06) > 1.39
   const [u, s] = localSouth(x, z)
+  if (Math.hypot(u - postU, s - postS) < 0.84 || Math.hypot(u - backU, s - backS) < 0.85) return false
+  // Clear passage under the glazed bridge, from the brick plaza to the bend.
+  if (s < 0 && s > -4 && u < -3.8 && u > -8.76) return true
   if (s < 0) {
     const r = radius - Math.hypot(x - pivot[0], z - pivot[1])
     return x > 152.6 && r < -1.26 && r > -5.9 && (z < 5 || r > -4.83)
   }
-  if (s > 69.31 || u < -10.2 || u > -1.69) return false
-  if (s < 7.48 && (u < -5.52 || (s > 5.58 && s < 6.91 && u < -4.84) || Math.hypot(u + 1.82, s - 1.87) < 0.6))
-    return false
+  if (s > 69.31 || u < -10.2 + frontageShift || u > -1.69) return false
+  if (s < 7.48 && (u < -8.53 || Math.hypot(u + 1.82, s - 1.87) < 0.6)) return false
+  if (s < 6.46 && racks.some(([a, b]) => Math.hypot(u - a, s - b) < 0.54)) return false
+  if (Math.abs(u + 7.77 - frontageShift) < 0.78 && boxes.some((b) => Math.abs(s - b) < 1.2)) return false
   if (s >= 7.48 && s < 25.35 && u > -2.76) return false
   if (s >= 25.35 && u > -4.12) return false
   if (shadeRows.some((t) => Math.abs(s - t - 2.427) < 0.67 && u > -4.36)) return false
-  return !terraces.some(([a, b, r]) => s > a - 0.38 && s < b + 0.38 && u < r + 0.43)
+  return !terraces.some(([a, b, r]) => s > a - 0.38 && s < b + 0.38 && u < r + 0.43 + frontageShift)
 }
 const P = southAt
 export const southPath = [
@@ -63,7 +83,7 @@ export const southPath = [
   arc(-3.81, 0.29),
   arc(-3.48, 0.47),
   P(-3.83, 0),
-  P(-4, 4.93),
+  P(-3.35, 4.93),
   P(-5.04, 8.75),
   P(-5.95, 14.7),
   P(-5.57, 20.64),

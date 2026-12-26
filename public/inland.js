@@ -149,7 +149,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
   // Preserve the deterministic distant neighbourhood when replacing
   // the two proxy footprints with the street-facing North wing.
   function frontage(x, z) {
-    if (onSite(x, z) || (x > 170 && x < 320 && z > 132 && z < 231)) return true
+    if (onSite(x, z) || drive.sample(x, z, 32)) return true
     const [offset, station] = localSouth(x, z)
     if (offset > -22 && offset < 37 && station > -28 && station < 82) return true
     if (x > 107 && x < 203 && z > -97 && z < 15) return true
@@ -190,8 +190,21 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       z,
       T.MathUtils.lerp(Math.min(town, 3.86), town, T.MathUtils.smoothstep(drop, 0, 10)),
     )
+    // Cut the parking podium to the plaza grade, including the side
+    // street. A generic narrow road cut would put a hill across the doors.
+    if (z < -96 && z > -265 && x > 180) {
+      const dx = x - north.start[0],
+        dz = z - north.start[1]
+      const d = dx * Math.cos(north.yaw) - dz * Math.sin(north.yaw)
+      const t = dx * Math.sin(north.yaw) + dz * Math.cos(north.yaw)
+      if (d > 9 && d < 75 && t < 12 && t > -107) {
+        const height = 6.71 + Math.max(0, -t - 43) * 0.036
+        const border = Math.max(d - 61, t - 7, -93 - t)
+        return T.MathUtils.lerp(Math.min(original, height), original, T.MathUtils.smoothstep(border, 0, 14))
+      }
+    }
     // Feather the road cut beyond the two landscaped verges.
-    if (x > 165 && x < 310 && z > 140 && z < 215) {
+    if (x > 145 && x < 350 && z > 150 && z < 348) {
       const q = drive.sample(x, z, 28)
       if (q) return Math.min(original, q.h - 0.88)
     }

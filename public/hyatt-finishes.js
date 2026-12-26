@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import { mirrorShader } from './hyatt-optics.js'
-import { seats } from './hyatt-plan.js'
+import { seats, at, angle } from './hyatt-plan.js'
 
 // Positions use the same inland / along-wing axes as the floor plan.
 // Stamp the contact of low furniture that the sun shadow cannot reach.
@@ -63,8 +63,8 @@ export function finishes(u, optics) {
         `
     vec3 eye=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
     vec3 world=cameraPosition-eye*length(vViewPosition);
-    vec3 pos=world-vec3(128.,7.46,202.);
-    mat2 basis=mat2(.95533649,.29552021,-.29552021,.95533649);
+    vec3 pos=world-vec3(${at(0,0)[0]},7.46,${at(0,0)[1]});
+    mat2 basis=mat2(${Math.cos(angle)},${Math.sin(angle)},${-Math.sin(angle)},${Math.cos(angle)});
     vec2 q=basis*pos.xz;
     vec3 N=inverseTransformDirection(normal,viewMatrix);
     vec2 face=basis*N.xz;

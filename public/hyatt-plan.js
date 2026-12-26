@@ -1,13 +1,17 @@
 // Register to the same shoreline control as inland.js. Local u goes inland
 // along the fountain axis, v runs towards the southern guest wing.
 // The aerial roof edges constrain the wings, not the indoor survey dimensions.
-export const angle = 0.3,
+export const angle = -0.42,
   deck = 3.62,
   lobby = 7.46
 const c = Math.cos(angle),
   s = Math.sin(angle)
-export const at = (u, v) => [128 + c * u + s * v, 202 - s * u + c * v]
-export const local = (x, z) => [c * (x - 128) - s * (z - 202), s * (x - 128) + c * (z - 202)]
+// Keep the garden fountain registered to the pool when aligning the
+// porte-cochere with the two wings flanking the vehicle loop.
+const ox = 94.56 + 35 * c,
+  oz = 212.34 - 35 * s
+export const at = (u, v) => [ox + c * u + s * v, oz - s * u + c * v]
+export const local = (x, z) => [c * (x - ox) - s * (z - oz), s * (x - ox) + c * (z - oz)]
 export const wings = [
   [-30, -44],
   [0, -18],
@@ -137,7 +141,7 @@ export const seats = [
 ]
 export const stairs = 22
 export const approach = [
-  [54, 0],
+  [44, 0],
   [39, 0],
   [32, 0],
   [29, -2.9],
@@ -156,7 +160,7 @@ export const approach = [
 ].map((p) => at(...p))
 export const garden = [
   approach.at(-1),
-  [79, 221],
+  [78, 217.4],
   [71, 214],
   [60, 209],
   [54, 209],
@@ -219,19 +223,19 @@ export function hyattLook(x, z, dx, dz) {
   if (u > 19 && u < 26 && v > 1 && v < 4 && du < 0) return [...at(17, 8), 0.044]
 }
 export function siteGrade(x, z, original) {
-  if (z < 150 || z > 304 || x > 260) return original
+  if (z < 150 || z > 365 || x > 296) return original
   const [u, v] = local(x, z)
   const limit = Math.max(
     Math.min(z - 165, 268 - z, 137 - x, x - 12),
-    Math.min(83 - Math.abs(v), 105 - u, u + 22),
+    Math.min(83 - Math.abs(v), 147 - u, u + 22),
   )
   const top = u > -10 ? 6.65 : 3.05
   return original + (Math.min(original, top) - original) * Math.max(0, Math.min(1, (limit + 7) / 7))
 }
 export function onSite(x, z) {
-  if (z < 150 || z > 301 || x > 258) return false
+  if (z < 150 || z > 365 || x > 296) return false
   const [u, v] = local(x, z)
-  return (x > 15 && x < 130 && z > 165 && z < 267) || (u > -12 && u < 96 && Math.abs(v) < 76)
+  return (x > 15 && x < 130 && z > 165 && z < 267) || (u > -12 && u < 146 && Math.abs(v) < 76)
 }
 export function floor(x, z, sand) {
   if (x < 13) return sand
@@ -245,7 +249,7 @@ export function floor(x, z, sand) {
 }
 // Solid fixtures are recorded by the builder in the same frame as the geometry.
 export function access(x, z, coast, wade, free, objects) {
-  if (z > 265 || x < coast - 10) return false
+  if (z > 310 || x < coast - 10) return false
   if (x <= coast + 10.7) return free || x < 10.1 || Math.abs(z - 215.75) > 2.58
   const [u, v] = local(x, z),
     a = Math.abs(v)
@@ -257,14 +261,14 @@ export function access(x, z, coast, wade, free, objects) {
       inBox(21, -27, 3.2, 14) ||
       inBox(29, 17, 2.62, 8.55) ||
       inBox(48, 23, 21, 2.53)
-    const porch = u >= 32 && u < 60 && a < 10
+    const porch = u >= 32 && u < 48.1 && a < 14.45
     if (free) return room || annex || porch || inBox(-7, 0, 7.2, 15)
     if (!(room || annex || porch || inBox(-7, 0, 7.1, 14.5))) return false
     if ((Math.abs(u) < 0.35 || (Math.abs(u - 32) < 0.35 && a < 20)) && a > 2) return false
     if (u < -13.4 && a > 3.65) return false
     if (v < -15 && Math.abs(u - 17.22) < 0.85 && Math.abs(v + 22) < 0.56) return false
     if (Math.abs(v - 14.5) < 0.6 && u < 26.5) return false
-    if (Math.abs(v + 14.5) < 0.6 && Math.abs(u - 21) > 2.8) return false
+    if (Math.abs(v + 14.5) < 0.6 && u < 32 && Math.abs(u - 21) > 2.8) return false
     if (inBox(22.6, 10.3, 3.54, 0.24)) return false
     if (Math.hypot(u - 22.5, v) < 2.04 || inBox(21, 13, 4.9, 1.85)) return false
     if (columns.some((b) => [10, 18, 26].some((q) => inBox(q, b, 0.79, 0.79)))) return false

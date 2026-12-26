@@ -10,6 +10,10 @@ import {
   waveSeats,
   shadeRows,
   terraces,
+  frontageShift,
+  grillAngle,
+  grillPoint,
+  shopAwnings,
 } from './south-walk-plan.js'
 
 const white = 0xf9f7ef,
@@ -117,16 +121,36 @@ function streetBend({ box, put, matte, road }, pavers) {
       const [x, z] = arc(d, a)
       box(x, y, z, w, h, ((32 - d) * bend) / 8 + 0.16, c, matte, a)
     }
-    if (j === 0) side(-11.1, 7.47, 5.33, white, 0.82)
+    if (j === 0 || j >= 4) side(-11.1, 7.47, 5.33, white, 0.82)
     else side(-11.1, 5.01, 10.25, white, 0.82)
     side(-10.63, 7.48, 3.98, 0x314555)
     for (const y of [5.62, 6.92, 8.17, 9.46]) side(-10.46, y, 0.084, white)
-    if (j >= 3) side(-10.62, 2.18, 3.93, 0x33475a)
+    if (j === 3) side(-10.62, 2.18, 3.93, 0x33475a)
     const [x, z] = arc(-10.5, a + bend / 16)
-    box(x, 5, z, 0.36, 10.28, 0.169, white, matte, a + bend / 16)
+    box(x, j >= 4 ? 7.47 : 5, z, 0.36, j >= 4 ? 5.33 : 10.28, 0.169, white, matte, a + bend / 16)
   }
-  // Close the back of the corner seen from above.
-  box(149.5, 4.15, 10.61, 13.84, 8.72, 8.78, white)
+  // The aquarium spans the drive. Leave the sightline under both parts
+  // of the bridge clear all the way to the recessed return of the arcade.
+  box(149.5, 6.42, 10.61, 13.84, 4.18, 8.78, white)
+  box(149.5, 4.28, 10.61, 13.86, 0.12, 8.81, 0x60473b)
+  box(150.36, -0.122, 10.92, 15.78, 0.216, 13.32, 0xae9f95, road.asphalt)
+  box(144.18, 2.09, 10.65, 3.24, 4.26, 9.09, 0xc3a47d, road.plaster)
+  for (let i = 0; i < 6; i++) {
+    const z = 6.94 + i * 1.5
+    box(145.83, 1.68, z, 0.09, 3.36, 1.38, 0x2b3033, road.pane)
+    box(145.94, 2.74, z, 0.15, 0.087, 1.44, 0x5f4536)
+    box(146.82, 3.8, z, 2.21, 0.23, 1.51, 0x553c2f)
+    box(147.18, 3.66, z, 0.14, 0.057, 0.23, 0xffd497, road.lit)
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = 141.9 + 1.59 * i
+    box(x, 1.68, 2.52, 1.47, 3.31, 0.15, 0x333037, road.pane)
+    box(x, 3.35, 2.88, 1.591, 0.25, 0.99, 0x563b2a)
+    box(x, 2.71, 2.62, 1.61, 0.079, 0.18, 0xa08768)
+    box(x, 3.19, 3.11, 0.29, 0.066, 0.19, 0xffd99e, road.lit)
+  }
+  for (const z of [6.41, 10.65, 14.8])
+    box(147.61, 2.11, z, 0.48, 4.29, 0.52, 0xd5b68f, road.plaster)
 }
 
 export function southWalk(scene, kit, ctx, base) {
@@ -135,13 +159,22 @@ export function southWalk(scene, kit, ctx, base) {
   const { box: B, orb: E, cyl: C, lamp, metal, glass, light, soft, matte, put, ball } = ctx
   kit.frame(origin[0], base, origin[1], bend)
   const { contact, plaster, pane, lit } = ctx.road
+  let offset = 0,
+    turn = 0
+  const world = (d, s) => (turn ? southAt(...grillPoint(d, s)) : southAt(d + offset, s))
+  function align(d, rotation = 0) {
+    offset = d
+    turn = rotation
+    const [x, z] = world(0, 0)
+    kit.frame(x, base, z, bend + turn)
+  }
   const art = (d, h, s, w, H, a, paint) => {
-    const [x, z] = southAt(d, s)
-    ctx.panel(x, h, z, w, H, a + bend, paint)
+    const [x, z] = world(d, s)
+    ctx.panel(x, h, z, w, H, a + bend + turn, paint)
   }
   const label = (d, h, s, w, H, a, str, fg, bg) => {
-    const [x, z] = southAt(d, s)
-    ctx.panel(x, h, z, w, H, a + bend, (g) => {
+    const [x, z] = world(d, s)
+    ctx.panel(x, h, z, w, H, a + bend + turn, (g) => {
       if (bg) {
         g.fillStyle = bg
         g.fillRect(0, 0, 768, 768)
@@ -165,12 +198,14 @@ export function southWalk(scene, kit, ctx, base) {
   for (const d of [0, 8.26, 10.82, 19.1]) B(d, -0.088, 38.92, 0.15, 0.194, 77.84, d === 0 ? yellow : 0xdaa574)
   for (const d of [4.07, 14.9])
     for (let j = 0; j < 16; j++) B(d, -0.156, 1.2 + j * 4.88, 0.119, 0.009, 2.26, white)
+  align(frontageShift)
   // Recessed entrance with the glass bridge and awnings above the shop row.
-  B(-17.08, 4.23, -3.09, 13.52, 8.83, 6.24, white)
+  B(-18.6, 6.52, -3.09, 11.8, 4.25, 6.24, white)
+  B(-17.84, -0.151, -3.12, 12.81, 0.24, 6.38, 0xae9f95, ctx.road.asphalt)
   const inset = ctx.road.display ? 3.41 : 0
   B(-17.93 - inset / 2, 5.01, 37.2, 14.14 - inset, 10.73, 74.42, white, plaster)
   if (inset) {
-    const [x, z] = southAt(-17.93 - inset / 2, 37.2)
+    const [x, z] = southAt(offset - 17.93 - inset / 2, 37.2)
     ctx.road.solids.add(x, base + 5.01, z, bend, 14.14 - inset, 10.73, 74.42)
     B(-12.49, 7.03, 37.2, 3.52, 6.72, 74.39, white, plaster)
     B(-12.49, -0.17, 37.2, 3.51, 0.34, 74.42, white, plaster)
@@ -187,7 +222,7 @@ export function southWalk(scene, kit, ctx, base) {
     ]) {
       const w = (b - a) / n
       for (let i = 0; i < n; i++) {
-        const [x, z] = southAt(-10.498, a + (i + 0.5) * w)
+        const [x, z] = southAt(offset - 10.498, a + (i + 0.5) * w)
         ctx.road.display(
           i === 1 && a === 39.3 ? 'leather' : kind,
           x,
@@ -212,7 +247,8 @@ export function southWalk(scene, kit, ctx, base) {
     const s = 1.53 + 3.08 * i
     grid(-10.74, 2.086, s, 2.31, 3.99, 3)
     grid(-10.59, 6.09, s, 2.39, 3.19, 2)
-    B(-10.47, 6.21, s, 0.083, 0.74, 2.39, 0x81a33d)
+    if (i === 2 || i === 3) label(-10.086, 4.09, s, 2.53, 0.84, PI / 2, 'GODIVA', '#e6ddd0', '#686a74')
+    else B(-10.47, 6.21, s, 0.083, 0.74, 2.39, 0x81a33d)
     B(-10.39, 4.49, s, 0.71, 0.16, 2.51, 0xcec3b8, plaster)
     for (const y of [4.68, 7.73]) B(-10.36, y, s, 0.82, 0.12, 2.51, white, plaster)
     B(-10.47, 4.49, s - 1.49, 0.884, 9.58, 0.68, white)
@@ -222,11 +258,12 @@ export function southWalk(scene, kit, ctx, base) {
       for (let j = -2; j <= 2; j++) B(-10.5, 9.37 + j * 0.334, s, 0.081, 0.075, 3.14, honey)
     }
   }
+  align(frontageShift, grillAngle)
   // Pale San Vitores walk, looking north: white glazed frame above
   // Sea Grill, black canopy return, then the green and brown shop signs.
   const east = PI / 2
   for (const s of [0.14, 6.2]) {
-    const edge = s > 1 ? -10.165 : -8.41
+    const edge = s > 1 ? -10.165 : -10.21
     put(pier, edge, 4.86, s, 1.03, 9.72, 1.14, 0xe4dfd1, east, plaster)
     B((edge - 10.45) * 0.5, 4.84, s, 10.45 + edge, 9.68, 0.88, white, plaster)
     for (const y of [0.24, 3.95, 8.8, 9.66]) B(edge, y, s, 1.39, 0.11, 1.27, 0xe8e2d3, plaster)
@@ -255,41 +292,38 @@ export function southWalk(scene, kit, ctx, base) {
   for (let j = 0; j < 6; j++) B(-10.13 + 0.844 * j, 3.934, 6.42, 0.16, 0.048, 0.179, 0xffdfb4, lit)
 
   B(-5.39, 4.66, 6.16, 0.66, 9.41, 0.74, white, plaster)
-  B(-5.39, 2.03, 6.36, 0.72, 4.03, 0.59, 0x605950, plaster)
-  // Frame the entrance below the aquarium bridge, behind the public walk.
-  // This is a recessed storefront; it does not cover the open strip below.
+  B(-5.39, 2.03, 6.36, 0.85, 4.03, 0.59, 0x605950, plaster)
+  // Open undercroft: the glass is upstairs. In the reverse view the
+  // hotel and the opposite side of the driveway are visible between piers.
   B(-8.12, 3.91, 3.081, 5.95, 0.148, 6.29, 0x594137)
-  B(-8.62, 3.82, 0.105, 4.61, 0.167, 0.415, 0x28221e)
-  for (let j = 0; j < 4; j++) {
-    const x = -10.114 + j * 1.117
-    B(x, 1.865, -0.071, 1.081, 3.722, 0.078, 0x343b40, ctx.road.pane)
-    B(x - 0.554, 1.876, 0.017, 0.073, 3.757, 0.095, 0x392c27, metal)
-    B(x, 3.801, 2.014, 0.128, 0.077, 0.142, 0xffda9d, lit)
-    B(x, 3.801, 4.558, 0.128, 0.077, 0.142, 0xffda9d, lit)
+  for (let j = 0; j < 20; j++) {
+    const x = -10.94 + j * 0.293
+    B(x, 3.799, 3.08, 0.153, 0.104, 6.36, 0x33231d)
+    if (j % 5 === 2) for (const z of [1.57, 4.81]) B(x, 3.739, z, 0.165, 0.036, 0.166, 0xffe2a7, lit)
   }
-  for (const y of [0.203, 2.534, 3.234]) B(-8.438, y, 0.029, 4.568, 0.076, 0.118, 0x524330, metal)
-  for (const x of [-8.549, -8.33]) B(x, 1.169, 0.15, 0.028, 0.688, 0.099, 0xc9aa7b, metal)
-  label(-7.92, 4.46, 6.842, 5.35, 0.84, 0, 'SEAGRILL', '#1b2227', '#f4f0e8')
+  B(-5.39, 2.01, 0.28, 0.77, 4.06, 0.81, 0x71655c, plaster)
+  for (let i = 0; i < 3; i++) {
+    const x = -5.37 - 0.54 * i
+    for (const side of [-1, 1]) C(x + side * 0.197, 0.33, 7.21, 0.026, 0.65, 0xb7aba2, metal)
+    B(x, 0.643, 7.21, 0.433, 0.056, 0.055, 0xb7aba2, metal)
+  }
+  label(-7.88, 3.903, 6.925, 2.6, 0.32, 0, 'R E S T A U R A N T', '#fff7f3', '#913d31')
+  label(-7.92, 4.46, 6.842, 5.18, 0.872, 0, 'SEAGRILL', '#1b2227', '#f4f0e8')
   label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
   label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
-  for (let i = 0; i < 5; i++)
-    B(-8.72, 0.043 + i * 0.034, 3.26 - i * 0.055, 3.54 - 0.41 * i, 0.087, 4.21 - 0.36 * i, 0xb79976, plaster)
-  for (const s of [1.13, 5.06]) {
-    B(-6.93, 0.34, s, 0.87, 0.74, 1.09, 0x47352d)
-    kit.trees.clump(-6.93, 0.61, s, 1.08, 1.03, s)
-    contact(put, -6.93, 0, s, 1.67, 1.74)
-  }
+  align(frontageShift)
   for (const [s, tint, word, bg] of [
-    [9.16, 0x493229, 'G O D I V A', '#41281e'],
-    [15.01, 0x298149, 'island tea', '#206d42'],
+    [shopAwnings[0], 0x493229, 'G O D I V A', '#41281e'],
+    [shopAwnings[1], 0x298149, 'island tea', '#206d42'],
   ]) {
-    put(ledge, -9.14, 3.56, s, 5.59, 0.18, 3.25, tint, east, matte)
-    B(-7.51, 3.34, s, 0.119, 0.46, 5.62, tint)
-    label(-7.432, 3.35, s, 3.96, 0.438, east, word, '#fff4dd', bg)
-    B(-7.52, 3.34, s + 2.79, 0.08, 0.469, 0.1, tint)
+    put(ledge, -9.57, 3.22, s, 5.59, 0.16, 2.39, tint, east, matte)
+    B(-8.37, 3.1, s, 0.119, 0.34, 5.62, tint)
+    label(-9.55, 3.11, s + 2.832, 2.24, 0.325, 0, word, '#fbf2e0', bg)
+    label(-8.298, 3.1, s, 3.67, 0.31, east, word, '#fff4dd', bg)
+    B(-8.38, 3.1, s + 2.79, 0.08, 0.34, 0.1, tint)
     for (let j = 0; j < 7; j++) {
-      B(-9.12, 3.45, s - 2.54 + 0.848 * j, 3.17, 0.088, 0.051, 0x25252c, metal)
-      if (j % 2) B(-8.07, 3.385, s - 2.54 + 0.848 * j, 0.19, 0.052, 0.22, 0xffdfb5, lit)
+      B(-9.55, 3.12, s - 2.54 + 0.848 * j, 2.34, 0.088, 0.051, 0x25252c, metal)
+      if (j % 2) B(-8.77, 3.056, s - 2.54 + 0.848 * j, 0.19, 0.052, 0.22, 0xffdfb5, lit)
     }
     for (const side of [-1, 1]) {
       const v = s + side * 1.85
@@ -302,6 +336,7 @@ export function southWalk(scene, kit, ctx, base) {
     }
     B(-9.62, 0.018, s, 1.67, 0.035, 1.59, 0x3a332c)
   }
+  align(0)
   // Twin-lit street furniture, wave-profile concrete seating and flags.
   const scroll = new T.TorusGeometry(0.194, 0.023, 5, 16)
   for (const s of twinLights) {
@@ -359,8 +394,8 @@ export function southWalk(scene, kit, ctx, base) {
   const lip = moulding(seat, 0.083).rotateX(PI / 2)
   for (const s of waveSeats) {
     contact(put, -1.71, 0, s, 2.52, 6.22)
-    put(wave, -1.078, 0, s, 1, 1, 1, 0x575953, -PI / 2, plaster)
-    put(lip, -1.403, 0.48, s, 1, 1, 1, 0xac8a83, -PI / 2, plaster)
+    put(wave, -1.078, 0, s, 1, 1, 1, 0xeeeae1, -PI / 2, plaster)
+    put(lip, -1.403, 0.48, s, 1, 1, 1, 0xd2ccc2, -PI / 2, plaster)
     for (const k of [-1, 1]) B(-1.74, 0.193, s + k * 1.13, 0.57, 0.386, 0.139, 0x454640)
   }
   B(-0.59, 0.046, 14.72, 1.18, 0.104, 27.6, 0x718b36)
@@ -377,7 +412,9 @@ export function southWalk(scene, kit, ctx, base) {
     contact(put, -2.67, 0, s, 4.65, 6.35)
   }
   gallery(kit, ctx, label, art, base)
+  align(frontageShift)
   shopRow({ ctxPane: pane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light })
+  align(0)
   shelters({ B, E, C, put, ball, matte, metal, trees: ctx.trees })
   kit.flush(scene, true)
   kit.frame(0, 0, 0)
