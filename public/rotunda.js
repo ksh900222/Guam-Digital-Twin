@@ -245,7 +245,7 @@ export function beachCourt(scene, kit, panel, u) {
       )
     }
   }
-  const context = { road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
+  const context = { trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
   driveway(context,kit.car)
   boulevard(context)
   frontage(context)

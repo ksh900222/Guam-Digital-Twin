@@ -177,7 +177,16 @@ export function boulevard(ctx) {
       x = edge(s)
     curve.push([x - 0.08, H, s])
     if (i)
-      B((149 + edge(s - 0.25)) / 2, H / 2 - 0.16, s - 0.25, edge(s - 0.25) - 149, H + 0.32, 0.501, white, paint)
+      B(
+        (149 + edge(s - 0.25)) / 2,
+        H / 2 - 0.16,
+        s - 0.25,
+        edge(s - 0.25) - 149,
+        H + 0.32,
+        0.501,
+        white,
+        paint,
+      )
   }
   rail(curve)
   rail([
@@ -217,8 +226,12 @@ export function boulevard(ctx) {
     if (b >= 44) {
       const A = Math.max(a, 32)
       slope(170.69, 173.41, A, b, l + 0.009, r + 0.009, 0xdbac39)
-      slope(170.79, 173.31, A, b, l + 0.018, r + 0.018, 0x789844)
+      slope(170.79, 173.31, A, b, l + 0.018, r + 0.018, 0x718642, ctx.road.plaster)
     }
+  }
+  for (let s = 34; s < 92; s += 3.64) {
+    const h = roadside(s)
+    ctx.trees.clump(172.08, h, -s, 1.85, 0.57 + 0.24 * cos(s), s)
   }
   for (let s = 24; s < 92; s += 4)
     for (const x of [166.65, 177.72])
@@ -234,25 +247,17 @@ export function boulevard(ctx) {
     const y = s === 44 ? 0.46 : s === 64.8 ? 1.84 : roadside(s) + 0.44
     B(x, y * 0.5 - 0.08, s, width * 2, y + 0.16, length, 0x594f44)
     B(x, y, s, width * 2 + 0.04, 0.115, length, 0x908373)
-    for (let i = 0; i < length * 4; i++) {
-      const u = x + width * 0.75 * sin(i * 2.4),
-        v = s - length / 2 + i * 0.25
-      E(u, y + 0.117, v, 0.31, 0.23, 0.45, i % 2 ? 0x658335 : 0x48682c)
-      for (let k = 0; k < 4; k++)
-        put(
-          ball,
-          u + 0.15 * sin(k * 2),
-          y + 0.35,
-          v,
-          0.083,
-          0.027,
-          0.369,
-          k % 2 ? 0x497027 : 0x799436,
-          i + k * 2.4,
-          matte,
-          0.5 + k * 0.19,
-        )
-      if (i % 3 === 1) E(u + 0.1, y + 0.58, v, 0.082, 0.069, 0.075, 0xed6846)
+    const n = Math.ceil(length / 1.34)
+    for (let i = 0; i < n; i++) {
+      const v = s + length * ((i + 0.5) / n - 0.5)
+      ctx.trees.clump(
+        x + 0.2 * width * sin(3 * i),
+        y - 0.04,
+        -v,
+        Math.min(1.85, width * 1.74),
+        0.58 + 0.19 * sin(i * 1.3),
+        v,
+      )
     }
   }
   for (const s of benches) {
@@ -282,7 +287,7 @@ export function boulevard(ctx) {
 }
 
 // West shop fronts face +X. Looking out towards the boulevard, north is left.
-function storefronts({ B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
+function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
   const east = PI / 2
   const windowBay = (x, s, w, base, h, lines, frame = black) => {
     B(x, base + h / 2, s, 0.072, h, w, 0x264455, metal)
@@ -329,7 +334,16 @@ function storefronts({ B, C, E, rod, text, put, matte, soft, metal, glass, panel
     } else {
       sign(x + 0.267, 3.445, s, w - 1.29, 0.662, w > 5 ? 'G U C C I' : 'BALENCIAGA', '#33291e')
       for (let j = -1; j <= 1; j++)
-        E(x + 0.256, 4.94, s + j * w * 0.235, 0.046, 0.977, 0.554, [0x304364, 0x8e7154, 0x3f454a][j + 1], soft)
+        E(
+          x + 0.256,
+          4.94,
+          s + j * w * 0.235,
+          0.046,
+          0.977,
+          0.554,
+          [0x304364, 0x8e7154, 0x3f454a][j + 1],
+          soft,
+        )
     }
   }
   // ABC below the deep upper loggia. Spring the arches from the same
@@ -490,7 +504,8 @@ function storefronts({ B, C, E, rod, text, put, matte, soft, metal, glass, panel
   B(150.083, H + 3.45, 76.28, 0.126, 0.119, 3.911, black)
   for (let j = -2; j <= 2; j++) B(150.074, H + 3.919, 76.28 + j * 0.941, 0.124, 0.927, 0.052, black)
   B(150.478, H + 4.773, 76.27, 2.169, 0.078, 4.411, 0xe7dcbd)
-  for (const j of [-2, -1, 0, 1, 2]) B(150.538, H + 4.704, 76.26 + j * 1.038, 2.248, 0.123, 0.121, brass, metal)
+  for (const j of [-2, -1, 0, 1, 2])
+    B(150.538, H + 4.704, 76.26 + j * 1.038, 2.248, 0.123, 0.121, brass, metal)
   B(145.89, H + 1.67, 83.846, 12.148, 3.34, 10.72, white)
   B(145.89, H + 6.59, 83.846, 12.102, 6.52, 10.72, 0x242429)
   for (let i = 0; i < 4; i++) B(151.99, H + 4.5 + i * 1.56, 83.844, 0.099, 0.036, 10.704, black)
@@ -518,37 +533,160 @@ function storefronts({ B, C, E, rod, text, put, matte, soft, metal, glass, panel
       c.fillText(name, 128 + 256 * (i % 3), 57 + 74 * Math.floor(i / 3))
   })
   sign(152.02, H + 1.763, 86.213, 4.37, 1.397, 'COMING   SOON', '#494945', '#ece9e4')
-  // The opposite arcade and median supply a bearing in the reverse view.
-  for (let i = 0; i < 12; i++) {
-    const s = 9 + i * 7,
-      y = roadside(s)
-    B(193.3, y + 4.3, s, 11.94, 10.67, 7.006, white)
-    B(187.23, y + 3.9, s, 0.29, 6.7, 5.126, blue)
-    for (let j = -1; j <= 1; j++) B(187.065, y + 3.81, s + 1.75 * j, 0.215, 6.85, 0.082, stone)
-    B(187.11, y + 5.164, s, 0.29, 0.088, 5.285, stone)
-    if (i > 7) B(186.68, y + 4.89, s, 1.46, 0.46, 7.06, stone)
-    if (i === 3) text(187.02, y + 8.23, s, 6.55, 0.932, -east, 'LOUIS VUITTON', '#201b19')
-    if (i === 7) text(186.94, y + 5.16, s, 6.1, 6.605, -east, 'Cartier', '#3d3026', '#ccb696')
-    if (i === 9 || i === 11) text(186.34, y + 7.68, s, 3.351, 2.616, -east, 'T  GALLERIA', '#1f2021', '#fafafa')
-    if (i === 5 || i === 6) {
-      B(186.91, y + 5.72, s, 0.269, 6.49, 6.9, i === 5 ? 0xec8065 : 0x9d2b5a)
-      for (let q = 0; q < 7; q++)
-        E(
-          186.698,
-          y + 4.83 + sin(q) * 1.63,
-          s - 2.2 + q * 0.72,
-          0.131,
-          0.92,
-          0.61,
-          [brass, 0xc48969, 0x683347][q % 3],
-        )
+  // The low wing bows back from the kerb. A single raised floor runs
+  // behind the three tall bays (21:15); the uphill arcade steps down to it.
+  const cream = 0xf7efd9,
+    bronze = 0x4a4037
+  const face = (s) => 187.94 + 0.0048 * Math.max(0, Math.abs(s - 30) - 9) ** 2
+  function bay(a, b, x, X) {
+    const yaw = Math.atan2(x - X, b - a),
+      len = Math.hypot(X - x, b - a)
+    return (u, y, offset, w, h, d, c, m = matte) => {
+      B(
+        (x + X) / 2 + u * cos(yaw) - offset * sin(yaw),
+        y,
+        (a + b) / 2 + u * sin(yaw) + offset * cos(yaw),
+        w,
+        h,
+        d === 0 ? len + 0.04 : d,
+        c,
+        m,
+        yaw,
+      )
     }
   }
-  for (const s of [12, 20, 24, 37, 44, 51, 56, 67, 72, 81]) {
-    const y = roadside(s)
-    B(183.41, y + 0.24, s, 1.53, 0.51, 3.85, stone)
-    for (let j = 0; j < 14; j++)
-      E(183.44 + 0.31 * sin(j), y + 0.744, s + 1.7 * cos(1.51 * j), 0.386, 0.328, 0.49, 0x53712c)
+  const corners = [6, 10, 15, 20, 26.7, 33.3, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 94]
+  const xs = corners.map((s) => (s <= 50 ? face(s) : 188.52 + 0.58 * sin((s - 50) * 0.12)))
+  for (let i = 1; i < corners.length; i++) {
+    const a = corners[i - 1],
+      b = corners[i],
+      s = (a + b) / 2,
+      L = b - a
+    const F = bay(a, b, xs[i - 1], xs[i]),
+      tall = a >= 20 && b <= 40
+    const y = a < 45 ? 0.79 : roadside(s) + 0.16,
+      roof = a < 50 ? 10.74 : 10.39 + roadside(s)
+    const depth = road.display && (a === 15 || a === 20 || a === 33.3 || a === 10) ? 2.24 : 0
+    F(
+      6.01 + depth / 2,
+      roof * 0.5 - 0.6,
+      0,
+      11.64 - depth,
+      roof + 1.2,
+      depth ? L : L + 1.77,
+      cream,
+      road.plaster,
+    )
+    F(5, roof + 0.34, 0, 10.54, 0.85, L + 0.39, 0xe7dfcd, road.plaster)
+    F(0.07, roof + 0.68, 0, 0.76, 0.2, 0, white)
+    F(-0.09, roof + 0.34, 0, 0.37, 0.053, 0, 0xaa967c)
+    F(-0.25, y - 0.5, 0, 1.96, 0.98, 0, stone, road.plaster)
+    if (a < 50) {
+      const top = tall ? 8.87 : 7.85,
+        high = top - y,
+        D = L - (tall ? 1.11 : 1.03)
+      if (depth) {
+        const yaw = Math.atan2(xs[i - 1] - xs[i], L)
+        const h = high * 0.49 - 0.2
+        F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, 0x9bb6be, road.pane)
+        F(depth + 0.04, y + h / 2, 0, 0.12, h, D, 0x453326)
+        for (const side of [-1, 1]) F(depth / 2, y + h / 2, side * (D / 2 + 0.04), depth, h, 0.14, bronze)
+        road.display(
+          a === 10 ? 'fashion' : 'leather',
+          (xs[i - 1] + xs[i]) / 2,
+          4.26 + y,
+          -s,
+          yaw - east,
+          D - 0.02,
+          h,
+          depth,
+        )
+      } else F(0.1, (y + top) / 2, 0, 0.2, high, D, 0x9bb6be, road.pane)
+      F(-0.13, (y + top) / 2, -L / 2, 0.79, high + 0.19, L - D, cream, road.plaster)
+      F(-0.13, (top + roof) / 2 + 0.2, 0, 0.79, roof - top + 0.4, 0, cream, road.plaster)
+      F(-0.13, top - 0.11, 0, 0.74, 0.21, D, bronze)
+      F(-0.06, y + high * 0.49, 0, 0.2, 0.38, D, bronze)
+      for (const j of [-1, 0, 1]) {
+        if (j) F(-0.07, y + high * 0.5, j * D * 0.5, 0.21, high, 0.102, bronze)
+        F(-0.072, y + high * 0.74, j * D * 0.248, 0.14, high * 0.49, 0.045, 0x756656)
+      }
+      if (tall) {
+        F(-0.09, y + 0.19, 0, 0.23, 0.31, D, 0x3e3530)
+        for (const j of [-1, 1]) {
+          F(-0.14, y + high * 0.24, j * D * 0.242, 0.11, high * 0.48, 0.085, black)
+          if (a === 26.7) F(-0.21, y + 1.17, j * 0.11, 0.062, 0.8, 0.044, brass, metal)
+        }
+        if (a === 26.7) F(-0.11, y + 3.56, 0, 0.29, 0.77, D, cream)
+      }
+      if (a === 40 || a === 45 || a === 6) {
+        // Inset bronze frames with folded fabric screens on the return.
+        F(-0.25, 5.79, 0, 0.39, 8.41, L - 0.71, 0x42373b)
+        for (let j = 0; j < 17; j++) {
+          const t = j / 16
+          F(
+            -0.51,
+            5.79,
+            (t - 0.5) * (L - 1.08),
+            0.13 + 0.1 * cos(j),
+            8.14,
+            (L - 1) / 17,
+            new T.Color(a === 40 ? 0xd08966 : 0x832640).lerp(
+              new T.Color(0xf1bf92),
+              0.18 + 0.17 * sin(j * 0.88),
+            ),
+          )
+        }
+      }
+    } else {
+      // Deep shaded walkway, thin blade wall over a recessed shop front.
+      F(0, y + 1.94, 0, 0.38, 4.26, 0, 0x839ca8, road.pane)
+      for (const j of [-1, 0, 1]) F(-0.27, y + 1.96, j * 1.66, 0.16, 4.23, 0.083, 0x382e27)
+      F(-1.25, y + 4.29, 0, 3.15, 0.49, 0, 0x685847)
+      F(-2.12, (roof + y + 4.46) * 0.5, 0, 1.31, roof - y - 3.94, 0, white, road.plaster)
+      F(-1.53, y + 2, L / 2 - 0.31, 0.65, 4.75, 0.67, stone, road.plaster)
+      for (const off of [-1, 1]) F(-2.17, y + 4.025, off * 1.13, 0.41, 0.035, 0.26, 0xffe1a2, road.lit)
+      F(-2.98, (roof + y + 4.46) * 0.5, -L / 2, 0.083, roof - y - 4.17, 0.099, 0xb9ab93)
+      if (i % 3 === 0) {
+        F(-3, roof - 1.02, 0, 0.16, 3.73, 3.12, cream)
+        text(xs[i] - 3.36, roof - 0.87, s, 2.24, 2.19, -east, 'T', '#392e26')
+      }
+    }
   }
-  for (let j = 0; j < 7; j++) B(183.67 + j * 0.515, j * 0.102, 30, 0.532, 0.218, 8.39, 0xd5c1aa)
+  text(187.367, 9.83, 30, 6.79, 0.84, -east, 'LOUIS VUITTON', '#241c19', undefined, 'Arial')
+  text(187.63, 9.42, 17.42, 3.68, 1.28, -east, 'Cartier', '#453732')
+  // Wide central stair and flanking parapets set back from the crossing.
+  B(187.94, 0.36, 30, 1.53, 0.832, 18.34, stone, road.plaster)
+  for (let j = 0; j < 7; j++)
+    B(183.67 + j * 0.541, 0.056 + j * 0.058, 30, 0.55, 0.112 + j * 0.116, 8.39, 0xe7cebb, road.plaster)
+  for (const side of [-1, 1]) {
+    const s = 30 + side * 4.12
+    for (let j = 0; j < 7; j++)
+      B(183.67 + j * 0.54, 0.23 + j * 0.058, s, 0.544, 0.52 + j * 0.116, 0.32, cream, road.plaster)
+    rod([183.63, 1.07, s], [187.04, 1.78, s], 0.035, bronze)
+    for (let j = 0; j < 3; j++) C(183.63 + j * 1.7, 0.8 + j * 0.35, s, 0.029, 0.59, bronze)
+  }
+  for (const s of [12, 20, 24, 37, 44, 51, 56, 67, 72, 81]) {
+    const y = roadside(s),
+      L = s === 24 || s === 37 ? 1.74 : 3.73
+    road.contact(put, 183.41, y + 0.004, -s, 2.51, L + 1.29)
+    B(183.41, y + 0.19, s, 1.49, 0.49, L, stone, road.plaster)
+    B(183.41, y + 0.436, s, 1.27, 0.027, L - 0.19, 0x5c4835)
+    for (let j = 0; j < 3; j++)
+      trees.clump(
+        183.42,
+        y + 0.37,
+        -s + (j - 1) * L * 0.276,
+        L < 2 ? 0.86 : 1.15,
+        0.57 + 0.22 * cos(s * j),
+        s + j,
+      )
+  }
+  // Continue the shops around the north return, above the last bend.
+  for (let j = 0; j < 3; j++) {
+    const x = 189.51 + j * 4
+    B(x, 7.88, 94.08, 4, 10.98, 1.42, cream, road.plaster)
+    B(x, 5.24, 94.85, 3.66, 4.44, 0.16, 0x9cb8b9, road.pane)
+    B(x, 7.62, 95.01, 4, 0.34, 1.42, bronze)
+    B(x, 10.42, 94.82, 3.67, 3.96, 0.12, 0x6e929e, road.pane)
+  }
 }

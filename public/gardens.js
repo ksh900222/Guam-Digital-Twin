@@ -2964,9 +2964,11 @@ export async function gardens(scene, u, kit) {
     height,
     reflect(renderer, camera) {
       updateDoors(renderer, camera)
-      light(renderer, camera)
-      water.reflect(renderer, camera)
-      playWater.reflect(renderer, camera, 1 - T.MathUtils.smoothstep(camera.position.z, 6, 21))
+      // Both pools are behind the hotel podium from the Route 14 sidewalk.
+      // Pass zero to clear the mirror weights, including after a teleport.
+      if (!u.streetLevel) light(renderer, camera)
+      water.reflect(renderer, camera, u.streetLevel ? 0 : 1)
+      playWater.reflect(renderer, camera, u.streetLevel ? 0 : 1 - T.MathUtils.smoothstep(camera.position.z, 6, 21))
     },
   }
 }

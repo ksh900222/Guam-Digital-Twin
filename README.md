@@ -16,11 +16,23 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 [메스클라 도스](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-dos&time=13:00&speed=0) · [JP 슈퍼스토어](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-jp&time=13:00&speed=0) · [하얏트 진입로](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-hyatt&time=13:00&speed=0) · [파크 아케이드](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-park&time=13:00&speed=0)
 
-**위치 이동**을 열면 추천 장소 12곳이 먼저 나옵니다. 지역과 세부 구역을 선택하거나 검색창에 장소 이름을 입력하세요. **14번 도로**에서 새 산책 출발점 일곱 곳과 기존 교차로, 상가 앞길, 두짓타니 진입로를 찾을 수 있습니다.
+**위치 이동**을 열면 추천 장소 12곳이 먼저 나옵니다. 지역과 세부 구역을 선택하거나 검색창에 장소 이름을 입력하세요. **14번 도로**에서 산책 출발점 아홉 곳과 기존 교차로, 상가 앞길, 두짓타니 진입로를 찾을 수 있습니다.
 
 큰길을 향한 외관과 보행 구간을 [JP 슈퍼스토어](https://www.visitguam.com/listing/jp-superstore/889/), [메스클라 도스](https://www.iguam.jp/jp/restaurant/MESKLA_DOS_TUMON), [파크 아케이드](https://www.guam.co.kr/en/restaurant/ONIGIRI_SEVEN_JAPANESE_FOOD_STAND?p=japanese) 사진에 맞춰 구성했습니다. 도로 높이와 건물 치수, 점포의 진열과 야간 조명은 추정했습니다. 차량은 정지해 있습니다.
 
-로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 충돌, 항공뷰와 일곱 산책 경로를 검사합니다.
+로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 충돌, 항공뷰와 아홉 산책 경로를 검사합니다.
+
+[리프에서 하얏트까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-coast&auto=1&time=13:00&speed=0) · [맞은편 상가 쪽 북행](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shops&auto=1&time=13:00&speed=0) · [이전 버전 770322e](https://ksh900222.github.io/Guam-Digital-Twin/classic/?place=r14-jp&time=13:00&speed=0)
+
+### 거리의 상세 표현과 측정
+
+두 보도는 모형 기준 약 651m와 622m입니다. 도로 중심선과 양쪽 단면을 지형, 보행, 도로 표시에 같이 사용합니다. [투몬 위성 영상](https://earth.google.com/web/@13.51367,144.80663,0a,1420d,35y,0h,0t,0r)과 [JP 교차로](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=13.51525,144.80708&heading=25), [도스버거 테라스](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=13.51676,144.80792&heading=220)를 참고했습니다. 서로 다른 연도의 사진이라 입점 상태와 배치는 방문 당시와 다를 수 있습니다.
+
+데스크톱은 큰길을 40m 격자로 나눠 이동 경로 앞의 진열대와 보행자를 먼저 요청합니다. 멀리서는 같은 진열대의 정면 렌더를 구역별로 합쳐 그리고, 가까이에서는 조명을 구운 메시로 전환합니다. 창 안의 첫 진열 공간까지만 모델링했습니다. 기본 지형, 건물 외피, 보행면과 충돌 정보는 계속 유지합니다. 휴대폰과 iPad는 이 추가 파일을 받지 않습니다.
+
+- Blender 5.2에서 `blender -b --factory-startup -t 6 --python-exit-code 1 -P tools/bake-boulevard.py`를 실행해 Cycles 조명과 거리 모델을 다시 만듭니다. 정원 조명과 모바일 데이터는 `npm run bake`로 갱신합니다.
+- `node tools/check-district.js`는 고해상도 모델 전송을 보류한 채 실제 산책을 시작하고 해변을 왕복하며 자원 해제와 재사용을 검사합니다.
+- Mac에서 `node tools/bench-boulevard.js`를 실행하면 Chrome에서 1920×1080으로 여섯 구간을 순서대로 측정합니다. `SIMULATOR_URL`로 이전 버전의 루트 주소를 지정할 수 있습니다. 구간마다 진입 60프레임과 보행 200프레임을 구분합니다. 하위 1% FPS는 가장 느린 1%의 평균 프레임 시간으로 계산합니다. RSS는 렌더러와 GPU 프로세스의 상주 메모리를 합산한 값으로 공유 메모리가 중복될 수 있습니다.
 
 ## 하얏트 리젠시 괌
 

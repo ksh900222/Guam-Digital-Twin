@@ -189,8 +189,8 @@ export function street(scene, kit, panel, u) {
   const deck = (p, y, h, c, m) => put(terrace(p, h), 0, y - h, 0, 1, 1, 1, c, 0, m)
   const feet = [
     [-19.7, -17],
-    [8, -17],
-    [8, 1.68],
+    [5, -17],
+    [5, 1.68],
     [2.22, 1.68],
     [2.22, 0],
     [-2.22, 0],
@@ -201,7 +201,7 @@ export function street(scene, kit, panel, u) {
   deck(feet, 9.46, 5.82, white)
   // The projecting party walls turn back to meet the single sliding door.
   for (const side of [-1, 1]) {
-    const edge = side < 0 ? -19.7 : 8
+    const edge = side < 0 ? -19.7 : 5
     box((2.22 * side + edge) / 2, 1.84, -7.69, Math.abs(edge) - 2.22, 3.68, 18.73, white)
     box(side * 2.135, 1.78, -0.259, 0.224, 3.61, 0.68, bone)
     box(side * b.pier, 1.86, 3.77, 0.78, 3.72, 0.91, white)
@@ -231,9 +231,9 @@ export function street(scene, kit, panel, u) {
     [-2.18, 0],
     [2.18, 0],
     [2.18, 1.68],
-    [8, 1.68],
-    [8, 11.77],
-    [3.15, 16.16],
+    [5, 1.68],
+    [5, 5.21],
+    [-1, 15.6],
     [-5.81, 16.16],
     [-19.88, 11.23],
   ]
@@ -254,7 +254,7 @@ export function street(scene, kit, panel, u) {
     doors.push([group, side])
     scene.add(group)
   }
-  intersection({ asphalt: kit.streetFinishes.asphalt, box, orb, pad, cyl, deck, put, pole, matte, blue, black, light })
+  intersection({ box, orb, deck, matte, road: kit.streetFinishes })
   streetscape({ box, orb, pad, cyl, image, deck, put, pole, ball, matte, pane, light, blue, black })
   flush(scene, true)
   frame(0, 0, 0)
@@ -263,7 +263,6 @@ export function street(scene, kit, panel, u) {
     [-10.82, 11.9, 4.87],
     [-4.62, 13.11, 7.8],
     [-2.39, 13.24, 8.56],
-    [3.69, 12.65, 6.69],
   ]) {
     const [x, z] = outside(s, v)
     palm(x, z, h, 0.637, true, base - 0.1, true, 1, true)
@@ -434,8 +433,9 @@ function streetscape({ box, orb, pad, cyl, image, put, pole, ball, matte, pane, 
   }
   cyl(-2.31, 0.44, 11.34, 0.286, 0.884, ink, black)
   cyl(-2.31, 0.875, 11.34, 0.316, 0.092, trim)
-  for (const s of [-0.63, 4.87]) {
-    const v = s < 0 ? 14.36 : 10.51
+  {
+    const s = -0.63,
+      v = 14.36
     cyl(s, 1.88, v, 0.089, 3.77, ink, black)
     for (let j = 0; j < 4; j++) cyl(s, 0.16 + j * 0.186, v, 0.223 - 0.036 * j, 0.201, ink, black)
     box(s, 3.304, v, 1.23, 0.097, 0.104, ink, black)
@@ -447,88 +447,32 @@ function streetscape({ box, orb, pad, cyl, image, put, pole, ball, matte, pane, 
   }
 }
 
-// The two diagonals meet at the existing Pale San Vitores bend (190,-136).
-// Keep the kerb, crosswalk markings, vehicle bays and background fronts on
-// this grid so they do not slide relative to each other in a reverse view.
-function intersection({ asphalt, box, cyl, orb, pad, deck, put, pole, matte, blue, black, light }) {
-  const tar = 0x52535a,
-    paint = 0xf4ecdd
-  const line = (a, v, c, d, w, y, h, t) =>
-    box((a + c) / 2, y, (v + d) / 2, Math.hypot(a - c, v - d), h, w, t, t === tar ? asphalt : matte, Math.atan2(d - v, c - a))
-  function road(a, v, c, d, width) {
-    const length = Math.hypot(c - a, d - v),
-      dx = (c - a) / length,
-      dz = (d - v) / length
-    line(a, v, c, d, width, -0.165, 0.033, tar)
-    for (const off of [-width / 2 + 0.26, width / 2 - 0.26, -0.146, 0.146]) {
-      const x = a - off * dz,
-        z = v + off * dx
-      line(
-        x,
-        z,
-        x + (length - 11) * dx,
-        z + (length - 11) * dz,
-        0.117,
-        -0.138,
-        0.008,
-        Math.abs(off) < 1 ? 0xe6ba58 : paint,
-      )
-    }
-    for (let j = 3; j < length - 14; j += 5)
-      for (const k of [-1, 1]) {
-        const x = a + j * dx - k * dz * width * 0.242,
-          z = v + j * dz + k * dx * width * 0.242
-        line(x, z, x + dx * 2.82, z + dz * 2.82, 0.117, -0.136, 0.01, paint)
-      }
-  }
-  road(-53, 6.11, 0, 36.4, 14)
-  road(32, -6.84, 0, 36.4, 18)
-  road(-6.925, 46.232, 0, 36.4, 18)
-  road(50.4, 67.4, 0, 36.4, 14)
-  box(0, -0.154, 36.4, 19, 0.018, 16.21, tar, asphalt)
+// The upper brick apron joins the curve without extending into the zebra.
+function intersection({ box, orb, deck, matte, road }) {
   deck(
     [
-      [-28, 8.39],
-      [-17, 12.4],
-      [-6.5, 15.9],
-      [3.5, 15.9],
-      [8, 11.6],
-      [12, 3],
-      [14, 4],
-      [2, 22.4],
-      [-3.6, 25.36],
-      [-26, 12.87],
+      [-26, 8],
+      [-5, 14],
+      [0, 12],
+      [-3, 21],
+      [-13, 18],
+      [-26, 12],
     ],
-    -0.033,
-    0.13,
+    -0.054,
+    0.18,
     0xba8475,
   )
-  for (const side of [-1, 1]) {
-    line(side * 1.94, 20.72, side * 1.94, 52, 0.196, -0.122, 0.017, paint)
-    line(-16, 36.4 + side * 1.97, 17, 36.4 + side * 1.97, 0.179, -0.123, 0.017, paint)
-  }
-  for (const [s, v, k] of [
-    [-5.1, 17, 1],
-    [5, 16, -1],
-    [-11, 50, 1],
-    [11, 50, -1],
-  ]) {
-    cyl(s, 3.23, v, 0.102, 6.67, 0x697478)
-    box(s + 2.24 * k, 6.35, v, 4.54, 0.124, 0.136, 0x737b7b)
-    for (const off of [2.34, 4.19]) {
-      box(s + k * off, 5.9, v, 0.409, 1.05, 0.21, ink)
-      for (let j = -1; j <= 1; j++)
-        orb(
-          s + k * off,
-          5.9 + j * 0.317,
-          v - 0.121,
-          0.126,
-          0.125,
-          0.042,
-          j === 1 ? 0xff3223 : 0x464c3a,
-          j === 1 ? light : matte,
-        )
-    }
+  // Wrap the display around the exposed end of the corner building.
+  for (let j = 0; j < 5; j++) {
+    const v = -0.42 - j * 3.68
+    box(5.04, 1.59, v, 0.08, 2.78, 3.24, 0x97b8b9, road.pane)
+    box(5.06, 5.69, v, 0.1, 2.87, 2.91, 0x80a6bc, road.pane)
+    for (const d of [-1.56, 0, 1.56]) box(5.13, 1.68, v + d, 0.11, 2.98, 0.061, ink)
+    box(5.16, 4.56, v - 1.72, 0.33, 9.27, 0.425, bone, road.plaster)
+    box(5.21, 8.21, v, 0.44, 1.67, 3.73, 0xd2a380, road.plaster)
+    box(5.27, 9.39, v, 0.68, 0.23, 3.78, white)
+    box(5.41, 3.67, v, 1.13, 0.31, 3.74, 0x76503c, matte)
+    box(5.52, 3.89, v, 1.37, 0.17, 3.76, bone)
   }
   // Pale staggered tower visible above the pergola. Bay counts and street
   // elevations are estimates. No guessed tenant names on the distant signs.
@@ -551,26 +495,4 @@ function intersection({ asphalt, box, cyl, orb, pad, deck, put, pole, matte, blu
   }
   box(-26.6, 20.3, 42.34, 5.26, 43, 11.1, bone)
   orb(-26.55, 39.24, 36.71, 1.08, 1.08, 0.14, 0x268b84)
-  for (const [s, v, w, h, t] of [
-    [45, 34, 43, 8.27, 0xf1ecdf],
-  ]) {
-    const a = s > 30 ? 1.37 : 0.025
-    const front = (i, y, d, W, H, D, c) =>
-      box(s + i * Math.cos(a) - d * Math.sin(a), y, v + i * Math.sin(a) + d * Math.cos(a), W, H, D, c, matte, a)
-    front(0, h * 0.5 - 1.5, 5, w, h + 3, 12, t)
-    front(0, 2.52, -1.04, w - 0.45, 5.29, 0.21, 0x324053)
-    for (let i = -w * 0.5; i <= w * 0.5; i += 3.3) front(i, 2.61, -1.25, 0.46, 5.37, 0.55, white)
-    front(0, 5.43, -1.77, w + 0.31, 0.707, 3.3, bone)
-    for (let j = 0; j < 4; j++)
-      front(
-        ((j - 1.5) * w) / 4,
-        4.348,
-        -1.61,
-        w / 4 - 0.53,
-        1.52,
-        0.419,
-        [0x5e2c1c, 0xd7902e, 0xad4832, 0x99522b][j],
-      )
-    front(0, h, -0.65, w + 0.1, 0.442, 1.143, white)
-  }
 }

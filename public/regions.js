@@ -115,7 +115,8 @@ function coarseMesh(g) {
   return lod
 }
 
-export function regions(scene, renderer, u) {
+export function regions(scene, renderer, u, grounds) {
+  let district, requested = false
   const records = [],
     assets = new Set(),
     uploads = []
@@ -236,6 +237,17 @@ export function regions(scene, renderer, u) {
       aim.addScaledVector(probe.normalize(), 12)
     }
     if (updateDetail) updateDetail(p, aim, frustum)
+    // Street-level sightlines end at the resort podium. Keep the tower,
+    // roof and tall canopy batches visible, including from above the street.
+    const street = x > 146 && y < 23 && (z < 145 || x > 208)
+    u.streetLevel = street
+    if (!requested && u.bays && (street || (aim.x>134 && y<28))) {
+      requested = true
+      import('./urban-stream.js').then(({ streetWorld })=>{
+        district=streetWorld(scene,u,grounds,stats)
+      }).catch(err=>{ stats.failed++; console.warn('Street fallback',err) })
+    }
+    if(district)district(p,aim,frustum)
     const wing=diningPlan.wing
     const oceanHall=x>wing.front && x<57.72 && z>wing.near && z<wing.far && y>12.9 && y<16
     const thani = oceanHall || x > 57.72 && x < 82.8 && z > 109.2 && z < 145.7 && y > 4 && y < 15.9
@@ -255,6 +267,7 @@ export function regions(scene, renderer, u) {
     for (const a of assets) {
       a.rank = Infinity
       a.nearest = Infinity
+      a.resident = false
     }
     for (const r of records) {
       const { mesh, box, plant, finish, lod, source, low } = r
@@ -317,6 +330,7 @@ export function regions(scene, renderer, u) {
         const detail = plant ? plant.asset.data?.[plant.i] : source
         mesh.geometry = r.near && detail ? detail : low
         if (mesh.geometry === low) stats.proxy++
+        else if (plant) plant.asset.resident = true
       }
       if (lod) {
         const distance = lod.distance
@@ -331,6 +345,11 @@ export function regions(scene, renderer, u) {
       // Only the main pass can use this frustum/portal. Water mirrors,
       // sun capture and the local probes have their own viewpoints.
       let blocked = !inFrame
+      if (street && !blocked) {
+        const behind = box.max.x < 111 && box.max.y < 20 && box.max.z < 274 && box.min.z > -130
+        const distant = d > 190 && box.max.y < 21 && mesh.userData.span < 22
+        if ((behind && d > 52) || distant || (r.tiny && d > 74) || (r.room && d > 64)) blocked = true
+      }
       if (!blocked && thani && !r.room && x > 58 && box.max.x < 57.3) {
         // AABB projected into the sea-facing window. Include the sides
         // and the whole height of the double-storey atrium conservatively.
@@ -353,6 +372,22 @@ export function regions(scene, renderer, u) {
         r.mesh.material.map = pair[0]
         r.mesh.material.normalMap = pair[1]
       }
+    // Retain decoded arrays in the shared cache. Retire unused high-detail
+    // GPU copies only after all consumers have reverted to their proxies.
+    // Three re-creates disposed attribute buffers on their next use.
+    if (u.bays) for (const a of assets) {
+      if (!a.data) continue
+      if (a.nearest < 56 || a.resident || a.useHigh) {
+        a.lastUse = u.clock.value
+        a.retired = false
+      } else if (!a.retired && u.clock.value - (a.lastUse ?? 0) > 14) {
+        for (const resource of a.data) {
+          resource.dispose()
+          if (resource.isTexture) resource.needsUpdate = true
+        }
+        a.retired = true
+      }
+    }
     const todo = [...assets].filter((a) => !a.promise && a.rank < Infinity).sort((a, b) => a.rank - b.rank)
     while (pending < 2 && todo.length) start(todo.shift())
     if (uploads.length) uploads.shift()()

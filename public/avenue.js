@@ -43,11 +43,11 @@ export function lantern(k, x, y, z, side, slope) {
   put(ball, ...tip(2.356, 6.15), 0.21, 0.135, 0.21, 0xffefce, 0, lit)
 }
 
-function signal(k, r, t, side) {
+export function signal(k, r, t, side, pose) {
   const { put, block: B, pole, ball, frame, lit } = k
-  const [x, z] = station(r, side * (r.half + 0.5), t)
+  const [x, z] = pose ?? station(r, side * (r.half + 0.5), t)
   const [, y, slope] = section(r, t)
-  frame(x, y, z, r.yaw + Math.atan(slope) + (side > 0 ? PI : 0))
+  frame(x, pose?.[2] ?? y, z, (pose?.[3] ?? r.yaw + Math.atan(slope)) + (side > 0 ? PI : 0))
   // One arm over the two approaching lanes. Rear plates face away from traffic.
   put(pole, 0, 3.29, 0, 0.124, 6.68, 0.124, zinc)
   put(pole, 0, 0.41, 0, 0.322, 0.84, 0.322, 0x837e71)
@@ -131,6 +131,46 @@ export function roadside(scene, k) {
     rainTree(k, 0, -0.07, 0, 8.1 + sin(t) * 1.17, r === north ? 5.6 : 7.49, t)
     for (let j = -2; j <= 2; j++)
       trees.clump(2 * sin(j * 3.7), -0.65, j * 2.51, 3.95, 3.21 + cos(t + j), t + j)
+  }
+  flush(scene, true)
+  // Break up the opaque returns beside the coffee terrace and JP tower.
+  for (const [t, d] of [
+    [-66, 19],
+    [-69, 21],
+    [-102, 21],
+    [-146, 22],
+    [-19, -12.99],
+    [-36, -13.14],
+    [-42, -13.28],
+  ]) {
+    verge(north, t, d)
+    for (let j = -2; j <= 2; j++)
+      trees.clump(
+        0.63 * sin(t + j),
+        -0.57,
+        j * 1.17,
+        1.84 + 0.43 * cos(j),
+        1.67 + 0.4 * cos(t + j * 3),
+        j + t,
+      )
+    if (d > 0) rainTree(k, 0, -0.31, 0, 7.5 + 0.81 * cos(t), 4.03, t)
+    else k.palm(0, 0, 6.81 + 1.7 * sin(t), 0.91, true, -0.27, true)
+  }
+  flush(scene, true)
+  // Continue the verge past the last detailed kerb. Reuse the existing
+  // cutout foliage, without new tree skeletons or a larger texture atlas.
+  for (const [r, end, dir] of [
+    [north, -168, -1],
+    [south, 301, 1],
+  ]) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 7; j++) {
+        const t = end + dir * (j * 4.68 - 3.29)
+        verge(r, t, side * (18.7 + 1.51 * sin(t)))
+        trees.clump(0, -0.87, 0, 5.3 + cos(t), 4.54 + sin(j * 2.3) * 1.71, j)
+        trees.clump(-side * 2, -0.88, 1.67, 3.41, 2.66 + cos(j), t)
+      }
+    }
   }
   flush(scene, true)
   // Reef Hotel side path, lawn, low route lights, painted handrail.

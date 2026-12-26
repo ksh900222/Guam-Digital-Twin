@@ -1,10 +1,10 @@
-import {corridor,north,south,station} from './route14-plan.js'
+import { corridor, north, south, station, curveAt } from './route14-plan.js'
 import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
-import {lowerGround} from './splash-plan.js'
-import {localSouth} from './south-walk-plan.js'
-import {inArcade,atCorner} from './street-plan.js'
+import { lowerGround } from './splash-plan.js'
+import { localSouth, arc, bend, southAt } from './south-walk-plan.js'
+import { inArcade, atCorner } from './street-plan.js'
 import * as T from './three.module.min.js'
 import { coast } from './shore.js'
 
@@ -148,14 +148,14 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   // Preserve the deterministic distant neighbourhood when replacing
   // the two proxy footprints with the street-facing North wing.
-  function frontage(x,z){
-    if(onSite(x,z))return true
-    const [offset,station]=localSouth(x,z)
-    if(offset> -22 && offset<37 && station> -28 && station<82)return true
-    if(x>107&&x<203&&z> -97&&z<15)return true
-    if(x<97||x>268||z> -17||z< -226)return false
-    const [s,v]=atCorner(x,z)
-    return inArcade(x,z,11) || (s> -72 && s<55 && v> -26 && v<82)
+  function frontage(x, z) {
+    if (onSite(x, z)) return true
+    const [offset, station] = localSouth(x, z)
+    if (offset > -22 && offset < 37 && station > -28 && station < 82) return true
+    if (x > 107 && x < 203 && z > -97 && z < 15) return true
+    if (x < 97 || x > 268 || z > -17 || z < -226) return false
+    const [s, v] = atCorner(x, z)
+    return inArcade(x, z, 11) || (s > -72 && s < 55 && v > -26 && v < 82)
   }
   const height = (x, z) => {
     const i = T.MathUtils.clamp((x + 180) / 5, 0, 255.99),
@@ -174,22 +174,40 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       Math.max(Math.abs(x - 95) - 12, Math.abs(z + 4) - 10),
       Math.max(Math.abs(x - 103) - 4, Math.abs(z - 15) - 8),
     )
-    const grade=T.MathUtils.lerp(Math.min(y, 3.84), y, T.MathUtils.smoothstep(edge, 0, 7))
-    const [s,v]=atCorner(x,z)
-    const curb=Math.max(Math.abs(s)-57,Math.abs(v-36)-41)
-    const town=T.MathUtils.lerp(7.044,grade,T.MathUtils.smoothstep(curb,0,12))
-    const [offset,station]=localSouth(x,z)
-    const south=Math.max(Math.abs(offset-9)-27,Math.abs(station-25)-54)
-    const drop=Math.min(south,Math.max(Math.abs(x-137)-28,Math.abs(z+17)-24),Math.max(Math.abs(x-166)-34,Math.abs(z+50)-39))
-    const original=siteGrade(x,z,T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10)))
+    const grade = T.MathUtils.lerp(Math.min(y, 3.84), y, T.MathUtils.smoothstep(edge, 0, 7))
+    const [s, v] = atCorner(x, z)
+    const curb = Math.max(Math.abs(s) - 57, Math.abs(v - 36) - 41)
+    const town = T.MathUtils.lerp(7.044, grade, T.MathUtils.smoothstep(curb, 0, 12))
+    const [offset, station] = localSouth(x, z)
+    const shopCut = Math.max(Math.abs(offset - 9) - 27, Math.abs(station - 25) - 54)
+    const drop = Math.min(
+      shopCut,
+      Math.max(Math.abs(x - 137) - 28, Math.abs(z + 17) - 24),
+      Math.max(Math.abs(x - 166) - 34, Math.abs(z + 50) - 39),
+    )
+    const original = siteGrade(
+      x,
+      z,
+      T.MathUtils.lerp(Math.min(town, 3.86), town, T.MathUtils.smoothstep(drop, 0, 10)),
+    )
     // Keep the five-metre terrain cells from cresting through the road.
-    const cut=Math.max(0,158-x,x-230,Math.abs(z-feeder(x))-10)
-    const shoulder = corridor(x,z,22)
-    if(shoulder){
-      const w=T.MathUtils.smoothstep(shoulder.edge,6,22)
-      return T.MathUtils.lerp(shoulder.h-.49,original,w)
+    const cut = Math.max(0, 158 - x, x - 230, Math.abs(z - feeder(x)) - 10)
+    const shoulder = corridor(x, z, 42)
+    if (shoulder) {
+      const { r, t, h, d } = shoulder
+      const end = Math.max(r.knots[0][0] - t, t - r.knots.at(-1)[0])
+      const along = T.MathUtils.smoothstep(end, 7, 42)
+      const across = T.MathUtils.smoothstep(Math.abs(d) - r.half, 11, 27)
+      // Do not extrapolate the falling grade backwards through the flat
+      // arcade. At the other end, resume the DEM past the painted shoulder.
+      const surface = r === south && t < south.knots[0][0] ? south.knots[0][2] : h
+      return T.MathUtils.lerp(surface - 0.49, original, Math.max(across, along))
     }
-    return T.MathUtils.lerp(Math.min(original,3.98+feederHeight(x)),original,T.MathUtils.smoothstep(cut,0,9))
+    return T.MathUtils.lerp(
+      Math.min(original, 3.98 + feederHeight(x)),
+      original,
+      T.MathUtils.smoothstep(cut, 0, 9),
+    )
   }
   const map = document.createElement('canvas')
   map.width = map.height = lite ? 1024 : 2048
@@ -208,8 +226,27 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   }
   const lines = roads.map(([w, path]) => [w, path.map((p) => local(...p))])
   // Follow the modelled carriageway on the low-detail terrain too.
-  lines[0][1]=[lines[0][1][0],...north.knots.map(([t])=>station(north,0,t)),
-    ...lines[0][1].slice(4,8),...south.knots.map(([t])=>station(south,0,t)),lines[0][1].at(-1)]
+  // Trace the same centre on the terrain. Keep a shared tangent beyond
+  // the detailed pavement, then ease into the distant painted roads.
+  const trace = (a, b, n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(a + ((b - a) * i) / n))
+  function runoff(a, control, b) {
+    return trace(0, 1, 14, (u) =>
+      a.map((p, i) => p * (1 - u) ** 2 + 2 * u * (1 - u) * control[i] + b[i] * u * u),
+    )
+  }
+  lines[0][1] = [
+    ...runoff(lines[0][1][0], station(north, 0, -194), station(north, 0, -168)),
+    ...trace(-165, -12, 51, (t) => station(north, 0, t)),
+    ...trace(-9, 46, 20, (t) => curveAt(t, 0)),
+    ...trace(0, bend, 7, (a) => arc(9.55, a)),
+    ...trace(78, 298, 65, (t) => station(south, 0, t)),
+    ...runoff(station(south, 0, 301), station(south, 0, 325), lines[0][1].at(-1)),
+  ]
+  lines[1][1] = [
+    ...runoff(lines[1][1][0], curveAt(0, -74), curveAt(0, -57)),
+    ...runoff(curveAt(0, 57), curveAt(0, 91), lines[1][1][4]),
+    lines[1][1][5],
+  ]
   lines.push([
     7,
     [
@@ -293,16 +330,17 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     c.restore()
   }
   for (const [u, v, w, d, h, a] of blocks) {
-    const [x,z]=local(u,v), yaw=.59-a
-    if (u===450 || u===365 || u===581 || u===602 || v===566 || v===542 || v===484) {
+    const [x, z] = local(u, v),
+      yaw = 0.59 - a
+    if (u === 450 || u === 365 || u === 581 || u === 602 || v === 566 || v === 542 || v === 484) {
       // These proxy roofs are replaced by the traced hotel and garage.
-      footprints.push([x,z,w,d,yaw])
-      for(let i=0;i<9;i++)rand()
-    } else if (u===367.1 || u===414) {
-      for(let i=0;i<9;i++)rand()
-      const cut=u===367.1?25.5:0
-      footprints.push([x+Math.cos(yaw)*cut/2,z-Math.sin(yaw)*cut/2,w-cut,d,yaw])
-    } else building(x,z,w,d,h,yaw)
+      footprints.push([x, z, w, d, yaw])
+      for (let i = 0; i < 9; i++) rand()
+    } else if (u === 367.1 || u === 414) {
+      for (let i = 0; i < 9; i++) rand()
+      const cut = u === 367.1 ? 25.5 : 0
+      footprints.push([x + (Math.cos(yaw) * cut) / 2, z - (Math.sin(yaw) * cut) / 2, w - cut, d, yaw])
+    } else building(x, z, w, d, h, yaw)
   }
   // Hotel service court and access loop on the narrow strip behind the podium.
   // C4 sees the row of vehicles from above the open stair. Preserve the
@@ -319,9 +357,12 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   // Two offset wings inside the switchback shown in the overhead view.
   // These placeholder boxes cut through the South arcade. Retain their
   // spacing reservations and random sequence for unrelated background trees.
-  for(const footprint of [[150,39,35,18,-.13],[172,62,43,19,-.35]]){
+  for (const footprint of [
+    [150, 39, 35, 18, -0.13],
+    [172, 62, 43, 19, -0.35],
+  ]) {
     footprints.push(footprint)
-    for(let i=0;i<9;i++)rand()
+    for (let i = 0; i < 9; i++) rand()
   }
   for (const [w, pts] of lines) stroke(pts, w + 4, '#c0ad96')
   for (const [w, pts] of lines) stroke(pts, w, '#525359')
@@ -361,7 +402,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       const z = j * 5 - 960,
         x = T.MathUtils.lerp(edge(z), 1100, i / 256),
         k = j * 257 + i
-      g.attributes.position.setXYZ(k, x, lowerGround(x,z,height(x, z)), z)
+      g.attributes.position.setXYZ(k, x, lowerGround(x, z, height(x, z)), z)
       g.attributes.uv.setXY(k, (x + 180) / 1280, 1 - j / 336)
     }
   g.computeVertexNormals()
@@ -369,15 +410,45 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   mesh.receiveShadow = true
   scene.add(mesh)
   frame(0, 0, 0)
-  const dist = (x, z, [a, b], [e, f]) => {
-    const dx = e - a,
-      dz = f - b,
-      t = T.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1)
-    return Math.hypot(x - a - dx * t, z - b - dz * t)
+  // Reject distant segments using precomputed bounds. Sampling a denser
+  // centreline shouldn't require allocating arrays per tree or per segment.
+  const cuts = []
+  for (const [width, path] of lines) {
+    const h = width * 0.5
+    for (let i = 1; i < path.length; i++) {
+      const [x, z] = path[i - 1],
+        [a, b] = path[i],
+        dx = a - x,
+        dz = b - z
+      cuts.push({
+        x,
+        z,
+        dx,
+        dz,
+        h,
+        inv: 1 / (dx * dx + dz * dz || 1),
+        l: Math.min(a, x) - h - 4,
+        r: Math.max(a, x) + h + 4,
+        t: Math.min(b, z) - h - 4,
+        b: Math.max(b, z) + h + 4,
+      })
+    }
+  }
+  function nearRoad(x, z, pad) {
+    for (const r of cuts) {
+      if (x < r.l || x > r.r || z < r.t || z > r.b) continue
+      const u = x - r.x,
+        v = z - r.z,
+        k = T.MathUtils.clamp((u * r.dx + v * r.dz) * r.inv, 0, 1)
+      if ((u - k * r.dx) ** 2 + (v - k * r.dz) ** 2 < (r.h + pad) ** 2) return true
+    }
+    return false
   }
   // Skip only the crowns that overhang the hotel approach. Keep their RNG draws.
-  const approachClearing = (x,z) => corridor(x,z,19) || (x>107 && x<171 && z>78 && z<151) ||
-    (x>=171 && x<235 && Math.abs(z-feeder(x))<13)
+  const approachClearing = (x, z) =>
+    corridor(x, z, 19) ||
+    (x > 107 && x < 171 && z > 78 && z < 151) ||
+    (x >= 171 && x < 235 && Math.abs(z - feeder(x)) < 13)
   const canopy = new T.IcosahedronGeometry(1, 1)
   const crown = canopy.attributes.position
   for (let i = 0; i < crown.count; i++) {
@@ -385,12 +456,21 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     p.multiplyScalar(1 + 0.18 * Math.sin(p.x * 11 + p.z * 4) * Math.cos(p.y * 13))
     crown.setXYZ(i, p.x, p.y, p.z)
   }
+  // Keep the distant mesh budget. Soften hard facets at the tree line.
   canopy.computeVertexNormals()
+  const n = canopy.attributes.normal,
+    normal = new T.Vector3(),
+    radial = new T.Vector3()
+  for (let i = 0; i < n.count; i++) {
+    radial.fromBufferAttribute(crown, i).normalize()
+    normal.fromBufferAttribute(n, i).lerp(radial, 0.8).normalize()
+    n.setXYZ(i, normal.x, normal.y, normal.z)
+  }
   for (let i = 0; i < 5600; i++) {
     const x = rand() ** 1.5 * 764 - 90,
       z = rand() * 1130 - 650
     if (x < edge(z) + 4 || (x < 114 && z > -66 && z < 174) || (x < 50 && z > -240 && z < 275)) continue
-    if (lines.some(([w, p]) => p.slice(1).some((b, j) => dist(x, z, p[j], b) < w * 0.5 + 4))) continue
+    if (nearRoad(x, z, 4)) continue
     if (
       footprints.some(
         ([a, b, w, d, rot]) =>
@@ -400,7 +480,10 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     )
       continue
     const r = rand() * 4 + 2.4
-    if(approachClearing(x,z) || frontage(x,z) || (x<36 && z<-6 && z>-53)){rand();continue}
+    if (approachClearing(x, z) || frontage(x, z) || (x < 36 && z < -6 && z > -53)) {
+      rand()
+      continue
+    }
     put(
       canopy,
       x,
@@ -420,8 +503,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     const x = 25 + rand() * 310,
       z = rand() * 370 - 179
     if (x < 116 && (z > -10 || x > 49)) continue
-    if (lines.some(([w, path]) => path.slice(1).some((p, j) => dist(x, z, path[j], p) < w * 0.5 + 3.8)))
-      continue
+    if (nearRoad(x, z, 3.8)) continue
     if (
       footprints.some(
         ([a, b, w, d, rot]) =>
@@ -430,7 +512,10 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       )
     )
       continue
-    if(approachClearing(x,z) || frontage(x,z)){rand();continue}
+    if (approachClearing(x, z) || frontage(x, z)) {
+      rand()
+      continue
+    }
     const r = 1.45 + rand() * 2.67,
       y = height(x, z)
     for (let j = 0; j < 3; j++) {

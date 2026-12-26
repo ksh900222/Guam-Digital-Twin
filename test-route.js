@@ -577,6 +577,12 @@ try {
       [mall.left + 3, mall.axis + .78, mall.left + 3, mall.axis + .85],
     ])
       if (grounds.allowed(x, z, px, pz, false, 1)) throw Error('Lateral void entry ' + [x, z])
+    // The old hard stop at v=18 now joins the corner sidewalk. Verify
+    // the path out from the door and keep testing the adjacent lamp.
+    for(let i=0;i<=30;i++){
+      const [x,z]=outside(0,15+i/10)
+      if(!grounds.allowed(x,z,x,z,false,1))throw Error('North apron disconnected '+[x,z])
+    }
     for(const [x,z,level] of [
       ...[[-6.07,3.68],[-8.51,2.58],[-1.84,15.9],[1.4,48],[-1.82,1.87],
         ...shadeRows.map(s=>[-2.67,s]),...terraces.map(([a,b,d])=>[d,(a+b)/2])]
@@ -584,7 +590,7 @@ try {
       [150.27,-4.6,0],[147.72,-7.06,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],
       ...[...pillars,...pots,[135.9,-26.5],[142,-16],[139,-4.91],[149,-16],[142.04,-4.8]].map(p=>[...p,0]),
-      ...[[1.6,0],[3.08,3.77],blocks.bin,...blocks.tables.map(s=>[s,9.31]),[-16.34,4.6],[0,18]].map(a=>[...outside(...a),1]),
+      ...[[1.6,0],[3.08,3.77],blocks.bin,...blocks.tables.map(s=>[s,9.31]),[-16.34,4.6],[-.63,14.36]].map(a=>[...outside(...a),1]),
       [...upperCourt.lounge,2], [...upperCourt.heart,2], [99.12,-27.25,2], [100.61,-24.59,2],
       ...upperCourt.tables.map(x=>[x,upperCourt.tableZ,2]),
       ...upperCourt.stands.map(x=>[x,upperCourt.front-.34,2]),
@@ -1228,7 +1234,9 @@ try {
     ]){
       await selectLobby(key)
       solids.length=0
-      window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent)solids.push(o)})
+      // Test fixed obstructions at all four heights. A passing visitor is
+      // independently tested with the live walker in check-district.js.
+      window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent&&!o.userData.pedestrian)solids.push(o)})
       let level=hotelViews.find(v=>v[0]===key)[6]
       const levels=path.map(([x,z],i)=>i?(level=advanceFloor(x,z,level,...path[i-1])):level)
       for(let i=1;i<path.length;i++)for(const h of [.34,1.04,1.64,1.97]){

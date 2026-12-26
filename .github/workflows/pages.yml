@@ -24,6 +24,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # Keep the pre-streaming simulator available with its own relative assets.
+      # Export only the tracked web root. Never publish references or previews.
+      - uses: actions/checkout@v7
+        with:
+          ref: 770322e222b1aa38df5b262690b8f509dce8e2d1
+          path: .baseline
+          persist-credentials: false
+      - name: Package the original simulator
+        run: |
+          mkdir -p public/classic
+          git -C .baseline archive HEAD:public | tar -x -C public/classic
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public

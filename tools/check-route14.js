@@ -2,7 +2,16 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { avenueViews, south, station, vehicles, streetSignals, roadSeats } from '../public/route14-plan.js'
+import { outside } from '../public/street-plan.js'
+import {
+  avenueViews,
+  south,
+  station,
+  vehicles,
+  streetSignals,
+  roadSeats,
+  curveAt,
+} from '../public/route14-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -25,27 +34,32 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(let i=0;i<avenueViews.length;i++){
+      for(const [i,back] of avenueViews.flatMap(([id],i)=>id==='r14-coast'||id==='r14-shops'?[[i,false],[i,true]]:[[i,false]])){
         teleport(avenueStart+i)
-        const [key,,a,b,,,,points]=avenueViews[i]
+        const [key,,,,,,,original]=avenueViews[i]
+        const points=back?[...original].reverse():original
+        const [a,b]=points[0]
+        if(back){ x=a;z=b;floorY=grounds.height(x,z,level) }
         const [X,Z]=points.at(-1)
         const start=state()
         walk(1)
+        if(back)route=points.slice(1)
         window.fastWalk=true
         let n=0,step=0,prev=start.height
-        while(auto && ++n<5000){
+        while(auto && ++n<8500){
           render(then+65)
           step=Math.max(step,Math.abs(floorY-prev))
           prev=floorY
         }
-        results.push([key,n,step,Math.hypot(x-X,z-Z),Math.hypot(a-start.x,b-start.z)])
+        results.push([key+(back?'-back':''),n,step,Math.hypot(x-X,z-Z),Math.hypot(a-start.x,b-start.z)])
         window.fastWalk=false
       }
       then=performance.now()
       return results
     }
+    window.pavement={T,scene,grounds,avenueViews}
     window.read=state
-    window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
+    window.pass=(x,z,wade,level=0)=>grounds.allowed(x,z,x,z,wade,level)
     `
     await r.fulfill({ response, body })
   })
@@ -72,10 +86,17 @@ try {
   assert.equal(await count(), await p.locator('[data-place]').count())
   await p.click('#place')
   const open = [
+    // The North arcade doors lead directly to the new through sidewalk.
+    ...Array.from({ length: 148 }, (_, i) => [...outside(0.23, 1.45 + i / 10), 1]),
+    ...Array.from({ length: 35 }, (_, i) => curveAt(8.6, i * 0.6 - 10)),
     ...Array.from({ length: 120 }, (_, i) => station(south, -14.32, 68.7 + i / 10)),
     ...Array.from({ length: 72 }, (_, i) => [219 + i * 0.1, 102 - (13 + i * 0.1) * 0.3 - 4.51]),
   ]
   const blocked = [
+    curveAt(31, -3.55),
+    curveAt(21, 0),
+    [157.4, -91],
+    [183.41, -24],
     ...vehicles.map(([r, d, t]) => station(r, d, t)),
     ...roadSeats.map((t) => station(south, -14.01, t)),
     station(south, -14.8, 132),
@@ -92,18 +113,80 @@ try {
   assert.deepEqual(
     await p.evaluate(
       ([open, blocked]) => [
-        open.filter(([x, z]) => !pass(x, z, false)),
+        open.filter(([x, z, level]) => !pass(x, z, false, level)),
         blocked.filter(([x, z]) => pass(x, z, false)),
       ],
       [open, blocked],
     ),
     [[], []],
   )
+  // Navigation can pass over a missing slab. Independently ray-test the
+  // actual opaque instances, including both sides of each station break.
+  const counts = await p.evaluate(() => {
+    const { T, scene, grounds, avenueViews } = window.pavement
+    const mesh = new T.Mesh(undefined, new T.MeshBasicMaterial({ side: T.DoubleSide }))
+    const ray = new T.Raycaster()
+    ray.ray.direction.set(0, -1, 0)
+    ray.far = 0.4
+    const slabs = []
+    scene.updateMatrixWorld()
+    scene.traverse((o) => {
+      if (!o.isInstancedMesh || !o.instanceMatrix?.array || o.material.transparent) return
+      const g = o.geometry
+      if (!g.boundingBox) g.computeBoundingBox()
+      for (let i = 0; i < o.count; i++) {
+        const m = new T.Matrix4()
+        o.getMatrixAt(i, m)
+        m.premultiply(o.matrixWorld)
+        const box = g.boundingBox.clone().applyMatrix4(m)
+        if (box.max.x < 140 || box.max.y < 3 || box.min.y > 21) continue
+        if (box.max.x - box.min.x < 0.2 || box.max.z - box.min.z < 0.2) continue
+        slabs.push({ box, g, m })
+      }
+    })
+    const supported = (x, z) => {
+      const y = grounds.height(x, z, 0)
+      ray.ray.origin.set(x, y + 0.2, z)
+      for (const { box, g, m } of slabs) {
+        if (
+          x < box.min.x ||
+          x > box.max.x ||
+          z < box.min.z ||
+          z > box.max.z ||
+          y + 0.2 < box.min.y ||
+          y - 0.2 > box.max.y
+        )
+          continue
+        mesh.geometry = g
+        mesh.matrixWorld.copy(m)
+        if (ray.intersectObject(mesh, false).length) return true
+      }
+      return false
+    }
+    return avenueViews
+      .filter(([key]) => key === 'r14-coast' || key === 'r14-shops')
+      .map(([key, , , , , , , path]) => {
+        let samples = 0
+        for (let i = 1; i < path.length; i++) {
+          const [x, z] = path[i - 1],
+            [a, b] = path[i]
+          const n = Math.ceil(Math.hypot(a - x, b - z) / 0.23)
+          for (let j = 0; j < n; j++) {
+            const u = x + ((a - x) * j) / n,
+              v = z + ((b - z) * j) / n
+            if (!supported(u, v)) throw Error('Missing pavement ' + [key, u, v])
+            samples++
+          }
+        }
+        return [key, samples]
+      })
+  })
+  console.log('Supported pavement samples', counts)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, avenueViews.length)
+  assert.equal(results.length, avenueViews.length + 2)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
-    assert(steps > 5 && steps < 5000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
+    assert(steps > 5 && steps < 8500 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
   }
   assert.deepEqual(errors, [])
   console.log(wk ? 'WebKit phone' : 'Chrome', 'Route 14, district tabs, search and aerial view passed')

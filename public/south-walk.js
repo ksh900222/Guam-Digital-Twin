@@ -92,9 +92,9 @@ function streetBend({ box, put, matte, road }, pavers) {
   }
   band(-12, 0, 0, white, pavers)
   band(0, 19.1, -0.16, asphalt, road.asphalt)
-  band(19.1, 25.8, 0, 0xb36857)
+  band(19.1, 25.8, 0, white, road.paving)
   for (const d of [0, 19.1]) band(d - 0.09, d + 0.09, 0.003, yellow)
-  band(8.26, 10.82, -0.115, 0x85a241)
+  band(8.26, 10.82, -0.061, 0x819542, road.plaster)
   for (let i = 0; i < 18; i++) {
     const a = (bend * (i + 0.5)) / 18
     for (const d of [0, 19.1, 8.26, 10.82]) {
@@ -157,10 +157,10 @@ export function southWalk(scene, kit, ctx, base) {
       g.fillText(str, 0, 0, 714)
     })
   }
-  B(-5.47, -0.265, 38, 10.94, 0.53, 76, white, pavers)
-  B(9.55, -0.45, 39, 19.1, 0.58, 78, asphalt, ctx.road.asphalt)
-  B(21.84, -0.33, 39, 5.51, 0.66, 78, white, ctx.road.paving)
-  B(9.54, -0.136, 38.3, 2.58, 0.15, 76.6, 0x8aab35)
+  B(-5.47, -0.265, 38, 10.94, 0.53, 76.001, white, pavers)
+  B(9.55, -0.45, 39, 19.1, 0.58, 78.001, asphalt, ctx.road.asphalt)
+  B(21.84, -0.33, 39, 5.51, 0.66, 78.001, white, ctx.road.paving)
+  B(9.54, -0.136, 39, 2.58, 0.15, 78, 0x819542, ctx.road.plaster)
   for (const d of [0, 8.26, 10.82, 19.1]) B(d, -0.088, 38.92, 0.15, 0.194, 77.84, d === 0 ? yellow : 0xdaa574)
   for (const d of [4.07, 14.9])
     for (let j = 0; j < 16; j++) B(d, -0.156, 1.2 + j * 4.88, 0.119, 0.009, 2.26, white)
@@ -271,9 +271,9 @@ export function southWalk(scene, kit, ctx, base) {
     B(-2.67, 2.781, s, 3.42, 0.088, 4.51, 0x443328)
     contact(put, -2.67, 0, s, 4.65, 6.35)
   }
-  gallery(kit, ctx, label, art)
+  gallery(kit, ctx, label, art, base)
   shopRow({ ctxPane: pane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light })
-  shelters({ B, E, C, put, ball, matte, metal })
+  shelters({ B, E, C, put, ball, matte, metal,trees:ctx.trees })
   kit.flush(scene, true)
   kit.frame(0, 0, 0)
   for (const [u, s, h] of streetTrees) {
@@ -426,7 +426,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
 
 // The two sides of the street use the same local station coordinates.
 // Recess the shop windows behind the tall limestone sign panels.
-function gallery(kit, { box: B, put, road }, label, art) {
+function gallery(kit, { box: B, put, road }, label, art, base) {
   const west = -PI / 2
   B(31.57, 5.96, 37.03, 11.99, 13.1, 75.48, 0xe5dfd1, road.plaster)
   for (const [s, name, accent] of [
@@ -436,6 +436,11 @@ function gallery(kit, { box: B, put, road }, label, art) {
     [48.5, 'T GALLERIA', '#161d37'],
     [63, 'GUAM', '#973930'],
   ]) {
+    // Merchandise cases occupy the recess under the sign fascia.
+    if (road.display && s !== 48.5) {
+      const [x,z] = southAt(24.38,s)
+      road.display(s === 63 ? 'fashion':'leather', x,base+0.55,z,west+bend,5.98,3.81,0.87)
+    }
     const ad = s + 7.22
     B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.plaster)
     for (let j = -2; j <= 2; j++) B(24.239, 8.55, s + j * 2.32, 0.029, 7.93, 0.034, 0xcac4b8)
@@ -547,7 +552,7 @@ function foodBanner(g) {
     g.fill()
   }
 }
-function shelters({ B, E, C, put, ball, matte, metal }) {
+function shelters({ B, E, C, put, ball, matte, metal,trees }) {
   const wood = 0x785034
   B(-0.631, 0.025, 49.56, 1.241, 0.058, 48.12, 0x62712e)
   for (const s of shadeRows) {
@@ -645,23 +650,9 @@ function shelters({ B, E, C, put, ball, matte, metal }) {
       }
     }
   }
-  for (let i = 0; i < 121; i++) {
-    const s = 24 + i * 0.413
-    E(-0.686, 0.432, s, 0.453, 0.416, 0.427, i % 2 ? 0x364921 : 0x415222)
-    for (let j = 0; j < 9; j++)
-      put(
-        leaf,
-        -0.78,
-        0.585,
-        s,
-        0.46,
-        0.27 + 0.08 * cos(i + j),
-        0.42,
-        j % 3 ? 0x536c26 : 0x374922,
-        i * 3.6 + j * 2.4,
-        matte,
-        0.3 + (0.86 * (j % 4)) / 4,
-      )
-    if (i % 3) E(-0.793, 0.85, s, 0.09, 0.069, 0.091, 0xc04334)
+  for (let i=0;i<42;i++){
+    const s=24.58+1.172*i
+    trees.clump(-.69,.045,s,1.23,.81+.21*cos(i*.78),s)
+    for(let j=0;j<5;j++)put(leaf,-.81,.51,s,.39,.25,.43,j%2?0x536c26:0x819748,i*3.61+j*2.4,matte,.33+j*.193)
   }
 }

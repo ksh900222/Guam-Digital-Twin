@@ -1,5 +1,6 @@
+import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
-import { north, south, station, section } from './route14-plan.js'
+import { north, south, station, section, curveAt } from './route14-plan.js'
 import { pavingMap } from './mobile-detail.js'
 // Model the first few metres behind the shop glass in window coordinates.
 // Muntins, door handles, canopies and the entrance steps remain real meshes.
@@ -97,6 +98,7 @@ export function streetFinishes(u, aggregate) {
       return [x + d * Math.cos(a), z - d * Math.sin(a)]
     }),
   )
+  streetLamps.push(curveAt(18, 6.55), curveAt(40, -7.41), ...[26, 39, 53, 65.5, 78.1].map((t) => [160.6, -t]))
   for (const [name, m] of Object.entries({ pane, lit, paving, asphalt })) {
     m.customProgramCacheKey = () => 'r14-' + name
     m.onBeforeCompile = (s) => {
@@ -170,5 +172,15 @@ export function streetFinishes(u, aggregate) {
         prefix + s.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>')
     }
   }
-  return { pane, lit, paving, asphalt, plaster, contact, night: u.night }
+  // Capture bays while the façade's local frame is known. Phones and tablets
+  // retain their existing shop shader and never request the desktop assets.
+  const desktop =
+    !lite &&
+    !/Android|iPad|iPhone|iPod/i.test(navigator.userAgent) &&
+    !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
+  const bays = (u.bays = desktop ? [] : null)
+  const display =
+    bays &&
+    ((kind, x, y, z, yaw, width, height, depth) => bays.push({ kind, x, y, z, yaw, width, height, depth }))
+  return { pane, lit, paving, asphalt, plaster, contact, night: u.night, display }
 }

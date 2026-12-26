@@ -1,4 +1,4 @@
-import { avenueViews, corridor } from './route14-plan.js'
+import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
 import { lite } from './render-profile.js'
@@ -117,7 +117,7 @@ await gardenLights(scene, u, site.bridges)
 lightThroughClouds(scene, u)
 camera.layers.enable(2)
 const draw = optics(renderer, scene, camera, u)
-const stream = (u.stream = regions(scene, renderer, u))
+const stream = (u.stream = regions(scene, renderer, u, grounds))
 let specialFov = 0,
   x,
   z,
@@ -143,7 +143,7 @@ function resize() {
   const area = innerWidth * innerHeight
   const ratio = lite
     ? Math.min(1.6 * quality, Math.sqrt(Math.min(1200000, 720000 * quality ** 2) / area))
-    : Math.min(devicePixelRatio * 1.15, Math.sqrt(1950000 / area)) * quality
+    : Math.min(devicePixelRatio * 1.15, Math.sqrt((u.bays ? 2073600 : 1950000) / area)) * quality
   // Resize in one operation. Avoid a transient portrait-sized allocation
   // at the new pixel ratio when the screen rotates.
   renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
@@ -1042,6 +1042,7 @@ export function state() {
     inWater: grounds.inPool(x, z),
     free: free.checked,
     frames: renderer.info.render.frame,
+    district: stream.stats.world && { ...stream.stats.world },
   }
 }
 function render(now) {
@@ -1142,7 +1143,7 @@ function render(now) {
       else if (a && pass(x + a, z)) x += a
       else break
     }
-    level = advanceFloor(x, z, level, lastX, lastZ)
+    level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
   }
   const stride = Math.hypot(x - oldX, z - oldZ)
   if (stride > 0.0001) {
