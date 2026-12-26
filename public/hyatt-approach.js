@@ -263,10 +263,15 @@ export function arrivalCourt(scene, k) {
   }
   for (let j = 0; j < 3; j++) palm(133.6 + j * 3.3, -4 + 3 * j, 8.86 + sin(j), 0.9, !lite, 0.07, true)
   for (let j = 0; j < 6; j++) trees.clump(133.88, -0.07, 1.5 * j - 4.11, 2.92, 1.72 + 0.4 * cos(j), j)
+  // Follow the outside kerb around the bend. A straight row across the
+  // chord put the last two crowns directly in the pedestrian lane.
   for (let j = 0; j < 5; j++) {
-    palm(109 + j * 5.7, -23.71 + 2.3 * cos(j), 9.3 + sin(j), 1, !lite, 0.12, true)
-    trees.clump(109 + j * 5.7, -0.45, -23.71 + 2.3 * cos(j), 5.72, 3.56, j)
+    const i = 28 - 2 * j
+    here(i, -drive.rows[i].half - 8.5 + 0.8 * cos(j))
+    palm(0, 0, 9.3 + sin(j), 1, !lite, 0.12, true)
+    trees.clump(0, -0.45, 0, 5.72, 3.56, j)
   }
+  frame(x, lobby, z, angle)
   // Split flow around a short planted island, under the canopy on return.
   const ring = new T.CylinderGeometry(1, 1, 1, 56)
   put(ring, island.u, 0.062, island.v, island.radius, 0.26, island.radius, 0xd1bea2)
