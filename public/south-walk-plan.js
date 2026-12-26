@@ -17,6 +17,7 @@ export const terraces = [
   [55, 62, -8.36],
   [62.4, 70.8, -7.81],
 ]
+export const twinLights = [2, 17.84, 29.12, 44.7, 60.68]
 export const waveSeats = [10.2, 15.9, 21.6]
 export const streetTrees = [
   [-1.13, 5.3, 9.6],
@@ -93,7 +94,7 @@ const views = [
   ['tables', '야외 테이블', 18, P(-7.62, 41.74), 0.039, 73],
   ['pair', '그늘막 사이', 19, P(-3.64, 45.38), 0.023, 80],
   ['orange', '주홍색 창벽', 20, P(-8.33, 53.66), 0.215, 79],
-  ['rail', '유리 난간', 21, P(-8.5, 56.37), 0.07, 77],
+  ['rail', 'ABC 스토어', 21, P(-8.5, 56.37), 0.07, 77],
   ['red', '빨간 차양', 22, P(-7.54, 59.32), 0.221, 79],
 ]
 export const southWalkViews = views.map(([id, label, i, [a, b], p]) => {
@@ -114,6 +115,7 @@ export function southLook(x, z, last) {
       ? [...arc(-3.74, Math.min(bend, Math.atan2(z + 7, 194.5 - x) + 0.28)), 0.035]
       : [...arc(-4, Math.max(0.095, Math.atan2(z + 7, 194.5 - x) - 0.29)), 0.021]
   const d = ahead ? 1 : -1
-  const side = s < 12 ? -8.3 : s < 24 ? -4 : s < 34 ? -6.7 : s < 43 ? -3.1 : s < 53 ? -8 : s < 60 ? -3.4 : -7.42
+  const side =
+    s < 12 ? -8.3 : s < 24 ? -4 : s < 34 ? -6.7 : s < 43 ? -3.1 : s < 53 ? -8 : s < 60 ? -3.4 : -7.42
   return [...P(side, s + 8 * d), s < 14 ? 0.11 : 0.018]
 }

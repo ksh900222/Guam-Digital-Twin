@@ -1,3 +1,4 @@
+import { streetFinishes } from './street-finish.js'
 import { printedMap, nextStage } from './mobile-detail.js'
 import { lite, textureRoot } from './render-profile.js'
 import {pondBasin} from './pond-entry-plan.js'
@@ -143,6 +144,7 @@ async function finishes() {
 export async function gardens(scene, u, kit) {
   const { frame, put, ball, block, pole, beam, fern, palm, bush, range, flush, matte, umbrella } = kit
   const [timber, stone, pavers, thatch, red, oak, grit] = await finishes()
+  const finishesRoad = streetFinishes(u, grit.map)
   const water = pools(scene, u, D + 0.04)
   const pane = new T.MeshPhongMaterial({
     transparent: true,
@@ -2363,7 +2365,7 @@ export async function gardens(scene, u, kit) {
     landingCourt({D,kit,round,grit,strip,timber,ribbon,leaves,chrome})
     flush(scene, true)
     if (lite) await nextStage()
-    updateDoors = await entrance(scene, u, { ...kit, pane, D })
+    updateDoors = await entrance(scene, u, { ...kit, pane, D, streetFinishes: finishesRoad })
     world()
     lilyCourt({D,kit,round,grit,chrome,leaves,ribbon})
     flush(lilies, true)
@@ -2952,7 +2954,7 @@ export async function gardens(scene, u, kit) {
   const light = bounceLighting(scene, u, water)
   return {
     pond,
-    streetAggregate: grit.map,
+    streetFinishes: finishesRoad,
     detail,
     explorable,
     slideBridge,

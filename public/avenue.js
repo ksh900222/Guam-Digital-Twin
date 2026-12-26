@@ -1,0 +1,276 @@
+// Details along Pale San Vitores. Distances are relative to the kerb,
+// so a bend moves the pole, the suspended lantern and its footing together.
+import * as T from './three.module.min.js'
+import { north, south, streetSignals, roadSeats, section, station } from './route14-plan.js'
+const { PI, sin, cos } = Math
+const bronze = 0x433b37,
+  cap = 0x806955,
+  dark = 0x242528,
+  zinc = 0x8d8983
+export function lantern(k, x, y, z, side, slope) {
+  const { put, pole, ball, beam, lit } = k
+  const post = (h, r, H, col) => put(pole, x, y + h, z, r, H, r, col)
+  post(3.62, 0.084, 7.27, bronze)
+  post(0.33, 0.194, 0.68, bronze)
+  for (const [h, r] of [
+    [0.067, 0.27],
+    [0.179, 0.235],
+    [0.69, 0.194],
+    [0.78, 0.147],
+    [1.33, 0.106],
+    [6.22, 0.103],
+    [7.2, 0.112],
+  ])
+    post(h, r, 0.085, cap)
+  put(ball, x, y + 7.32, z, 0.098, 0.133, 0.098, bronze)
+  const dir = -side / Math.hypot(1, slope)
+  const tip = (d, h) => new T.Vector3(x + d * dir, y + h, z - d * dir * slope)
+  let prev = tip(0, 6.24)
+  for (let i = 1; i <= 9; i++) {
+    const a = (i * PI) / 12
+    const next = tip(1.38 * (1 - cos(a)), 6.24 + sin(a) * 0.81)
+    beam(prev, next, 0.041, bronze)
+    prev = next
+  }
+  beam(prev, tip(2.356, 6.48), 0.055, bronze)
+  for (const [h, r, H, col, m] of [
+    [6.45, 0.115, 0.23, bronze],
+    [6.31, 0.22, 0.095, cap],
+    [6.23, 0.31, 0.088, bronze],
+    [6.17, 0.245, 0.048, 0xffedc9, lit],
+  ])
+    put(pole, ...tip(2.356, h), r, H, r, col, 0, m)
+  put(ball, ...tip(2.356, 6.15), 0.21, 0.135, 0.21, 0xffefce, 0, lit)
+}
+
+function signal(k, r, t, side) {
+  const { put, block: B, pole, ball, frame, lit } = k
+  const [x, z] = station(r, side * (r.half + 0.5), t)
+  const [, y, slope] = section(r, t)
+  frame(x, y, z, r.yaw + Math.atan(slope) + (side > 0 ? PI : 0))
+  // One arm over the two approaching lanes. Rear plates face away from traffic.
+  put(pole, 0, 3.29, 0, 0.124, 6.68, 0.124, zinc)
+  put(pole, 0, 0.41, 0, 0.322, 0.84, 0.322, 0x837e71)
+  for (const h of [0.86, 1.28, 5.86, 6.27, 6.57]) put(pole, 0, h, 0, 0.148, 0.07, 0.148, 0x565659)
+  put(pole, 4.5, 6.12, 0, 0.09, 9.14, 0.09, 0xb7b4aa, 0, undefined, 0, PI / 2)
+  for (const d of [3.52, 7.42]) {
+    B(d, 5.72, 0, 0.43, 1.14, 0.196, dark)
+    for (let j = 0; j < 3; j++) {
+      const h = 6.055 - j * 0.333,
+        on = j === (r === south ? 2 : 0)
+      put(
+        ball,
+        d,
+        h,
+        0.119,
+        0.124,
+        0.124,
+        0.049,
+        on ? (j === 0 ? 0xff2714 : 0x26ed96) : 0x24272b,
+        0,
+        on ? lit : undefined,
+      )
+      B(d, h + 0.136, 0.21, 0.315, 0.036, 0.256, 0x181d1d)
+    }
+  }
+  B(0.13, 2.63, 0.22, 0.514, 0.58, 0.32, dark)
+  B(0.13, 2.63, 0.388, 0.425, 0.464, 0.017, 0x191919)
+  for (let i = -2; i <= 2; i++)
+    B(0.132 + i * 0.044, 2.68, 0.402, 0.029, 0.139 - 0.02 * Math.abs(i), 0.012, 0xff511b, 0, lit)
+  B(0.132, 2.563, 0.402, 0.19, 0.103, 0.013, 0xff511b, 0, lit)
+  B(0.158, 1.15, 0, 0.153, 0.32, 0.214, 0xe5b143)
+}
+
+// The broad crowns are constructed around actual forked branches. Separate
+// local frames keep the foliage off the walk at eye level.
+function rainTree(k, x, y, z, H, reach, phase) {
+  const wood = k.trees.wood(),
+    V = T.Vector3
+  const root = new V(x, y - 0.28, z),
+    fork = new V(x + 0.22, H * 0.42 + y, z + 0.27)
+  wood.limb([root, new V(x - 0.17, y + 1.47, z), fork], 0.45, 0.24, 0.44)
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4 + phase,
+      d = reach * (0.56 + 0.36 * sin(3 * i + phase))
+    const tip = new V(x + d * cos(a), y + H * (0.74 + 0.15 * sin(i * 5)), z + d * sin(a))
+    const mid = fork.clone().lerp(tip, 0.54)
+    mid.y -= 0.48
+    wood.limb([fork, mid, tip], 0.179, 0.045)
+    const end = tip.clone().add(new V(1.27 * sin(a), 0.83, -1.38 * cos(a)))
+    wood.fork(mid, end, 0.087, a)
+    k.trees.clump(tip.x, tip.y - 0.8, tip.z, reach * 0.86, H * 0.41, a)
+    k.trees.clump(end.x, end.y - 0.4, end.z, reach * 0.67, H * 0.34, a + 1)
+  }
+  k.trees.clump(x, y + 0.79 * H, z, reach * 0.95, H * 0.41, phase)
+  wood.finish()
+}
+export function roadside(scene, k) {
+  const { frame, block: B, put, pole, lit, trees, plant, flush, contact } = k
+  for (const [r, t] of streetSignals) {
+    for (const side of [-1, 1]) signal(k, r, t + side * 3.25, side)
+  }
+  flush(scene, true)
+  // Fit a level local origin at the roadside, with +X pointing inland.
+  function verge(r, t, d) {
+    const [x, z] = station(r, d, t),
+      [, h, m] = section(r, t)
+    frame(x, h, z, r.yaw + Math.atan(m))
+  }
+  for (const [r, t] of [
+    [north, -99],
+    [north, -65],
+    [south, 137],
+    [south, 161],
+    [south, 184],
+    [south, 205],
+    [south, 235],
+    [south, 250],
+    [south, 277],
+  ]) {
+    verge(r, t, -r.half - 11.2)
+    rainTree(k, 0, -0.07, 0, 8.1 + sin(t) * 1.17, r === north ? 5.6 : 7.49, t)
+    for (let j = -2; j <= 2; j++)
+      trees.clump(2 * sin(j * 3.7), -0.65, j * 2.51, 3.95, 3.21 + cos(t + j), t + j)
+  }
+  flush(scene, true)
+  // Reef Hotel side path, lawn, low route lights, painted handrail.
+  for (let i = 0; i < 13; i++) {
+    const t = -141 + i * 7.6
+    verge(north, t, -14.78)
+    if (Math.abs(t + 74) < 4) continue
+    B(0, 0.39, 0, 0.185, 0.89, 0.18, bronze)
+    for (let j = 0; j < 6; j++) B(0, 0.68 + j * 0.032, 0, 0.19, 0.019, 0.19, 0xffdc9a, 0, lit)
+    contact(put, 0, 0, 0, 1, 1)
+    if (i % 3 === 0) trees.clump(-1.86, -0.38, 0, 2.47, 1.34, t)
+  }
+  for (let i = 0; i < 10; i++) {
+    const t = -82 + 2 * i
+    if (Math.abs(t + 74) < 3) continue
+    verge(north, t, -15.4)
+    const tilt = -Math.atan((section(north, t + 1)[1] - section(north, t - 1)[1]) / 2)
+    B(0, 0.52, 0, 0.074, 1.18, 0.074, 0x276d65)
+    for (const h of [0.23, 0.65, 1.06]) B(0, h, 0, 0.066, 0.068, 2.44, 0x388072, 0, undefined, tilt)
+  }
+  // South of the theatre the road edge is green, with a low bench and a dark open shelter.
+  for (const [a, b] of [
+    [111, 184],
+    [209, 299],
+  ]) {
+    for (let t = a; t < b; t += 3.72) {
+      verge(south, t, -16.73)
+      B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
+      for (let i = 0; i < 3; i++) {
+        const z = (i - 1) * 1.31
+        if (Math.abs(t + z - 218) < 3.6 || Math.abs(t + z - 116) < 3.1) continue
+        trees.clump(-0.22 + sin(t + i) * 0.35, -0.16, z, 1.69, 1.41 + 0.29 * cos(i + t), i + t)
+        plant(0.8, -0.12, z, 0.95, 1.03, i + t, i % 2 ? 0x93b43e : 0x57772c)
+      }
+      if (t > 225) {
+        put(pole, 1.61, 0.43, 0, 0.026, 0.93, 0.026, 0x576951)
+        for (const h of [0.16, 0.49, 0.82]) B(1.61, h, 0, 0.018, 0.019, 4.09, 0x56614b)
+      }
+    }
+  }
+  for (const t of roadSeats) {
+    verge(south, t, -14.01)
+    B(0, 0.46, 0, 0.59, 0.128, 2.29, 0x846855, 0, k.plaster)
+    for (const z of [-0.82, 0.82]) B(0, 0.193, z, 0.36, 0.46, 0.19, dark)
+    contact(put, 0, 0, 0, 1.46, 3.07)
+  }
+  verge(south, 218, -15.68)
+  B(0, -0.174, 0, 4.5, 0.357, 5.44, 0xada89b, 0, k.plaster)
+  for (let j = -2; j <= 2; j++) B(0, 0.006, j, 4.46, 0.004, 0.021, 0x574e46)
+  for (let j = -3; j <= 3; j++) B(-0.997, 1.63 + j * 0.157, 0, 0.066, 0.084, 4.45, bronze)
+  B(0, 2.808, 0, 0.171, 0.045, 2.82, 0xffefd1, 0, lit)
+  for (const y of [0.71, 0.86, 1.01]) B(-0.935, y, 0, 0.094, 0.121, 4.36, bronze)
+  for (let j = -1; j <= 1; j++) B(-0.66, 0.602, j * 1.62, 0.062, 0.25, 0.071, dark)
+  for (const side of [-1, 1]) {
+    for (const x of [-1, 1]) B(x, 1.46, side * 2.23, 0.102, 2.94, 0.111, dark)
+    for (let j = 0; j < 6; j++) B(0, 1.08 + j * 0.144, side * 2.23, 2, 0.084, 0.061, bronze)
+    B(-0.65, 0.22, side, 0.25, 0.53, 0.228, dark)
+  }
+  B(0, 2.92, 0, 2.66, 0.15, 4.99, 0x272623)
+  B(-0.65, 0.48, 0, 0.64, 0.11, 4.32, bronze)
+  contact(put, 0, 0.007, 0, 3.9, 5.7)
+  // A small hipped-roof kiosk, set back from the turning path.
+  verge(south, 116, -17.9)
+  put(new T.CylinderGeometry(2.07, 2.07, 2.83, 8), 0, 1.36, 0, 1, 1, 1, 0xc39856, PI / 8, k.plaster)
+  B(0, -0.119, 0, 5.44, 0.268, 5.44, 0xb6a595, 0, k.plaster)
+  contact(put, 0, 0.02, 0, 6.84, 6.84)
+  const apex = new T.Vector3(0, 4.4, 0)
+  for (let j = 0; j < 8; j++) {
+    const a = (j * PI) / 4
+    function panel(d, y, w, h, depth, tint) {
+      B(d * sin(a), y, d * cos(a), w, h, depth, tint, a)
+    }
+    panel(1.952, 1.77, 1.53, 1.48, 0.119, 0x352a20)
+    panel(1.973, 0.564, 1.48, 0.776, 0.13, 0xefe5ca)
+    panel(2.007, 0.98, 1.67, 0.088, 0.221, 0x725534)
+    panel(3.09, 2.694, 2.62, 0.114, 0.136, 0x514335)
+    for (let i = 0; i < 14; i++) panel(2.023, 1.15 + i * 0.095, 1.48, 0.073, 0.038, 0x543f35)
+    const corner = a + PI / 8
+    B(2.09 * sin(corner), 1.34, 2.09 * cos(corner), 0.148, 2.7, 0.15, 0xb8966b, corner)
+    for (let i = -3; i <= 3; i++) {
+      const u = (1.274 * i) / 3
+      k.beam(
+        apex,
+        new T.Vector3(3.16 * sin(a) + u * cos(a), 2.726, 3.16 * cos(a) - u * sin(a)),
+        i === 3 ? 0.048 : 0.021,
+        0x736653,
+      )
+    }
+  }
+  put(new T.ConeGeometry(3.42, 1.72, 8), 0, 3.54, 0, 1, 1, 1, 0x625f50, PI / 8, k.plaster)
+  put(pole, 0, 4.435, 0, 0.086, 0.26, 0.086, bronze)
+  // Arched dinner-theatre marquee, compound posts and foot lights.
+  const facing = south.yaw + Math.atan(section(south, 132)[2]) + PI - 0.46
+  const [x, z] = station(south, -14.88, 132),
+    h = section(south, 132)[1]
+  frame(x, h, z, facing)
+  for (const d of [-1.26, 1.26]) {
+    B(d, 2.16, 0, 0.24, 4.42, 0.35, 0xe2bf85)
+    for (const y of [0.26, 3.07, 4.22]) B(d, y, 0, 0.37, 0.14, 0.47, 0xe5d2ac)
+  }
+  B(0, 3.71, 0, 2.43, 1.1, 0.23, bronze)
+  put(new T.CircleGeometry(1, 22, 0, PI), 0, 4.19, 0.123, 1.31, 0.65, 1, bronze)
+  B(0, 1.8, 0, 2.31, 2.58, 0.19, 0xf6e5cc)
+  B(0, 3.14, 0, 2.66, 0.38, 0.41, dark)
+  k.label(
+    x + 0.142 * sin(facing),
+    h + 4.18,
+    z + 0.142 * cos(facing),
+    facing,
+    2.36,
+    0.59,
+    'SandCastle',
+    '#49332a',
+  )
+  k.label(
+    x + 0.215 * sin(facing),
+    h + 3.14,
+    z + 0.215 * cos(facing),
+    facing,
+    2.45,
+    0.32,
+    'DINNER  THEATER',
+    '#261f21',
+  )
+  for (let j = -10; j <= 10; j++) {
+    const a = j * 0.133
+    B(
+      0.77 * sin(a),
+      1.83 + 0.77 * cos(a),
+      0.132,
+      0.082,
+      0.41,
+      0.05,
+      j % 3 ? 0xa74250 : bronze,
+      0,
+      undefined,
+      0,
+      -a,
+    )
+  }
+  B(0, 1.67, 0.14, 0.49, 0.58, 0.07, 0xb22837, 0, undefined, 0, 0.72)
+  flush(scene, true)
+}

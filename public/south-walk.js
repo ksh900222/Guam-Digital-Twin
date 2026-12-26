@@ -1,5 +1,15 @@
 import * as T from './three.module.min.js'
-import { arc, bend, origin, southAt, streetTrees, waveSeats, shadeRows, terraces } from './south-walk-plan.js'
+import {
+  arc,
+  bend,
+  origin,
+  southAt,
+  twinLights,
+  streetTrees,
+  waveSeats,
+  shadeRows,
+  terraces,
+} from './south-walk-plan.js'
 
 const white = 0xf9f7ef,
   dark = 0x252a2e,
@@ -13,7 +23,7 @@ const { sin, cos, PI } = Math
 
 // Derive both brick courses and the lighter zigzag bands from the same
 // curb-relative coordinates. No UV reset between adjoining slabs.
-function brick() {
+function brick(night) {
   const mat = new T.MeshLambertMaterial({ emissive: 0x190e0a })
   mat.onBeforeCompile = (s) => {
     s.vertexShader =
@@ -23,8 +33,9 @@ function brick() {
         `#include <begin_vertex>
  brickP=mat2(.8,.6,-.6,.8)*((instanceMatrix*vec4(position,1.)).xz-vec2(${origin.join(',')}));`,
       )
+    s.uniforms.dusk = night
     s.fragmentShader =
-      'varying vec2 brickP;\n' +
+      'uniform float dusk; varying vec2 brickP;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -40,17 +51,28 @@ function brick() {
  vec2 fw=max(fwidth(q),vec2(.01));
  vec2 seam=1.-smoothstep(vec2(.004),.021+fw*.56,.5-abs(fract(q)-.5));
  float joint=max(seam.x,seam.y)*(1.-smoothstep(.32,1.,max(fw.x,fw.y)));
- vec3 col=mix(vec3(.245,.091,.048),vec3(.47,.247,.128),court?.12:band);
+ vec3 col=mix(vec3(.195,.137,.114),vec3(.30,.252,.207),court?.12:band*.52);
  if(court && min(abs(mod(b.x+.03,2.)-1.),abs(mod(b.y,3.)-1.5))<.034)col*=1.83;
- diffuseColor.rgb=col*(.64+.46*variation+.23*grain)*mix(1.,.46,joint);`,
+ diffuseColor.rgb=col*(.68+.31*variation+.31*grain)*mix(1.,.46,joint);`,
       )
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      if(dusk>.001){
+        float pool=0.;
+        ${twinLights.map((v) => `{vec2 p=brickP-vec2(-.63,${v.toFixed(2)});float k=max(0.,1.-.013*dot(p,p));pool+=k*k;}`).join('\n')}
+        float windowLight=smoothstep(5.,10.,-brickP.x)*(.78+.22*sin(brickP.y*2.3));
+        outgoingLight+=dusk*diffuseColor.rgb*(vec3(1.,.75,.48)*pool+vec3(.91,.74,.63)*windowLight);
+      }
+      #include <opaque_fragment>`,
+    )
   }
   return mat
 }
 
 // The outer edge of the road has a tighter radius than the promenade.
 // All bands share radial stations, including the end at the driveway.
-function streetBend({ box, put, matte }, pavers) {
+function streetBend({ box, put, matte, road }, pavers) {
   function band(a, b, y, c, m = matte) {
     const xyz = [],
       idx = []
@@ -69,7 +91,7 @@ function streetBend({ box, put, matte }, pavers) {
     put(geo, 0, 0, 0, 1, 1, 1, c, 0, m)
   }
   band(-12, 0, 0, white, pavers)
-  band(0, 19.1, -0.16, asphalt)
+  band(0, 19.1, -0.16, asphalt, road.asphalt)
   band(19.1, 25.8, 0, 0xb36857)
   for (const d of [0, 19.1]) band(d - 0.09, d + 0.09, 0.003, yellow)
   band(8.26, 10.82, -0.115, 0x85a241)
@@ -107,10 +129,15 @@ function streetBend({ box, put, matte }, pavers) {
 }
 
 export function southWalk(scene, kit, ctx, base) {
-  const pavers = brick()
+  const pavers = brick(ctx.road.night)
   streetBend(ctx, pavers)
   const { box: B, orb: E, cyl: C, lamp, metal, glass, light, soft, matte, put, ball } = ctx
   kit.frame(origin[0], base, origin[1], bend)
+  const { contact, plaster, pane, lit } = ctx.road
+  const art = (d, h, s, w, H, a, paint) => {
+    const [x, z] = southAt(d, s)
+    ctx.panel(x, h, z, w, H, a + bend, paint)
+  }
   const label = (d, h, s, w, H, a, str, fg, bg) => {
     const [x, z] = southAt(d, s)
     ctx.panel(x, h, z, w, H, a + bend, (g) => {
@@ -131,8 +158,8 @@ export function southWalk(scene, kit, ctx, base) {
     })
   }
   B(-5.47, -0.265, 38, 10.94, 0.53, 76, white, pavers)
-  B(9.55, -0.45, 39, 19.1, 0.58, 78, asphalt)
-  B(21.84, -0.33, 39, 5.51, 0.66, 78, 0xb6604b)
+  B(9.55, -0.45, 39, 19.1, 0.58, 78, asphalt, ctx.road.asphalt)
+  B(21.84, -0.33, 39, 5.51, 0.66, 78, white, ctx.road.paving)
   B(9.54, -0.136, 38.3, 2.58, 0.15, 76.6, 0x8aab35)
   for (const d of [0, 8.26, 10.82, 19.1]) B(d, -0.088, 38.92, 0.15, 0.194, 77.84, d === 0 ? yellow : 0xdaa574)
   for (const d of [4.07, 14.9])
@@ -140,11 +167,10 @@ export function southWalk(scene, kit, ctx, base) {
   // Arcaded stone bays. Leave the yellow boom on the store side of
   // the line of cones so the passage beside the grass stays open.
   B(-17.08, 4.23, -3.09, 13.52, 8.83, 6.24, white)
-  B(-17.93, 5.01, 37.2, 14.14, 10.73, 74.42, white)
+  B(-17.93, 5.01, 37.2, 14.14, 10.73, 74.42, white, plaster)
   B(-17.98, 10.41, 37.2, 14.64, 0.23, 74.57, 0xddd4c5)
   function grid(d, y, s, w, h, n, c = white) {
-    B(d - 0.069, y, s, 0.076, h, w, 0x283447, soft)
-    B(d + 0.016, y, s, 0.046, h, w, 0x749baa, glass)
+    B(d - 0.069, y, s, 0.076, h, w, 0x283447, pane)
     for (let k = 0; k <= n; k++) B(d + 0.072, y, s + w * (k / n - 0.5), 0.086, h, 0.068, c, metal)
     B(d + 0.073, y + h * 0.216, s, 0.086, 0.061, w, c, metal)
   }
@@ -188,35 +214,65 @@ export function southWalk(scene, kit, ctx, base) {
   B(-6.07, 0.733, 3.68, 0.023, 0.067, 6.64, yellow)
   B(-8.21, 0.733, 7, 4.31, 0.065, 0.023, yellow)
   // Twin-lit street furniture, wave-profile concrete seating and flags.
-  for (const s of [2, 17.84, 29.12, 44.7, 60.68]) {
+  const scroll = new T.TorusGeometry(0.194, 0.023, 5, 16)
+  for (const s of twinLights) {
+    contact(put, -0.63, 0.098, s, 1.1, 1.1)
+    for (const [y, r] of [
+      [0.107, 0.36],
+      [0.486, 0.32],
+      [0.56, 0.234],
+      [1.16, 0.207],
+      [1.24, 0.158],
+      [3.99, 0.14],
+      [4.3, 0.128],
+    ])
+      C(-0.63, y, s, r, 0.085, dark, metal)
+    E(-0.63, 4.36, s, 0.131, 0.162, 0.131, dark, metal)
     C(-0.63, 0.245, s, 0.326, 0.51, dark)
     C(-0.63, 0.824, s, 0.186, 0.74, dark)
     C(-0.63, 2.47, s, 0.087, 3.6, dark)
     B(-0.63, 4.03, s, 0.119, 0.106, 1.22, dark)
     for (const k of [-1, 1]) {
       C(-0.63, 4.19, s + k * 0.547, 0.071, 0.386, dark)
-      E(-0.63, 4.58, s + k * 0.547, 0.199, 0.3, 0.199, 0xffe0a8, light)
+      put(scroll, -0.63, 4.235, s + k * 0.289, 1, 1, 1, dark, PI / 2, metal)
+      const v = s + k * 0.547
+      E(-0.63, 4.584, v, 0.205, 0.29, 0.205, 0xe4cfad, lit)
+      for (const y of [4.341, 4.806]) C(-0.63, y, v, 0.169, 0.068, dark, metal)
+      for (let i = 0; i < 4; i++)
+        C(-0.63 + 0.193 * sin((i * PI) / 2), 4.58, v + 0.193 * cos((i * PI) / 2), 0.013, 0.479, dark, metal)
       C(-0.63, 4.891, s + k * 0.547, 0.061, 0.171, dark)
     }
     B(-0.63, 2.812, s + 0.55, 0.063, 1.775, 0.95, 0x102335)
     for (const a of [PI / 2, -PI / 2])
-      label(-0.63 + 0.038 * sin(a), 2.81, s + 0.55, 0.86, 1.64, a, 'DUSIT PLACE', '#fffbed', '#1a304b')
+      if (a < 0 && s < 44) art(-0.672, 2.81, s + 0.55, 0.876, 1.68, a, foodBanner)
+      else label(-0.63 + 0.038 * sin(a), 2.81, s + 0.55, 0.86, 1.64, a, 'DUSIT PLACE', '#fffbed', '#1a304b')
   }
   for (const s of waveSeats) {
+    contact(put, -1.71, 0, s, 2.52, 6.22)
     for (let i = 0; i < 32; i++) {
       const t = i / 31,
         h = 0.1 + 0.9 * sin(PI * t) ** 2
-      B(-1.26, h / 2, s + (t - 0.5) * 5.48, 0.37, h, 0.186, 0x393635)
-      B(-1.26, h, s + (t - 0.5) * 5.48, 0.396, 0.063, 0.21, 0x725d4d, undefined, 0, -0.46 * sin(PI * 2 * t))
+      B(-1.26, h / 2, s + (t - 0.5) * 5.48, 0.37, h, 0.186, 0x857e78, plaster)
+      B(-1.26, h, s + (t - 0.5) * 5.48, 0.396, 0.063, 0.21, 0xaea39a, plaster, 0, -0.46 * sin(PI * 2 * t))
     }
-    B(-1.84, 0.428, s, 0.93, 0.093, 3.37, 0x604f42)
-    for (const k of [-1, 1]) B(-1.85, 0.196, s + k * 1.25, 0.78, 0.392, 0.167, 0x463e38)
+    B(-1.84, 0.428, s, 0.93, 0.093, 3.37, 0xc3a8a1, plaster)
+    for (const k of [-1, 1]) B(-1.85, 0.196, s + k * 1.25, 0.78, 0.392, 0.167, 0x857e78)
   }
   B(-0.59, 0.046, 14.72, 1.18, 0.104, 27.6, 0x718b36)
   C(-1.82, 0.424, 1.87, 0.17, 0.847, yellow)
   E(-1.82, 0.858, 1.87, 0.186, 0.173, 0.186, yellow)
   B(-1.82, 0.65, 1.87, 0.226, 0.21, 0.573, yellow)
-  shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light })
+  for (const s of [27.7, 35.11, 45.4, 47.1, 54.6, 61.46, 68.99]) {
+    for (let j = 0; j < 3; j++)
+      kit.trees.clump(-1.39 - j * 1.07, -0.21, s + 0.23 * sin(j + s), 1.48, 1.14 + 0.22 * sin(j + s), s + j)
+    contact(put, -2.28, 0, s, 4.83, 2.31)
+  }
+  for (const s of shadeRows) {
+    B(-2.67, 2.781, s, 3.42, 0.088, 4.51, 0x443328)
+    contact(put, -2.67, 0, s, 4.65, 6.35)
+  }
+  gallery(kit, ctx, label, art)
+  shopRow({ ctxPane: pane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light })
   shelters({ B, E, C, put, ball, matte, metal })
   kit.flush(scene, true)
   kit.frame(0, 0, 0)
@@ -228,7 +284,7 @@ export function southWalk(scene, kit, ctx, base) {
   kit.frame(0, base, 0)
 }
 
-function shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light }) {
+function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light }) {
   const east = PI / 2
   for (const [a, b, col] of [
     [18.4, 31.8, white],
@@ -246,11 +302,22 @@ function shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, l
       for (let k = 0; k < 25; k++) B(-10.598, 4.86 + k * 0.168, s, 0.127, 0.065, len, 0x777d84, metal)
     else if (a >= 31.8) grid(-10.582, 7.457, s, len * 0.61, 3.13, 3, dark)
   }
+  label(-10.53, 5.96, 41.8, 5.18, 0.985, east, 'BILLABONG', '#fffef3', '#212125')
   grid(-10.56, 2.074, 28.12, 4.41, 4.121, 4, dark)
   label(-10.46, 1.92, 28.09, 4.07, 1.661, east, 'NIXON', '#f6efdb', '#29272a')
   B(-9.77, 5.02, 36.58, 1.94, 2.87, 0.21, walnut)
   for (const a of [0, PI])
-    label(-9.77, 5.04, 36.58 + 0.112 * cos(a), 1.86, 2.796, a, 'california pizza kitchen', '#f8c168', '#513822')
+    label(
+      -9.77,
+      5.04,
+      36.58 + 0.112 * cos(a),
+      1.86,
+      2.796,
+      a,
+      'california pizza kitchen',
+      '#f8c168',
+      '#513822',
+    )
   B(-9.19, 3.87, 34.52, 3.293, 0.108, 4.37, 0x98aec4, glass)
   for (let i = 0; i < 6; i++) B(-9.19, 3.913, 32.43 + i * 0.825, 3.29, 0.108, 0.073, steel)
   B(-10.57, 1.84, 32.81, 0.14, 1.62, 1.606, 0x242225)
@@ -279,6 +346,30 @@ function shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, l
       lamp(d - 0.08, 3.16, s, 0.093)
       E(d - 0.09, 3.02, s, 0.063, 0.099, 0.063, 0xffb76c, light)
     }
+    contact(put, -9.83, 0, mid, 4.28, len * 1.21)
+    if (a === 55) {
+      B(-9.47, 4.14, 55.3, 2.34, 1.03, 0.24, navy)
+      label(-9.48, 4.14, 55.17, 2.32, 0.94, PI, 'ABC STORES', '#fffbf0', '#11234f')
+      label(-10.24, 3.1, 58.43, 4.93, 0.66, east, 'ABC STORES', '#ffffff', '#11234f')
+      B(-10.28, 1.39, 58.57, 0.12, 2.77, 2.64, 0x54707e, ctxPane)
+      for (const z of [57.27, 58.56, 59.87]) B(-10.166, 1.41, z, 0.093, 2.82, 0.081, steel, metal)
+      for (const z of [58.39, 58.74]) C(-10.056, 1.23, z, 0.032, 0.591, steel, metal)
+      B(-9.52, 0.012, 58.57, 1.13, 0.024, 2.75, 0x242123)
+      // Stack of pool floats next to the sliding doors.
+      const ring = new T.TorusGeometry(0.406, 0.119, 9, 32)
+      const x = -8.97,
+        z = 56.68
+      contact(put, x, 0, z, 1.8, 1.83)
+      C(x, 0.068, z, 0.511, 0.136, 0xe0dcd2)
+      ;[0xc9adfa, 0xf7ecdc, 0x75de52, 0xc62e88, 0xf7c42b].forEach((c, i) => {
+        const r = 1 - 0.09 * Math.max(0, i - 2)
+        put(ring, x + 0.04 * sin(i), 0.238 + i * 0.218, z, r, r, 1, c, 0, soft, PI / 2)
+      })
+      E(x, 1.321, z - 0.24, 0.176, 0.21, 0.186, 0xffcc36, soft)
+      E(x, 1.293, z - 0.415, 0.114, 0.047, 0.096, 0xe98418)
+      for (const k of [-1, 1]) E(x + 0.113 * k, 1.36, z - 0.374, 0.024, 0.024, 0.024, dark)
+      continue
+    }
     for (let s = a + 0.51; s < b - 0.21; s += 1.25) {
       B(-10.38, 0.34, s, 0.228, 0.62, 1.207, walnut)
       B(-10.39, 1.556, s, 0.143, 0.077, 1.21, steel)
@@ -306,11 +397,6 @@ function shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, l
     for (let j = 0; j <= Math.ceil(len / 1.82); j++)
       B(d, 0.538, a + (j * len) / Math.ceil(len / 1.82), 0.126, 1.075, 0.142, walnut)
     B(d, 1.07, mid, 0.171, 0.137, len + 0.11, walnut)
-    if (a === 55) {
-      B(d, 0.59, mid, 0.041, 0.876, len - 0.12, 0x96afbe, glass)
-      B(d, 0.135, mid, 0.092, 0.089, len, steel)
-      continue
-    }
     for (let k = 0; k < 5; k++)
       B(d, 0.172 + k * 0.173, mid, 0.085, 0.089, len, k === 0 ? walnut : 0xa5aaac, metal)
     for (let s = a + 1.35; s < b - 1; s += 2.67) {
@@ -336,26 +422,130 @@ function shopRow({ B, E, C, label, grid, lamp, metal, soft, glass, put, matte, l
     const t = (PI * (j + 0.5)) / 14
     B(-9.27, 3.32 + 1.16 * sin(t), 62.31 + 1.18 * cos(t), 3.26, 0.095, 0.287, 0xb52d23, soft, 0, t)
   }
-  // The reverse view reads across the median to a cream wall with
-  // separated display panels. Keep advertisements abstract.
-  B(30.53, 4.23, 37.03, 11.99, 11.6, 75.48, 0xeee8db)
-  B(24.47, 0.673, 37.2, 0.26, 1.61, 74.35, 0xb2aba3)
-  for (let j = 0; j < 17; j++) B(24.3, 0.671, j * 4.64, 0.23, 1.58, 0.067, steel)
-  for (const [s, name, col] of [
-    [3, 'Ferragamo', 0x695d51],
-    [14.42, 'TIFFANY & CO.', 0x4faeaf],
-    [29.13, 'BVLGARI', 0xceac93],
-    [46.92, 'T GALLERIA', 0x333042],
-    [64, 'GUAM', 0xc94d33],
+}
+
+// The two sides of the street use the same local station coordinates.
+// Recess the shop windows behind the tall limestone sign panels.
+function gallery(kit, { box: B, put, road }, label, art) {
+  const west = -PI / 2
+  B(31.57, 5.96, 37.03, 11.99, 13.1, 75.48, 0xe5dfd1, road.plaster)
+  for (const [s, name, accent] of [
+    [5, 'Ferragamo', '#69442d'],
+    [19.5, 'TIFFANY & CO.', '#225962'],
+    [34, 'BVLGARI', '#522e39'],
+    [48.5, 'T GALLERIA', '#161d37'],
+    [63, 'GUAM', '#973930'],
   ]) {
-    B(24.48, 8.25, s, 0.255, 3.7, 8.55, white)
-    label(24.323, 7.043, s, 7.89, 1.271, -east, name, '#262529')
-    B(24.348, 5.64, s + 6.55, 0.511, 7.365, 4.98, col, soft)
-    for (let k = 0; k < 3; k++)
-      E(24.022, 4.75 + k * 0.77, s + 6.18 + sin(k), 0.13, 1.44, 0.68, k === 1 ? 0xf1e6d7 : 0x846656)
-    for (let j = -1; j <= 1; j++) B(24.48, 3.26, s + 2.785 * j, 0.19, 2.62, 2.54, 0x4b5352)
+    const ad = s + 7.22
+    B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.plaster)
+    for (let j = -2; j <= 2; j++) B(24.239, 8.55, s + j * 2.32, 0.029, 7.93, 0.034, 0xcac4b8)
+    for (const h of [4.76, 7.86, 11.98]) B(24.211, h, s, 0.062, 0.049, 9.48, 0xcac4b8)
+    label(24.16, 9.77, s, 7.95, 1.42, west, name, '#212020')
+    B(25.02, 8.19, ad, 1.21, 8.68, 4.921, 0xeae5da, road.plaster)
+    if (s !== 5 && s !== 63) {
+      B(24.35, 8.518, ad, 0.167, 6.074, 4.678, 0x544c41)
+      art(24.249, 8.52, ad, 4.52, 5.91, west, (g) => display(g, accent, s))
+    }
+    for (let j = -2; j <= 4; j++) {
+      const z = s + j * 2.063
+      B(25.44, 2.54, z, 0.33, 3.96, 2.01, 0x506471, road.pane)
+      B(25.2, 2.54, z - 1.018, 0.19, 4.01, 0.063, 0x403c38)
+      B(24.99, 4.474, z, 0.32, 0.076, 0.414, 0xffe4b5, road.lit)
+    }
+    B(24.95, 2.08, ad, 1.34, 4.29, 4.83, 0xece6d9, road.plaster)
+    B(23.47, 0.29, s + 2, 2.43, 0.56, 14.5, 0xe7dfd2, road.plaster)
+    B(22.46, 0.713, s + 2, 0.43, 0.82, 14.5, 0xe7dfd2, road.plaster)
+    B(22.46, 1.139, s + 2, 0.53, 0.074, 14.5, 0xfffbed)
+    for (let i = 0; i < 8; i++)
+      kit.trees.clump(23.34, 0.5, s - 4.25 + 1.81 * i, 1.81, 1.38 + 0.38 * sin(i + s), s + i)
+    road.contact(put, 22.39, 0, s + 2, 1.52, 17.4)
   }
-  for (let s = 0; s < 74; s += 1.92) E(23.84, 1.41, s, 0.533, 0.423, 1.152, 0x425725)
+}
+
+// Original painted artwork for the streetside lightboxes.
+function display(g, color, s) {
+  const glow = g.createRadialGradient(281, 257, 41, 361, 421, 564)
+  glow.addColorStop(0, color)
+  glow.addColorStop(1, '#080712')
+  g.fillStyle = glow
+  g.fillRect(0, 0, 768, 768)
+  const gold = g.createLinearGradient(142, 90, 560, 543)
+  ;['#b67032', '#fff6bf', '#995126', '#ffdaa1', '#794d31', '#fff9df'].forEach((c, i) =>
+    gold.addColorStop(i / 5, c),
+  )
+  g.strokeStyle = gold
+  g.translate(384, 382)
+  g.rotate(0.3 * sin(s))
+  if (s === 34) {
+    // Fluted watch case and an enamel dial.
+    g.fillStyle = gold
+    g.fillRect(-105, -439, 210, 855)
+    g.beginPath()
+    g.arc(0, 0, 205, 0, 2 * PI)
+    g.fill()
+    g.fillStyle = color
+    g.beginPath()
+    g.arc(0, 0, 178, 0, 2 * PI)
+    g.fill()
+    g.fillStyle = gold
+    for (let i = 0; i < 60; i++) {
+      g.rotate(PI / 30)
+      g.fillRect(-4, -166, 8, i % 5 === 0 ? 32 : 8)
+    }
+    g.rotate(0.89)
+    g.fillRect(-7, -119, 14, 141)
+    g.rotate(-2.1)
+    g.fillRect(-8, -98, 16, 114)
+    return
+  }
+  if (s === 48.5) {
+    g.fillStyle = gold
+    g.fillRect(-76, -296, 152, 86)
+    g.fillRect(-41, -213, 82, 65)
+    g.beginPath()
+    g.roundRect(-185, -163, 370, 402, 60)
+    g.fill()
+    g.fillStyle = color
+    g.fillRect(-141, -58, 282, 155)
+    g.fillStyle = '#fbe3c6'
+    g.font = '42px Georgia'
+    g.textAlign = 'center'
+    g.fillText('PARFUM', 0, 38)
+    return
+  }
+  for (let j = -1; j <= 1; j++) {
+    g.lineWidth = 25 - 6 * j
+    g.beginPath()
+    g.ellipse(58 * j, 33 * j, 171, 235, 0.53 * j, 0, 2 * PI)
+    g.stroke()
+  }
+  for (let i = 0; i < 36; i++) {
+    g.beginPath()
+    g.arc(171 * cos((i * PI) / 18), 235 * sin((i * PI) / 18), 7, 0, 2 * PI)
+    g.fillStyle = i % 2 ? '#fffef1' : '#ddae85'
+    g.fill()
+  }
+}
+function foodBanner(g) {
+  g.fillStyle = '#fff2d8'
+  g.fillRect(0, 0, 768, 768)
+  g.scale(1.89, 1)
+  g.textAlign = 'center'
+  g.font = 'bold 80px sans-serif'
+  ;['EAT', 'PLAY', 'GRILL'].forEach((t, i) => {
+    g.fillStyle = ['#2284a2', '#c45729', '#87251f'][i]
+    g.fillText(t, 201, 92 + i * 82)
+  })
+  g.translate(205, 519)
+  for (let i = 0; i < 71; i++) {
+    g.rotate(2.4)
+    g.fillStyle = ['#ebe3d6', '#40251e', '#822611', '#94a92c', '#d67835', '#f5c052'][
+      Math.min(i, 5) - (i % 4) * (i > 5 ? 1 : 0)
+    ]
+    g.beginPath()
+    g.arc(i < 2 ? 0 : 76 + 57 * sin(i * 9), 0, i === 0 ? 202 : i === 1 ? 171 : 20 + 12 * cos(i), 0, 2 * PI)
+    g.fill()
+  }
 }
 function shelters({ B, E, C, put, ball, matte, metal }) {
   const wood = 0x785034

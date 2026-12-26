@@ -84,7 +84,32 @@ export function median(r, t) {
     !(r === north && t > -17)
   )
 }
+export const streetSignals = [
+  [north, -74],
+  [south, 93],
+  [south, 188],
+  [south, 258],
+]
+export const roadSeats = [146, 237, 267]
 export function roadPass({ r, d, t }) {
+  const side = Math.sign(d)
+  if (
+    Math.abs(Math.abs(d) - r.half - 0.5) < 0.68 &&
+    streetSignals.some(([road, z]) => road === r && Math.abs(t - z - side * 3.25) < 0.72)
+  )
+    return false
+  if (r === south) {
+    if (Math.abs(d + 14.01) < 0.71 && roadSeats.some((z) => Math.abs(t - z) < 1.59)) return false
+    if (d < -13.21 && Math.abs(t - 132) < 1.16) return false
+    if (d < -14.15 && Math.abs(Math.abs(t - 218) - 2.23) < 0.61) return false
+  } else if (
+    d < -14.29 &&
+    t >= -141.45 &&
+    t < -49 &&
+    Math.abs(t + 74) > 4 &&
+    Math.abs(t + 141 - 7.6 * Math.round((t + 141) / 7.6)) < 0.46
+  )
+    return false
   if (vehicles.some(([road, x, z]) => r === road && Math.abs(t - z) < 2.48 && Math.abs(d - x) < 1.29))
     return false
   if (Math.abs(d) < 1.45 && median(r, t)) return false

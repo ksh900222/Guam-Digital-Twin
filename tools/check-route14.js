@@ -2,7 +2,7 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { avenueViews, south, station, vehicles } from '../public/route14-plan.js'
+import { avenueViews, south, station, vehicles, streetSignals, roadSeats } from '../public/route14-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -75,7 +75,20 @@ try {
     ...Array.from({ length: 120 }, (_, i) => station(south, -14.32, 68.7 + i / 10)),
     ...Array.from({ length: 72 }, (_, i) => [219 + i * 0.1, 102 - (13 + i * 0.1) * 0.3 - 4.51]),
   ]
-  const blocked = vehicles.map(([r, d, t]) => station(r, d, t))
+  const blocked = [
+    ...vehicles.map(([r, d, t]) => station(r, d, t)),
+    ...roadSeats.map((t) => station(south, -14.01, t)),
+    station(south, -14.8, 132),
+    station(south, -14.67, 220.23),
+  ]
+  // A pole belongs on the pavement just outside the zebra crossing.
+  for (const [r, t] of streetSignals) {
+    for (const side of [-1, 1]) {
+      blocked.push(station(r, side * (r.half + 0.5), t + side * 3.25))
+      open.push(station(r, side * (r.half + 0.5), t))
+    }
+  }
+  for (const t of [132, 146, 218, 237, 267]) open.push(station(south, -12, t))
   assert.deepEqual(
     await p.evaluate(
       ([open, blocked]) => [

@@ -1,3 +1,4 @@
+import { lantern, roadside } from './avenue.js'
 import * as T from './three.module.min.js'
 import {
   north,
@@ -11,16 +12,16 @@ import {
   roadFloor,
 } from './route14-plan.js'
 import { plants } from './hyatt-botany.js'
-import { pavingMap } from './mobile-detail.js'
 const pi = Math.PI,
   cream = 0xf5e9d1,
   iron = 0x333339,
   white = 0xf5f2ea,
   gold = 0xffbd36
 export function route14(scene, u, hotels, kit) {
-  const k = { ...kit, ...plants(u, kit.put), ...surfaces(u, hotels.streetAggregate), ...signs(scene, u) }
+  const k = { ...kit, ...plants(u, kit.put), ...hotels.streetFinishes, ...signs(scene, u) }
   for (const r of [north, south]) street(scene, r, k)
   buildings(scene, k)
+  roadside(scene, k)
   k.finish()
   k.frame(0, 0, 0)
   for (const [i, [r, d, t, kind]] of vehicles.entries()) {
@@ -65,131 +66,6 @@ export function route14(scene, u, hotels, kit) {
       return q ? roadFloor(q) : hotels.height(x, z, level)
     },
   }
-}
-// Model the first few metres behind the shop glass in window coordinates.
-// Muntins, door handles, canopies and the entrance steps remain real meshes.
-const shopGlass = `
- vec3 reflected = (vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz;
- vec3 eye = (vec4(normalize(vViewPosition),0.)*viewMatrix).xyz;
- vec3 n = (vec4(normal,0.)*viewMatrix).xyz;
- vec3 tangent = cross(vec3(0.,1.,0.),n);
- vec2 shift = vec2(dot(eye,tangent),eye.y)/max(.27,dot(eye,n));
- vec2 p = shopUV-1.34*shift;
- float id=fract(sin(dot(floor(shopOrigin.xz),vec2(.229,.751)))*38.);
- vec2 q=vec2(p.x+id*6.,p.y);
- float trims=smoothstep(.456,.478,abs(fract(q.x*.65)-.5));
- vec3 interior=mix(vec3(.031,.022,.018),vec3(.14,.082,.045),id);
- float ceiling=step(1.38,p.y);
- float spot=(1.-smoothstep(.046,.12,length(fract(q*vec2(.54,1.52))-.5)))*ceiling;
- float bay=fract(sin(floor(q.x*.65)*8.7+id)*719.);
- float shelf=step(.25,bay)*step(.23+.35*bay,fract(q.y*1.87))*step(-1.21,p.y)*step(p.y,.63);
- vec2 goods=floor(q*vec2(5.4,1.87));
- float tint=fract(sin(dot(goods,vec2(.94,1.7)))*82.);
- interior+=mix(vec3(.11,.052,.025),vec3(.38,.27,.15),tint)*shelf*step(.14,fract(5.4*q.x));
- float display=step(.64,bay)*step(abs(p.y-.08),.85)*step(abs(fract(q.x*.65)-.5),.367);
- vec3 poster=mix(vec3(.48,.093,.035),vec3(.062,.213,.236),step(.8,bay));
- poster+=vec3(.32,.22,.14)*step(.7,fract(p.y*7.))*step(.35,p.y);
- interior=mix(interior,poster,display);
- interior=mix(interior,vec3(.26,.197,.146),ceiling);
- interior*=1.-.78*trims;
- interior+=vec3(1.,.79,.49)*spot*2.;
- float sky = smoothstep(-.08,.4,reflected.y);
- float foliage=sin(reflected.x*22.+reflected.z*9.)*.07+sin(reflected.z*42.)*.05;
- vec3 viewColor=mix(vec3(.031,.058,.041),vec3(.28,.41,.54),smoothstep(.05,.17,reflected.y+foliage));
- float f=.18+.72*pow(1.-max(0.,dot(eye,n)),3.);
- outgoingLight=.32*outgoingLight+mix(interior*(.42+.64*dusk),viewColor*(1.-.96*dusk),f+.18*sky);
-`
-function surfaces(u, aggregate) {
-  const map = pavingMap('street')
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.colorSpace = T.SRGBColorSpace
-  const paving = new T.MeshLambertMaterial({ map })
-  const pane = new T.MeshPhongMaterial({ shininess: 64, specular: 0x75879a })
-  const lit = new T.MeshLambertMaterial()
-  // Project the existing concrete detail in metres, including end walls and eaves.
-  const plaster = new T.MeshLambertMaterial({ map: aggregate })
-  plaster.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace(
-      '#include <uv_vertex>',
-      `
-      #include <uv_vertex>
-      #ifdef USE_MAP
-      vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
-      vec3 axis=abs(normalize(mat3(instanceMatrix)*normal));
-      vMapUv=(axis.y>.65?p.xz:vec2(axis.x>axis.z?p.z:p.x,p.y))*.24;
-      #endif
-    `,
-    )
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      #ifdef USE_MAP
-        float grain=texture2D(map,vMapUv).r;
-        float stain=texture2D(map,vMapUv*.32).r;
-        diffuseColor.rgb*=.765+.24*smoothstep(.02,.47,grain)+.145*smoothstep(.085,.316,stain);
-      #endif
-    `,
-    )
-  }
-  const asphalt = new T.MeshLambertMaterial({ map: aggregate })
-  // Light footprints use the same staggered lamp stations as the fixtures.
-  const streetLamps = [north, south].flatMap((r) =>
-    r.trees.map((t, i) => station(r, (i % 2 ? -1 : 1) * (r.half - 0.57), t)),
-  )
-  for (const [name, m] of Object.entries({ pane, lit, paving, asphalt })) {
-    m.customProgramCacheKey = () => 'r14-' + name
-    m.onBeforeCompile = (s) => {
-      s.uniforms.dusk = u.night
-      let code = 'outgoingLight+=diffuseColor.rgb*(.35+2.4*dusk);'
-      const vary = 'varying vec2 shopUV; varying vec3 shopOrigin;\n'
-      s.vertexShader =
-        vary +
-        s.vertexShader.replace(
-          '#include <uv_vertex>',
-          `
-        #include <uv_vertex>
-        shopUV=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-        shopOrigin=instanceMatrix[3].xyz;
-        #ifdef USE_MAP
-          vMapUv=(instanceMatrix*vec4(position,1.)).xz*.38;
-        #endif`,
-        )
-      let prefix = vary + 'uniform float dusk;\n'
-      if (m === pane) code = shopGlass
-      if (m === asphalt && aggregate) {
-        s.fragmentShader = s.fragmentShader.replace(
-          '#include <map_fragment>',
-          `
-          float gritFine=texture2D(map,vMapUv).r;
-          float repair=texture2D(map,vMapUv*.12).r;
-          float tracks=abs(abs(mod(abs(shopUV.x)-1.25,4.)-2.)-.80);
-          diffuseColor.rgb*=.69+.41*smoothstep(.06,.42,gritFine)+.27*smoothstep(.08,.38,repair);
-          diffuseColor.rgb*=.89+.11*smoothstep(.08,.52,tracks);
-        `,
-        )
-      }
-      if (m === paving || m === asphalt) {
-        s.uniforms.streetLamps = { value: streetLamps.map((p) => new T.Vector2(...p)) }
-        prefix += 'uniform vec2 streetLamps[' + streetLamps.length + '];\n'
-        code = `
-       vec2 p=(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz).xz;
-       float grit=fract(sin(dot(floor(p*480.),vec2(1.89,3.717)))*429.);
-       outgoingLight*=.95+.10*grit;
-       if(dusk>.001){
-        float litRoad=.054;
-        for(int i=0;i<${streetLamps.length};i++){
-          vec2 d=streetLamps[i]-p;
-          float t=max(0.,1.-.006*dot(d,d));
-          litRoad+=.79*t*t*t;
-        }
-        outgoingLight+=dusk*litRoad*diffuseColor.rgb*vec3(1.,.72,.44);
-       }`
-      }
-      s.fragmentShader =
-        prefix + s.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>')
-    }
-  }
-  return { pane, lit, paving, asphalt, plaster }
 }
 // All shop names and compact traffic signs share one small canvas.
 function signs(scene, u) {
@@ -267,7 +143,7 @@ function street(scene, r, k) {
     ...new Set([
       ...starts,
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [110, 193, 208, 258] : []),
+      ...(r === south ? [110, 193, 208, 215.2, 220.8, 258] : []),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -277,7 +153,7 @@ function street(scene, r, k) {
     const cross = r.crossings.some((q) => Math.abs(q - t) < 2.2)
     const split = median(r, t)
     band(0, a, b, 2 * W, 1, -0.16, 0x555457, k.asphalt)
-    if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x809342)
+    if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
       const drive = side < 0 && r === south && ((t >= 98 && t < 110) || (t >= 193 && t < 208))
       const back = drive ? 9 : 6
@@ -288,19 +164,28 @@ function street(scene, r, k) {
         back,
         0.92,
         drive ? -0.082 : cross ? -0.15 : 0,
-        drive ? 0x827e78 : 0xc48269,
+        drive ? 0x827e78 : 0xede6df,
         drive ? k.asphalt : paving,
       )
-      if (!drive && !cross) band(side * W, a, b, 0.21, 0.19, 0.012, 0xf0bb74)
+      if (!drive && !cross) {
+        band(side * W, a, b, 0.21, 0.19, 0.012, 0xb9ac95, k.plaster)
+        band(side * (W - 0.28), a, b, 0.36, 0.012, -0.153, 0x897e70, k.plaster)
+        band(side * (W + 0.19), a, b, 0.21, 0.022, 0.006, 0xcab9aa, k.plaster)
+        if (side < 0 && r === north && t < -43) band(-W - 9.05, a, b, 6.22, 1.55, -0.038, 0x779553, k.plaster)
+        if (side < 0 && (r === south || t < -52) && !(r === south && Math.abs(t - 218) < 2.8)) {
+          band(-W - 5.12, a, b, 1.82, 0.067, 0.027, 0x759434, k.plaster)
+          band(-W - 4.18, a, b, 0.09, 0.08, 0.029, 0xac9b7e)
+        }
+      }
       if (cross) band(side * (W + 4.1), a, b, 4, 0.159, 0, 0xe1ad77, paving)
       if (split) band(side * 1.22, a, b, 0.18, 0.16, -0.009, 0xcbb08a)
       if (!cross) {
-        band(side * (W - 0.31), a, b, 0.108, 0.009, -0.148, white)
+        band(side * (W - 0.31), a, b, 0.108, 0.009, -0.148, 0xd9d2c6, k.plaster)
         band(side * (split ? 1.45 : 0.17), a, b, 0.122, 0.009, -0.148, gold)
       }
     }
   }
-  if (r === south) B(-12.32, 3.86, 77, 5.53, 0.8, 2, 0xc48269, 0, paving)
+  if (r === south) B(-12.32, 3.86, 77, 5.53, 0.8, 2, 0xede6df, 0, paving)
   // Painted arrows on the approaches face the direction of travel.
   for (const t of r.crossings) {
     for (const side of [-1, 1]) {
@@ -326,13 +211,25 @@ function street(scene, r, k) {
         )
       }
     }
-    for (let d = -W + 0.6; d < W; d += 1.04) band(d, t - 1.8, t + 1.8, 0.51, 0.013, -0.145, white)
+    for (let d = -W + 0.6; d < W; d += 1.04)
+      band(d, t - 1.8, t + 1.8, 0.51, 0.013, -0.145, 0xe2dcd0, k.plaster)
     for (const side of [-1, 1])
       band(side * W * 0.515, t + side * 3.2 - 0.19, t + side * 3.2 + 0.19, W * 0.87, 0.013, -0.145, white)
   }
   for (let t = lo + 2; t < hi - 3; t += 5.7)
     if (r.crossings.every((q) => Math.abs(q - t) > 5.2))
       for (const s of [-1, 1]) band(s * W * 0.562, t - 1.25, t + 1.25, 0.112, 0.011, -0.146, white)
+  // Flush covers and double gutters interrupt the long runs of pavers.
+  for (let t = lo + 5; t < hi - 2; t += 12.52) {
+    if (r.crossings.some((a) => Math.abs(t - a) < 5)) continue
+    const [off, h, m] = section(r, t)
+    const tilt = -Math.atan2(section(r, t + 1)[1] - h, Math.hypot(1, m))
+    const x = off + W + 1.69
+    put(pole, x, h + 0.001, t, 0.33, 0.012, 0.33, 0x524b43, Math.atan(m), undefined, tilt)
+    put(pole, x, h + 0.006, t, 0.294, 0.009, 0.294, 0x746e63, Math.atan(m), k.plaster, tilt)
+    for (let j = -2; j <= 2; j++)
+      band(W + 1.69, t + j * 0.076 - 0.012, t + j * 0.076 + 0.012, 0.43, 0.006, 0.013, 0x4d4741)
+  }
   for (const [i, t] of r.trees.entries()) {
     const [off, h, slope] = section(r, t)
     for (const s of [-1, 1]) {
@@ -342,23 +239,30 @@ function street(scene, r, k) {
         palm(x, t, 6.8 + 1.2 * Math.sin(t), 0.86, false, h - 0.37, true, 1, false, 1, 1, 0.2)
         for (let j = -1; j <= 1; j++) plant(x, h + 0.15, t + j * 0.57, 0.51, 0.65, j, 0x87a134)
       } else {
-        put(pole, x, h + 3.5, t, 0.081, 7, 0.081, iron)
-        put(pole, x, h + 0.49, t, 0.164, 1, 0.164, iron)
-        B(x - s * 0.81, h + 6.97, t, 1.78, 0.081, 0.09, iron)
-        B(x - s * 1.62, h + 7.04, t, 1, 0.21, 0.51, iron)
-        B(x - s * 1.62, h + 6.917, t, 0.87, 0.05, 0.42, 0xffdfab, 0, lit)
-        B(x + s * 0.56, h + 4.7, t, 0.93, 2.02, 0.056, i % 3 ? 0x017c87 : 0xbc492d)
-        B(x + s * 0.56, h + 5.63, t, 1, 0.08, 0.08, cream)
-        for (let j = -1; j <= 1; j++) B(x + s * 0.56, h + 4.2 + j * 0.15, t, 0.66, 0.064, 0.078, cream)
-        B(x + s * 0.56, h + 5.02, t, 0.4, 0.42, 0.064, 0xebad45, 0, undefined, 0, 0.785)
+        lantern(k, x, h, t, s, slope)
       }
+      k.contact(
+        put,
+        x,
+        h + 0.003,
+        t,
+        1.85,
+        1.9,
+        Math.atan(slope),
+        -Math.atan2(section(r, t + 1)[1] - h, Math.hypot(1, slope)),
+      )
       const d = s * (W - 0.68)
       band(d, t + 1, t + 1.84, 0.47, 0.012, -0.144, iron)
       for (let j = 0; j < 6; j++)
         band(d, t + 1.03 + j * 0.14, t + 1.075 + j * 0.14, 0.44, 0.014, -0.14, 0x939598)
     }
-    if (median(r, t))
-      for (let j = -1; j <= 1; j++) plant(off + j * slope, h - 0.07, t + j, 0.85, 0.77, i + j, 0x6d8c39)
+    if (median(r, t)) {
+      for (let j = -2; j <= 2; j++) {
+        const [shift, Y] = section(r, t + j)
+        k.trees.clump(shift, Y - 0.19, t + j, 1.21, 0.66 + 0.15 * Math.cos(i + j), i + j)
+        plant(shift + 0.51, Y - 0.06, t + j, 0.47, 0.56, i + j, 0x9cb646)
+      }
+    }
   }
   flush(scene, true)
 }
@@ -439,6 +343,15 @@ function buildings(scene, k) {
     B(a, 22.4, -2.5, 9.62, 33, 4.55, 0xeadfc5)
     for (let i = 0; i < 10; i++) {
       B(a, 7.42 + i * 3.14, -0.17, 7.77, 2.26, 0.17, 0x334457)
+      for (let room = 0; room < 4; room++) {
+        const x = a + 2.01 * (room - 1.5),
+          h = 7.42 + i * 3.14
+        const key = Math.sin(i * 9 + j * 3 + room * 57)
+        if (key > 0.63) B(x, h, -0.062, 1.73, 2.14, 0.066, key > 0.92 ? 0x997551 : 0x735339, 0, lit)
+        for (const d of [-0.72, 0, 0.72]) B(x + d, h, -0.013, 0.044, 2.17, 0.064, iron)
+        B(x, h - 0.25, 0.815, 2.01, 0.044, 0.052, iron)
+        B(x, h - 0.65, 0.815, 0.052, 0.8, 0.052, iron)
+      }
       B(a, 6.3 + i * 3.14, 0.21, 9.9, 0.28, 1.51, cream)
     }
     for (let i = -2; i <= 2; i++) B(a + i * 2.01, 21.71, 0.2, 0.237, 32.24, 0.89, cream)
@@ -706,13 +619,5 @@ function buildings(scene, k) {
   B(0, 2.97, 0.14, 6.6, 0.16, 1.72, iron)
   B(0, 2.79, 0.921, 6.38, 0.4, 0.183, 0xa43426)
   sign(0, 2.8, 1.033, 5.54, 0.4, 'TUMON   •   BUS STOP', '#9d3526')
-  for (const t of [16, 39, 65]) {
-    lot(south, 14.55, t)
-    for (let i = -1; i <= 1; i++) {
-      B(i * 2.73, 2.13, 0.23, 2.69, 4.21, 0.19, 0x222b35, 0, pane)
-      B(i * 2.73, 4.52, 0.32, 2.76, 0.23, 1.17, stone)
-      B(i * 2.73, 4.371, 0.63, 0.78, 0.06, 0.18, 0xffddb9, 0, lit)
-    }
-  }
   flush(scene, true)
 }

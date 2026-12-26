@@ -206,10 +206,10 @@ export function boulevard(ctx) {
   ]) {
     const l = roadside(a),
       r = roadside(b)
-    slope(162.5, 181.6, a, b, l - 0.16, r - 0.16, 0x585656)
+    slope(162.5, 181.6, a, b, l - 0.16, r - 0.16, 0x585656, ctx.road.asphalt)
     slope(162.5, 181.6, a, b, l - 0.43, r - 0.43, 0x75635a, matte, 1.28)
     slope(157.54, 162.49, a, b, l - 0.277, r - 0.277, 0x615046, matte, 1.6)
-    slope(181.6, 187.4, a, b, l, r, 0xad5c55)
+    slope(181.6, 187.4, a, b, l, r, white, ctx.road.paving)
     if (a > 7) slope(160.39, 162.5, a, b, l, r, white, paint)
     if (a < 62) slope(157.49, 160.45, Math.max(a, 34.78), b, l + 0.002, r + 0.002, white, paint)
     if (a === 7) slope(160.39, 162.5, 21, b, l, r, white, paint)

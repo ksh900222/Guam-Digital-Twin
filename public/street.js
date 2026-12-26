@@ -254,7 +254,7 @@ export function street(scene, kit, panel, u) {
     doors.push([group, side])
     scene.add(group)
   }
-  intersection({ box, orb, pad, cyl, deck, put, pole, matte, blue, black, light })
+  intersection({ asphalt: kit.streetFinishes.asphalt, box, orb, pad, cyl, deck, put, pole, matte, blue, black, light })
   streetscape({ box, orb, pad, cyl, image, deck, put, pole, ball, matte, pane, light, blue, black })
   flush(scene, true)
   frame(0, 0, 0)
@@ -450,11 +450,11 @@ function streetscape({ box, orb, pad, cyl, image, put, pole, ball, matte, pane, 
 // The two diagonals meet at the existing Pale San Vitores bend (190,-136).
 // Keep the kerb, crosswalk markings, vehicle bays and background fronts on
 // this grid so they do not slide relative to each other in a reverse view.
-function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black, light }) {
+function intersection({ asphalt, box, cyl, orb, pad, deck, put, pole, matte, blue, black, light }) {
   const tar = 0x52535a,
     paint = 0xf4ecdd
   const line = (a, v, c, d, w, y, h, t) =>
-    box((a + c) / 2, y, (v + d) / 2, Math.hypot(a - c, v - d), h, w, t, matte, Math.atan2(d - v, c - a))
+    box((a + c) / 2, y, (v + d) / 2, Math.hypot(a - c, v - d), h, w, t, t === tar ? asphalt : matte, Math.atan2(d - v, c - a))
   function road(a, v, c, d, width) {
     const length = Math.hypot(c - a, d - v),
       dx = (c - a) / length,
@@ -485,7 +485,7 @@ function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black,
   road(32, -6.84, 0, 36.4, 18)
   road(-6.925, 46.232, 0, 36.4, 18)
   road(50.4, 67.4, 0, 36.4, 14)
-  box(0, -0.154, 36.4, 19, 0.018, 16.21, tar)
+  box(0, -0.154, 36.4, 19, 0.018, 16.21, tar, asphalt)
   deck(
     [
       [-28, 8.39],

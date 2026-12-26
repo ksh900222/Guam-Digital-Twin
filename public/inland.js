@@ -294,7 +294,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   }
   for (const [u, v, w, d, h, a] of blocks) {
     const [x,z]=local(u,v), yaw=.59-a
-    if (u===581 || u===602 || v===566 || v===542 || v===484) {
+    if (u===450 || u===365 || u===581 || u===602 || v===566 || v===542 || v===484) {
       // These proxy roofs are replaced by the traced hotel and garage.
       footprints.push([x,z,w,d,yaw])
       for(let i=0;i<9;i++)rand()
