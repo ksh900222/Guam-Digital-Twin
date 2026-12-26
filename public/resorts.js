@@ -1068,7 +1068,7 @@ export async function resorts(scene, u) {
     traffic(u,put),
   ])
 
-  await inland(scene, { block, put, frame, flush, cliff })
+  await inland(scene, { block, put, frame, flush, cliff, trees })
   architecture({ put, block, box, pole, ball, frame, matte, flush }, scene, u)
   const vegetationSeed = seed
   // The two white wings turn towards the play court in the aerial

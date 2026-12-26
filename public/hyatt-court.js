@@ -12,7 +12,14 @@ export function limestone(u) {
       y = p.getY(i),
       z = p.getZ(i)
     const d = 1 + 0.099 * sin(9 * x + 2 * y) * cos(8 * z - 3 * y) + 0.072 * sin(15 * y + 3 * z + 4 * x)
-    p.setXYZ(i, x * d, y * (d + 0.18 - 0.22 * y * y), z * d)
+    // Bedding planes, with fractured horizontal ledges and flatter tops.
+    const shoulder = 1.04 - 0.19 * y * y
+    p.setXYZ(
+      i,
+      x * d * shoulder,
+      y * (d + 0.19 - 0.21 * y * y) + 0.051 * sin(20 * y + 2 * x),
+      z * d * shoulder,
+    )
   }
   // IcosahedronGeometry has split corners. Average coincident normals
   // while retaining the irregular silhouette.
@@ -45,10 +52,22 @@ export function limestone(u) {
       float layer=sin(w.y*17.+3.*tint+4.*crack+w.z*.65);
       float fault=smoothstep(.78,1.,layer)*smoothstep(.22,.55,grain);
       float wetLine=smoothstep(3.65,4.47,w.y+.14*grain);
-      outgoingLight*=.58+.44*wetLine-.21*fault;
+      float fissure=1.-smoothstep(.018,.048+fwidth(crack),abs(crack-.22+.1*sin(7.*uv.y)));
+      float face=texture2D(stain,vec2(uv.y,uv.x)*5.8).r;
+      float shadow=smoothstep(-.82,.52,N.y);
+      outgoingLight*=(.58+.44*wetLine-.21*fault)*(.76+.28*shadow)*(.83+.68*face-.21*fissure);
       float dry=smoothstep(3.58,4.38,w.y-.27*crack);
       outgoingLight*=mix(vec3(.32,.42,.38),mix(vec3(1.),vec3(.48,.68,.32),moss),dry)*
       (.21+.71*grain+.61*crack+.18*tint)*(.77+.23*N.y);
+      // Break up broad highlights on the wet limestone at swimming height.
+      vec2 rockUV=vec2(.77*w.x+.63*w.z, w.y+.16*w.x-.21*w.z);
+      float pits=texture2D(stain,rockUV*vec2(1.87,3.31)).r;
+      float band=sin(27.*rockUV.y+7.*tint+3.*pits);
+      float chips=fract(sin(dot(floor(rockUV*142.),vec2(35.13,73.53)))*3191.);
+      float close=1.-smoothstep(.42,1.6,length(fwidth(rockUV)*142.));
+      outgoingLight*=.94+.12*band+.68*(pits-.45)+close*(chips-.5)*.58;
+      outgoingLight+=diffuseColor.rgb*vec3(.46,.49,.48)*(1.-.97*night)*
+        smoothstep(.61,.78,.62*pits+.21*face+.17*chips*close)*(.36+.64*shadow);
       vec3 lamp=vec3(w.x-38.31-1.18*(w.z-196.),w.y-5.97,abs(w.z-196.)-1.65);
       outgoingLight+=night*diffuseColor.rgb*(vec3(.58,.31,.12)*exp(-.16*dot(lamp,lamp))+vec3(.013,.047,.067)*(1.-wetLine));
       #include <opaque_fragment>`,

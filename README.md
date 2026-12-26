@@ -20,9 +20,13 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 큰길을 향한 외관과 보행 구간을 [JP 슈퍼스토어](https://www.visitguam.com/listing/jp-superstore/889/), [메스클라 도스](https://www.iguam.jp/jp/restaurant/MESKLA_DOS_TUMON), [파크 아케이드](https://www.guam.co.kr/en/restaurant/ONIGIRI_SEVEN_JAPANESE_FOOD_STAND?p=japanese) 사진에 맞춰 구성했습니다. 도로 높이와 건물 치수, 점포의 진열과 야간 조명은 추정했습니다. 리프에서 하얏트까지 네 차로를 따라 차량 28대가 이동합니다. 차선 변경과 교차로 회전은 구현하지 않았습니다. 속도와 신호 주기는 추정값입니다. 괌 시각을 고정해도 신호와 차량은 함께 움직입니다.
 
-로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 이동, 항공뷰와 아홉 산책 경로를 검사합니다.
+로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 이동, 항공뷰와 10개 산책 경로와 주요 구간 역방향를 검사합니다.
 
-[리프에서 하얏트까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-coast&auto=1&time=13:00&speed=0) · [맞은편 상가 쪽 북행](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shops&auto=1&time=13:00&speed=0) · [이전 버전 770322e](https://ksh900222.github.io/Guam-Digital-Twin/classic/?place=r14-jp&time=13:00&speed=0)
+[리프에서 하얏트 로비와 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-resort&auto=1&time=13:00&speed=0) · [하얏트 정문에서 출발](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-hyatt&auto=1&time=13:00&speed=0)
+
+[더 플라자 남관](https://www.youtube.com/watch?v=n2EjWs5Fxbo&t=1042s), [14번 도로에서 본 정문](https://www.youtube.com/watch?v=AeFIPKulqjk&t=186s), [차량 승하차장](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=50s), [수영장 아치와 폭포](https://www.youtube.com/watch?v=1fd2MkDkezM&t=392s)를 참고했습니다. 영상에 안 보이는 진입로의 곡률과 경사, 상가의 내부와 업종 표기, 수목 위치와 수로 치수는 추정했습니다. 수영을 허용한 뒤 물에서 아치로 접근하면 다리 아래를 통과할 수 있습니다.
+
+[해변 쪽 보도 종주](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-coast&auto=1&time=13:00&speed=0) · [맞은편 상가 쪽 북행](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shops&auto=1&time=13:00&speed=0) · [이전 버전 770322e](https://ksh900222.github.io/Guam-Digital-Twin/classic/?place=r14-jp&time=13:00&speed=0)
 
 ### 거리의 상세 표현과 측정
 
@@ -39,7 +43,7 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 [정문에서 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-arrival&time=13:00&auto=1&speed=0) · [로비](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-lobby&time=13:00&speed=0) · [분수에서 본 객실동](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-fountain&time=13:00&speed=0) · [두짓타니 해변에서 걸어가기](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-coast&time=13:00&auto=1&speed=0)
 
-위치 이동에서 **하얏트**를 선택하면 12개 시점으로 갈 수 있다. 정문과 로비, 라운지, 단차가 있는 정원, 분수 옆 보도, 리버풀 다리, 해변 계단이 이어진다. 델리와 연회장 앞 회랑은 로비 양쪽으로 나뉜다. 실내 탐색 범위는 로비가 있는 진입층의 공용부이며 상층 객실과 연회장 안쪽은 포함하지 않는다.
+위치 이동에서 **하얏트**를 선택하면 13개 시점으로 갈 수 있다. 정문과 로비, 라운지, 단차가 있는 정원, 분수 옆 보도, 리버풀 다리, 해변 계단이 이어진다. [물놀이 풀](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-slide&time=13:00&speed=0)에선 [영상 속 낮은 슬라이드](https://www.youtube.com/watch?v=1fd2MkDkezM&t=371s)와 돌 화단을 볼 수 있다. 작은 풀과 슬라이드의 정확한 위치는 추정했으며 탑승 기능은 없다. 델리와 연회장 앞 회랑은 로비 양쪽으로 나뉜다. 실내 탐색 범위는 로비가 있는 진입층의 공용부이며 상층 객실과 연회장 안쪽은 포함하지 않는다.
 
 [현장 영상의 로비와 상점가](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=115s), [수영장과 정원](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=535s), [호텔 연회장 도면](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/home/GUAMHFloorPlan.pdf), [시설 소개](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/archive/HyattRegencyGuamFactSheetEN05152018.pdf), [Esri 위성영상](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)을 대조했다. 연회장 도면은 건물 전체 평면을 보여 주지 않는다. 영상의 컷 사이 거리와 연결 방향, 외벽 길이, 계단 수, 수면 경계와 조명은 추정했다. 기존 두짓타니와 예배당 공간을 보존하려고 인접 객실동과 수로의 북쪽 끝을 조정했다.
 

@@ -583,8 +583,10 @@ try {
       const [x,z]=outside(0,15+i/10)
       if(!grounds.allowed(x,z,x,z,false,1))throw Error('North apron disconnected '+[x,z])
     }
+    const [laneX,laneZ]=southAt(1.4,48)
+    if(!grounds.allowed(laneX,laneZ,laneX,laneZ,false,0)) throw Error('South carriageway blocked')
     for(const [x,z,level] of [
-      ...[[-6.07,3.68],[-8.51,2.58],[-1.84,15.9],[1.4,48],[-1.82,1.87],
+      ...[[-6.07,3.68],[-8.51,2.58],[-1.84,15.9],[-1.4,48],[-1.82,1.87],
         ...shadeRows.map(s=>[-2.67,s]),...terraces.map(([a,b,d])=>[d,(a+b)/2])]
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[147.72,-7.06,0],

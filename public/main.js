@@ -36,7 +36,7 @@ import {
   advanceFloor,
   hotelLook,
 } from './hotel-route.js'
-import { hyattViews, hyattLook, onSite } from './hyatt-plan.js'
+import { hyattViews, hyattLook, onSite, underArch, deck as riverDeck } from './hyatt-plan.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -472,6 +472,7 @@ const strolls = [
 let route = [],
   guide = false
 let normalFov = 64
+let belowArch = false
 let level = 0,
   safeLevel = 0
 let preset = -1,
@@ -616,6 +617,7 @@ function toggleFree(enabled) {
     safeX = x
     safeZ = z
   } else {
+    belowArch = belowArch && underArch(safeX,safeZ)
     level = safeLevel
     x = safeX
     z = safeZ
@@ -626,6 +628,7 @@ function toggleFree(enabled) {
 free.onchange = () => toggleFree(free.checked)
 passage.onclick = () => toggleFree(!free.checked)
 function teleport(i) {
+  belowArch = false
   aerial(false)
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
   document.querySelector('[data-place="' + i + '"]').setAttribute('aria-current', 'location')
@@ -1037,9 +1040,9 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: grounds.height(x, z, level),
+    height: belowArch ? riverDeck : grounds.height(x, z, level),
     eyeHeight,
-    inWater: grounds.inPool(x, z),
+    inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
     frames: renderer.info.render.frame,
     district: stream.stats.world && { ...stream.stats.world },
@@ -1071,10 +1074,15 @@ function render(now) {
   let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
     dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
   // If switched off while in a pool, let the walker reach the bank.
-  const wading = $('wade').checked || grounds.inPool(x, z)
+  const wading = $('wade').checked || belowArch || grounds.inPool(x, z)
   const bypass = free.checked && !auto
-  const pass = (a, b) =>
-    bypass ? grounds.explorable(a, b, level, x, z) : grounds.allowed(a, b, x, z, wading, level)
+  // Only enter the lower passage from water. A deck walker cannot
+  // fall through the bridge or emerge through a balustrade.
+  const pass = (a, b) => {
+    if (belowArch) return underArch(a,b) || (Math.abs(b-209)>=2.16 && grounds.inPool(a,b))
+    if (underArch(a,b) && grounds.inPool(x,z)) return true
+    return bypass ? grounds.explorable(a,b,level,x,z) : grounds.allowed(a,b,x,z,wading,level)
+  }
   if (auto && route.length) {
     const [a, b] = route[0],
       d = Math.hypot(a - x, b - z)
@@ -1143,6 +1151,7 @@ function render(now) {
       else if (a && pass(x + a, z)) x += a
       else break
     }
+    belowArch = underArch(x,z) && (belowArch || grounds.inPool(lastX,lastZ))
     level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
   }
   const stride = Math.hypot(x - oldX, z - oldZ)
@@ -1173,12 +1182,12 @@ function render(now) {
     travelled = 0
   }
   phase += stride * 4.15
-  const swimming = grounds.inPool(x, z)
+  const swimming = belowArch || grounds.inPool(x, z)
   if (preset !== 36 && preset !== 65) {
     const waterEye = z>166 ? .52 : inSplash(x, z) ? 1.37 : entryEye(x, z)
     eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
   }
-  const floor = grounds.height(x, z, level)
+  const floor = belowArch ? riverDeck : grounds.height(x, z, level)
   floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
     x,

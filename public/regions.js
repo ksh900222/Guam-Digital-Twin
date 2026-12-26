@@ -239,7 +239,11 @@ export function regions(scene, renderer, u, grounds) {
     if (updateDetail) updateDetail(p, aim, frustum)
     // Street-level sightlines end at the resort podium. Keep the tower,
     // roof and tall canopy batches visible, including from above the street.
-    const street = x > 146 && y < 23 && (z < 145 || x > 208)
+    const street = x > 146 && y < 23 && (z < 145 || x > 170)
+    // The neighbouring resort pools and low courtyard batches are screened
+    // by the podium from the Hyatt garden, including in its water mirror.
+    const hyattGarden = z > 167 && z < 265 && x > 24 && x <= 170 && y < 12
+    u.poolsHidden = street || hyattGarden
     u.streetLevel = street
     u.shoreDetail?.(street)
     if (street) u.streetBlocks?.update(p, frustum)
@@ -298,7 +302,9 @@ export function regions(scene, renderer, u, grounds) {
       const limit = r.room ? (r.tiny ? 44 : 96) : mesh.userData.span < 0.28 ? 72 : r.tiny ? 113 : Infinity
       r.sleep = d > limit + (r.sleep ? 0 : 9)
       const cross = r.room && ((thani && box.max.z < 90) || (beach && box.min.z > 45))
-      mesh.visible = !r.sleep && !cross
+      const screened = hyattGarden && box.max.z < 146 && box.max.y < 15 &&
+        box.min.x > 8 && (d > 67 || r.room)
+      mesh.visible = !r.sleep && !cross && !screened
       if (r.deferred) {
         // Only static non-casters enter this path. With planar/cube
         // reflections enabled, retain the original multi-camera visibility.

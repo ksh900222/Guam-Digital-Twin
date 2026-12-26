@@ -2964,11 +2964,11 @@ export async function gardens(scene, u, kit) {
     height,
     reflect(renderer, camera) {
       updateDoors(renderer, camera)
-      // Both pools are behind the hotel podium from the Route 14 sidewalk.
+      // The hotel podium hides both pools from Route 14 and the Hyatt garden.
       // Pass zero to clear the mirror weights, including after a teleport.
       if (!u.streetLevel) light(renderer, camera)
-      water.reflect(renderer, camera, u.streetLevel ? 0 : 1)
-      playWater.reflect(renderer, camera, u.streetLevel ? 0 : 1 - T.MathUtils.smoothstep(camera.position.z, 6, 21))
+      water.reflect(renderer, camera, u.poolsHidden ? 0 : 1)
+      playWater.reflect(renderer, camera, u.poolsHidden ? 0 : 1 - T.MathUtils.smoothstep(camera.position.z, 6, 21))
     },
   }
 }

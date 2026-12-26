@@ -44,6 +44,27 @@ try {
       then=performance.now()
       return results
     }
+    window.crossArch=()=>{
+      teleport(hyattStart)
+      window.fastWalk=true
+      x=47.2; z=213; yaw=0
+      $('wade').checked=true
+      const samples=[]
+      for(const key of ['KeyW','KeyS']){
+        keys.add(key)
+        for(let i=0;i<94;i++){
+          render(then+50)
+          const {z,inWater,height}=state()
+          samples.push([z,inWater,height])
+        }
+        keys.delete(key)
+      }
+      $('wade').checked=false
+      window.fastWalk=false
+      teleport(hyattStart)
+      then=performance.now()
+      return samples
+    }
     window.read=state
     window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
     `
@@ -75,6 +96,11 @@ try {
       pass(128, 202, false),
     ]),
     [true, false, true, true],
+  )
+  const swim = await p.evaluate(() => window.crossArch())
+  assert(
+    swim[93][0] < 206 && swim.at(-1)[0] > 212 && swim.every(([, wet, h]) => wet && h === 3.62),
+    'Swim beneath the deck in both directions',
   )
   // The grotto spans a dry path and a parallel swimming lane. Both
   // must remain passable when the edge stones and beds are regenerated.

@@ -98,9 +98,13 @@ function inside(x, z, p) {
   }
   return hit
 }
+export const flume = { x: 65.4, z: 181.47, angle: -0.99 }
 // The walking tour at 14:15 shows a continuous dry ledge under the arch.
 // The bank curves away from the water at the back of the opening.
 export const grottoWall = (z) => 32.1 + 1.18 * (z - 193)
+export const archHeight = (x) => deck + 1.62 * Math.sin((Math.PI * (x - 40)) / 14)
+// Water and walkway overlap in plan, but have independent entrances.
+export const underArch = (x, z) => x >= 45.35 && x <= 49.15 && Math.abs(z - 209) < 2.16
 export const onBridge = (x, z) => x >= 40 && x <= 54 && Math.abs(z - 209) < 1.43
 export const wet = (x, z) =>
   x > 31 && x < 97 && z > 169 && z < 248 && !onBridge(x, z) && pools.some((p) => inside(x, z, p))
@@ -179,7 +183,7 @@ export const hyattViews = [
   shot('foyer', '연회장 앞 유리 회랑', event, at(30, 23)),
   shot('garden', '라운지에서 정원으로', complete.slice(9), at(-34, 0), -0.16),
   shot('fountain', '중앙 분수와 객실동', [at(-51, 0), at(-46, 10.5), ...hotel.slice(9)], at(0, 0), 0.185),
-  shot('bridge', '리버풀 아치교', hotel.slice(4), [26, 203], -0.18),
+  shot('bridge', '리버풀 아치교와 돌폭포', hotel.slice(4), [47.3, 198], -0.21),
   shot(
     'pool',
     '야외 수영장',
@@ -188,6 +192,21 @@ export const hyattViews = [
     0.22,
   ),
   shot('beach', '해변에서 로비로', hotel, [47, 209], 0.12),
+  shot(
+    'slide',
+    '하얏트 물놀이 풀',
+    [
+      [57.6, 186.95],
+      [57.38, 190.8],
+      [57.16, 195.95],
+      [57.34, 201.56],
+      [56.16, 206.75],
+      [56, 209],
+      ...garden.slice(4),
+    ],
+    [flume.x, flume.z],
+    0.012,
+  ),
   shot('coast', '두짓타니에서 하얏트로', [[3, 155], [3, 182], ...hotel], [7, 211], 0.04),
 ]
 // Follow the cross axis on the stairs but glance towards the fountain on
@@ -217,7 +236,7 @@ export function onSite(x, z) {
 export function floor(x, z, sand) {
   if (x < 13) return sand
   if (x < 22) return sand + (deck - sand) * Math.min(1, (x - 13) / 9)
-  if (onBridge(x, z)) return deck + 0.86 * Math.sin((Math.PI * (x - 40)) / 14)
+  if (onBridge(x, z)) return archHeight(x)
   const [u, v] = local(x, z)
   if (u >= -14) return lobby
   if (u > -24 && Math.abs(v) < 4)
@@ -264,6 +283,14 @@ export function access(x, z, coast, wade, free, objects) {
     (z > 192.8 && z < 199.3 && (Math.abs(x - grottoWall(z)) < 1.86 || (x > 49.4 && x < 55.3)))
   )
     return false
+  if (Math.abs(z - 209) < 3.36 && ((x > 41.55 && x < 45.29) || (x > 49.21 && x < 52.47))) return false
+  if (x > 59 && x < 76 && z < 188) {
+    const dx = x - flume.x,
+      dz = z - flume.z,
+      c = Math.cos(flume.angle),
+      s = Math.sin(flume.angle)
+    if (Math.abs(dx * c - dz * s) < 4.01 && dx * s + dz * c < 0.47) return false
+  }
   if (wet(x, z)) return wade
   if (beds.some(([a, b]) => Math.abs(a - x) < 1.8 && Math.abs(b - z) < 1.85)) return false
   if (inBox(-35, 0, 6.45, 8.45) || inBox(-35, 0, 8.45, 4.45)) return false

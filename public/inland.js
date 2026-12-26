@@ -1,4 +1,4 @@
-import { corridor, north, south, station, curveAt } from './route14-plan.js'
+import { drive, corridor, north, south, station, curveAt } from './route14-plan.js'
 import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
@@ -140,7 +140,7 @@ const blocks = [
   [332, 542, 59, 28, 11, 1.14],
   [300, 484, 40, 24, 16, 1.12],
 ]
-export async function inland(scene, { block, put, frame, flush, cliff }) {
+export async function inland(scene, { block, put, frame, flush, cliff, trees }) {
   const src = await fetch('assets/tumon-land.bin')
   const data = new Float32Array(await src.arrayBuffer())
   if (data.length !== 257 * 337) throw Error('Terrain grid size')
@@ -149,7 +149,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   // Preserve the deterministic distant neighbourhood when replacing
   // the two proxy footprints with the street-facing North wing.
   function frontage(x, z) {
-    if (onSite(x, z)) return true
+    if (onSite(x, z) || (x > 170 && x < 320 && z > 132 && z < 231)) return true
     const [offset, station] = localSouth(x, z)
     if (offset > -22 && offset < 37 && station > -28 && station < 82) return true
     if (x > 107 && x < 203 && z > -97 && z < 15) return true
@@ -190,6 +190,11 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       z,
       T.MathUtils.lerp(Math.min(town, 3.86), town, T.MathUtils.smoothstep(drop, 0, 10)),
     )
+    // Feather the road cut beyond the two landscaped verges.
+    if (x > 165 && x < 310 && z > 140 && z < 215) {
+      const q = drive.sample(x, z, 28)
+      if (q) return Math.min(original, q.h - 0.88)
+    }
     // Keep the five-metre terrain cells from cresting through the road.
     const cut = Math.max(0, 158 - x, x - 230, Math.abs(z - feeder(x)) - 10)
     const shoulder = corridor(x, z, 42)
@@ -449,6 +454,13 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     corridor(x, z, 19) ||
     (x > 107 && x < 171 && z > 78 && z < 151) ||
     (x >= 171 && x < 235 && Math.abs(z - feeder(x)) < 13)
+  // The road cut exposes the second row of trees above the planted verge.
+  // Keep the old budget on distant slopes, but reuse the cutout sprays on
+  // the ridgeline visible to pedestrians, without changing the layout seed.
+  const roadsideCrown = (x, z) =>
+    corridor(x, z, 68) ||
+    (x > 80 && x < 251 && z > -181 && z < 70) ||
+    (x > 169 && x < 350 && z > 118 && z < 240)
   const canopy = new T.IcosahedronGeometry(1, 1)
   const crown = canopy.attributes.position
   for (let i = 0; i < crown.count; i++) {
@@ -482,6 +494,22 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     const r = rand() * 4 + 2.4
     if (approachClearing(x, z) || frontage(x, z) || (x < 36 && z < -6 && z > -53)) {
       rand()
+      continue
+    }
+    if (roadsideCrown(x, z)) {
+      const y = height(x, z),
+        h = r * (1.31 + rand() * 0.65)
+      for (let j = 0; j < 3; j++) {
+        const a = z + j * 2.094
+        trees.clump(
+          x + 0.55 * r * Math.sin(a),
+          y - 0.39,
+          z + 0.49 * r * Math.cos(a),
+          1.59 * r,
+          h * (0.9 + 0.16 * Math.sin(a * 3.41)),
+          a,
+        )
+      }
       continue
     }
     put(
@@ -518,6 +546,11 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     }
     const r = 1.45 + rand() * 2.67,
       y = height(x, z)
+    if (roadsideCrown(x, z)) {
+      trees.clump(x, y - 0.3, z, 1.97 * r, 1.65 * r, i)
+      trees.clump(x + 0.58 * r, y - 0.46, z + 0.33 * r, 1.68 * r, 1.21 * r, i + 1.63)
+      continue
+    }
     for (let j = 0; j < 3; j++) {
       const t = i + 2.39 * j
       put(

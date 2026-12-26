@@ -2,6 +2,7 @@
 // Each control point is [station, lateral correction, sidewalk elevation].
 // The edges follow the aerial trace. Grades between the existing thresholds
 // are estimates, blended into the five-metre terrain in inland.js.
+import { hotelDrive } from './drive-plan.js'
 import { roadside } from './boulevard-plan.js'
 import { bend, southAt, localSouth, arc } from './south-walk-plan.js'
 import { outside, atCorner, streetPass } from './street-plan.js'
@@ -72,6 +73,7 @@ export function station(r, d, t) {
     s = Math.sin(r.yaw)
   return [r.start[0] + c * u + s * t, r.start[1] - s * u + c * t]
 }
+export const drive = hotelDrive((d, t) => station(south, d, t))
 // From the JP stop to the crest of the DFS hill. The tangent at each
 // end is fixed by the adjoining road. Distances through the cut between
 // video shots are approximate, unlike the shared stair landing heights.
@@ -141,7 +143,10 @@ function middleRoad(x, z) {
     if (a < 0 || a > bend || d < -14.3 || d > 14.72) return
     return { part: 'arc', d, t: a, w: 9.55, h: 4.26 }
   }
-  if (t > 78 || u > 21.72 || u < (t >= 69.3 ? -7.5 : 0)) return
+  // Open the paved gaps between consecutive planters, without
+  // allowing a shortcut through the benches, lamps or pergola posts.
+  const opening = [6.63, 25.03, 43.05].some((mid) => Math.abs(t - mid) < 0.49)
+  if (t > 78 || u > 21.72 || u < (t >= 69.3 ? -7.5 : opening ? -4.7 : 0)) return
   return { part: 'shops', d: u - 9.55, t, w: 9.55, h: 4.26 }
 }
 export function centralLevel(x, z, level) {
@@ -187,14 +192,15 @@ function centralPass({ part, d, t, w }) {
   }
   if (Math.abs(d) < 1.53) return false
   if (part === 'arc') return true
-  // The long bed and sheltered benches cut off the seaward traffic lane.
-  if (d < 0 && d > -9.55 && t > 24 && t < 69.3) return false
+  // The shelters and their planters sit beyond the kerb, at u < 0.
   if (t > 48.55 && t < 55.46 && d > 11.92) return false
   return true
 }
 export function corridor(x, z, pad = 0) {
   if (x < 105) return
   if (!pad) {
+    const entry = drive.sample(x, z)
+    if (entry) return entry
     const middle = middleRoad(x, z)
     if (middle) return middle
   }
@@ -213,6 +219,7 @@ export function corridor(x, z, pad = 0) {
   if (edge <= pad) return { r, d, t, h, edge }
 }
 export function roadFloor({ r, d, t, h, part, w }) {
+  if (part === 'drive') return h
   if (part) {
     if (part === 'junction' && Math.abs(t) < 9.6)
       return (
@@ -225,7 +232,7 @@ export function roadFloor({ r, d, t, h, part, w }) {
     if (part === 'hill' && d < -9.55 && t < 19 && t > 10) return h - 0.115
     return h - 0.16 * Math.min(1, Math.max(0, (w + 0.18 - Math.abs(d)) / 0.36))
   }
-  if (r === south && d < -9.55 && ((t >= 98 && t < 110) || (t >= 193 && t < 208))) return h - 0.082
+  if (r === south && d < -9.55 && ((t >= 98 && t < 110) || (t >= 187 && t < 213))) return h - 0.082
   const side = Math.max(0, Math.min(1, (Math.abs(d) - r.half) * 3))
   const ramp = r.crossings.some((a) => Math.abs(t - a) < 2.2)
   return h - 0.16 + 0.16 * side * (ramp ? Math.min(1, Math.max(0, Math.abs(d) - r.half - 1)) : 1)
@@ -233,7 +240,7 @@ export function roadFloor({ r, d, t, h, part, w }) {
 export function median(r, t) {
   return (
     !r.crossings.some((a) => t >= a - 5 && t <= a + 5) &&
-    !(r === south && ((t >= 98 && t <= 110) || (t >= 193 && t <= 208) || t > 258)) &&
+    !(r === south && ((t >= 98 && t <= 110) || (t >= 187 && t <= 213) || t > 258)) &&
     !(r === north && t > -17)
   )
 }
@@ -246,6 +253,7 @@ export const streetSignals = [
 ]
 export const roadSeats = [146, 237, 267]
 export function roadPass(q) {
+  if (q.part === 'drive') return !q.blocked
   if (q.part) return centralPass(q)
   const { r, d, t } = q
   const side = Math.sign(d)
@@ -271,7 +279,7 @@ export function roadPass(q) {
     return false
   if (r === north && t > -43 && t < -15 && d < -14.04) return false
   if (r === north && t > -42 && t < -35 && d > 9 && d < 11.2) return false
-  if (r === south && d < -13.7 && t > 192 && t < 208) return false
+
   return true
 }
 function view(id, name, r, points, aim, pitch) {
@@ -341,21 +349,15 @@ export const avenueViews = [
     [21, 105],
     0.035,
   ),
-  view(
-    'hyatt',
-    '하얏트 진입로 · 표지석',
-    south,
-    [
-      [-12, 202],
-      [-12, 207],
-      [-12, 226],
-      [-12, 258],
-      [12, 258],
-      [12, 286],
-    ],
-    [-17.65, 200],
-    0.076,
-  ),
+  [
+    'r14-hyatt',
+    '하얏트 진입로 · 정문에서 수영장까지',
+    ...drive.path[0],
+    Math.atan2(drive.path[0][0] - drive.path[1][0], drive.path[0][1] - drive.path[1][1]),
+    -0.03,
+    0,
+    drive.path,
+  ],
   view(
     'park',
     '파크 아케이드 · 타이 누들',
@@ -444,6 +446,17 @@ function through(sea) {
   leg(south, 78, 294, side * 12)
   return path
 }
+// Leave the two end-to-end pavements last for the pedestrian simulation.
+const trunk = through(true).filter(([, z]) => z < drive.path[0][1] - 1)
+avenueViews.push([
+  'r14-resort',
+  '리프 → 14번 도로 → 하얏트 로비와 해변',
+  ...trunk[0],
+  Math.atan2(trunk[0][0] - trunk[1][0], trunk[0][1] - trunk[1][1]),
+  -0.05,
+  0,
+  trunk.concat(drive.path),
+])
 for (const sea of [true, false]) {
   const path = through(sea)
   if (!sea) path.reverse()

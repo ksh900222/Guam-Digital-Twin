@@ -1,6 +1,7 @@
 import { ledge, pier, canopy as vault } from './shop-shell.js'
 import { junction } from './road-bend.js'
-import { lantern, roadside } from './avenue.js'
+import { arrivalCourt } from './hyatt-approach.js'
+import { lantern, roadside, rainTree } from './avenue.js'
 import * as T from './three.module.min.js'
 import { north, south, station, section, median, corridor, roadPass, roadFloor } from './route14-plan.js'
 import { plants } from './hyatt-botany.js'
@@ -21,6 +22,7 @@ export function route14(scene, u, hotels, kit) {
   buildings(scene, k)
   junction(scene, k)
   roadside(scene, k)
+  arrivalCourt(scene, k)
   k.finish()
   // Parked on the feeder road only. The four through lanes run in traffic.js.
   k.frame(161, 7.09, -114, -Math.atan2(0.8, 0.6))
@@ -126,7 +128,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [110, 193, 208, 215.2, 220.8, 258] : []),
+      ...(r === south ? [110, 187, 213, 215.2, 220.8, 258] : []),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -138,8 +140,8 @@ function street(scene, r, k) {
     band(0, a, b, 2 * W, 1, -0.16, 0x555457, k.asphalt)
     if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
-      const drive = side < 0 && r === south && ((t >= 98 && t < 110) || (t >= 193 && t < 208))
-      const back = drive ? 9 : 6
+      const drive = side < 0 && r === south && ((t >= 98 && t < 110) || (t >= 187 && t < 213))
+      const back = drive && t < 130 ? 9 : 6
       band(
         side * (W + back / 2),
         a,
@@ -641,19 +643,105 @@ function buildings(scene, k) {
   sign(0, 10.07, 1.19, 9.89, 1.24, 'T GALLERIA   |   DFS', '#312d2b')
   for (const x of [-7.03, 7.03])
     for (let j = 0; j < 4; j++) B(x + j * 0.2, 6.23, 0.81, 0.112, 12.51, 1.29, stone)
+  // The low shops across from the drive have a deep gallery, with
+  // small individual signs below the rail. Keep the existing display bays.
   lot(south, 19.4, 134)
   arcade(29, 8.85, 5, 0xf0d5a4, 0xb98453)
-  for (let j = 0; j < 5; j++)
-    B(j * 5.76 - 11.52, 3.52, 2.6, 4.7, 0.35, 1.56, j % 2 ? 0x475249 : 0x93322a, 0, undefined, 0.24)
+  for (let j = 0; j < 5; j++) {
+    const x = (j - 2) * 5.8,
+      tint = j % 2 ? 0x335849 : 0x923b32
+    B(x, 3.39, 2.69, 4.99, 0.086, 1.95, tint, 0, k.matte, 0.29)
+    B(x, 3.01, 3.61, 5.01, 0.24, 0.076, tint)
+    B(x, 2.93, 3.66, 4.99, 0.024, 0.012, cream)
+    for (const q of [-1, 1]) B(x + q * 2.37, 3.23, 2.82, 0.044, 0.046, 1.76, iron, 0, k.matte, 0.13)
+  }
+  sign(-5.8, 4.09, 2.85, 5.17, 0.57, 'B O U T I Q U E', '#48433b')
+  sign(5.8, 4.09, 2.85, 4.81, 0.57, 'C O F F E E', '#61342c')
   lot(south, 18.9, 177)
   arcade(28, 9.6, 4, 0xd3c4ac, dark)
+  put(ledge, 0, 8.61, 1.6, 28.65, 0.31, 3.35, cream, 0, k.tile)
+  B(0, 8.39, 1.49, 28, 0.15, 3.14, 0x54372d)
+  for (let j = -2; j <= 2; j++) {
+    put(pier, j * 6.94, 6.46, 2.33, 0.43, 4.22, 0.45, cream, 0, k.tile)
+    if (j === 2) break
+    const x = j * 6.94 + 3.47
+    for (let l = 0; l < 5; l++) B(x, 4.67 + l * 0.193, 2.55, 6.56, l === 4 ? 0.084 : 0.037, 0.082, iron)
+    for (let l = -2; l <= 2; l++) B(x + l * 1.39, 5, 2.55, 0.053, 1.01, 0.07, iron)
+    B(x, 6.13, 2.93, 5.41, 0.91, 0.15, 0x302822)
+    B(x, 6.64, 2.93, 5.64, 0.09, 0.44, stone)
+    sign(
+      x,
+      6.13,
+      3.012,
+      5.25,
+      0.84,
+      ['D I N I N G', 'B A R   &   G R I L L', 'L O U N G E', 'K A R A O K E'][j + 2],
+      '#302822',
+      j % 2 ? '#ffc78d' : '#fc9588',
+    )
+    for (const side of [-1, 1]) {
+      const u = x + side * 2.3
+      B(u, 4.68, 2.11, 1.7, 0.43, 0.72, 0x85543d, 0, k.tile)
+      k.trees.clump(u, 4.82, 2.08, 1.55, 0.76, u)
+    }
+  }
   lot(south, 22, 221)
-  arcade(24, 8.7, 4, 0xd0b48d, 0x8d4533)
+  arcade(24, 8.94, 4, 0xebe1ce, 0xc9bba6)
+  // Curved plaster spandrels wrap around the end wall. Share a single
+  // arch profile across both elevations instead of stepped polygon cutouts.
+  const cut = new T.Shape()
+  cut.moveTo(-3, 0)
+  cut.lineTo(-2.62, 0)
+  cut.bezierCurveTo(-2.62, 1.88, 2.62, 1.88, 2.62, 0)
+  cut.lineTo(3, 0)
+  cut.lineTo(3, 1.76)
+  cut.lineTo(-3, 1.76)
+  cut.closePath()
+  const spandrel = new T.ExtrudeGeometry(cut, { depth: 0.4, bevelEnabled: false, curveSegments: 26 })
+  for (let j = -2; j <= 2; j++) {
+    put(pier, j * 6, 5.6, 2.49, 0.79, 2.31, 0.71, cream, 0, k.tile)
+    if (j < 2) put(spandrel, 6 * j + 3, 6.74, 2.34, 1, 1, 1, cream, 0, k.plaster)
+  }
+  B(0, 8.61, 1.53, 24.33, 0.34, 3.05, cream)
+  B(0, 8.39, 1.54, 24.15, 0.089, 2.94, stone)
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 2; j++) {
+      const z = -3.74 - j * 6
+      B(side * 12.04, 5.7, z, 0.081, 5.25, 5.27, 0x263438, 0, k.upper)
+      put(spandrel, side * 12.14, 6.74, z, 1, 1, 1, cream, (side * pi) / 2, k.plaster)
+      for (const delta of [-3, 3]) B(side * 12.17, 4.86, z + delta, 0.55, 7.12, 0.76, cream)
+      B(side * 12.21, 4.33, z, 0.64, 0.42, 5.98, stone)
+    }
+  }
+  flush(scene, true)
+  // Tree-lined gaps frame the service drives instead of exposing the
+  // distant, simplified inland vegetation directly behind the shops.
+  for (const [t, w] of [
+    [155, 11],
+    [200, 15],
+    [244, 16],
+    [259, 7],
+  ]) {
+    lot(south, 21, t)
+    B(0, -0.84, -4, w, 1.44, 17, 0x8a9648)
+    const side = t % 2 ? 1 : -1
+    rainTree(k, w * 0.18 * side, -0.15, -2.81, 8.9 + Math.cos(t), 6.1, t)
+    palm(-w * 0.34 * side, 2.38, 7.7 + 1.5 * Math.cos(t), 1, true, -0.32, true)
+    for (let i = 0; i < w; i++) {
+      const x = i - (w - 1) / 2
+      k.trees.clump(x, -0.27, -4.4 + Math.sin(i), 3.2, 3.8 + Math.cos(i * 4), i + t)
+      if (i < w * 0.35 || i > w * 0.68) {
+        k.trees.clump(x, -0.18, 3.36, 1.66, 0.98 + 0.43 * Math.sin(i * 7), t + i)
+        plant(x, -0.01, 3.03, 0.86, 1.3 + 0.38 * Math.cos(i * 8), t + i)
+      }
+    }
+  }
+  flush(scene, true)
   // Hyatt frontage. Retain the low cream wall, shallow pediment and layered beds.
-  lot(south, -17.65, 200)
+  lot(south, -20.8, 200)
   B(0, 0.68, -0.28, 14, 1.48, 0.77, 0xd0bea2)
-  B(0, -0.65, -2.07, 16, 1.36, 8.4, 0x697336)
-  B(0, -0.179, 2.187, 16, 0.51, 0.182, stone)
+  B(0, -0.65, -2.07, 14.3, 1.36, 8.4, 0x697336)
+  B(0, -0.179, 2.187, 14.3, 0.51, 0.182, stone)
   B(0, 1.14, 0.11, 6.64, 2.34, 0.58, cream)
   for (const side of [-1, 1]) {
     B(side * 1.71, 2.63, 0.12, 3.68, 0.17, 0.86, 0xb59b7e, 0, undefined, 0, -0.23 * side)
@@ -670,7 +758,7 @@ function buildings(scene, k) {
     if (i % 2) k.trees.clump(i * 1.38, 1.12, -3.1, 3.23, 4.5 + i * 0.36, i)
   }
   for (let i = -2; i <= 2; i++) {
-    palm(i * 2.63, -2.1, 7 + 1.32 * Math.cos(i * 4), 1, false, -0.78, true)
+    if (i !== 0) palm(i * 2.63, -2.1, 7 + 1.32 * Math.cos(i * 4), 1, true, -0.53, true)
     plant(i * 2.41, -0.19, -1.75, 1.94, 2.42, i, 0x475d29)
     for (let j = 0; j < 4; j++) k.bush(i * 2.74 + Math.sin(j * 4), 0.05, -1.75 + Math.cos(j * 4), 6.8, j)
   }
@@ -757,8 +845,7 @@ function buildings(scene, k) {
     [-150, 20],
     [126, 18],
     [166, 18],
-    [186, 17],
-    [222, 18],
+    [228, 18],
     [246, 18],
     [277, 17],
   ]) {

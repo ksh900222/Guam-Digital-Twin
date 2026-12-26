@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import { reflectPlane } from './plane-mirror.js'
-import { at, local, deck, lobby, pools } from './hyatt-plan.js'
+import { at, local, deck, lobby, pools, flume } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 
 export const fountainLevel = deck + 0.5875,
@@ -186,7 +186,18 @@ export function lagoonWater(u, optics, field) {
       spray=(exp(-1.2*r)+.86*exp(-4.*d))*(.92+.35*swell.x);
       bed=vec3(.29,.1+.9*exp(-.26*r*r)+.58*exp(-1.1*d*d),0.);
     }
-    vec3 N=normalize(vec3(swell.x,jet?5.6:6.8,swell.y));
+    vec2 outlet=p-vec2(${flume.x},${flume.z});
+    vec2 wake=vec2(dot(outlet,vec2(.55,.836)),dot(outlet,vec2(-.836,.55))-.25);
+    spray+=exp(-3.*dot(vec2(max(0.,abs(wake.x)-.72),wake.y),vec2(max(0.,abs(wake.x)-.72),wake.y)))*(.47+.56*swell.y);
+    // The four streams share the lip and drift used by waterfallSpray.
+    vec2 local=p-vec2(47.5,201.65);
+    local.y+=local.x*.11;
+    float spread=length(vec2(max(abs(local.x)-1.69,0.),local.y));
+    float surge=exp(-1.72*spread);
+    vec2 turbulent=texture2D(foam,p*.79-drift*3.3).rg;
+    swell+=surge*(turbulent-.5)*2.85;
+    spray+=surge*surge*(.51+1.71*turbulent.r)+surge*.27*smoothstep(.4,.64,turbulent.g);
+    vec3 N=normalize(vec3(swell.x,jet?5.6:5.35,swell.y));
     vec3 through=refract(I,N,.751);
     float depth=jet?.39:mix(.26,1.54,smoothstep(.0,.71,bed.r));
     float path=depth/max(.4,-through.y);
@@ -200,15 +211,20 @@ export function lagoonWater(u, optics, field) {
     float rays=mix(.41*focus*focus,texture2D(flux,hit*.159).r,trace);
     float sunlit=smoothstep(.014,.55,reflectedLight.directDiffuse.g);
     float grotto=exp(-.056*pow(distance(p,vec2(47.,196.)),2.));
-    sunlit*=1.-.93*grotto;
+    float arch=(1.-smoothstep(1.49,2.25,abs(p.y-209.)))*(1.-smoothstep(5.,7.,abs(p.x-47.)));
+    sunlit*=1.-.93*max(grotto,arch);
     float shelf=1.-smoothstep(.025,.24,bed.r);
-    vec3 mosaic=mix(vec3(.017,.39,.61),vec3(.24,.77,.7),shelf);
+    vec3 mosaic=mix(vec3(.012,.365,.485),vec3(.24,.77,.7),shelf);
     if(jet)mosaic=vec3(.19,.72,.69);
     mosaic*=1.+nearTile*((grain-.5)*.25-.19*grid);
     mosaic*=.74+.1*focus+sunlit*(1.18*rays+.17*smoothstep(.89,1.45,focus));
     vec3 water=mix(vec3(.008,.19,.265),mosaic,exp(-path*vec3(.71,.22,.125)));
     water*=mix(.27,1.,sunlit)*(1.-.97*dim)*(.5+.5*smoothstep(0.,.08,bed.r));
-    water*=1.-.44*grotto;
+    water*=1.-.44*grotto-.23*arch;
+    // Tile steps remain visible through the shallow water.
+    float steps=(1.-smoothstep(.99,1.11,abs(hit.y-202.94)))*step(42.8,hit.x)*(1.-smoothstep(44.17,44.4,hit.x));
+    float tread=fract((hit.x-42.8)/.31);
+    water=mix(water,vec3(.32,.48,.41)*(.53+.47*sunlit)*(.71+.29*smoothstep(.04,.15,tread))*(1.-.93*dim),steps*.69);
     water+=dim*vec3(.018,.59,.77)*(.052+bed.g*(.54+.22*focus)+bed.b*1.8);
     vec3 slopes=mat3(viewMatrix)*vec3(N.x,0.,N.z);
     vec3 sky=mix(vec3(.3,.51,.73),vec3(.014,.022,.056),dim);

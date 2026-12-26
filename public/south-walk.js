@@ -165,8 +165,7 @@ export function southWalk(scene, kit, ctx, base) {
   for (const d of [0, 8.26, 10.82, 19.1]) B(d, -0.088, 38.92, 0.15, 0.194, 77.84, d === 0 ? yellow : 0xdaa574)
   for (const d of [4.07, 14.9])
     for (let j = 0; j < 16; j++) B(d, -0.156, 1.2 + j * 4.88, 0.119, 0.009, 2.26, white)
-  // Arcaded stone bays. Leave the yellow boom on the store side of
-  // the line of cones so the passage beside the grass stays open.
+  // Recessed entrance with the glass bridge and awnings above the shop row.
   B(-17.08, 4.23, -3.09, 13.52, 8.83, 6.24, white)
   const inset = ctx.road.display ? 3.41 : 0
   B(-17.93 - inset / 2, 5.01, 37.2, 14.14 - inset, 10.73, 74.42, white, plaster)
@@ -178,6 +177,9 @@ export function southWalk(scene, kit, ctx, base) {
     for (const s of [0, 18.38, 24, 31.8, 38.9, 54.83, 62.3, 70.8, 74.34])
       B(-12.49, 1.92, s, 3.51, 3.89, 0.23, white, plaster)
     for (const [a, b, kind, n] of [
+      [0.26, 5.98, 'salon', 1],
+      [6.36, 12.15, 'cafe', 1],
+      [12.43, 18.22, 'market', 1],
       [18.55, 23.81, 'cafe', 1],
       [39.3, 54.43, 'fashion', 3],
       [55.31, 61.78, 'market', 1],
@@ -201,7 +203,7 @@ export function southWalk(scene, kit, ctx, base) {
   }
   B(-17.98, 10.41, 37.2, 14.64, 0.23, 74.57, 0xddd4c5)
   function grid(d, y, s, w, h, n, c = white) {
-    const rear = inset && y < 2 && terraces.some(([a, b]) => s > a && s < b)
+    const rear = inset && ((s < 18.4 && y < 3) || (y < 2 && terraces.some(([a, b]) => s > a && s < b)))
     B(d - 0.069 - (rear ? inset : 0), y, s, 0.076, h, w, 0x283447, y > 4 ? ctx.road.upper : pane)
     for (let k = 0; k <= n; k++) B(d + 0.072, y, s + w * (k / n - 0.5), 0.086, h, 0.068, c, metal)
     B(d + 0.073, y + h * 0.216, s, 0.086, 0.061, w, c, metal)
@@ -218,33 +220,63 @@ export function southWalk(scene, kit, ctx, base) {
       for (let j = -2; j <= 2; j++) B(-10.5, 9.37 + j * 0.334, s, 0.081, 0.075, 3.14, honey)
     }
   }
-  const tyre = 0x232120
-  B(-8.51, 0.645, 2.58, 2.22, 0.722, 4.87, tyre)
-  for (const s of [1, 4.21])
-    for (const d of [-9.55, -7.4]) {
-      for (const [r, w, c] of [
-        [0.61, 0.5, tyre],
-        [0.36, 0.53, 0xb8afa0],
-        [0.23, 0.56, steel],
-      ])
-        put(kit.pole, d, 0.616, s, r, w, r, c, 0, matte, 0, PI / 2)
-    }
-  B(-8.49, 1.36, 2.48, 2.43, 1.01, 3.52, 0xe39b13)
-  B(-8.48, 2.196, 2.804, 0.83, 0.42, 5.54, 0xe2a221, metal, 0, 0.26)
-  for (const s of [1.48, 1.72, 1.96, 2.2, 2.44]) B(-7.262, 1.376, s, 0.054, 0.481, 0.085, dark)
-  B(-7.23, 1.35, 3.6, 0.069, 0.534, 1.26, 0xe7c26b)
-  for (let i = 0; i < 4; i++) B(-7.172, 1.31 + i * 0.049, 3.6, 0.051, 0.021, 0.797, dark)
-  B(-8.48, 2.682, 1.75, 0.575, 0.327, 6.35, steel, metal, 0, 0.26)
-  B(-8.49, 3.63, -1.21, 1.32, 0.146, 1.8, dark)
-  for (const d of [-9.11, -7.87]) for (const s of [-2.03, -0.39]) C(d, 4.06, s, 0.045, 0.92, yellow)
-  for (const d of [-9.11, -7.87]) B(d, 4.51, -1.21, 0.068, 0.071, 1.77, yellow)
-  for (const s of [0.36, 3.68, 7]) {
-    B(-6.07, 0.04, s, 0.49, 0.08, 0.49, dark)
-    C(-6.07, 0.6, s, 0.055, 1.126, 0xe94419)
-    for (const h of [0.8, 0.94]) C(-6.07, h, s, 0.058, 0.075, white)
+  // Pale San Vitores walk, looking north: white glazed frame above
+  // Sea Grill, black canopy return, then the green and brown shop signs.
+  const east = PI / 2
+  for (const s of [0.14, 6.2]) {
+    put(pier, -8.41, 4.86, s, 1.03, 9.72, 1.14, 0xe4dfd1, east, plaster)
+    B(-9.43, 4.84, s, 2.04, 9.68, 0.88, white, plaster)
+    for (const y of [0.24, 3.95, 8.8, 9.66]) B(-8.42, y, s, 1.39, 0.11, 1.27, 0xe8e2d3, plaster)
   }
-  B(-6.07, 0.733, 3.68, 0.023, 0.067, 6.64, yellow)
-  B(-8.21, 0.733, 7, 4.31, 0.065, 0.023, yellow)
+  grid(-8.48, 7.33, 3.17, 5.62, 4.32, 5, white)
+  B(-9.34, 4.41, 3.17, 3.44, 0.81, 6.53, white, plaster)
+  B(-9.34, 4.01, 3.17, 3.42, 0.085, 6.37, 0x3d332c)
+  for (let i = 0; i < 4; i++) B(-8.13, 3.95, 1.29 + i * 1.24, 0.15, 0.048, 0.22, 0xffdfaf, lit)
+  label(-4.926, 9.66, 3.17, 5.37, 0.72, east, 'UNDERWATER WORLD', '#234981', '#ece8de')
+  // The sign and upper glazing return across the northbound sightline.
+  // Leave the opening under the lintel clear and project only above it.
+  B(-7.95, 4.43, 6.51, 5.78, 0.89, 0.61, white, plaster)
+  B(-7.95, 4.01, 6.51, 5.85, 0.094, 0.72, 0x413633, metal)
+  B(-7.95, 7.13, 6.25, 5.74, 4.44, 0.245, 0x485a69, ctx.road.upper)
+  B(-6.62, 7.13, 3.15, 3.16, 4.55, 6.15, 0xded8d3, plaster)
+  grid(-4.97, 7.14, 3.12, 5.91, 4.37, 5)
+  for (let i = 0; i <= 5; i++) B(-10.7 + 1.11 * i, 7.12, 6.44, 0.102, 4.53, 0.148, white, metal)
+  for (const y of [5.03, 6.42, 7.78, 9.15]) B(-7.95, y, 6.48, 5.81, 0.087, 0.182, white, metal)
+  B(-7.95, 9.65, 3.12, 6.02, 0.79, 7.05, white, plaster)
+  B(-5.39, 4.66, 6.16, 0.66, 9.41, 0.74, white, plaster)
+  B(-5.39, 2.03, 6.36, 0.72, 4.03, 0.59, 0x605950, plaster)
+  label(-7.92, 4.47, 6.83, 5.38, 0.786, 0, 'SEA GRILL', '#302b28', '#eee8dc')
+  label(-7.92, 9.66, 6.66, 5.45, 0.68, 0, 'UNDERWATER WORLD', '#214564', '#eee8dc')
+  for (let i = 0; i < 5; i++)
+    B(-8.72, 0.043 + i * 0.034, 3.26 - i * 0.055, 3.54 - 0.41 * i, 0.087, 4.21 - 0.36 * i, 0xb79976, plaster)
+  for (const s of [1.13, 5.06]) {
+    B(-6.93, 0.34, s, 0.87, 0.74, 1.09, 0x47352d)
+    kit.trees.clump(-6.93, 0.61, s, 1.08, 1.03, s)
+    contact(put, -6.93, 0, s, 1.67, 1.74)
+  }
+  for (const [s, tint, word, bg] of [
+    [9.16, 0x493229, 'G O D I V A', '#41281e'],
+    [15.01, 0x298149, 'island tea', '#206d42'],
+  ]) {
+    put(ledge, -9.14, 3.56, s, 5.59, 0.18, 3.25, tint, east, matte)
+    B(-7.51, 3.34, s, 0.119, 0.46, 5.62, tint)
+    label(-7.432, 3.35, s, 3.96, 0.438, east, word, '#fff4dd', bg)
+    B(-7.52, 3.34, s + 2.79, 0.08, 0.469, 0.1, tint)
+    for (let j = 0; j < 7; j++) {
+      B(-9.12, 3.45, s - 2.54 + 0.848 * j, 3.17, 0.088, 0.051, 0x25252c, metal)
+      if (j % 2) B(-8.07, 3.385, s - 2.54 + 0.848 * j, 0.19, 0.052, 0.22, 0xffdfb5, lit)
+    }
+    for (const side of [-1, 1]) {
+      const v = s + side * 1.85
+      B(-7.77, 0.38, v, 0.86, 0.74, 1.78, 0x443126)
+      B(-7.77, 0.76, v, 0.92, 0.076, 1.85, 0x694936)
+      kit.trees.clump(-7.74, 0.72, v, 1.19, 0.71, v)
+      contact(put, -7.77, 0, v, 1.73, 2.36)
+      label(-7.323, 0.414, v, 1.51, 0.48, east, word, '#2e271e', '#efe9db')
+      B(-10.46, 1.22, s + side * 0.25, 0.061, 0.65, 0.045, 0x988060, metal)
+    }
+    B(-9.62, 0.018, s, 1.67, 0.035, 1.59, 0x3a332c)
+  }
   // Twin-lit street furniture, wave-profile concrete seating and flags.
   const scroll = new T.TorusGeometry(0.194, 0.023, 5, 16)
   for (const s of twinLights) {
@@ -284,10 +316,10 @@ export function southWalk(scene, kit, ctx, base) {
     for (let i = 0; i < 32; i++) {
       const t = i / 31,
         h = 0.1 + 0.9 * sin(PI * t) ** 2
-      B(-1.26, h / 2, s + (t - 0.5) * 5.48, 0.37, h, 0.186, 0x857e78, plaster)
-      B(-1.26, h, s + (t - 0.5) * 5.48, 0.396, 0.063, 0.21, 0xaea39a, plaster, 0, -0.46 * sin(PI * 2 * t))
+      B(-1.26, h / 2, s + (t - 0.5) * 5.48, 0.37, h, 0.186, 0xe3d8c7, plaster)
+      B(-1.26, h, s + (t - 0.5) * 5.48, 0.396, 0.063, 0.21, 0xefe8dc, plaster, 0, -0.46 * sin(PI * 2 * t))
     }
-    B(-1.84, 0.428, s, 0.93, 0.093, 3.37, 0xc3a8a1, plaster)
+    B(-1.84, 0.428, s, 0.93, 0.093, 3.37, 0xb5524a, plaster)
     for (const k of [-1, 1]) B(-1.85, 0.196, s + k * 1.25, 0.78, 0.392, 0.167, 0x857e78)
   }
   B(-0.59, 0.046, 14.72, 1.18, 0.104, 27.6, 0x718b36)
@@ -318,6 +350,20 @@ export function southWalk(scene, kit, ctx, base) {
 
 function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light }) {
   const east = PI / 2
+  // A projecting lightbox is legible from the sidewalk in either direction.
+  B(-9.64, 3.81, 38.35, 1.76, 0.77, 0.18, 0x24282c)
+  for (const side of [-1, 1]) {
+    label(-9.64, 3.81, 38.35 + 0.1 * side, 1.69, 0.691, side > 0 ? 0 : PI, 'BILLABONG', '#fafafa', '#1a1b20')
+    B(-9.67, 4.24, 38.35 + 0.081 * side, 1.82, 0.048, 0.034, steel, metal)
+  }
+  B(-10.334, 2.31, 37.54, 0.51, 4.75, 1.42, yellow)
+  label(-10.06, 1.72, 37.54, 1.1, 1.98, east, 'SURF', '#f3edce', '#324d5a')
+  for (const v of [39.11, 42.3, 49.22, 54.16, 65.3, 69.5]) {
+    B(-9.22, 3.24, v, 2.71, 0.042, 0.049, steel, metal, 0, 0, -0.142)
+    C(-8.35, 3.09, v, 0.049, 0.35, 0x272728, metal)
+    C(-8.35, 2.923, v, 0.087, 0.105, dark, metal)
+    C(-8.35, 2.857, v, 0.062, 0.017, 0xffeabd, light)
+  }
   for (const [a, b, col] of [
     [18.4, 31.8, white],
     [31.8, 36.5, yellow],
@@ -382,8 +428,12 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       roofEnd = a === 55 ? 61.12 : b
     const span = roofEnd - roofStart,
       center = (roofStart + roofEnd) / 2
-    const blue = a === 55 ? 0x164693 : navy
+    const blue = a === 55 ? 0x164693 : 0x175499
     B(d - depth * 0.5, 3.51, center, depth + 0.484, 0.15, span, blue, undefined, 0, 0, -0.112)
+    for (let j = 0; j < span - 0.08; j += 1.14) {
+      B(d - depth * 0.5, 3.596, roofStart + j, depth + 0.486, 0.021, 0.029, 0x3974ad, undefined, 0, 0, -0.112)
+      B(d + 0.187, 2.956, roofStart + j, 0.081, 0.024, 1.09, 0x8fb6d5)
+    }
     B(d + 0.187, 3.154, center, 0.088, 0.516, span + 0.09, blue)
     for (const s of [roofStart + 0.045, roofEnd - 0.045]) {
       B(d - 0.02, 1.59, s, 0.092, 3.18, 0.089, steel, metal)

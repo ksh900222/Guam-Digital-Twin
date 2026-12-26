@@ -94,7 +94,7 @@ export function signal(k, r, t, side, pose) {
 
 // The broad crowns are constructed around actual forked branches. Separate
 // local frames keep the foliage off the walk at eye level.
-function rainTree(k, x, y, z, H, reach, phase) {
+export function rainTree(k, x, y, z, H, reach, phase) {
   const wood = k.trees.wood(),
     V = T.Vector3
   const root = new V(x, y - 0.28, z),
@@ -128,12 +128,15 @@ export function roadside(scene, k) {
     frame(x, h, z, r.yaw + Math.atan(m))
   }
   for (const [r, t] of [
+    [north, -151],
+    [north, -137],
+    [north, -119],
     [north, -99],
     [north, -65],
     [south, 137],
     [south, 161],
-    [south, 184],
-    [south, 205],
+    [south, 175],
+    [south, 221],
     [south, 235],
     [south, 250],
     [south, 277],
@@ -204,8 +207,8 @@ export function roadside(scene, k) {
   }
   // South of the theatre the road edge is green, with a low bench and a dark open shelter.
   for (const [a, b] of [
-    [111, 184],
-    [209, 299],
+    [111, 181],
+    [216, 299],
   ]) {
     for (let t = a; t < b; t += 3.72) {
       verge(south, t, -16.73)

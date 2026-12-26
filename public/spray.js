@@ -20,7 +20,7 @@ export function spray(u, level) {
   return droplets(u, particles)
 }
 
-export function waterfallSpray(u, level, lipX, lipZ) {
+export function waterfallSpray(u, level, lipX, lipZ, strength = 1) {
   const particles = []
   for (let j = 0; j < 620; j++) {
     const lane = j % 4,
@@ -63,10 +63,10 @@ export function waterfallSpray(u, level, lipX, lipZ) {
       noise(),
     )
   }
-  return droplets(u, particles)
+  return droplets(u, particles, strength)
 }
 
-function droplets(u, particles, strength = 1) {
+export function droplets(u, particles, strength = 1) {
   const geometry = new T.BufferGeometry()
   const data = new T.InterleavedBuffer(new Float32Array(particles), 7)
   geometry.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
@@ -112,31 +112,7 @@ export function coveSpray(u, level) {
   const particles = []
 
   const group = new T.Group()
-  const material = new T.ShaderMaterial({
-    uniforms: { phase: u.clock, foam: u.froth, dark: u.night },
-    transparent: true,
-    side: T.DoubleSide,
-    depthWrite: false,
-    forceSinglePass: true,
-    vertexShader: `varying vec2 st;
-    void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `
-    uniform float phase,dark;
-    uniform sampler2D foam;
-    varying vec2 st;
-    void main(){
-      float t=1.-st.y;
-      float x=st.x+.012*t*sin(27.*st.x+7.*t-9.*phase);
-      float strand=texture2D(foam,vec2(x*.64,.07*t-.057*phase)).g;
-      float mist=texture2D(foam,vec2(x*1.7,t*.57-phase*.87)).r;
-      float film=smoothstep(.12,.64,strand+.52*mist);
-      float edge=smoothstep(.0,.091,min(x,1.-x));
-      float a=edge*(.15+.51*film+.21*mist)*(.26+.74*smoothstep(.14,.51,strand));
-      vec3 color=mix(vec3(.046,.136,.142),vec3(.75,.91,.93),clamp(.18+.32*film+.29*t*t+.37*mist,0.,1.));
-      gl_FragColor=vec4(color*(1.-.77*dark),a);
-      #include <colorspace_fragment>
-    }`,
-  })
+  const material = cascadeFilm(u)
   for (const [x, z, h, w, rx, rz] of coveFlows) {
     const sheet = new T.PlaneGeometry(1, 1, 26, 18),
       p = sheet.attributes.position
@@ -180,4 +156,40 @@ export function coveSpray(u, level) {
   }
   group.add(droplets(u, particles, 0.31))
   return group
+}
+
+export function cascadeFilm(u, broken = false) {
+  // The grotto sheds thin rivulets between rocks, with more air than the slide weir.
+  return new T.ShaderMaterial({
+    defines: broken ? { RIVULETS: 1 } : {},
+    uniforms: { phase: u.clock, foam: u.froth, dark: u.night },
+    transparent: true,
+    side: T.DoubleSide,
+    depthWrite: false,
+    forceSinglePass: true,
+    vertexShader: `varying vec2 st;
+    void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `
+    uniform float phase,dark;
+    uniform sampler2D foam;
+    varying vec2 st;
+    void main(){
+      float t=1.-st.y;
+      float x=st.x+.012*t*sin(27.*st.x+7.*t-9.*phase);
+      float strand=texture2D(foam,vec2(x*.64,.07*t-.057*phase)).g;
+      float mist=texture2D(foam,vec2(x*1.7,t*.57-phase*.87)).r;
+      float film=smoothstep(.12,.64,strand+.52*mist);
+      float edge=smoothstep(.0,.091,min(x,1.-x));
+      float a=edge*(.15+.51*film+.21*mist)*(.26+.74*smoothstep(.14,.51,strand));
+      vec3 color=mix(vec3(.046,.136,.142),vec3(.75,.91,.93),clamp(.18+.32*film+.29*t*t+.37*mist,0.,1.));
+      #ifdef RIVULETS
+        float line=texture2D(foam,vec2(x*2.4, t*.044-.093*phase)).r;
+        float spray=texture2D(foam,vec2(x*5.1, t*.33-.47*phase)).g;
+        a=edge*(.07+.63*smoothstep(.23,.83,line+.23*spray))*(.25+.75*strand);
+        color=mix(vec3(.46,.58,.55),vec3(.91,.95,.94),line+.23*spray);
+      #endif
+      gl_FragColor=vec4(color*(1.-.77*dark),a);
+      #include <colorspace_fragment>
+    }`,
+  })
 }

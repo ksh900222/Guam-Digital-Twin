@@ -1,9 +1,24 @@
+import { waterfallSpray, cascadeFilm, droplets } from './spray.js'
 import { limestone, pavilion, borders } from './hyatt-court.js'
 import { basinField, lagoonWater, poolLevel, fountainLevel } from './hyatt-optics.js'
 import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
 import { ground } from './shore.js'
-import { grottoWall, at, local, lobby, deck, beds, pools, terrace, stairs, floor, wet } from './hyatt-plan.js'
+import {
+  flume,
+  archHeight,
+  grottoWall,
+  at,
+  local,
+  lobby,
+  deck,
+  beds,
+  pools,
+  terrace,
+  stairs,
+  floor,
+  wet,
+} from './hyatt-plan.js'
 
 const { sin, cos, PI, hypot, atan2 } = Math
 
@@ -154,23 +169,93 @@ export function courtyard(scene, u, k) {
       )
     })
   }
-  const arch = (x) => deck + 0.86 * sin((PI * (x - 40)) / 14)
   for (let i = 0; i < 28; i++) {
     const x = 40 + i * 0.5,
-      y = arch(x),
-      rise = arch(x + 0.5) - y
+      y = archHeight(x),
+      rise = archHeight(x + 0.5) - y
     block(x + 0.25, y + rise * 0.5 - 0.16, 209, 0.519, 0.32, 3.65, 0xffffff, 0, stone, 0, atan2(rise, 0.5))
     for (const z of [207.39, 210.61]) {
-      put(pole, x, y + 0.46, z, 0.093, 0.96, 0.093, ivory)
-      block(x + 0.25, y + 0.97 + rise * 0.5, z, 0.55, 0.18, 0.36, ivory, 0, lit, 0, atan2(rise, 0.5))
-      put(pole, x, y + 0.88, z, 0.133, 0.088, 0.133, ivory)
-      put(pole, x, y + 0.112, z, 0.131, 0.148, 0.131, ivory)
-      if (i % 7 === 0 || i === 27) {
-        block(x, y + 0.55, z, 0.43, 1.1, 0.43, ivory)
-        block(x, y + 1.11, z, 0.54, 0.089, 0.54, ivory)
-        block(x, y + 0.42, z + Math.sign(209 - z) * 0.224, 0.16, 0.069, 0.025, 0xffdc95, 0, glow)
+      const tilt = atan2(rise, 0.5)
+      const mid = y + rise * 0.5
+      // Fine square balusters with an uninterrupted central bay. A dark
+      // reveal under the fascia separates the arch from its reflection.
+      block(x + 0.25, mid - 0.154, z, 0.549, 0.286, 0.37, 0xf4cfb0, 0, lit, 0, tilt)
+      block(x + 0.25, mid - 0.277, z, 0.551, 0.039, 0.39, 0xa07860, 0, lit, 0, tilt)
+      block(x + 0.25, mid + 1.11, z, 0.55, 0.107, 0.31, ivory, 0, lit, 0, tilt)
+      block(x + 0.25, mid + 0.084, z, 0.549, 0.094, 0.24, ivory, 0, lit, 0, tilt)
+      block(x, y + 0.59, z, 0.094, 1.016, 0.122, 0xf5dabc, 0, lit)
+      if ([0, 8, 20, 27].includes(i)) {
+        put(pole, x, y + 0.59, z, 0.191, 1.31, 0.191, ivory, 0, lit)
+        put(pole, x, y + 1.25, z, 0.238, 0.132, 0.238, ivory, 0, lit)
+        put(pole, x, y + 1.18, z, 0.208, 0.036, 0.208, 0x987961)
+        block(x, y + 0.42, z + Math.sign(209 - z) * 0.187, 0.14, 0.075, 0.023, 0xffdc95, 0, glow)
       }
     }
+  }
+  // At swimmer height the bridge emerges directly from two rocky banks.
+  // Leave the centre clear beneath the deck and the stairs clear upstream.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const a = i * 1.76 + side
+      const x = 47.2 + side * (2.99 + 0.39 * cos(a))
+      const z = 205.91 + i * 0.68
+      const h = Math.abs(z - 209) < 2.6 ? 0.32 : 0.72 + 0.21 * sin(a)
+      put(rock, x, deck + 0.12, z, 0.84, h, 1.04, 0x937d68, a, weathered, 0.18 * cos(a), 0.14 * sin(a))
+      if (Math.abs(z - 209) > 2.19) {
+        // Interlocking shore shelves stay outside the central swim slot.
+        for (let j = 0; j < 3; j++) {
+          put(
+            rock,
+            x + side * (0.18 + 0.44 * j),
+            deck + 0.24 + j * 0.28,
+            z + Math.sign(z - 209) * (0.25 + 0.42 * cos(a + j)),
+            0.69 + 0.15 * j,
+            0.46 + 0.18 * sin(3 * a + j),
+            0.78,
+            [0x837565, 0x696059, 0x80766a][j],
+            a + j,
+            weathered,
+            0.15 * sin(j + a),
+            0.18 * cos(j),
+          )
+        }
+        const q = x + side * 1.42
+        bush(q, deck + 0.02, z + 0.72 * Math.sign(z - 209), 6.75, a)
+        plant(q, deck + 0.19, z + 0.37 * Math.sign(z - 209), 1.12, 1.35, a, 0x578038)
+        if (!lite)
+          for (let j = 0; j < 6; j++)
+            k.bloom(
+              q - 0.43 * side + 0.39 * sin(j),
+              deck + 1.19 + 0.16 * cos(j * 4),
+              z + 0.28 * cos(j),
+              0.166,
+              j,
+              0xea2741,
+            )
+      }
+    }
+  }
+  // Pool steps and polished tube handrails at the cove by the cascade.
+  for (let j = 0; j < 5; j++) {
+    const y = deck - 0.17 * j
+    block(42.95 + j * 0.31, y - 0.12, 202.94, 0.341, 0.206, 2.21, 0xc1b090)
+    block(43.09 + j * 0.31, y - 0.022, 202.94, 0.052, 0.042, 2.21, 0x938574)
+  }
+  const rail = new T.MeshPhongMaterial({ shininess: 82, specular: 0xd7e1ee })
+  for (const z of [201.93, 203.95]) {
+    const curve = new T.CatmullRomCurve3(
+      [
+        [42.26, 0],
+        [42.26, 0.78],
+        [42.44, 0.94],
+        [42.86, 0.91],
+        [44.19, 0.26],
+        [44.41, 0.07],
+        [44.43, -0.71],
+      ].map(([x, y]) => new T.Vector3(x, deck + y, z)),
+    )
+    put(new T.TubeGeometry(curve, 24, 0.038, 9, false), 0, 0, 0, 1, 1, 1, 0xa7b2b8, 0, rail)
+    put(pole, 42.26, deck + 0.024, z, 0.105, 0.051, 0.105, 0xacb5bc, 0, rail)
   }
   // Fountain basin, four low wings and a central plume, tour 11:55.
   origin()
@@ -394,6 +479,45 @@ export function courtyard(scene, u, k) {
     if (i % 2 === 1) fern(x, deck, z, 5.15, i)
   }
   flush(scene, true)
+  // The wet lip projects past the grotto roof. Keep both the dry western
+  // ledge and the swimmable channel open behind the falling streams.
+  frame(0, 0, 0)
+  for (let j = 0; j < 7; j++) {
+    const dx = (j - 3) * 0.65
+    put(
+      rock,
+      47.5 + dx,
+      deck + 3.17 - 0.085 * dx * dx,
+      199.05 - 0.19 * dx,
+      0.97,
+      0.77,
+      0.94,
+      0x776859,
+      j,
+      weathered,
+      0.17 * cos(j),
+    )
+    plant(47.5 + dx, deck + 3.71 - 0.085 * dx * dx, 199.34 - 0.19 * dx, 0.92, 1.13, j, 0x739133)
+  }
+  scene.add(waterfallSpray(u, poolLevel, 47.5, 199.46, 0.68))
+  // Sparse, translucent, accelerating ribbons between the separate drops.
+  const film = new T.PlaneGeometry(1, 1, 64, 16)
+  const p = film.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const dx = 4.04 * p.getX(i),
+      f = 0.5 - p.getY(i),
+      h = 2.922 - 0.112 * dx * dx
+    const speed = 2.02 + 0.08 * dx + 0.085 * sin(dx * 14.1) + 0.053 * sin(dx * 39)
+    p.setXYZ(
+      i,
+      47.5 + dx + 0.032 * sin(dx * 19) * f,
+      poolLevel + h * (1 - f * f),
+      199.63 - 0.19 * dx + speed * f,
+    )
+  }
+  scene.add(new T.Mesh(film, cascadeFilm(u, true)))
+  flush(scene, true)
+  poolFlume(scene, u, k, rock, weathered)
   // Screen the rear of the pool bar with a second, lower planting line.
   for (let j = 0; j < 13; j++) {
     const x = 36 + 2.4 * j,
@@ -411,7 +535,7 @@ export function courtyard(scene, u, k) {
     [23, 221],
     [23, 232],
     [48, 173],
-    [57, 196],
+    [54.31, 195.6],
     [66, 202],
     [72, 181],
     [76, 210],
@@ -510,4 +634,93 @@ export function courtyard(scene, u, k) {
   }
   borders(k)
   flush(scene, true)
+}
+
+// Low, flared blue flume seen at water level. The hidden return is
+// interpolated inside the planting bed, not a measured slide layout.
+function poolFlume(scene, u, k, rock, weathered) {
+  const { frame, put, block, bush, broad, plant, palm, pole, flush, fern } = k
+  const { x, z, angle } = flume
+  frame(x, poolLevel, z, angle)
+  const pos = [],
+    idx = []
+  const curve = (t, l) => {
+    const height = 1.68 * t * t * (3 - 2 * t) + 0.11 * t
+    const lip = Math.max(0, Math.abs(l) - 0.62) / 0.38
+    return [1.41 * t * t * t + l * (1.23 - 0.32 * t), height + (0.49 + 0.29 * t) * lip * lip, -5.26 * t]
+  }
+  for (let i = 0; i <= 44; i++) {
+    for (let j = 0; j <= 32; j++) {
+      pos.push(...curve(i / 44, j / 16 - 1))
+      if (i && j) {
+        const p = i * 33 + j
+        idx.push(p - 34, p - 33, p, p, p - 1, p - 34)
+      }
+    }
+  }
+  const tray = new T.BufferGeometry()
+  tray.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  tray.setIndex(idx)
+  tray.computeVertexNormals()
+  const resin = new T.MeshPhongMaterial({ side: T.DoubleSide, specular: 0xc2e6ff, shininess: 54 })
+  put(tray, 0, 0, 0, 1, 1, 1, 0x389ede, 0, resin)
+  for (const side of [-1, 1]) {
+    const edge = new T.CatmullRomCurve3(
+      Array.from({ length: 18 }, (_, i) => new T.Vector3(...curve(i / 17, side))),
+    )
+    put(new T.TubeGeometry(edge, 40, 0.061, 8, false), 0, 0, 0, 1, 1, 1, 0x75c6f5, 0, resin)
+  }
+  const drops = []
+  for (let i = 0; i < 560; i++) {
+    const offset = 0.91 * sin(13.7 * i),
+      height = 0.031 + 0.19 * cos(i * 1.483) ** 4
+    drops.push(
+      x + offset * cos(angle),
+      poolLevel,
+      z - offset * sin(angle),
+      -0.26 + 0.12 * sin(i),
+      height,
+      0.19 + 0.08 * cos(i),
+      (i * 0.618) % 1,
+    )
+  }
+  scene.add(droplets(u, drops, 0.98))
+  // Keep the launch bed and the rock skirts below the rolled rims.
+  for (let j = 0; j < 6; j++) {
+    const t = (j + 0.5) / 6,
+      [a, h, b] = curve(t, 0)
+    block(a, h * 0.5 - 0.41, b, 1.62, h + 0.15, 0.97, 0x625942, 0, weathered)
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const t = i / 8,
+        [a, h, b] = curve(t, 0),
+        q = a + side * (1.98 + 0.08 * sin(i))
+      put(rock, q, h + 0.11, b - 0.44, 0.76, 0.46 + 0.11 * cos(i), 0.94, 0x72675e, i, weathered)
+      plant(q + 0.64 * side, h + 0.29, b - 0.62, 1.21, 1.43 + 0.61 * sin(i * 5), i, 0x738334)
+      if (i % 2 === 0) broad(q + 1.24 * side, h + 0.19, b - 0.94, 3.26, i)
+    }
+    for (let j = 0; j < 6; j++) {
+      const a = (2.78 + 0.89 * j) * side,
+        b = -0.68 - 0.12 * j * j
+      put(rock, a, 0.09, b, 0.88, 0.49 + 0.21 * sin(j), 0.95, 0x84796d, j, weathered)
+      bush(a + side * 0.82, 0.12, b - 0.99, 6.7 + j * 0.4, j)
+      plant(a, 0.33, b - 0.66, 1.21, 1.14 + 0.53 * sin(j * 5), j, 0x98ac45)
+    }
+  }
+  for (let j = 0; j < 15; j++) {
+    const a = (j - 7) * 1.19
+    const y = 1.25 + 0.46 * cos(j * 4)
+    put(rock, a, 0.35, -4.88, 1.23, y, 1.24, 0x766c53, j, weathered)
+    if (a < -1.5 || a > 3.62) bush(a, y - 0.22, -5.09, 10 + cos(j), j)
+    if (j % 3 === 0 && Math.abs(a - 1.25) > 2.6) fern(a, y, -4.86, 6.2, j)
+  }
+  palm(-4.27, -3.27, 8.31, 0.83, true, -0.2, true)
+  palm(3.31, -5.76, 6.65, 0.71, true, -0.19, true)
+  put(pole, 2.29, 1.22, -0.97, 0.038, 2.33, 0.038, 0xc9c8bd)
+  block(2.29, 2.13, -0.97, 0.81, 0.59, 0.075, 0xf5f1e4)
+  block(2.29, 2.28, -0.928, 0.68, 0.126, 0.023, 0xad3a2e)
+  for (let i = 0; i < 4; i++) block(2.29, 2.13 - i * 0.063, -0.928, 0.54 - 0.051 * i, 0.019, 0.012, 0x565048)
+  flush(scene, true)
+  frame(0, 0, 0)
 }

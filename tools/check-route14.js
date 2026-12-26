@@ -2,6 +2,7 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { motorLanes } from '../public/motor-lanes.js'
 import { outside } from '../public/street-plan.js'
 import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
@@ -26,7 +27,7 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(const [i,back] of avenueViews.flatMap(([id],i)=>id==='r14-coast'||id==='r14-shops'?[[i,false],[i,true]]:[[i,false]])){
+      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-coast','r14-shops','r14-hyatt','r14-resort'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
         teleport(avenueStart+i)
         const [key,,,,,,,original]=avenueViews[i]
         const points=back?[...original].reverse():original
@@ -38,7 +39,7 @@ try {
         if(back)route=points.slice(1)
         window.fastWalk=true
         let n=0,step=0,prev=start.height
-        while(auto && ++n<8500){
+        while(auto && ++n<10000){
           render(then+65)
           step=Math.max(step,Math.abs(floorY-prev))
           prev=floorY
@@ -58,15 +59,21 @@ try {
   await p.goto(base + '/?place=r14-jp&time=13:00&speed=0')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
   // Keep Guam time frozen. Traffic must still advance in the actual WebGL batches.
-  const positions = () =>
-    window.pavement.scene.children
-      .filter((m) => m.userData.movingVehicle && m.visible && m.geometry.attributes.motion)
-      .flatMap((m) => Array.from({ length: m.count }, (_, i) => m.instanceMatrix.array[i * 16 + 14]))
-  await p.waitForFunction('(' + positions.toString() + ')().length > 0', null, { timeout: 10000 })
-  const initial = await p.evaluate(positions)
-  await p.waitForTimeout(680)
-  const moved = await p.evaluate(positions)
-  assert(initial.length && moved.length && moved.some((z, i) => Math.abs(z - initial[i]) > 0.1), 'traffic')
+  // Visible batches can be empty for a frame during the proxy handover.
+  // Poll the same mesh instead of comparing two independent timeouts.
+  await p.waitForFunction(
+    () => {
+      const starts = (window.vehicleOrigins ??= new WeakMap())
+      return window.pavement.scene.children.some((m) => {
+        if (!m.userData.movingVehicle || !m.visible || !m.geometry.attributes.motion || !m.count) return false
+        const z = m.instanceMatrix.array[14]
+        if (!starts.has(m)) starts.set(m, z)
+        return Math.abs(z - starts.get(m)) > 0.1
+      })
+    },
+    null,
+    { timeout: 15000 },
+  )
   await p.click('#aerial')
   assert(await p.evaluate(() => window.read().overhead))
   await p.click('#aerial')
@@ -102,6 +109,14 @@ try {
     ...Array.from({ length: 120 }, (_, i) => station(south, -14.32, 68.7 + i / 10)),
     ...Array.from({ length: 72 }, (_, i) => [219 + i * 0.1, 102 - (13 + i * 0.1) * 0.3 - 4.51]),
   ]
+  // Test the full asphalt separately from both sidewalks. At the South
+  // arcade a stale fence used to extend across both seaward lanes.
+  for (const lane of motorLanes()) {
+    for (let s = 0; s < lane.length; s += 0.25) {
+      const { x, z } = lane.sample(s, {})
+      open.push([x, z])
+    }
+  }
   const blocked = [
     curveAt(21, 0),
     [157.4, -91],
@@ -172,12 +187,13 @@ try {
       return false
     }
     return avenueViews
-      .filter(([key]) => key === 'r14-coast' || key === 'r14-shops')
+      .filter(([key]) => ['r14-coast', 'r14-shops', 'r14-hyatt'].includes(key))
       .map(([key, , , , , , , path]) => {
         let samples = 0
         for (let i = 1; i < path.length; i++) {
           const [x, z] = path[i - 1],
             [a, b] = path[i]
+          if (key === 'r14-hyatt' && a < 171) break
           const n = Math.ceil(Math.hypot(a - x, b - z) / 0.23)
           for (let j = 0; j < n; j++) {
             const u = x + ((a - x) * j) / n,
@@ -191,10 +207,10 @@ try {
   })
   console.log('Supported pavement samples', counts)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, avenueViews.length + 2)
+  assert.equal(results.length, avenueViews.length + 4)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
-    assert(steps > 5 && steps < 8500 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
+    assert(steps > 5 && steps < 10000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
   }
   assert.deepEqual(errors, [])
   console.log(wk ? 'WebKit phone' : 'Chrome', 'Route 14, district tabs, search and aerial view passed')
