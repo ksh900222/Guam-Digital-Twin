@@ -246,7 +246,7 @@ export function beachCourt(scene, kit, panel, u) {
     }
   }
   const context = { box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
-  driveway(context)
+  driveway(context,kit.car)
   boulevard(context)
   frontage(context)
   southWalk(scene,kit,context,base)
@@ -265,7 +265,7 @@ export function beachCourt(scene, kit, panel, u) {
   flush(scene, true)
 }
 
-function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }) {
+function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel },car) {
   // Pink concrete court with the dark curved gutter returning past the
   // projecting island. Both lanes pass under the two dogleg spans.
   const concrete = new T.MeshLambertMaterial({ emissive: 0x281811 })
@@ -346,48 +346,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     [121.54, -21.27, 0.08, 0xc8c4b9],
     [118.65, -13.29, 0.02, 0xaea393],
   ]) {
-    const car = (u, y, v, w, h, d, color, m = matte) =>
-      box(x + u * cos(a) + v * sin(a), y, z - u * sin(a) + v * cos(a), w, h, d, color, m, a)
-    car(0, 0.564, 0, 4.72, 0.788, 1.88, c)
-    car(-0.2, 1.106, 0, 3.38, 0.646, 1.791, 0x283644)
-    car(-0.2, 1.47, 0, 3.39, 0.118, 1.83, c)
-    for (const j of [-1, 1]) {
-      car(j * 0.916, 1.139, -0.893, 0.062, 0.682, 0.071, ink)
-      car(j * 1.43, 0.915, -0.92, 0.236, 0.16, 0.214, c)
-      car(j * 0.713, 0.787, -0.95, 0.183, 0.049, 0.026, 0xb0afac, metal)
-      car(j * 0.86, 0.594, -0.945, 0.015, 0.544, 0.014, ink)
-      car(j * 2.354, 0.897, 0.013, 0.071, 0.094, 1.84, c)
-    }
-    car(-0.06, 0.398, -0.948, 4.29, 0.035, 0.038, 0x77797a, metal)
-    car(0.817, 1.038, 0, 1.751, 0.29, 1.79, 0x273441)
-    for (const s of [-1, 1]) {
-      car(s * 2.333, 0.252, 0, 0.117, 0.139, 1.875, ink)
-      car(s * 2.364, 0.624, 0, 0.046, 0.389, 0.916, ink)
-      car(s * 2.395, 0.479, 0, 0.03, 0.144, 0.364, white)
-      car(-0.263, 1.11, s * 0.896, 0.093, 0.687, 0.053, ink)
-      for (const j of [-1, 1]) {
-        car(j * 2.348, 0.707, s * 0.721, 0.082, 0.183, 0.39, j > 0 ? white : 0xc31818)
-        car(j * 1.593 - 0.199, 1.103, s * 0.897, 0.119, 0.72, 0.052, c)
-        for (const [r, d, col] of [
-          [0.344, 0.145, ink],
-          [0.201, 0.177, 0xb0a9a1],
-          [0.076, 0.184, ink],
-        ])
-          put(
-            pole,
-            x + j * 1.57 * cos(a) + s * 0.94 * sin(a),
-            0.227,
-            z - j * 1.57 * sin(a) + s * 0.94 * cos(a),
-            r,
-            d,
-            r,
-            col,
-            a,
-            metal,
-            PI / 2,
-          )
-      }
-    }
+    car(x>145?1:0,x,-.088,z,a+PI/2,c)
   }
 }
 function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {

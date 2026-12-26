@@ -1,3 +1,5 @@
+import { avenueViews, corridor } from './route14-plan.js'
+import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
 import { lite } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
@@ -183,9 +185,10 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
+const avenueStart=hyattStart+hyattViews.length
 const approachStart = hotelStart + hotelViews.indexOf(approachViews[0])
 const wellStart=hotelStart+hotelViews.findIndex(v=>v[0]===wellViews[0][0])
 const bayStart=hotelStart+hotelViews.findIndex(v=>v[0]===bayViews[0][0])
@@ -218,31 +221,10 @@ const houseStart = hotelStart + hotelViews.indexOf(houseViews[0])
 const playStart = hotelStart + hotelViews.indexOf(splashViews[0])
 const isletStart = hotelStart + hotelViews.indexOf(courtShots[0])
 const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
-const placeList = $('interiorPlaces')
-$('toHyatt').onclick = () => {
-  $('places').scrollTop = $('hyattPlaces').offsetTop - 46
-}
-$('toCoast').onclick = () => {
-  $('places').scrollTop = 0
-}
-$('toHotels').onclick = () => {
-  $('places').scrollTop = placeList.offsetTop - 46
-}
-hotelViews.forEach(([, title], i) => {
-  const button = document.createElement('button')
-  button.dataset.place = hotelStart + i
-  button.textContent = title
-  const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
-  if (hotelStart+i>=hyattStart) $('hyattPlaces').append(button)
-  else if (hotelStart + i >= approachStart) document.querySelector('[data-place="108"]').before(button)
-  else if((hotelStart+i>=shopStart && hotelStart+i<shopStart+3) || cafePassViews.includes(hotelViews[i]))placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
-  else if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
-  else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
-  else if(hotelStart+i>=oceanStart)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
-  else group.append(button)
-})
+locations($('places'), hotelViews, hotelStart)
 const tours = {
   ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,v[7]])),
+  ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,v[7]])),
   ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
   73: spaWalk,
   127: poolLobby,
@@ -543,6 +525,11 @@ function aerial(enable) {
       yaw=Math.PI/2
       pitch=-1.46
     }
+    if (corridor(x,z)) {
+      overhead.position.set(x,Math.max(94,58/camera.aspect),z+8)
+      yaw=0
+      pitch=-1.47
+    }
     specialFov = camera.aspect < 0.95 ? 80 : 61
     $('fov').value = specialFov
   } else {
@@ -730,6 +717,7 @@ function teleport(i) {
   specialFov =
     {
       ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,72])),
+      ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
       37: 11,
@@ -953,6 +941,7 @@ $('audio').onclick = async () => {
   $('noise').setAttribute('d', on ? 'M15 8q4 4 0 8m3-11q7 7 0 14' : 'm16 10 5 5m0-5-5 5')
 }
 window.onkeydown = (e) => {
+  if ((e.target === $('findPlace') || e.target === $('subArea')) && (e.code !== 'Escape' || e.isComposing)) return
   if (e.metaKey || e.ctrlKey || e.altKey || (e.target.type === 'range' && e.code.startsWith('Arrow'))) return
   if (e.code === 'Escape') {
     aerial(false)
@@ -1093,7 +1082,7 @@ function render(now) {
     dx = (a - x) * move
     dz = (b - z) * move
     if (guide) {
-      const look = onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+      const look = corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
       const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
       pitch +=

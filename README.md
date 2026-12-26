@@ -12,6 +12,16 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 이동 방향과 거리에 맞춰 안내판과 장식, 원형 광장과 보도 무늬의 원본 해상도를 복원합니다. 위치를 옮긴 직후에는 작은 글씨와 바닥 무늬가 잠시 흐릴 수 있습니다. 실내 가구 등은 배치 정보를 유지하고 시야와 이동 경로에 맞춰 렌더링용 배열을 생성합니다. 멀리 떠나면 상세 텍스처와 실내 배열을 순차적으로 해제합니다. 시야각과 가시거리, 보행·충돌 경로는 유지됩니다.
 
+## 투몬 14번 도로
+
+[메스클라 도스](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-dos&time=13:00&speed=0) · [JP 슈퍼스토어](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-jp&time=13:00&speed=0) · [하얏트 진입로](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-hyatt&time=13:00&speed=0) · [파크 아케이드](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-park&time=13:00&speed=0)
+
+**위치 이동**을 열면 추천 장소 12곳이 먼저 나옵니다. 지역과 세부 구역을 선택하거나 검색창에 장소 이름을 입력하세요. **14번 도로**에서 새 산책 출발점 일곱 곳과 기존 교차로, 상가 앞길, 두짓타니 진입로를 찾을 수 있습니다.
+
+큰길을 향한 외관과 보행 구간을 [JP 슈퍼스토어](https://www.visitguam.com/listing/jp-superstore/889/), [메스클라 도스](https://www.iguam.jp/jp/restaurant/MESKLA_DOS_TUMON), [파크 아케이드](https://www.guam.co.kr/en/restaurant/ONIGIRI_SEVEN_JAPANESE_FOOD_STAND?p=japanese) 사진에 맞춰 구성했습니다. 도로 높이와 건물 치수, 점포의 진열과 야간 조명은 추정했습니다. 차량은 정지해 있습니다.
+
+로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 충돌, 항공뷰와 일곱 산책 경로를 검사합니다.
+
 ## 하얏트 리젠시 괌
 
 [정문에서 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-arrival&time=13:00&auto=1&speed=0) · [로비](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-lobby&time=13:00&speed=0) · [분수에서 본 객실동](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-fountain&time=13:00&speed=0) · [두짓타니 해변에서 걸어가기](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-coast&time=13:00&auto=1&speed=0)
@@ -108,6 +118,8 @@ Three.js로 지형과 호텔을 그린다. GLSL에서 수면 법선을 따라 �
 - [SunCalc 1.9.0](https://github.com/mourner/suncalc)으로 투몬만 인근 북위 13.515°, 동경 144.805°를 기준으로 천체 위치와 달의 밝은 면을 계산한다. 로컬 모듈은 내보내기 방식을 ES 모듈로 바꾸었다. [라이선스](public/suncalc.LICENSE.txt)를 포함한다. 해안 모델의 방위와 천체의 겉보기 크기, 빛의 세기는 시각적 근삿값이다. [NASA CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)의 LROC 달 표면 색상 지도와 태양 방향으로 달을 그린다. 달 지도 제공 기관은 NASA/GSFC/Arizona State University입니다. 날짜와 시각은 실제 기상 자료와 연동하지 않는다.
 
 ## 사용 자산
+
+차량은 Mint의 CC0 [세단](https://mint.gg/free-3d-models/realistic-modern-car), [SUV](https://mint.gg/free-3d-models/silver-luxury-suv), [미니밴](https://mint.gg/free-3d-models/blue-minivan) 모델을 단순화해 사용합니다. macOS에서 페이지 주소의 마지막 이름에 `.glb`를 붙여 각 원본을 저장하고 `node tools/pack-cars.js <원본 폴더>`를 실행하면 공용 메시와 기기별 도색 이미지를 다시 만들 수 있습니다.
 
 - [Three.js r180](https://github.com/mrdoob/three.js/tree/r180) 모듈과 examples/textures/waternormals.jpg. 라이선스는 public/three.LICENSE.txt에 수록했다.
 - `public/details.js`에서 사진의 다리 매트, 미끄럼 주의 표지와 잎맥이 있는 입체 잎을 만들었다. 고정쇠, 모서리와 바구니는 `public/gardens.js`에서 형상으로 표현한다. 돌, 나무, 콘크리트, 테라코타와 야자수 줄기에 아래 재질과 짝을 이루는 OpenGL 노멀 맵을 사용한다.

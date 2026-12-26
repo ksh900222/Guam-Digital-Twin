@@ -148,46 +148,7 @@ export function hyatt(scene, u, grounds, kit) {
     const x = z > 0 ? 39 : 43,
       b = z * 0.56
     solid(x, b, 2.14, 4.95)
-    block(x, lobby + 0.65, b, 2.05, 0.77, 4.89, z > 0 ? ivory : 0x565455)
-    block(x, lobby + 1.37, b, 1.93, 0.82, 4.06, 0x27313a, 0, glass)
-    block(x, lobby + 1.84, b, 2.03, 0.17, 4.19, z > 0 ? ivory : 0x68605c)
-    for (const side of [-1, 1]) {
-      block(x + side * 1.04, lobby + 0.6, b, 0.046, 0.091, 4.66, brass)
-      block(x + side * 1.05, lobby + 0.89, b, 0.055, 0.044, 0.32, 0xc5c3bf)
-      block(x + side * 1.14, lobby + 1.25, b - 1.71, 0.28, 0.19, 0.13, 0x252324)
-      for (const q of [-1, 1]) {
-        put(
-          pole,
-          x + side * 0.96,
-          lobby + 0.36,
-          b + q * 1.65,
-          0.38,
-          0.21,
-          0.38,
-          0x242124,
-          0,
-          matte,
-          0,
-          PI / 2,
-        )
-        put(
-          pole,
-          x + side * 1.075,
-          lobby + 0.36,
-          b + q * 1.65,
-          0.21,
-          0.04,
-          0.21,
-          0xc1bbb6,
-          0,
-          matte,
-          0,
-          PI / 2,
-        )
-        block(x + side * 0.975, lobby + 1.38, b + q * 0.92, 0.066, 0.86, 0.089, brass)
-        block(x + side * 0.74, lobby + 0.78, b + q * 2.46, 0.41, 0.19, 0.06, q > 0 ? 0xcc432a : ivory)
-      }
-    }
+    kit.car(2,x,lobby+.012,b,z>0?0:PI,z>0?ivory:0x565455)
   }
   // Covered walkway from curb to the glass doors.
   for (const side of [-1, 1])

@@ -1,3 +1,5 @@
+import {traffic} from './traffic.js'
+import { route14 } from './route14.js'
 import { thaniRoad } from './thani-road.js'
 import { hyatt } from './hyatt.js'
 import { RoomBatch } from './room-batch.js'
@@ -81,7 +83,7 @@ const batches = new Map()
 const Q = new T.Quaternion()
 let parent = new T.Matrix4()
 let skipVerge=false
-function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, roll = 0) {
+function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, roll = 0, grade) {
   if(skipVerge)return
   const q =
     angle instanceof T.Quaternion
@@ -90,8 +92,14 @@ function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, rol
   let a = batches.get(geo)
   if (!a) batches.set(geo, (a = new Map()))
   if (!a.has(mat)) a.set(mat, [])
+  const matrix = new T.Matrix4().compose(new V(x, y, z), q, new V(w, h, d))
+  // Sloping road slabs share vertical end planes even on changing grades.
+  if(grade) {
+    matrix.elements[8] += grade[0]
+    matrix.elements[9] += grade[1]
+  }
   a.get(mat).push([
-    new T.Matrix4().compose(new V(x, y, z), q, new V(w, h, d)).premultiply(parent),
+    matrix.premultiply(parent),
     new T.Color(color),
   ])
 }
@@ -124,7 +132,7 @@ function flush(scene, shadows, layer = 0, rooms = false) {
         cells.get(k).push(part)
       }
       for (const group of cells.values()) {
-        const thin = tiled && (mat.userData.leaf || mat.map?.flipY === false || triangles === 16)
+        const thin = tiled && !mat.userData.vehicle && (mat.userData.leaf || mat.map?.flipY === false || triangles === 16)
         if (thin) {
           // Interleave spatial neighbours in a progressive sequence. At 20%
           // density each consecutive group of five still has a representative.
@@ -156,7 +164,7 @@ function flush(scene, shadows, layer = 0, rooms = false) {
         if (scene.isScene) mesh.matrixWorldAutoUpdate = false
         mesh.userData.span = span * geo.boundingSphere.radius * 2
         mesh.userData.interior = !!mat.userData.interior
-        mesh.castShadow = mesh.receiveShadow = shadows
+        mesh.castShadow = mesh.receiveShadow = shadows && !mat.userData.contact
         mesh.layers.set(layer)
         if (thin) {
           mesh.computeBoundingSphere()
@@ -1053,10 +1061,11 @@ export async function resorts(scene, u) {
   const trees = treeKit(put, u.clock, bark)
   glass.onBeforeCompile = (s) => coatGlass(s, u)
   rooms.onBeforeCompile = (s) => coatRooms(s, u)
-  const [bush, fern, broad] = await Promise.all([
+  const [bush, fern, broad, car] = await Promise.all([
     vegetation('shrub_04'),
     vegetation('fern_02'),
     vegetation('calathea_orbifolia_01'),
+    traffic(u,put),
   ])
 
   await inland(scene, { block, put, frame, flush, cliff })
@@ -1266,6 +1275,7 @@ export async function resorts(scene, u) {
   flush(scene, false, 1)
   const grounds = await gardens(scene, u, {
     beachSeats,
+    car,
     broad,
     frame,
     put,
@@ -1287,8 +1297,9 @@ export async function resorts(scene, u) {
   const roadSeed = seed
   thaniRoad(scene,u,{frame,block,put,pole,ball,palm,bush,broad,flush})
   seed = roadSeed
-  return hyatt(scene,u,grounds,{
+  const hotels = hyatt(scene,u,grounds,{
     frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,
-    palm,umbrella,bush,fern,broad,cliff,canopy,
+    palm,umbrella,bush,fern,broad,cliff,canopy,car,
   })
+  return route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
 }

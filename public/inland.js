@@ -1,3 +1,4 @@
+import {corridor,north,south,station} from './route14-plan.js'
 import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
@@ -183,6 +184,11 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     const original=siteGrade(x,z,T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10)))
     // Keep the five-metre terrain cells from cresting through the road.
     const cut=Math.max(0,158-x,x-230,Math.abs(z-feeder(x))-10)
+    const shoulder = corridor(x,z,22)
+    if(shoulder){
+      const w=T.MathUtils.smoothstep(shoulder.edge,6,22)
+      return T.MathUtils.lerp(shoulder.h-.49,original,w)
+    }
     return T.MathUtils.lerp(Math.min(original,3.98+feederHeight(x)),original,T.MathUtils.smoothstep(cut,0,9))
   }
   const map = document.createElement('canvas')
@@ -201,6 +207,9 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     c.stroke()
   }
   const lines = roads.map(([w, path]) => [w, path.map((p) => local(...p))])
+  // Follow the modelled carriageway on the low-detail terrain too.
+  lines[0][1]=[lines[0][1][0],...north.knots.map(([t])=>station(north,0,t)),
+    ...lines[0][1].slice(4,8),...south.knots.map(([t])=>station(south,0,t)),lines[0][1].at(-1)]
   lines.push([
     7,
     [
@@ -285,7 +294,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
   }
   for (const [u, v, w, d, h, a] of blocks) {
     const [x,z]=local(u,v), yaw=.59-a
-    if (v===566 || v===542 || v===484) {
+    if (u===581 || u===602 || v===566 || v===542 || v===484) {
       // These proxy roofs are replaced by the traced hotel and garage.
       footprints.push([x,z,w,d,yaw])
       for(let i=0;i<9;i++)rand()
@@ -367,7 +376,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     return Math.hypot(x - a - dx * t, z - b - dz * t)
   }
   // Skip only the crowns that overhang the hotel approach. Keep their RNG draws.
-  const approachClearing = (x,z) => (x>107 && x<171 && z>78 && z<151) ||
+  const approachClearing = (x,z) => corridor(x,z,19) || (x>107 && x<171 && z>78 && z<151) ||
     (x>=171 && x<235 && Math.abs(z-feeder(x))<13)
   const canopy = new T.IcosahedronGeometry(1, 1)
   const crown = canopy.attributes.position

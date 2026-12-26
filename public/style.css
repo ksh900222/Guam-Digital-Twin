@@ -318,54 +318,6 @@ a {
   }
 }
 
-#places {
-  max-height: calc(100dvh - 116px);
-  overflow-y: auto;
-}
-#places {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  width: min(378px, 97vw);
-  gap: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-#places div:nth-of-type(even) {
-  border-left: 1px solid #fff3;
-  padding-left: 4px;
-}
-#places button {
-  font-size: 13px;
-  height: 40px;
-  white-space: nowrap;
-}
-#places strong {
-  color: #91ebdc;
-  font-size: 13px;
-}
-#places button[aria-current='location'] {
-  color: #b5ffef;
-  background: #6fefce26;
-}
-@media (min-width: 798px) {
-  #places {
-    width: min(814px, 96vw);
-    grid-template-columns: 0.94fr 1fr 1.06fr 1.13fr;
-  }
-  #places div + div {
-    border-left: 1px solid #fff3;
-    padding-left: 5px;
-  }
-  #places button {
-    height: clamp(31px, calc((100dvh - 184px) / 13), 41px);
-  }
-}
-@media (max-width: 375px) {
-  #places {
-    padding: 6px;
-    gap: 0;
-  }
-}
 #stick {
   position: fixed;
   pointer-events: none;
@@ -530,65 +482,85 @@ a {
   }
 }
 
-#places .shortcuts {
-  grid-column: 1 / -1;
+#places {
+  width: min(520px, 95vw);
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: min(570px, calc(100dvh - 117px));
   display: flex;
-  position: sticky;
-  top: -10px;
-  z-index: 1;
-  padding: 5px;
-  gap: 6px;
-  background: #0d2937;
+  flex-direction: column;
+  overflow: auto;
+  gap: 10px;
+  padding: 15px;
+  background: #082431f5;
+  box-shadow: 0 16px 60px #00162050;
+}
+#findPlace {
+  color: white;
+  background: #fff1;
+  border: 1px solid #b2e6e638;
+  font: inherit;
+  font-size: 16px;
+  cursor: text;
   border-radius: 12px;
+  width: 100%;
+  max-width: none;
+  padding: 10px 13px;
 }
-#places .shortcuts button {
-  justify-content: center;
-  color: #b6f6e9;
-  background: #94ece410;
-  height: 34px;
-}
-#places #interiorPlaces,
-#places #linkPlaces {
-  scroll-margin-top: 46px;
-}
-@media (min-width: 798px) {
-  #places #interiorPlaces,
-  #places #linkPlaces {
-    grid-column: span 2;
-  }
-}
-@media (max-width: 420px) {
-  #places #interiorPlaces button,
-  #places #linkPlaces button {
-    white-space: normal;
-    font-size: 12px;
-    line-height: 1.2;
-  }
-}
-
-#places #hyattPlaces {
-  grid-column: 1 / -1;
+#findPlace::placeholder {color:#bbd2d9}
+#areaTabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: none;
-  border-top: 1px solid #fff3;
-  padding-left: 0;
+  gap: 5px;
+  grid-template-columns: repeat(4,minmax(0,1fr));
 }
-#hyattPlaces strong {
-  grid-column: 1 / -1;
+#areaTabs button {
+  padding: 0;
+  height: 34px;
+  justify-content: center;
+  font-size: 13px;
+  background: #bbf2ff12;
 }
-#places #hyattPlaces button {
-  white-space: normal;
-  line-height: 1.2;
+#areaTabs button[aria-pressed=true] { background: #9ce9d5; color:#112e33;font-weight:650 }
+#places output {font-size:12px;color:#a9c9d3;padding:1px 5px}
+#placeInfo {display:flex;justify-content:space-between;align-items:center;gap:5px}
+#subArea {
+  margin:0;
+  border-radius:8px;
+  max-width:60%;
+  font-size:13px;
+  color:#e5f7f3;
+  background:#153c48;
+  border:1px solid #bbf2ff30;
+  padding:5px 8px;
 }
-@media (min-width: 798px) {
-  #places #hyattPlaces {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+#destinations {
+  min-height: 78px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #92bdc881 transparent;
 }
-@media (max-width: 420px) {
-  #places .shortcuts button {
-    padding: 0 3px;
-    font-size: 12px;
-  }
+#destinations div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+#destinations strong {grid-column:1/-1; color:#8eefd9;font-size:13px}
+#destinations button {
+  min-height:42px;
+  height:auto;
+  font-size:13px;
+  padding:8px 10px;
+  text-align:left;
+  white-space:normal;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+#destinations [aria-current] {box-shadow:inset 3px 0 #86f8dc; background:#70e7cc22;color:#a7ffea}
+@media(max-width:420px){
+  #places{padding:10px;gap:7px}
+  #areaTabs button{font-size:12px}
+  #destinations button{font-size:12px;padding:7px}
+}
+@media(max-height:500px){
+  #places{bottom:54px;max-height:calc(100dvh - 70px);padding:8px;gap:4px}
+  #areaTabs button{height:26px}
+  #findPlace{padding:5px 10px}
 }

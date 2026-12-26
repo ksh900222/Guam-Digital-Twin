@@ -1,3 +1,4 @@
+import {avenueViews,corridor,roadFloor} from './public/route14-plan.js'
 import {hyattViews, floor as hyattFloor} from './public/hyatt-plan.js'
 import {railViews,railEyes} from './public/rail-plan.js'
 import {boutiqueViews} from './public/boutique-plan.js'
@@ -95,6 +96,7 @@ try {
   await p.keyboard.press('h')
   console.log('Movement, footprints, controls and quality passed', moved)
   await p.click('#place')
+  await p.click('#allPlaces')
   await p.click('[data-place="2"]')
   await p.evaluate(() => (window.holdTime = performance.now()))
   await p.keyboard.press('h')
@@ -126,6 +128,7 @@ try {
   await p.evaluate(async () => {
     window.readSwim = (await import('./main.js')).state
   })
+  const hyattStart = Number(await p.locator('#hyattPlaces button').first().getAttribute('data-place'))
   const placeCount = await p.locator('[data-place]').count()
   const swimFinish = {
     45: [47.41, 53.37],
@@ -165,11 +168,33 @@ try {
   const railStart=boutiqueStart+boutiqueViews.length
   assert(placeCount >= railStart+railViews.length)
   for (let i = 6; i < placeCount; i++) {
-    await go(i)
-    await p.keyboard.press('h')
-    await shot('place' + i)
-    await p.keyboard.press('h')
-    const resortView = hyattViews[i - (placeCount - hyattViews.length)]
+    if (process.env.FAST_VIEWS) {
+      // Still visit and check every destination without encoding 668 individual JPEGs.
+      await p.evaluate(async (id) => {
+        document.querySelector('#place').click()
+        document.querySelector('[data-place="' + id + '"]').click()
+        await new Promise(requestAnimationFrame)
+      }, i)
+    } else {
+      await go(i)
+      await p.keyboard.press('h')
+      await shot('place' + i)
+      await p.keyboard.press('h')
+    }
+    // The downhill hotel access sidewalk joins Route 14 below lobby grade.
+    if(i===hyattStart-1) {
+      const v=await read()
+      assert(Math.hypot(v.x-226,v.z-91.49,v.height-3.37)<.01,'thani-street')
+      continue
+    }
+    const avenue = avenueViews[i-hyattStart-hyattViews.length]
+    if (avenue) {
+      const [key,,x,z] = avenue
+      const v=await read()
+      assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
+      continue
+    }
+    const resortView = hyattViews[i - hyattStart]
     if (resortView) {
       const [key, , x, z] = resortView
       const v = await read()

@@ -650,6 +650,7 @@ export async function entrance(scene, u, kit) {
   flight(0, 0, 0, true, rise, head-ez, true)
   kit.frame(0, 0, 0)
   const halls = {
+    vehicle:(kind,x,z,c)=>kit.car(kind,x,base+.012,z,0,c),
     frame:kit.frame,
     box,
     part,

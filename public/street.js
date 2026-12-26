@@ -483,7 +483,7 @@ function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black,
   }
   road(-53, 6.11, 0, 36.4, 14)
   road(32, -6.84, 0, 36.4, 18)
-  road(-31.2, 80.7, 0, 36.4, 18)
+  road(-6.925, 46.232, 0, 36.4, 18)
   road(50.4, 67.4, 0, 36.4, 14)
   box(0, -0.154, 36.4, 19, 0.018, 16.21, tar)
   deck(
@@ -506,29 +506,6 @@ function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black,
   for (const side of [-1, 1]) {
     line(side * 1.94, 20.72, side * 1.94, 52, 0.196, -0.122, 0.017, paint)
     line(-16, 36.4 + side * 1.97, 17, 36.4 + side * 1.97, 0.179, -0.123, 0.017, paint)
-  }
-  for (const [s, v, a] of [
-    [-22, 23, 0.517],
-    [-16.2, 26.6, 0.517],
-    [9, 23.1, -0.934],
-    [3.09, 57, 0.54],
-  ]) {
-    box(s, 0.408, v, 4.73, 0.595, 1.92, s < 0 ? 0x146093 : 0xbd4032, matte, a)
-    box(s, 0.98, v, 2.87, 0.65, 1.811, 0x334557, black, a)
-    box(s, 1.341, v, 2.79, 0.104, 1.872, s < 0 ? 0x2b91cc : 0xe05a38, matte, a)
-    const car = (x, y, z, w, h, d, c) =>
-      box(s + x * Math.cos(a) - z * Math.sin(a), y, v + x * Math.sin(a) + z * Math.cos(a), w, h, d, c, black, a)
-    for (const k of [-1, 1]) {
-      car(k * 2.36, 0.34, 0, 0.118, 0.144, 1.99, 0x929697)
-      car(0, 1, k * 0.91, 0.137, 0.658, 0.057, ink)
-      for (const j of [-1, 1]) {
-        car(k * 2.38, 0.611, j * 0.721, 0.06, 0.146, 0.323, k < 0 ? 0xd02e15 : white)
-        const x = s + 1.51 * k * Math.cos(a) - 0.926 * j * Math.sin(a),
-          z = v + 1.51 * k * Math.sin(a) + 0.926 * j * Math.cos(a)
-        put(pole, x, 0.248, -z, 0.401, 0.19, 0.401, ink, a, matte, pi / 2)
-        put(pole, x, 0.248, -z, 0.242, 0.209, 0.242, 0xb0b5b4, a, black, pi / 2)
-      }
-    }
   }
   for (const [s, v, k] of [
     [-5.1, 17, 1],
@@ -575,8 +552,6 @@ function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black,
   box(-26.6, 20.3, 42.34, 5.26, 43, 11.1, bone)
   orb(-26.55, 39.24, 36.71, 1.08, 1.08, 0.14, 0x268b84)
   for (const [s, v, w, h, t] of [
-    [1, 70, 32, 12.41, 0xeac485],
-    [17, 69, 17, 10.15, 0xc97548],
     [45, 34, 43, 8.27, 0xf1ecdf],
   ]) {
     const a = s > 30 ? 1.37 : 0.025
@@ -598,7 +573,4 @@ function intersection({ box, cyl, orb, pad, deck, put, pole, matte, blue, black,
       )
     front(0, h, -0.65, w + 0.1, 0.442, 1.143, white)
   }
-  box(2.03, 7.84, 68.08, 4.56, 15.91, 5, 0xe6b563)
-  box(1.81, 4.03, 62.07, 16.04, 0.54, 9.02, 0xc05537)
-  for (const s of [-5.91, 9.62]) cyl(s, 1.84, 58.1, 0.217, 4.55, bone)
 }

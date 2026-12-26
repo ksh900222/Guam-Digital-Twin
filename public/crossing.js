@@ -222,54 +222,7 @@ export function buildCrossing(halls){
     crown(X,h+.33,Z,1.18+.09*sin(i),i*2.48)
   }
   function car(x, z, c, shuttle=false) {
-    part(cushion, x, 0.541, z, 1.93, 0.7, 4.57, c, metal)
-    part(cushion, x, 0.87, z + 1.684, 1.852, 0.194, 1.179, c, metal, 0, 0.096)
-    for (const k of [-1, 1]) {
-      part(cushion, x + 0.688 * k, 0.689, z + 2.31, 0.456, 0.091, 0.04, 0xbac8c4, metal)
-      box(x + 0.657 * k, 0.43, z + 2.292, 0.338, 0.064, 0.037, ink)
-    }
-    if(!shuttle){
-      part(cushion, x, 1.131, z - 0.19, 1.748, 0.74, 2.41, 0x27343b, metal)
-      for (const k of [-1, 1]) {
-        const Z = z - 0.19 + 1.43 * k
-        box(x, 1.202, Z, 1.677, 0.088, 0.983, 0x324251, windscreen, 0, 0.765 * k)
-        for (const i of [-1, 1]) box(x + i * 0.839, 1.203, Z, 0.055, 0.093, 0.987, c, metal, 0, 0.765 * k)
-        box(x + 0.97 * k, 0.719, z, 0.015, 0.539, 0.015, ink)
-        part(cushion, x + 1.01 * k, 1.06, z + 0.852, 0.24, 0.158, 0.23, c, metal)
-        for (const n of [-1, 1]) box(x + 0.967 * k, 0.83, z + n * 0.77, 0.033, 0.047, 0.203, bronze, metal)
-      }
-      box(x, 0.026, z, 1.91, 0.026, 4.29, 0x252523)
-      box(x, 0.964, z + 1.918, 1.725, 0.027, 0.013, bronze)
-      box(x, 0.483, z + 2.36, 0.38, 0.139, 0.037, cream)
-      for (let n = 0; n < 4; n++) box(x, 0.45 + 0.061 * n, z + 2.357, 0.89, 0.016, 0.016, 0x777272, metal)
-      part(cushion, x, 1.551, z - 0.19, 1.753, 0.116, 2.35, c, metal)
-    }
-    for (const k of [-1, 1]) {
-      if(!shuttle)box(x + k * 0.891, 1.211, z, 0.06, 0.62, 0.091, c, metal)
-      for (const s of [-1, 1])
-        part(pole, x + 0.92 * k, 0.36, z + 1.46 * s, 0.35, 0.18, 0.35, ink, plaster, 0, 0, pi / 2)
-    }
-    box(x, 0.532, z + 2.318, 0.934, 0.27, 0.062, ink)
-    // Taller silver shuttle at the service door.
-    if(shuttle){
-      part(cushion,x,1.34,z-.424,1.789,.93,3.33,0x172127,metal)
-      part(cushion,x,1.856,z-.466,1.806,.185,3.36,c,metal)
-      for(let i=-2;i<=2;i++)box(x+i*.241,1.948,z-.48,.034,.018,2.53,c,metal)
-      part(cushion,x,.858,z+1.625,1.83,.266,1.204,c,metal,0,.115)
-      // The curved windscreen rises from the bonnet to the roof.
-      for(let j=-4;j<=4;j++){
-        const t=j/4
-        box(x+j*.19,1.365,z+1.534-.087*t*t,.203,.065,1.19,0x152334,windscreen,.19*t,.914)
-        box(x+j*.19,.938,z+1.901-.087*t*t,.205,.039,.056,ink,metal,.19*t)
-      }
-      for(const k of [-1,1]){
-        for(const offset of [-1.96,-1.05,.21,1.16])box(x+.875*k,1.364,z+offset,.058,.921,.078,c,metal)
-        box(x+.895*k,.927,z-.38,.047,.14,3.46,c,metal)
-        box(x+.855*k,1.355,z+1.497,.087,.105,1.22,c,metal,.083*k,.887)
-        part(cushion,x+.684*k,.678,z+2.304,.371,.089,.061,0xefeacf,metal,0,0,.133*k)
-        box(x+.83*k,.51,z+2.287,.154,.084,.036,ink)
-      }
-    }
+    halls.vehicle(shuttle?2:0,x,z,c)
   }
   halls.frame(0,0,0)
   // The C4 mat looks down onto the narrow lay-by between the existing

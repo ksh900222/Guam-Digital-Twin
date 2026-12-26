@@ -10,7 +10,7 @@ const chalk = 0xf9f6ec,
 // The street is viewed over a closed gate. The open drive and the bent
 // louvres are an exterior elevation, not a second playable hotel entrance.
 function drive({ kit, D, grit, timber, clump, world, round }) {
-  const { block, put, cushion, frame, streetPalm } = kit
+  const { block, put, frame, streetPalm } = kit
   frame(0, D, 0)
   block(63.57, -0.23, 89.15, 7.42, 0.54, 19.94, 0x777471, 0, grit)
   block(73.02, -0.29, 83.82, 11.54, 0.66, 8.07, 0xc29585, 0, grit)
@@ -71,16 +71,7 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   }
   // Parked car in the forecourt leaves the through lane and kerb visible.
   frame(69.77, D, 82.26, 0.16)
-  put(cushion, 0, 0.61, 0, 4.44, 0.703, 1.82, 0x465264)
-  put(cushion, 0.16, 1.116, 0, 2.6, 0.73, 1.6, 0x212e37)
-  put(cushion, 0.16, 1.437, 0, 2.24, 0.135, 1.55, 0x606b7d)
-  for (const s of [-1, 1]) {
-    block(-2.21, 0.69, 0.56 * s, 0.054, 0.14, 0.52, chalk)
-    for (const k of [-1, 1]) {
-      put(round, 1.41 * k, 0.34, 0.825 * s, 0.319, 0.23, 0.319, charcoal, 0, grit, PI / 2)
-      put(round, 1.41 * k, 0.34, 0.956 * s, 0.187, 0.03, 0.187, grey, 0, grit, PI / 2)
-    }
-  }
+  kit.car(0,0,.01,0,-PI/2,0x465264)
   world()
   for (const [x, z, h] of [
     [60.11, 80.76, 6.86],

@@ -2952,6 +2952,7 @@ export async function gardens(scene, u, kit) {
   const light = bounceLighting(scene, u, water)
   return {
     pond,
+    streetAggregate: grit.map,
     detail,
     explorable,
     slideBridge,
