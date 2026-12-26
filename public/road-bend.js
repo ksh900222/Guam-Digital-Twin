@@ -210,6 +210,16 @@ function cornerShops(k) {
       B(-0.17, h + 2.76, v, 0.12, 0.1, bay - 0.3, iron)
       B(-1.7, h + 3.95, v, 0.68, 0.073, 0.38, 0xffdda3, 0, lit)
     }
+    // A recessed shaded walk with shops behind, in front of the pilasters.
+    const canopy = i % 2 ? 0xb07c48 : 0x555844
+    B(-1.12, 2.904, v, 1.877, 0.091, bay - 0.418, canopy, 0, plaster, 0, 0.191)
+    B(-2.05, 2.646, v, 0.088, 0.239, bay - 0.419, canopy)
+    for (const side of [-1, 1]) {
+      B(-0.86, 1.052, v + side * bay * 0.315, 0.932, 1.927, 0.09, iron)
+      B(-1.405, 1.108, v + side * bay * 0.315, 0.191, 0.823, 0.045, 0xa78554)
+      put(pole, -2.87, 0.298, v + side * bay * 0.368, 0.358, 0.689, 0.358, 0x785340)
+      k.trees.clump(-2.87, 0.501, v + side * bay * 0.368, 0.815, 0.913, v + side)
+    }
     for (let j = -4; j <= 4; j++) B(-3.04, 4.99, v + (j * bay) / 9, 0.073, 0.97, 0.052, iron)
     B(-3.05, 5.46, v, 0.14, 0.108, bay, iron)
     B(-3.17, 4.63, v, 0.32, 0.3, bay + 0.008, sand, 0, plaster)

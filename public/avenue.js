@@ -234,17 +234,38 @@ export function roadside(scene, k) {
   verge(south, 218, -15.68)
   B(0, -0.174, 0, 4.5, 0.357, 5.44, 0xada89b, 0, k.plaster)
   for (let j = -2; j <= 2; j++) B(0, 0.006, j, 4.46, 0.004, 0.021, 0x574e46)
-  for (let j = -3; j <= 3; j++) B(-0.997, 1.63 + j * 0.157, 0, 0.066, 0.084, 4.45, bronze)
-  B(0, 2.808, 0, 0.171, 0.045, 2.82, 0xffefd1, 0, lit)
-  for (const y of [0.71, 0.86, 1.01]) B(-0.935, y, 0, 0.094, 0.121, 4.36, bronze)
-  for (let j = -1; j <= 1; j++) B(-0.66, 0.602, j * 1.62, 0.062, 0.25, 0.071, dark)
+  // Four open posts, thin perimeter rails and a recessed slatted bench.
+  // Preserve the clear opening towards the footpath on the +X side.
   for (const side of [-1, 1]) {
-    for (const x of [-1, 1]) B(x, 1.46, side * 2.23, 0.102, 2.94, 0.111, dark)
-    for (let j = 0; j < 6; j++) B(0, 1.08 + j * 0.144, side * 2.23, 2, 0.084, 0.061, bronze)
-    B(-0.65, 0.22, side, 0.25, 0.53, 0.228, dark)
+    for (const x of [-1, 1]) {
+      B(x, 1.444, side * 2.23, 0.151, 2.88, 0.157, dark)
+      B(x, 0.086, side * 2.23, 0.235, 0.162, 0.224, bronze)
+      for (const y of [0.22, 2.689]) B(x, y, side * 2.23, 0.182, 0.058, 0.189, zinc)
+    }
+    for (const y of [0.31, 0.908, 2.602]) {
+      B(0, y, side * 2.23, 2.06, 0.092, 0.09, bronze)
+      if (side < 0) B(-1, y, 0, 0.091, 0.081, 4.45, bronze)
+    }
+    B(0, 2.352, side * 2.23, 2.16, 0.394, 0.113, 0x302e2a)
+    B(side * 1.083, 2.708, 0, 0.086, 0.189, 4.728, dark)
+    B(0, 2.873, side * 2.35, 2.46, 0.131, 0.129, dark)
   }
-  B(0, 2.92, 0, 2.66, 0.15, 4.99, 0x272623)
-  B(-0.65, 0.48, 0, 0.64, 0.11, 4.32, bronze)
+  for (let j = -2; j <= 2; j++) {
+    B(-0.612 + j * 0.118, 0.463, 0, 0.11, 0.071, 4.12, j % 2 ? bronze : 0x5a4435)
+    B(0, 2.745, j * 0.921, 2.39, 0.091, 0.089, bronze)
+    B(-1.068, 1.38, j * 0.94, 0.031, 2.41, 0.031, 0x5f625a)
+  }
+  for (const j of [-1, 0, 1]) {
+    B(-0.623, 0.255, j * 1.81, 0.526, 0.416, 0.092, dark)
+    B(-0.615, 0.398, j * 1.81, 0.631, 0.068, 0.122, bronze)
+  }
+  B(0, 2.905, 0, 2.62, 0.104, 4.99, 0x252421)
+  B(0, 2.966, 0, 2.49, 0.031, 4.858, 0x67704d)
+  B(0, 2.684, 0, 0.101, 0.026, 2.67, 0xffe6b9, 0, lit)
+  for (let j = -1; j <= 1; j++) {
+    plant(-1.6, -0.04, j * 1.395, 0.885, 1.36, j + 7, 0x789542)
+    trees.clump(-2.44, -0.19, j * 1.88, 1.99, 1.21, j + 8)
+  }
   contact(put, 0, 0.007, 0, 3.9, 5.7)
   // A small hipped-roof kiosk, set back from the turning path.
   verge(south, 116, -17.9)

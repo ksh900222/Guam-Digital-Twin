@@ -311,16 +311,32 @@ export function southWalk(scene, kit, ctx, base) {
       if (a < 0 && s < 44) art(-0.672, 2.81, s + 0.55, 0.876, 1.68, a, foodBanner)
       else label(-0.63 + 0.038 * sin(a), 2.81, s + 0.55, 0.86, 1.64, a, 'DUSIT PLACE', '#fffbed', '#1a304b')
   }
+  // A continuous cast edge, with the seat narrowing at both ends.
+  const crest = new T.Shape()
+  crest.moveTo(-2.81, 0)
+  crest.lineTo(-2.81, 0.09)
+  crest.bezierCurveTo(-1.54, 0.09, -1.29, 1.03, 0, 1.03)
+  crest.bezierCurveTo(1.23, 1.03, 1.55, 0.09, 2.81, 0.09)
+  crest.lineTo(2.81, 0)
+  const seat = new T.Shape()
+  seat.moveTo(-1.98, 0)
+  seat.bezierCurveTo(-1.78, 0.89, -0.72, 0.931, 0, 0.931)
+  seat.bezierCurveTo(0.75, 0.931, 1.7, 0.89, 1.98, 0)
+  const moulding = (shape, depth) =>
+    new T.ExtrudeGeometry(shape, {
+      depth,
+      bevelThickness: 0.024,
+      bevelSize: 0.021,
+      bevelSegments: 2,
+      curveSegments: 14,
+    })
+  const wave = moulding(crest, 0.37)
+  const lip = moulding(seat, 0.083).rotateX(PI / 2)
   for (const s of waveSeats) {
     contact(put, -1.71, 0, s, 2.52, 6.22)
-    for (let i = 0; i < 32; i++) {
-      const t = i / 31,
-        h = 0.1 + 0.9 * sin(PI * t) ** 2
-      B(-1.26, h / 2, s + (t - 0.5) * 5.48, 0.37, h, 0.186, 0xe3d8c7, plaster)
-      B(-1.26, h, s + (t - 0.5) * 5.48, 0.396, 0.063, 0.21, 0xefe8dc, plaster, 0, -0.46 * sin(PI * 2 * t))
-    }
-    B(-1.84, 0.428, s, 0.93, 0.093, 3.37, 0xb5524a, plaster)
-    for (const k of [-1, 1]) B(-1.85, 0.196, s + k * 1.25, 0.78, 0.392, 0.167, 0x857e78)
+    put(wave, -1.078, 0, s, 1, 1, 1, 0x575953, -PI / 2, plaster)
+    put(lip, -1.403, 0.48, s, 1, 1, 1, 0xac8a83, -PI / 2, plaster)
+    for (const k of [-1, 1]) B(-1.74, 0.193, s + k * 1.13, 0.57, 0.386, 0.139, 0x454640)
   }
   B(-0.59, 0.046, 14.72, 1.18, 0.104, 27.6, 0x718b36)
   C(-1.82, 0.424, 1.87, 0.17, 0.847, yellow)
@@ -542,10 +558,10 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
     [63, 'GUAM', '#973930'],
   ]) {
     // Merchandise cases occupy the recess under the sign fascia.
-    if (road.display) {
+    if (road.display && s !== 34) {
       const [x, z] = southAt(24.38, s)
       road.display(
-        s === 63 || s === 5 ? 'fashion' : s === 19.5 || s === 34 ? 'salon' : 'leather',
+        s === 63 || s === 5 ? 'fashion' : s === 19.5 ? 'salon' : 'leather',
         x,
         base + 0.56,
         z,
@@ -560,42 +576,76 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
       for (let j = -3; j <= 3; j++) B(24.285, 2.45, s + j * 1.487, 0.107, 3.84, 0.067, 0x534237)
       B(24.266, 3.76, s, 0.181, 0.069, 9.54, 0x534237)
     }
-    const ad = s + 7.22
-    B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.tile)
-    const tone = s === 19.5 ? 0x91d5ca : s === 34 ? 0xb69169 : 0x544738
-    put(ledge, 24.334, 4.611, s, 10.213, 0.293, 2.187, 0xf2e5cf, west, road.tile)
-    put(ledge, 24.334, 4.439, s, 10.176, 0.063, 2.122, tone, west, road.plaster)
-    put(ledge, 24.377, 12.498, s, 10.046, 0.23, 1.852, 0xf9eee1, west, road.tile)
-    for (const edge of [-1, 1]) {
-      put(pier, 24.232, 6.54, s + edge * 4.636, 0.489, 11.935, 0.561, 0xe5dac7, west, road.tile)
-      for (const z of [4.29, 4.52, 11.96]) B(24.016, z, s + edge * 4.636, 0.397, 0.074, 0.652, tone)
-    }
-    if (road.campaign && (s === 19.5 || s === 34 || s === 48.5)) {
-      const [x, z] = southAt(24.189, ad)
-      road.campaign(s === 19.5 ? 1 : s === 34 ? 2 : 0, x, base + 8.52, z, west + bend, 4.78, 7.12)
-    }
-    for (let j = -2; j <= 2; j++) B(24.239, 8.55, s + j * 2.32, 0.029, 7.93, 0.034, 0xcac4b8)
-    for (const h of [4.76, 7.86, 11.98]) B(24.211, h, s, 0.062, 0.049, 9.48, 0xcac4b8)
+    // Tiffany shares a wide floating sign panel with its image. Next
+    // door the lightbox is centred below the wordmark on a full stone wall.
     const flagship = s === 19.5 || s === 34
-    label(24.16, 9.77, s, flagship ? 8.58 : 7.95, flagship ? 2.28 : 1.42, west, name, '#212020')
-    B(25.02, 8.19, ad, 1.21, 8.68, 4.921, 0xeae5da, road.plaster)
-    if (s !== 5 && s !== 63) {
-      B(24.35, 8.518, ad, 0.167, 7.27, 4.92, 0x544c41)
-      art(24.249, 8.52, ad, 4.7, 7.06, west, (g) => display(g, accent, s))
+    const ad = s === 34 ? s + 2.21 : s === 19.5 ? s + 6.32 : s + 7.22
+    if (flagship) {
+      const full = s === 34
+      const left = s - 4.79,
+        width = 14.45,
+        center = left + width / 2
+      const finish = full ? 0xe6dccb : 0xf5f1e5
+      B(24.93, 8.55, center, 1.48, 8.07, width, finish, road.tile)
+      B(24.859, 4.52, center, 1.59, 0.14, width, 0x9e907c, road.tile)
+      B(24.91, 12.58, center, 1.52, 0.106, width, 0xfffbed, road.tile)
+      for (let j = 1; j < 7; j++) B(24.18, 8.554, left + (j * width) / 7, 0.025, 7.99, 0.019, 0xb5aa9a)
+      for (const y of [5.72, 8.19, 10.65, 12.24]) B(24.172, y, center, 0.029, 0.021, width, 0xb5aa9a)
+      const h = full ? 6.62 : 7.23,
+        w = full ? 7.28 : 6.06,
+        cy = full ? 7.032 : 8.53
+      B(24.04, cy, ad, 0.227, h + 0.152, w + 0.155, 0x998e7b)
+      art(23.91, cy, ad, w, h, west, (g) => display(g, accent, s))
+      if (road.campaign) {
+        const [x, z] = southAt(23.88, ad)
+        road.campaign(full ? 2 : 1, x, base + cy, z, west + bend, w, h)
+      }
+      if (full) {
+        B(24.31, 2.32, center, 0.51, 4.62, width, finish, road.tile)
+        label(24.101, 11.36, ad, 9.24, 1.58, west, 'B V L G A R I', '#36322f')
+        for (let j = -3; j <= 3; j++) B(24.04, 2.01, ad + 1.78 * j, 0.044, 3.87, 0.022, 0xb5aa9a)
+      } else {
+        label(24.107, 9.45, s - 0.78, 7.28, 1.84, west, 'TIFFANY & Co.', '#232021')
+        B(24.24, 2.14, ad, 0.304, 4.61, 6.49, 0xf3ecdc, road.tile)
+      }
+      for (const edge of [left, left + width]) B(24.1, 6.47, edge, 0.28, 12.07, 0.126, 0xe8e2d8, road.tile)
+    } else {
+      B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.tile)
+      const tone = 0x544738
+      put(ledge, 24.334, 4.611, s, 10.213, 0.293, 2.187, 0xf2e5cf, west, road.tile)
+      put(ledge, 24.334, 4.439, s, 10.176, 0.063, 2.122, tone, west, road.plaster)
+      put(ledge, 24.377, 12.498, s, 10.046, 0.23, 1.852, 0xf9eee1, west, road.tile)
+      for (const edge of [-1, 1]) {
+        put(pier, 24.232, 6.54, s + edge * 4.636, 0.489, 11.935, 0.561, 0xe5dac7, west, road.tile)
+        for (const z of [4.29, 4.52, 11.96]) B(24.016, z, s + edge * 4.636, 0.397, 0.074, 0.652, tone)
+      }
+      if (road.campaign && s === 48.5) {
+        const [x, z] = southAt(24.189, ad)
+        road.campaign(0, x, base + 8.52, z, west + bend, 4.78, 7.12)
+      }
+      for (let j = -2; j <= 2; j++) B(24.239, 8.55, s + j * 2.32, 0.029, 7.93, 0.034, 0xcac4b8)
+      for (const h of [4.76, 7.86, 11.98]) B(24.211, h, s, 0.062, 0.049, 9.48, 0xcac4b8)
+      label(24.16, 9.77, s, 7.95, 1.42, west, name, '#212020')
+      B(25.02, 8.19, ad, 1.21, 8.68, 4.921, 0xeae5da, road.plaster)
+      if (s !== 5 && s !== 63) {
+        B(24.35, 8.518, ad, 0.167, 7.27, 4.92, 0x544c41)
+        art(24.249, 8.52, ad, 4.7, 7.06, west, (g) => display(g, accent, s))
+      }
     }
-    for (let j = -2; j <= 4; j++) {
-      const z = s + j * 2.063
-      B(25.44 + cut, 2.54, z, 0.33, 3.96, 2.01, 0x506471, road.pane)
-      B(25.2 + cut, 2.54, z - 1.018, 0.19, 4.01, 0.063, 0x403c38)
-      B(24.99, 4.474, z, 0.32, 0.076, 0.414, 0xffe4b5, road.lit)
-    }
-    B(24.95, 2.08, ad, 1.34, 4.29, 4.83, 0xece6d9, road.plaster)
+    if (s !== 34)
+      for (let j = -2; j <= 4; j++) {
+        const z = s + j * 2.063
+        B(25.44 + cut, 2.54, z, 0.33, 3.96, 2.01, 0x506471, road.pane)
+        B(25.2 + cut, 2.54, z - 1.018, 0.19, 4.01, 0.063, 0x403c38)
+        B(24.99, 4.474, z, 0.32, 0.076, 0.414, 0xffe4b5, road.lit)
+      }
+    if (!flagship) B(24.95, 2.08, ad, 1.34, 4.29, 4.83, 0xece6d9, road.plaster)
     B(23.47, 0.29, s + 2, 2.43, 0.56, 14.5, 0xe7dfd2, road.plaster)
     B(22.46, 0.713, s + 2, 0.43, 0.82, 14.5, 0xe7dfd2, road.plaster)
     B(22.46, 1.139, s + 2, 0.53, 0.074, 14.5, 0xfffbed)
     if (s === 19.5) {
       // Stepped planting bed below the Tiffany lightbox, backed by a second sign.
-      label(24.178, 3.51, ad, 4.1, 1.16, west, name, '#242222')
+      label(24.038, 3.51, ad, 5.46, 1.16, west, name, '#242222')
       for (let j = 0; j < 6; j++) {
         const h = 0.48 + 0.267 * j,
           t = s + 2.84 + 0.93 * j
@@ -610,7 +660,7 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
         0.5,
         s - 4.25 + 1.81 * i,
         terrace ? 1.08 : 1.81,
-        (terrace ? 1.01 : 1.66) + 0.38 * sin(i + s),
+        (terrace ? 1.01 : flagship ? 1.94 : 1.66) + 0.38 * sin(i + s),
         s + i,
       )
     }

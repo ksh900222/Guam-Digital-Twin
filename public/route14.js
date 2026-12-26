@@ -290,8 +290,9 @@ function buildings(scene, k) {
   const dark = 0x342820,
     stone = 0xc7aa86
   let sign, display, bound
-  function lot(r, d, t, turn = 0) {
-    const [, y, slope] = section(r, t),
+  function lot(r, d, t, turn = 0, rise = 0) {
+    const [, grade, slope] = section(r, t),
+      y = grade + rise,
       [x, z] = station(r, d, t)
     const angle = r.yaw + Math.atan(slope) - (Math.sign(d) * pi) / 2 + turn
     frame(x, y, z, angle)
@@ -492,6 +493,47 @@ function buildings(scene, k) {
       )
     B(8 * i, 10.67, 1.24, 0.2, 0.49, 1.94, dark)
   }
+  // Shallow hipped eaves with a continuous tile drip and ridge. The roof
+  // crosses the stone piers, beyond the front of the louvre screen.
+  const hip = new T.BufferGeometry()
+  const ring = [
+    [-11.93, 3.77],
+    [11.93, 3.77],
+    [11.93, -9.2],
+    [-11.93, -9.2],
+  ]
+  const verts = []
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = ring[i],
+      [X, Z] = ring[(i + 1) % 4]
+    const a = [x, 11.29, z],
+      b = [X, 11.29, Z]
+    const c = [Math.sign(X) * 6.5, 14.22, -2.72],
+      d = [Math.sign(x) * 6.5, 14.22, -2.72]
+    verts.push(...a, ...b, ...c)
+    if (x !== X) verts.push(...a, ...c, ...d)
+  }
+  hip.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+  hip.computeVertexNormals()
+  put(hip, 0, 0, 0, 1, 1, 1, 0x93816a, 0, k.plaster)
+  B(0, 11.243, -2.715, 23.94, 0.164, 13.08, 0x68513f)
+  B(0, 11.13, 3.803, 23.98, 0.098, 0.116, 0xcbad7a)
+  B(0, 14.26, -2.72, 13.27, 0.149, 0.198, 0x645448)
+  for (let j = -24; j <= 24; j++) {
+    const x = j * 0.48,
+      l = Math.min(6.48, ((11.93 - Math.abs(x)) * 6.48) / 5.43)
+    B(x, 11.294 + l * 0.226, 3.77 - l / 2, 0.034, 0.043, 1.097 * l, 0x78634e, 0, k.plaster, 0.425)
+  }
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 6; j++) {
+      const x = side * (1.63 + j * 1.129)
+      B(x, 10.704, 2.12, 0.095, 0.2, 2.326, 0x48372b)
+      B(x, 5.768, 1.61, 0.051, 0.057, 1.82, 0x644933)
+    }
+    B(side * 4.013, 5.723, 2.124, 6.946, 0.034, 0.081, 0xffce80, 0, lit)
+    put(pier, side * 8, 8.17, 1.552, 0.619, 4.602, 0.567, 0xdab180, 0, k.tile)
+    for (const h of [6.15, 10.28]) B(side * 8, h, 1.552, 0.817, 0.14, 0.697, 0x6c4f38)
+  }
   B(0, 10.58, 0.81, 18.6, 0.28, 3.37, dark)
   B(0, 8.14, 1.74, 2.46, 3.19, 0.19, 0xd44813)
   sign(0, 8.45, 1.853, 2.33, 2.12, 'JP', '#cf4811')
@@ -514,9 +556,19 @@ function buildings(scene, k) {
     for (let j = 0; j < 9; j++)
       B(side * 4, 1.503 - j * 0.168, 0.647 + j * 0.429, 7.11, 0.028, 0.043, 0xe8e1cd)
   }
+  // Warm soffit and continuous rails over the two recessed entrances.
+  for (const k of [-1, 1]) {
+    B(4 * k, 5.084, 0.625, 6.88, 0.052, 0.067, 0xffe4bd, 0, lit)
+    for (let j = 0; j < 3; j++) {
+      const x = k * (1.2 + j * 2.79)
+      B(x, 4.728, 0.654, 0.312, 0.065, 0.355, dark)
+      B(x, 4.683, 0.654, 0.245, 0.028, 0.227, 0xffedc7, 0, lit)
+    }
+  }
   B(0, 0.68, 2.17, 0.86, 1.36, 3.89, stone)
   for (let j = 0; j < 4; j++) plant(0, 1.3, 1.05 + 0.79 * j, 0.59, 0.72, j)
-  lot(north, 19.6, -54)
+  lot(north, 19.6, -54, 0, 0.64)
+  B(0, -0.829, 1.564, 21, 1.685, 3.308, 0x93623e, 0, k.tile)
   arcade(21, 9.86, 4, 0xd9a272, dark, true)
   put(pier, 2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xbe8553, 0, k.tile)
   for (const a of [-1, 1]) {
@@ -525,9 +577,52 @@ function buildings(scene, k) {
   }
   for (let j = 0; j < 9; j++) B(2, 1.02 + 0.282 * j, 3.036, 2.96, 0.15, 0.083, 0x8e5234)
   put(ledge, 2, 10.57, 1.72, 5.58, 0.16, 4.02, cream, 0, k.plaster)
+  B(2, -0.728, 1.49, 4.79, 1.78, 3.071, 0xb88252, 0, k.tile)
   B(2, 10.84, 1.58, 5.38, 0.42, 3.83, dark)
   sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#d24519')
   sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')
+  // The covered coffee entrance wraps down to the sidewalk. At the
+  // uphill edge the plinth hides the join with the terrain behind the lot.
+  for (let j = 0; j < 4; j++) {
+    B(-6.36, -0.54 - 0.04 * j, 3.47 + j * 0.398, 7.98, 1.176 - 0.06 * j, 0.409, 0xb99273, 0, k.tile)
+    B(-6.36, 0.053 - 0.07 * j, 3.65 + j * 0.398, 7.98, 0.026, 0.052, 0xe6c8a9)
+  }
+  for (const i of [-1, 1]) {
+    const x = -6.37 + i * 3.76
+    B(x, 0.944, 4.02, 0.058, 0.057, 1.85, iron, 0, undefined, 0.195)
+    for (const j of [0, 1]) put(pole, x, 0.51 - j * 0.128, 3.29 + j * 1.406, 0.033, 1.04, 0.033, iron)
+  }
+  // A framed menu stands behind the handrail on the landing.
+  B(-7.548, 0.697, 2.51, 0.771, 1.253, 0.088, 0x7c573d, 0.24, k.tile, 0.15)
+  B(-7.532, 0.71, 2.56, 0.686, 1.114, 0.024, 0x271f1a, 0.24, k.matte, 0.15)
+  for (let i = 0; i < 7; i++) {
+    B(
+      -7.522,
+      1.106 - 0.126 * i,
+      2.528 + 0.019 * i,
+      i === 0 ? 0.511 : 0.354 + 0.065 * Math.cos(i),
+      0.033,
+      0.02,
+      cream,
+      0.24,
+      k.matte,
+      0.15,
+    )
+  }
+  for (const x of [-9.22, -3.32]) {
+    B(x, 0.39, 1.217, 1.151, 0.771, 0.84, 0x382d21, 0, k.tile)
+    for (let i = -1; i <= 1; i++) plant(x + 0.358 * i, 0.69, 1.18, 0.59, 0.887 - 0.136 * i, i)
+  }
+  for (const x of [-7.93, -6.63, -5.33, -4.03]) {
+    put(pole, x, 3.373, 1.634, 0.016, 0.71, 0.016, iron)
+    put(pole, x, 2.99, 1.634, 0.147, 0.214, 0.147, 0x68472e)
+    put(pole, x, 2.875, 1.634, 0.133, 0.022, 0.133, 0xffd69d, 0, lit)
+  }
+  B(-8.788, 1.414, 0.308, 0.842, 1.27, 0.091, 0x392c23)
+  for (let i = 0; i < 7; i++) {
+    B(-8.883, 1.826 - i * 0.137, 0.359, 0.397 + 0.052 * Math.sin(i), 0.019, 0.012, cream)
+    B(-8.493, 1.826 - i * 0.137, 0.359, 0.093, 0.019, 0.012, cream)
+  }
   lot(north, 20, -18)
   arcade(8.8, 8.51, 2, 0xf1e5cb, 0x61918a, true)
   sign(0, 4.313, 3.28, 5.24, 1.05, 'little pika’s', '#336763')
@@ -587,18 +682,45 @@ function buildings(scene, k) {
       put(pier, side * 2.49, h, 4.384, 0.68, 0.113, 0.87, 0xce9d72, 0, k.plaster)
   }
   sign(0, 3.67, 7.28, 1.33, 0.71, 'Dos', '#1c2330')
-  for (const side of [-1, 1]) {
-    if (side > 0) continue
-    B(3.93 * side, -0.14, 4.84, 1.81, 1.2, 2.54, stone)
-    k.trees.clump(3.96 * side, 0.44, 4.84, 1.37, 1.34, side)
-  }
+  B(-3.93, -0.14, 4.84, 1.81, 1.2, 2.54, stone)
+  k.trees.clump(-3.96, 0.44, 4.84, 1.37, 1.34, -1)
 
   for (const a of [-1, 1]) {
     B(a * 2.27, 1.5, 6.89, 0.097, 3.22, 0.097, iron)
   }
   // South-facing terrace in front of the Dos return. Keep the through walk open.
-  B(6.4, -0.194, 4.42, 7.48, 0.431, 5.09, 0xcd8152, 0, k.paving)
-  B(6.35, 3.42, 4.42, 7.62, 0.094, 5.38, 0x922331, 0, undefined, 0.114)
+  // On the sloping block this terrace sits three risers below the
+  // arcade. Step it again towards the downhill pavement.
+  lot(north, 22, -116, 0, -0.59)
+  B(6.4, -0.544, 4.42, 7.48, 1.131, 5.09, 0xaf6442, 0, k.tile)
+  for (let j = 0; j < 5; j++) {
+    const v = 7.092 + j * 0.309
+    B(8.52, -0.534 - 0.074 * j, v, 3.31, 1.079 - 0.148 * j, 0.313, 0xb65e3c, 0, k.tile)
+    B(8.52, 0.014 - 0.148 * j, v + 0.14, 2.943, 0.026, 0.053, 0xde9a74)
+  }
+  for (let j = 0; j < 4; j++)
+    B(6.36, 0.072 * (4 - j), 2.15 + j * 0.284, 7.22, 0.144 * (4 - j), 0.293, 0xc58b65, 0, k.tile)
+  for (let j = 0; j < 16; j++) B(6.4, 0.026, 2.24 + j * 0.303, 7.47, 0.011, 0.014, 0x724230)
+  for (const x of [3.015, 9.916]) {
+    put(pier, x, 0.466, 6.509, 0.421, 0.959, 0.398, 0xb8643e, 0, k.tile)
+    put(pier, x, 0.98, 6.509, 0.496, 0.079, 0.453, 0xe19961, 0, k.tile)
+    // Solid cheeks contain the tread ends down to the sidewalk.
+    const edge = x < 5 ? 6.928 : 10.016
+    B(edge, -0.452, 7.686, 0.411, 0.953, 1.917, 0xb06141, 0, k.tile, 0.44)
+    B(edge, 0.019, 7.868, 0.443, 0.067, 1.955, 0xe29b6b, 0, k.tile, 0.44)
+  }
+  for (const x of [4.34, 6.53, 8.72]) {
+    B(x, 2.08, 2.956, 1.87, 2.86, 0.122, 0x30211c)
+    B(x, 2.14, 3.038, 1.738, 2.461, 0.056, 0x3e352e, 0, k.pane)
+    for (const y of [1.16, 2.64, 3.21]) B(x, y, 3.09, 1.82, 0.066, 0.084, 0x201d1d)
+    B(x, 2.08, 3.089, 0.071, 2.84, 0.084, 0x231e1d)
+  }
+  B(6.35, 3.58, 4.42, 7.62, 0.094, 5.38, 0x972631, 0, undefined, 0.19)
+  for (let j = 0; j <= 10; j++) {
+    const x = 2.625 + 0.748 * j
+    B(x, 3.499, 4.42, 0.049, 0.058, 5.38, 0x3c3029, 0, undefined, 0.19)
+    put(pole, x, 2.884, 7.076, 0.194, 0.119, 0.194, 0x9b222c, 0, k.plaster, pi / 2)
+  }
   B(6.35, 3.02, 7.08, 7.68, 0.224, 0.113, 0x8b2531)
   for (let j = 0; j < 19; j++) B(9.94 - j * 0.397, 2.91, 7.091, 0.368, 0.109, 0.104, 0xab303b)
   for (const x of [9.92, 3.03]) {
@@ -611,6 +733,21 @@ function buildings(scene, k) {
       B(x, 0.447, 3.22 + j * 0.37, 0.181, 0.157, 0.18, cream)
     }
   }
+  // The half wall under the awning returns across the side facing the road.
+  // Leave the downhill end open at the foot of the steps.
+  B(5.04, 0.154, 6.53, 3.92, 0.324, 0.386, 0xab583c, 0, k.tile)
+  B(5.04, 0.93, 6.53, 3.99, 0.104, 0.425, 0xdd8a64, 0, k.tile)
+  for (let j = 0; j < 10; j++) {
+    const x = 3.36 + 0.361 * j
+    put(pole, x, 0.59, 6.53, 0.094, 0.593, 0.094, cream)
+    for (const h of [0.34, 0.825]) B(x, h, 6.53, 0.176, 0.115, 0.185, cream)
+    put(pole, x, 0.46, 6.53, 0.129, 0.217, 0.129, cream)
+  }
+  put(pier, 6.982, 0.463, 6.53, 0.369, 0.929, 0.387, 0xb9684a, 0, k.tile)
+  // Small bed in front of the return, kept inside the lot.
+  B(4.946, -0.34, 7.214, 3.829, 0.782, 1.129, 0xb65940, 0, k.tile)
+  B(4.946, 0.052, 7.214, 3.744, 0.058, 1.021, 0x553c31)
+  for (let j = 0; j < 5; j++) plant(3.43 + j * 0.738, 0.072, 7.237, 0.729, 0.391 + 0.174 * Math.cos(j), j)
   for (const x of [4.96, 7.87]) {
     const z = 4.71
     put(pole, x, 0.503, z, 0.064, 0.89, 0.064, iron)
@@ -625,6 +762,7 @@ function buildings(scene, k) {
     B(x, 2.905, z, 0.041, 0.92, 0.041, iron)
     put(pole, x, 2.437, z, 0.233, 0.106, 0.233, 0xffe4a6, 0, lit)
   }
+  lot(north, 22, -116)
   sign(2.28, 1.65, 4.91, 0.69, 0.93, 'M E N U', '#542d25')
   for (const [t, w] of [
     [-88, 18],
