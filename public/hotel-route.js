@@ -1,3 +1,4 @@
+import { approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder } from './approach-plan.js'
 import {ocean,oceanPass,oceanViews,oceanLook,seaView} from './ocean-plan.js'
 import {overlook,besideRug,stairLounge,balcony,railViews,railLook,galleryBlocked,stairLoungeBlocked} from './rail-plan.js'
 export {ocean,overlook,balcony,railViews,stairLounge,besideRug}
@@ -672,6 +673,14 @@ export const indoor = (x, z, level=0) =>
   (x > 61.1 && between(z, -24.25, 27)) ||
   (x > 59.55 && between(z, 19.7, 22.3))
 export function hotelHeight(x, z, level, D) {
+  if (!level && x >= 162 && approachArea(x,z)) {
+    const sidewalk = Math.abs(z - feeder(x)) >= 3.63
+    return D + .09 + feederHeight(x) + (sidewalk ? .073 : 0)
+  }
+  if (!level && x>=96 && z>=99) {
+    const ramp = rampHeight(x,z)
+    if (ramp !== undefined) return D+.09+ramp
+  }
   if(inBoulevard(x,z))return D+.09+promenadeY(x,z)
   if (z < 27) {
     if(plazaFlight(x,z))return D+.09+checkin.hall*ratio(plaza.foot-x,0,plaza.foot-plaza.head)
@@ -741,6 +750,9 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   if (!level && inCourt(x,z) && x>135.56)return courtPass(x,z)
   const lift=liftHall
   const c=crossing
+  if (!level && rampHeight(x,z)!==undefined) return true
+  if (!level && x>=96 && z>=109.4 && z<146) return false
+  if(!level && approachArea(x,z))return approachPass(x,z)
   if(!level && rect(60.05,81.6,100.8,109.4)){
     if(z>108.68)return between(x,70.69,72.32)
     if(!rect(60.78,81.08,101.26,108.69)||rect(67.16,70.47,108.01,108.7))return false
@@ -1932,6 +1944,7 @@ export const hotelViews = [
   ['shops-lounge','두짓비치 · 쇼윈도에서 라운지로',...shopfrontBack[0],2.68,-.036,1],
   ['shop-corner','두짓비치 · 코치와 구찌 사이',...shopfrontCorner[0],-.12,-.03,1],
   ...cafePassViews,
+  ...approachViews,
 ]
 
 // A guide may glance away from the direction of travel. Dragging or using

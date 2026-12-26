@@ -155,7 +155,6 @@ export function buildCrossing(halls){
     box(door+.221,1.62,z,.063,.47,.118,0xffdc95,glow)
   }
   // The public walk stays on the pavement, clear of the vehicles.
-  wall(mid,104.5,w,.18,drive,0,second)
   wall(far+.146,99.89,.29,8.82,drive,0,second)
   box(mid,second-.18,101.45,w,.24,5.92,cream)
   // Clerestory and timber soffit span the whole court, including the view
@@ -294,6 +293,13 @@ export function buildCrossing(halls){
   car(mid-1.38,parkedZ,0x615955)
   car(mid+1.44,parkedZ,0xb0afb1)
 
+  // Same shuttle family at the sheltered curb, plus a car close to
+  // the facade on the upper loop, clear of the through lane.
+  halls.frame(119.7,0,87.09,-pi/2)
+  car(0,0,0xf5f3e7,true)
+  halls.frame(99.21,second,130.44,-.371)
+  car(0,0,0xf7f3ed)
+  halls.frame(...driveFrame)
   slab(door,far,nearEdge,backEdge,second,false)
   rail(door,nearEdge+.06,far,nearEdge+.06,second)
   box(mid,second+1.074,nearEdge+.06,w,.028,.053,0x968575,metal)

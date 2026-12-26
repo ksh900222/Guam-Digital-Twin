@@ -1,3 +1,4 @@
+import { approachArea, approachViews, rampHeight } from './approach-plan.js'
 import { lite } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -185,6 +186,7 @@ const swims = {
 const hotelViews = existingViews.concat(hyattViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
+const approachStart = hotelStart + hotelViews.indexOf(approachViews[0])
 const wellStart=hotelStart+hotelViews.findIndex(v=>v[0]===wellViews[0][0])
 const bayStart=hotelStart+hotelViews.findIndex(v=>v[0]===bayViews[0][0])
 const hallStart=hotelStart+hotelViews.findIndex(v=>v[0]===hallViews[0][0])
@@ -232,6 +234,7 @@ hotelViews.forEach(([, title], i) => {
   button.textContent = title
   const group = i < 11 || (i >= 31 && i<38) || i>=40 ? placeList : $('linkPlaces')
   if (hotelStart+i>=hyattStart) $('hyattPlaces').append(button)
+  else if (hotelStart + i >= approachStart) document.querySelector('[data-place="108"]').before(button)
   else if((hotelStart+i>=shopStart && hotelStart+i<shopStart+3) || cafePassViews.includes(hotelViews[i]))placeList.insertBefore(button,placeList.querySelector('[data-place="189"]'))
   else if(hotelStart+i===seaPlace)placeList.insertBefore(button,placeList.querySelector('[data-place="83"]'))
   else if(hotelStart+i>=gateStart && (hotelStart+i<oceanStart||hotelStart+i>=trenchStart)) document.querySelector('[data-place="29"]').parentElement.append(button)
@@ -239,6 +242,7 @@ hotelViews.forEach(([, title], i) => {
   else group.append(button)
 })
 const tours = {
+  ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,v[7]])),
   ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
   73: spaWalk,
   127: poolLobby,
@@ -529,6 +533,11 @@ function aerial(enable) {
     overhead = { yaw, pitch, specialFov, fov: $('fov').value, position: new T.Vector3(ax, fork ? Math.max(21,9+13/camera.aspect) : porch ? Math.max(26,7+22/camera.aspect) : span ? Math.max(29,7+20/camera.aspect) : strand ? Math.max(42,12+36/camera.aspect) : canal ? Math.max(33,10+17/camera.aspect) : lane ? Math.max(46,10+24/camera.aspect) : sunDeck ? Math.max(40,9+21/camera.aspect) : ochre ? Math.max(30,10+19/camera.aspect) : house ? Math.max(38, (camera.aspect<.95?47:63)/camera.aspect) : play ? (camera.aspect<.95?43:26) : islet ? (camera.aspect<.95?42:30) : beachPool ? (camera.aspect<.95?55:44) : south ? (camera.aspect < .95 ? 87 : 109) : boulevard ? Math.max(60,plazaHeight) : court ? Math.max(43,plazaHeight) : plaza ? plazaHeight : 68, az) }
     yaw = fork ? Math.PI : south ? bend : boulevard || court ? 0 : plaza ? cornerYaw : Math.PI / 2
     pitch = fork ? -1.06 : porch || span || strand || canal || lane || sunDeck || ochre || house ? -1.565 : beachPool || south ? -1.39 : boulevard || court || street ? -1.36 : -1.13
+    if (!level && (approachArea(x,z) || rampHeight(x,z)!==undefined)) {
+      overhead.position.set(Math.max(122,x-18), Math.max(87, 18+54/camera.aspect), 118)
+      yaw=0
+      pitch=-1.47
+    }
     if (onSite(x,z) || (x<25 && z>168)) {
       overhead.position.set(112, Math.max(191, 48 + 113 / camera.aspect), 208)
       yaw=Math.PI/2
@@ -720,6 +729,7 @@ function teleport(i) {
   if (!specialFov) normalFov = +$('fov').value
   specialFov =
     {
+      ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
       37: 11,

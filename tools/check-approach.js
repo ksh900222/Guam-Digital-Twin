@@ -1,0 +1,97 @@
+// Exercise the real route controller and camera. Skip intermediate GPU passes
+// only during accelerated walking, never during initialisation or UI checks.
+import { chromium, devices, webkit } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { hotelPass, hotelHeight } from '../public/hotel-route.js'
+import { approachViews } from '../public/approach-plan.js'
+const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
+// The straight auto walk can miss an exposed side edge of the incline.
+// Sample across both directions of travel, including the merge at the foot.
+for (let x = 96; x < 162; x += 0.1) {
+  for (let z = 96; z < 145; z += 0.1) {
+    if (!hotelPass(x, z, 0)) continue
+    const y = hotelHeight(x, z, 0, 4.17)
+    for (const [a, b] of [
+      [x + 0.1, z],
+      [x, z + 0.1],
+    ]) {
+      if (hotelPass(a, b, 0))
+        assert(Math.abs(hotelHeight(a, b, 0, 4.17) - y) < 0.12, 'Driveway edge at ' + x + ',' + z)
+    }
+  }
+}
+const wk = !!process.env.WK
+const browser = wk
+  ? await webkit.launch()
+  : await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+try {
+  const p = await browser.newPage(wk ? devices['iPhone 14'] : { viewport: { width: 1120, height: 630 } })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 500))
+  })
+  await p.route('**/main.js', async (r) => {
+    const response = await r.fetch()
+    const body =
+      (await response.text()).replace(
+        '  sky.advance(elapsed,',
+        '  if(window.fastWalk)return\n  sky.advance(elapsed,',
+      ) +
+      `
+    window.runTours=()=>{
+      const results=[]
+      for(let i=0;i<approachViews.length;i++){
+        teleport(approachStart+i)
+        const [key,,a,b,,,,points]=approachViews[i]
+        const [X,Z]=points.at(-1)
+        const start=state()
+        walk(1)
+        window.fastWalk=true
+        let n=0,step=0,prev=start.height
+        while(auto && ++n<3600){
+          render(then+65)
+          step=Math.max(step,Math.abs(floorY-prev))
+          prev=floorY
+        }
+        results.push([key,n,step,Math.hypot(x-X,z-Z),Math.hypot(a-start.x,b-start.z)])
+        window.fastWalk=false
+      }
+      then=performance.now()
+      return results
+    }
+    window.read=state
+    window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
+    `
+    await r.fulfill({ response, body })
+  })
+  await p.goto(base + '/?place=thani-gate&time=13:00&speed=0')
+  await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
+  await p.click('#aerial')
+  assert(await p.evaluate(() => window.read().overhead))
+  await p.click('#aerial')
+  assert.deepEqual(
+    await p.evaluate(() => [
+      pass(87.41, 105, false),
+      pass(104, 92.6, false),
+      pass(104, 97, false),
+      pass(104, 89, false),
+      pass(127, 105.5, false),
+      pass(159, 97, false),
+      pass(199, 97, false),
+      pass(73, 105.62, false),
+    ]),
+    [true, false, true, true, false, true, true, false],
+  )
+  assert.equal(await p.locator('button').filter({ hasText: '코끼리 조형물' }).count(), 1)
+  const results = await p.evaluate(() => window.runTours())
+  assert.equal(results.length, approachViews.length)
+  console.table(results)
+  for (const [name, steps, rise, delta, start] of results) {
+    assert(steps > 5 && steps < 3600 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
+  }
+  assert.deepEqual(errors, [])
+  console.log(wk ? 'WebKit phone' : 'Chrome', 'Thani entrance, road, upper loop, aerial view passed')
+} finally {
+  await browser.close()
+}

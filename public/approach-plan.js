@@ -1,0 +1,162 @@
+// Metres relative to the G landing. The overhead link, not the canopy
+// silhouette, fixes the two openings and the turn into the covered drive.
+export const splitter = [105.4, 92.6]
+export const monument = [125, 105.5]
+export const approachArea = (x, z) => x >= 81 && x <= 228 && z >= 82 && z < 109.4
+export function approachPass(x, z) {
+  if (Math.abs(x - 119.7) < 2.79 && Math.abs(z - 87.09) < 1.34) return false
+  if (Math.abs(x - 147.15) < 0.36 && Math.abs(z - 86.1) < 1.55) return false
+  if (x < 87.9) return z > 101.26 && z < 108.68
+  if (x >= 162) return x <= 226 && Math.abs(z - feeder(x)) < 5.37
+  if (z < 84.78 || z > 108.57) return false
+  if (x < 101.92 && z < 95.82) return false
+  if (x < 105.32 && z < 85.83) return false
+  if (x >= 101.92 && x < 106.72 && Math.abs(z - splitter[1]) < 1.07) return false
+  if (x < 109 && x > 102.27 && z > 99.83) return false
+  if (x >= 109 && z > 100.1 && x < monument[0]) return false
+  if (x >= monument[0] && Math.hypot(x - monument[0], z - monument[1]) < 5.4) return false
+  if (x >= 131 && z > Math.max(x > 147 ? 101.84 : 98.14, 105.31 - (x - 136.5) * 0.98)) return false
+  if (x >= 130 && z < 86.7) return false
+  return true
+}
+const outward = [
+  [71.5, 111.4],
+  [71.5, 107.94],
+  [76.52, 107.94],
+  [85, 107.94],
+  [89, 106.7],
+  [91.5, 102.58],
+  [94.36, 98.21],
+  [99.42, 97.67],
+  [107.71, 97.6],
+  [115, 97.6],
+  [125, 97.6],
+  [132, 98.9],
+  [140, 97],
+  [159, 97],
+]
+const back = outward.slice().reverse()
+const viaGate = [[116.5, 94.81], [111, 96.3], ...back.slice(5)]
+const around = [
+  [107, 89.6],
+  [112, 88.2],
+  [119, 89.12],
+  [129, 94.21],
+  [134, 100.24],
+  [136.45, 104.14],
+]
+export const approachViews = [
+  ['thani-gate', '두짓타니 · 버스 진입로', ...viaGate[0], 1.652, 0.102, 0, viaGate],
+  [
+    'thani-sign',
+    '두짓타니 · 코끼리 조형물',
+    ...around.at(-1),
+    1.72,
+    0.036,
+    0,
+    [...around].reverse().concat([[107.55, 94.4]], back.slice(5)),
+  ],
+  ['thani-road', '두짓타니 · 차로에서 정문으로', ...back[0], 1.52, -0.045, 0, back],
+  ['thani-out', 'G층 · 정문에서 외부길로', ...outward[0], 0, -0.065, 0, outward],
+  ['thani-link', '두짓타니 · 연결로 아래', ...around[0], -1.52, 0.035, 0, around],
+]
+
+// The bend behind the sign is partly concealed. Interpolate the return to
+// the shared forecourt; do not infer a doorway through the tower wall.
+const bends = [
+  [150, 101.8],
+  [143, 105.1],
+  [136, 111.5],
+  [128, 115],
+  [115, 116.5],
+  [107, 120],
+  [103, 126],
+  [101.5, 133],
+  [105, 138.8],
+  [114, 141],
+  [125, 137.8],
+  [138, 127],
+  [150, 112],
+  [157, 100],
+]
+const nodes = []
+for (let i = 0; i < bends.length - 1; i++) {
+  for (let j = 0; j < 6; j++) {
+    const t = j / 6
+    nodes.push(
+      [0, 1].map((axis) => {
+        const [a, b, c, d] = [-1, 0, 1, 2].map(
+          (k) => bends[Math.max(0, Math.min(bends.length - 1, i + k))][axis],
+        )
+        return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+      }),
+    )
+  }
+}
+nodes.push(bends.at(-1))
+export const ascent = nodes.map(([x, z], i) => {
+  const [a, b] = nodes[Math.max(0, i - 1)],
+    [c, d] = nodes[Math.min(i + 1, nodes.length - 1)]
+  const l = Math.hypot(c - a, d - b)
+  const t = Math.min(1, i / 33, (nodes.length - 1 - i) / 29)
+  const height = 4.33 * t * t * (3 - 2 * t)
+  return (offset) => [x - ((d - b) * offset) / l, z + ((c - a) * offset) / l, height]
+})
+// Triangle interpolation uses exactly the same cross-sections as the mesh.
+export function rampHeight(x, z) {
+  if (x < 96 || x > 161 || z < 99 || z > 145) return
+  const dx = x - 99.21,
+    dz = z - 130.44
+  if (Math.abs(dx * 0.932 + dz * 0.363) < 1.21 && Math.abs(dz * 0.932 - dx * 0.363) < 2.71) return
+  for (const [a, b, c, den] of faces) {
+    if (Math.abs(x - a[0]) > 9 || Math.abs(z - a[1]) > 9) continue
+    const u = ((x - a[0]) * (c[1] - a[1]) - (z - a[1]) * (c[0] - a[0])) / den
+    const v = ((z - a[1]) * (b[0] - a[0]) - (x - a[0]) * (b[1] - a[1])) / den
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1.000001) return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+  }
+}
+const faces = []
+for (let i = 1; i < ascent.length; i++) {
+  const a = ascent[i - 1](-2.85),
+    b = ascent[i - 1](2.85),
+    c = ascent[i](2.85),
+    d = ascent[i](-2.85)
+  for (const [p, q, r] of [
+    [a, b, c],
+    [a, c, d],
+  ])
+    faces.push([p, q, r, (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])])
+}
+const loop = ascent.map((section) => section(0).slice(0, 2))
+approachViews.push([
+  'thani-canopy',
+  '두짓타니 · 승하차장 순환로',
+  ...loop[24],
+  1.81,
+  0.026,
+  0,
+  loop.slice(24).concat([[158, 98]], back.slice(1)),
+])
+
+// Join the traced inland bend near (206,102) and stop walkers on the
+// hotel side of Pale San Vitores rather than crossing the wider road.
+export const feeder = (x) => (x < 206 ? 96 + ((x - 162) * 6) / 44 : 102 - (x - 206) * 0.3)
+export const feederHeight = (x) => Math.min(0, (202 - x) * 0.043)
+const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, feeder(x) - 4.51])
+approachViews.push([
+  'thani-street',
+  '두짓타니 · 대로 쪽 인도',
+  ...sidewalk[0],
+  1.9,
+  -0.03,
+  0,
+  sidewalk.concat(
+    [
+      [154, 91.4],
+      [145, 91],
+      [137, 91.5],
+      [128, 93],
+    ],
+    viaGate,
+  ),
+])

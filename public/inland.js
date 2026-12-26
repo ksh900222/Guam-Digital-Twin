@@ -1,3 +1,4 @@
+import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
@@ -179,7 +180,10 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     const [offset,station]=localSouth(x,z)
     const south=Math.max(Math.abs(offset-9)-27,Math.abs(station-25)-54)
     const drop=Math.min(south,Math.max(Math.abs(x-137)-28,Math.abs(z+17)-24),Math.max(Math.abs(x-166)-34,Math.abs(z+50)-39))
-    return siteGrade(x,z,T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10)))
+    const original=siteGrade(x,z,T.MathUtils.lerp(Math.min(town,3.86),town,T.MathUtils.smoothstep(drop,0,10)))
+    // Keep the five-metre terrain cells from cresting through the road.
+    const cut=Math.max(0,158-x,x-230,Math.abs(z-feeder(x))-10)
+    return T.MathUtils.lerp(Math.min(original,3.98+feederHeight(x)),original,T.MathUtils.smoothstep(cut,0,9))
   }
   const map = document.createElement('canvas')
   map.width = map.height = lite ? 1024 : 2048
@@ -362,6 +366,9 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       t = T.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1)
     return Math.hypot(x - a - dx * t, z - b - dz * t)
   }
+  // Skip only the crowns that overhang the hotel approach. Keep their RNG draws.
+  const approachClearing = (x,z) => (x>107 && x<171 && z>78 && z<151) ||
+    (x>=171 && x<235 && Math.abs(z-feeder(x))<13)
   const canopy = new T.IcosahedronGeometry(1, 1)
   const crown = canopy.attributes.position
   for (let i = 0; i < crown.count; i++) {
@@ -384,7 +391,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
     )
       continue
     const r = rand() * 4 + 2.4
-    if(frontage(x,z) || (x<36 && z<-6 && z>-53)){rand();continue}
+    if(approachClearing(x,z) || frontage(x,z) || (x<36 && z<-6 && z>-53)){rand();continue}
     put(
       canopy,
       x,
@@ -414,7 +421,7 @@ export async function inland(scene, { block, put, frame, flush, cliff }) {
       )
     )
       continue
-    if(frontage(x,z)){rand();continue}
+    if(approachClearing(x,z) || frontage(x,z)){rand();continue}
     const r = 1.45 + rand() * 2.67,
       y = height(x, z)
     for (let j = 0; j < 3; j++) {

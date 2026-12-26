@@ -1,3 +1,4 @@
+import { thaniRoad } from './thani-road.js'
 import { hyatt } from './hyatt.js'
 import { RoomBatch } from './room-batch.js'
 import { nextStage } from './mobile-detail.js'
@@ -1283,6 +1284,9 @@ export async function resorts(scene, u) {
     umbrella,
     cushion,
   })
+  const roadSeed = seed
+  thaniRoad(scene,u,{frame,block,put,pole,ball,palm,bush,broad,flush})
+  seed = roadSeed
   return hyatt(scene,u,grounds,{
     frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,
     palm,umbrella,bush,fern,broad,cliff,canopy,
