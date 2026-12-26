@@ -30,7 +30,7 @@ export async function unpackGrid(stream, width, pixels) {
 }
 
 export async function loadGrid(name, width, pixels) {
-  if (lite && typeof DecompressionStream === 'function') {
+  if (lite && !name.startsWith('s-') && typeof DecompressionStream === 'function') {
     try {
       const response = await fetch('assets/m-' + name + '-delta.bin')
       if (!response.ok) throw Error(String(response.status))

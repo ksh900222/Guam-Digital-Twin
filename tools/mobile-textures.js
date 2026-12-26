@@ -5,14 +5,15 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
+const recovery = process.argv.includes('--safe')
 const paths = execFileSync('git', ['ls-files', 'public/assets/*.jpg'], { encoding: 'utf8' })
-  .trim().split('\n').filter(path => !/\/(?:m-)|_(?:nor_gl|diff)_2k\.jpg$/.test(path))
+  .trim().split('\n').filter(path => !/\/(?:[ms]-|print-|walk-)|_(?:nor_gl|diff)_2k\.jpg$/.test(path))
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   for (const path of paths) {
     const bytes = await readFile(path)
-    const size = path.endsWith('_puresky.jpg') ? 2048 : 512
+    const size = path.endsWith('_puresky.jpg') ? (recovery ? 1024 : 2048) : (recovery ? 256 : 512)
     const encoded = await page.evaluate(async ([input, limit]) => {
       const img = new Image()
       img.src = 'data:image/jpeg;base64,' + input
@@ -27,7 +28,7 @@ try {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
       return canvas.toDataURL('image/jpeg', .91).split(',')[1]
     }, [bytes.toString('base64'), size])
-    await writeFile(path.replace('/assets/', '/assets/m-'), Buffer.from(encoded, 'base64'))
+    await writeFile(path.replace('/assets/', recovery ? '/assets/s-' : '/assets/m-'), Buffer.from(encoded, 'base64'))
   }
   console.log('Mobile material maps', paths.length)
 } finally {

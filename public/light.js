@@ -1,6 +1,6 @@
 import { loadGrid } from './mobile-grids.js'
 import { gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
-import { lite } from './render-profile.js'
+import { lite, safe } from './render-profile.js'
 import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
 import { waterfall, flume, smallSlide, towelStand } from './layout.js'
 import { fixtures } from './banks.js'
@@ -70,9 +70,11 @@ export function sunPatch(u) {
 // field. Soft edges model the area of pool visible to each nearby surface.
 export function poolField(wet, benches) {
   const c = document.createElement('canvas')
-  c.width = 640
-  c.height = 1536
+  const scale = safe ? .375 : lite ? .625 : 1
+  c.width = 640 * scale
+  c.height = 1536 * scale
   const t = c.getContext('2d')
+  t.scale(scale, scale)
   t.fillStyle = '#000'
   t.fillRect(0, 0, 640, 1536)
   t.scale(10, 10)
@@ -384,8 +386,11 @@ export function bounceLighting(scene, u, water) {
 // Local irradiance for the garden uplights, steps, dining canopy and rail
 // strips. Bake the footprint once so light count does not limit the walk.
 export async function gardenLights(scene, u, bridges) {
-  const data = await loadGrid('garden-gi', 160, 160 * 368 * 32)
-  const transport = gardenVolume(data)
+  // The recovery grid fits the 3D texture limit without a temporary
+  // full-size decode or the two-section repacking step.
+  const transport = safe
+    ? new T.Data3DTexture(await loadGrid('s-garden-gi', 80, 80 * 184 * 16), 80, 184, 16)
+    : gardenVolume(await loadGrid('garden-gi', 160, 160 * 368 * 32))
   transport.magFilter = transport.minFilter = T.LinearFilter
   transport.needsUpdate = true
   u.transport = { value: transport }

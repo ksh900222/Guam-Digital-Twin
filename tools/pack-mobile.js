@@ -13,6 +13,23 @@ async function output(file, bytes) {
 const grids = ['tumon-land.bin', 'exteriors.bin', 'traffic.bin', 'shrub_04-lod.bin', 'fern_02-lod.bin', 'calathea_orbifolia_01-lod.bin']
 for (const [name, width] of [['tumon-bay', 512], ['garden-gi', 160]]) {
   const source = await readFile('public/assets/' + name + '.bin')
+  if (name === 'garden-gi') {
+    // Average each 2x2x2 group at its centre. Retain the same world extent.
+    const small = Buffer.alloc(80 * 184 * 16 * 4)
+    const row = 160 * 4, layer = row * 368
+    let dst = 0
+    for (let z = 0; z < 32; z += 2) for (let y = 0; y < 368; y += 2) {
+      for (let x = 0; x < 160; x += 2) for (let c = 0; c < 4; c++) {
+        const i = z * layer + y * row + x * 4 + c
+        let sum = 0
+        for (let k = i; k <= i + layer; k += layer) {
+          sum += source[k] + source[k+4] + source[k+row] + source[k+row+4]
+        }
+        small[dst++] = Math.round(sum / 8)
+      }
+    }
+    await output('assets/s-garden-gi.bin', small)
+  }
   const n = source.length / 4
   const file = 'm-' + name + '-delta.bin'
   if (!check) {

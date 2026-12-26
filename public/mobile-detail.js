@@ -1,6 +1,6 @@
 import { patterns } from './paving-pattern.js'
 import * as T from './three.module.min.js'
-import { lite } from './render-profile.js'
+import { lite, safe } from './render-profile.js'
 
 const artwork = new WeakMap()
 
@@ -66,6 +66,9 @@ function prepare(item) {
 // Its closest user decides residency. Leave the small image in place on
 // teleports until the detailed replacement is ready.
 export function mobileDetail(scene, stats) {
+  // Recovery keeps the painted previews. Do not spawn workers or retain
+  // their full-resolution ImageData during a camera jump.
+  if (safe) return () => {}
   const entries = new Map()
   scene.updateMatrixWorld()
   scene.traverse(mesh => {

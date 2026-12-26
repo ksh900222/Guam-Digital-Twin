@@ -1,3 +1,4 @@
+import { lite, safe } from './render-profile.js'
 import { exterior } from './exteriors.js'
 import { ledge, pier, canopy as vault } from './shop-shell.js'
 import { junction } from './road-bend.js'
@@ -64,12 +65,15 @@ export function route14(scene, u, hotels, kit) {
 // All shop names and compact traffic signs share one small canvas.
 function signs(scene, u) {
   const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = 2048
+  // Label coordinates and UVs stay in the same 1024 x 2048 design grid.
+  const density = safe ? .375 : lite ? .5 : 1
+  c.width = 1024 * density
+  c.height = 2048 * density
   const g = c.getContext('2d'),
     position = [],
     uv = [],
     index = []
+  g.scale(density, density)
   let n = 0
   function label(x, y, z, yaw, w, h, text, bg, fg = '#fff9e6') {
     const a = (n % 2) * 512,
@@ -88,7 +92,7 @@ function signs(scene, u) {
     for (let i = 0; i < 4; i++) {
       const p = ((i % 2) - 0.5) * w
       position.push(x + p * Math.cos(yaw), y + (i < 2 ? -0.5 : 0.5) * h, z - p * Math.sin(yaw))
-      uv.push((a + 4 + 504 * (i % 2)) / 1024, 1 - (b + (i < 2 ? 76 : 4)) / c.height)
+      uv.push((a + 4 + 504 * (i % 2)) / 1024, 1 - (b + (i < 2 ? 76 : 4)) / 2048)
     }
     index.push(...[0, 1, 2, 2, 1, 3].map((i) => 4 * n + i))
     n++

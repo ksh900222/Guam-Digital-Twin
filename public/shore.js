@@ -1,5 +1,5 @@
 import { loadGrid } from './mobile-grids.js'
-import { lite, textureRoot } from './render-profile.js'
+import { lite, safe, textureRoot } from './render-profile.js'
 import {lowerGround} from './splash-plan.js'
 import {lowerFoot} from './beach-gate.js'
 import * as T from './three.module.min.js'
@@ -431,7 +431,7 @@ export async function shore(scene) {
     reduced = street
     for (const {mesh, fine, coarse} of shoreLods) mesh.geometry = street ? coarse : fine
   }
-  const columns = 118, lines = 1792
+  const columns = safe ? 62 : lite ? 90 : 118, lines = safe ? 1024 : lite ? 1280 : 1792
   const land = new T.Mesh(
     grid(columns, lines, (a, b) => {
       let z = b * 560 - 230,
@@ -698,10 +698,10 @@ export async function shore(scene) {
   })
   // Adjacent tiles share their edge samples and use the same world-space
   // waves. The camera can cull shore sectors behind it during a walk.
-  const tileRows = lite ? 96 : 170,
+  const tileRows = safe ? 52 : lite ? 80 : 170,
     shoreRows = 16 * tileRows
   for (let first = 0; first < shoreRows; first += tileRows) {
-    const geometry = grid(lite ? 138 : 230, tileRows, (a, b) => {
+    const geometry = grid(safe ? 80 : lite ? 112 : 230, tileRows, (a, b) => {
       const z = -230 + (560 * (first + Math.round(b * tileRows))) / shoreRows
       return [coast(z) + 3 - 48 * a * (0.32 + 0.68 * a), 0, z]
     })
@@ -714,7 +714,7 @@ export async function shore(scene) {
   }
   // Lower tessellation outside the walking corridor.
   const far = new T.Mesh(
-    grid(92, 500, (a, b) => {
+    grid(safe ? 56 : 92, safe ? 288 : 500, (a, b) => {
       let z = (b - 0.5) * 620 + Math.sign(b - 0.5) * Math.pow(Math.abs(2 * b - 1), 12) * 3600
       let edge = coast(Math.max(-230, Math.min(330, z))) - 44
       return [edge + (!a ? 0 : -Math.pow(a, 2) * 3800), 0, z]

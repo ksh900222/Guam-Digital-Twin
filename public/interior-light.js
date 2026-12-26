@@ -1,4 +1,4 @@
-import { lite } from './render-profile.js'
+import { lite, safe } from './render-profile.js'
 import { roomTiles, readRoomTile } from './room-tiles.js'
 import {ocean,loungeFootprints} from './ocean-plan.js'
 import {stairLounge as suite,overlook} from './rail-plan.js'
@@ -1288,8 +1288,10 @@ export function interiorFinish(u, type, floor, rise) {
 // and wall bases from their actual instance matrices onto the supporting slab.
 function floorShadows(objects, base, rise) {
   const sheet = document.createElement('canvas')
-  sheet.width = sheet.height = 1536
+  const density = safe ? .25 : lite ? .5 : 1
+  sheet.width = sheet.height = 1536 * density
   const ctx = sheet.getContext('2d')
+  ctx.scale(density, density)
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, 1536, 1536)
   const m = new T.Matrix4(),
@@ -1321,7 +1323,7 @@ function floorShadows(objects, base, rise) {
       ctx.fillStyle = 'rgba(0,0,0,.16)'
       for (const blur of [4, 15]) {
         ctx.shadowColor = 'rgba(0,0,0,.87)'
-        ctx.shadowBlur = blur
+        ctx.shadowBlur = blur * density
         ctx.fillRect(-w / 2, -d / 2, w, d)
       }
       ctx.restore()

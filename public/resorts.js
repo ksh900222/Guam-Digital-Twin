@@ -84,25 +84,39 @@ const batches = new Map()
 const Q = new T.Quaternion()
 let parent = new T.Matrix4()
 let skipVerge=false
+// Stage static instances in reusable pages. Storing a Matrix4, a Color and
+// a pair for each of ~380k calls put pressure on the phone's JS heap before
+// Three even allocated its attributes. Keep doubles for cell boundaries and
+// sort order. Only the final instance buffers round to floats.
+const pages = []
+const stride = 19, pageSize = 1024
+let used = 0
+const placement = new T.Matrix4(), rotation = new T.Quaternion(), angles = new T.Euler()
+const origin = new V(), extent = new V(), tint = new T.Color()
+const page = id => pages[Math.floor(id / pageSize)]
+const offset = id => (id % pageSize) * stride
+function readPart(id, out) {
+  const data = page(id), start = offset(id)
+  for (let i = 0; i < stride; i++) out[i] = data[start+i]
+}
 function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, roll = 0, grade) {
-  if(skipVerge)return
-  const q =
-    angle instanceof T.Quaternion
-      ? angle
-      : new T.Quaternion().setFromEuler(new T.Euler(tilt, angle, roll, 'YXZ'))
+  if (skipVerge) return
+  const q = angle instanceof T.Quaternion ? angle : rotation.setFromEuler(angles.set(tilt, angle, roll, 'YXZ'))
   let a = batches.get(geo)
   if (!a) batches.set(geo, (a = new Map()))
   if (!a.has(mat)) a.set(mat, [])
-  const matrix = new T.Matrix4().compose(new V(x, y, z), q, new V(w, h, d))
+  const matrix = placement.compose(origin.set(x, y, z), q, extent.set(w, h, d))
   // Sloping road slabs share vertical end planes even on changing grades.
   if(grade) {
     matrix.elements[8] += grade[0]
     matrix.elements[9] += grade[1]
   }
-  a.get(mat).push([
-    matrix.premultiply(parent),
-    new T.Color(color),
-  ])
+  const id = used++
+  if (id === pages.length * pageSize) pages.push(new Float64Array(pageSize * stride))
+  const data = page(id), start = offset(id)
+  matrix.premultiply(parent).toArray(data, start)
+  tint.setRGB(1, 1, 1).set(color).toArray(data, start + 16)
+  a.get(mat).push(id)
 }
 const block = (...p) => put(box, ...p)
 function frame(x, y, z, a = 0) {
@@ -122,12 +136,12 @@ function flush(scene, shadows, layer = 0, rooms = false) {
       const tiled = triangles * parts.length > 27000
       const cells = new Map()
       for (const part of parts) {
-        const e = part[0].elements
+        const e = page(part), start = offset(part)
         const k = mat.userData.interior
-          ? (e[14] < 9 ? 'mall' : e[14] < 96 ? 'bridge' : 'thani') +
-            (triangles * parts.length > 12000 ? Math.floor(e[13] / 4.33) : 0)
+          ? (e[start + 14] < 9 ? 'mall' : e[start + 14] < 96 ? 'bridge' : 'thani') +
+            (triangles * parts.length > 12000 ? Math.floor(e[start + 13] / 4.33) : 0)
           : tiled
-            ? Math.floor(e[14] / 28)
+            ? Math.floor(e[start + 14] / 28)
             : 0
         if (!cells.has(k)) cells.set(k, [])
         cells.get(k).push(part)
@@ -137,8 +151,11 @@ function flush(scene, shadows, layer = 0, rooms = false) {
         if (thin) {
           // Interleave spatial neighbours in a progressive sequence. At 20%
           // density each consecutive group of five still has a representative.
-          const coord = (m) => Math.floor(m.elements[12] * 2) * 4096 + Math.floor(m.elements[14] * 2)
-          group.sort(([a], [b]) => coord(a) - coord(b))
+          const coord = (id) => {
+            const e = page(id), start = offset(id)
+            return Math.floor(e[start+12] * 2) * 4096 + Math.floor(e[start+14] * 2)
+          }
+          group.sort((a, b) => coord(a) - coord(b))
           const runs = Array.from({ length: 5 }, () => [])
           group.forEach((part, i) => runs[(i + Math.floor(i / 5) * 3) % 5].push(part))
           // Spread the partial run over the entire cell as the viewer moves.
@@ -152,13 +169,17 @@ function flush(scene, shadows, layer = 0, rooms = false) {
           order.forEach((part, i) => (group[i] = part))
         }
         const deferred = rooms && !shadows && !thin && group.length >= 12
-        const mesh = deferred ? new RoomBatch(geo, mat, group) : new T.InstancedMesh(geo, mat, group.length)
-        if (!deferred) group.forEach(([m, c], i) => {
-          mesh.setMatrixAt(i, m)
-          mesh.setColorAt(i, c)
-        })
+        const mesh = deferred ? new RoomBatch(geo, mat, group, readPart) : new T.InstancedMesh(geo, mat, group.length)
         let span = 0
-        for (const [m] of group) span = Math.max(span, m.getMaxScaleOnAxis())
+        for (let i = 0; i < group.length; i++) {
+          const id = group[i], data = page(id), start = offset(id)
+          placement.fromArray(data, start)
+          span = Math.max(span, placement.getMaxScaleOnAxis())
+          if (!deferred) {
+            mesh.setMatrixAt(i, placement)
+            mesh.setColorAt(i, tint.fromArray(data, start + 16))
+          }
+        }
         if (!geo.boundingSphere) geo.computeBoundingSphere()
         // Transforms are already baked in world coordinates by put().
         mesh.matrixAutoUpdate = false
@@ -175,6 +196,7 @@ function flush(scene, shadows, layer = 0, rooms = false) {
       }
     }
   batches.clear()
+  used = 0
 }
 // Smaller, simpler elevations at the far side of the bay. The Reef wings
 // have a white concrete grid, a recessed dark top storey and broad end piers.
@@ -1303,5 +1325,8 @@ export async function resorts(scene, u) {
     frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,
     palm,umbrella,bush,fern,broad,cliff,canopy,car,
   })
-  return route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
+  const result = route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
+  // The street is the final static batch. Release the high-water mark.
+  if (!used) pages.length = 0
+  return result
 }

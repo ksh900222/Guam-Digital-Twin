@@ -1,7 +1,7 @@
 import { drive, corridor, north, south, station, curveAt } from './route14-plan.js'
 import { feeder, feederHeight } from './approach-plan.js'
 import { onSite, siteGrade } from './hyatt-plan.js'
-import { lite } from './render-profile.js'
+import { lite, safe } from './render-profile.js'
 import { lowerGround } from './splash-plan.js'
 import { localSouth, arc, bend, southAt } from './south-walk-plan.js'
 import { inArcade, atCorner } from './street-plan.js'
@@ -228,7 +228,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     )
   }
   const map = document.createElement('canvas')
-  map.width = map.height = lite ? 1024 : 2048
+  map.width = map.height = safe ? 512 : lite ? 768 : 2048
   const c = map.getContext('2d')
   c.scale(map.width / 1280, map.height / 1680)
   c.translate(180, 960)
@@ -413,13 +413,17 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
   const texture = new T.CanvasTexture(map)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 4
-  const g = new T.PlaneGeometry(1, 1, 256, 336)
+  // Keep the measured grid near the street, but use 16-bit indices on
+  // phones by thinning the distant hillside at the inland edge.
+  const cols = lite ? 192 : 256
+  const g = new T.PlaneGeometry(1, 1, cols, 336)
   const edge = (z) => (z < -220 ? Math.max(-145, coast(z) + 24) : coast(z) + 23)
   for (let j = 0; j <= 336; j++)
-    for (let i = 0; i <= 256; i++) {
+    for (let i = 0; i <= cols; i++) {
       const z = j * 5 - 960,
-        x = T.MathUtils.lerp(edge(z), 1100, i / 256),
-        k = j * 257 + i
+        fraction = i <= 128 ? i / 256 : .5 + (i - 128) / (2 * (cols - 128)),
+        x = T.MathUtils.lerp(edge(z), 1100, fraction),
+        k = j * (cols + 1) + i
       g.attributes.position.setXYZ(k, x, lowerGround(x, z, height(x, z)), z)
       g.attributes.uv.setXY(k, (x + 180) / 1280, 1 - j / 336)
     }

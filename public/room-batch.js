@@ -6,15 +6,16 @@ import * as T from './three.module.min.js'
 const fields = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16, 17, 18]
 const empty = new T.InstancedBufferAttribute(new Float32Array(0), 16)
 
+function writePair(pair, out) {
+  pair[0].toArray(out)
+  pair[1].toArray(out, 16)
+}
+
 export class RoomBatch extends T.InstancedMesh {
-  constructor(geometry, material, parts) {
+  constructor(geometry, material, parts, write = writePair) {
     super(geometry, material, 0)
     this.total = this.count = parts.length
     this.template = new Float32Array(19)
-    const write = (pair, out) => {
-      pair[0].toArray(out)
-      pair[1].toArray(out, 16)
-    }
     write(parts[0], this.template)
     const variable = new Set()
     const row = new Float32Array(19)

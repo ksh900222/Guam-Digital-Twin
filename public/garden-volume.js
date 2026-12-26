@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { lite } from './render-profile.js'
+import { lite, safe } from './render-profile.js'
 
 // Split the long axis of garden-gi.bin so no 3D texture edge exceeds 256
 // on phones. Each half includes a neighbour row for trilinear filtering.
@@ -21,11 +21,12 @@ export function gardenVolume(data, split = lite) {
 }
 
 // Clamp to the original sample centres in Z before stacking the halves.
-export const gardenCoords = lite ? `
+const stacked = lite && !safe
+export const gardenCoords = stacked ? `
   vec3 gardenUV(vec3 p){
     float part=step(.5,p.y);
     return vec3(p.x,(clamp(p.y,0.,1.)*368.-part*184.+1.)/186.,
                 (clamp(p.z,.5/32.,31.5/32.)+part)*.5);
   }
 ` : ''
-export const gardenSample = uv => lite ? 'gardenUV(' + uv + ')' : uv
+export const gardenSample = uv => stacked ? 'gardenUV(' + uv + ')' : uv

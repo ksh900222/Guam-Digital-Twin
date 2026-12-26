@@ -1,7 +1,7 @@
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
-import { lite } from './render-profile.js'
+import { lite, safe, offerRetry } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
 import {boutiqueTours,boutiqueViews,boutiqueAngles} from './boutique-plan.js'
@@ -55,20 +55,7 @@ const clamp = T.MathUtils.clamp
 // its graphics context, offer a fresh launch before any assets are decoded.
 let lost = false
 function fail() {
-  const link = document.createElement('a')
-  const url = new URL(location.href)
-  url.searchParams.set('lite', '1')
-  if (lite) {
-    url.searchParams.set('trace', '0')
-    url.searchParams.set('quality', 'low')
-  }
-  link.href = url.href
-  link.textContent = lite ? '절약 화질로 다시 열기' : '경량 모드로 다시 열기'
-  $('loading').replaceChildren(
-    lost ? '그래픽 연결이 끊겼습니다.' : '장면을 불러오지 못했습니다. 인터넷 연결과 WebGL 2 지원을 확인해 주세요.',
-    link,
-  )
-  $('loading').hidden = false
+  offerRetry(lost ? '그래픽 연결이 끊겼습니다.' : '장면을 불러오지 못했습니다. 인터넷 연결과 WebGL 2 지원을 확인해 주세요.')
 }
 canvas.addEventListener('webglcontextlost', () => {
   lost = true
@@ -81,16 +68,16 @@ window.addEventListener('unhandledrejection', fail)
 const renderer = new T.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' })
 canvas.addEventListener('webglcontextrestored', () => {
   lost = false
-  renderer.shadowMap.needsUpdate = true
+  renderer.shadowMap.needsUpdate = !safe
 })
-renderer.shadowMap.enabled = true
+renderer.shadowMap.enabled = !safe
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
 const hemi = new T.HemisphereLight(0xdbefff, 0xffeac9, 1.65)
 const sun = new T.DirectionalLight(0xfff4df, 2.82)
-sun.castShadow = true
+sun.castShadow = !safe
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 68, bottom: -68, near: 1, far: 380 })
-sun.shadow.mapSize.setScalar(lite ? 1536 : 4096)
+sun.shadow.mapSize.setScalar(lite ? 1024 : 4096)
 sun.shadow.bias = -0.000024
 sun.shadow.normalBias = 0.017
 scene.add(sun, sun.target, hemi)
@@ -99,8 +86,8 @@ const { u, bake } = await shore(scene)
 const gl = renderer.getContext()
 // Half-float color attachments do not require multisampling. Match the
 // color and depth sample counts, allowing a single-sample HDR framebuffer.
-const hdr =
-  renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+const hdr = !safe && (
+  renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))
 const supported = (format) =>
   Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) || [])
 const depthSamples = supported(gl.DEPTH_COMPONENT24)
@@ -112,6 +99,7 @@ u.bufferFormat = hdr
   : { type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace }
 canvas.dataset.hdr = String(hdr)
 canvas.dataset.lite = String(lite)
+canvas.dataset.safe = String(safe)
 const grounds = await resorts(scene, u)
 await gardenLights(scene, u, site.bridges)
 lightThroughClouds(scene, u)
@@ -141,7 +129,7 @@ function resize() {
   camera.updateProjectionMatrix()
   const quality = +$('quality').value
   const area = innerWidth * innerHeight
-  const ratio = lite
+  const ratio = safe ? Math.min(1, Math.sqrt(300000 / area)) : lite
     ? Math.min(1.6 * quality, Math.sqrt(Math.min(1200000, 720000 * quality ** 2) / area))
     : Math.min(devicePixelRatio * 1.15, Math.sqrt((u.bays ? 2073600 : 1950000) / area)) * quality
   // Resize in one operation. Avoid a transient portrait-sized allocation
@@ -885,12 +873,18 @@ const landmarks = {
 }
 const query = new URLSearchParams(location.search)
 const initialFov = Number(query.get('fov'))
-if (query.get('trace') === '0' || (lite && query.get('trace') !== '1')) {
+if (safe || query.get('trace') === '0' || (lite && query.get('trace') !== '1')) {
   $('trace').checked = false
   $('trace').onchange()
 }
 if (query.get('quality') === 'low') $('quality').value = '.7'
 if (query.get('quality') === 'high') $('quality').value = '1.5'
+if (safe) {
+  $('trace').disabled = true
+  $('quality').value = '.7'
+  $('quality').disabled = true
+  $('quality').selectedOptions[0].textContent = '안전 모드'
+}
 const startPlace = query.get('place')
 teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
@@ -1210,7 +1204,10 @@ function render(now) {
   stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)
-  if (!lost) $('loading').hidden = true
+  if (!lost && !$('loading').hidden) {
+    $('loading').hidden = true
+    window.dispatchEvent(new Event('tumon-ready'))
+  }
   requestAnimationFrame(render)
 }
 requestAnimationFrame(render)

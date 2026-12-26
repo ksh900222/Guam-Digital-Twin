@@ -214,7 +214,7 @@ export function regions(scene, renderer, u, grounds) {
     stats.loads++
   }
   function update(camera, dx, dz, route) {
-    fullBuffers = renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion
+    fullBuffers = renderer.shadowMap.enabled !== false && (renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion)
     shadowVersion = u.shadowVersion
     const p = camera.position,
       { x, y, z } = p

@@ -98,11 +98,13 @@ export function solar({ u, sun, hemi, scene, renderer, bake }, look) {
       oldX !== focusX || Math.round(z / 24) !== Math.round(lastZ / 24) ||
       Math.abs(instant - lastShadow) > (u.indoorDepth > 5 || u.elevated ? 90000 : 40000)
     ) {
-      renderer.shadowMap.needsUpdate = true
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.needsUpdate = true
+        u.shadowVersion++
+      }
       lastShadow = instant
       lastZ = z
       oldX = focusX
-      u.shadowVersion++
     }
     if ((dirty && instant !== lastProbe) || Math.abs(instant - lastProbe) > (fast ? 110000 : 340000)) {
       lastProbe = instant
