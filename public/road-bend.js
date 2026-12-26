@@ -151,9 +151,6 @@ export function junction(scene, k) {
     signal(k, north, t, side, [x, z, 7.23, Math.atan2(-nz, nx)])
   }
   frame(0, 0, 0)
-  const [x, z] = curveAt(31, -3.55)
-  const [, , nx, nz] = spine(31)
-  k.car(0, x, 7.08, z, Math.atan2(-nz, nx), 0x9c2e1c)
   for (const t of [19, 24, 31, 38, 43]) {
     const [x, z] = curveAt(t, 0)
     k.trees.clump(x, 7.1, z, 1.46, 0.87, t)

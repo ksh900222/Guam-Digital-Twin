@@ -1,3 +1,4 @@
+import { cycle, green, amber, offset } from './motor-lanes.js'
 // Details along Pale San Vitores. Distances are relative to the kerb,
 // so a bend moves the pole, the suspended lantern and its footing together.
 import * as T from './three.module.min.js'
@@ -43,8 +44,30 @@ export function lantern(k, x, y, z, side, slope) {
   put(ball, ...tip(2.356, 6.15), 0.21, 0.135, 0.21, 0xffefce, 0, lit)
 }
 
+// Encode the intersection's phase and lens in instance colour. One shared
+// shader reads the same monotonic clock and cycle as the lane controller.
+function signalGlass(k) {
+  const mat = new T.MeshBasicMaterial()
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.driveTime = k.driveTime
+    s.fragmentShader =
+      'uniform float driveTime;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      float phase=mod(driveTime+round(vColor.r*${cycle}.),${cycle}.);
+      float lens=phase<${green}.?2.:(phase<${green + amber}.?1.:0.);
+      vec3 on=lens==0.?vec3(2.5,.034,.009):lens==1.?vec3(2.5,1.,.012):vec3(.014,1.81,.66);
+      diffuseColor.rgb=abs(lens-vColor.g*2.)<.2?on:vec3(.017,.022,.024);
+      `,
+      )
+  }
+  return mat
+}
+
 export function signal(k, r, t, side, pose) {
   const { put, block: B, pole, ball, frame, lit } = k
+  k.lenses ??= signalGlass(k)
   const [x, z] = pose ?? station(r, side * (r.half + 0.5), t)
   const [, y, slope] = section(r, t)
   frame(x, pose?.[2] ?? y, z, (pose?.[3] ?? r.yaw + Math.atan(slope)) + (side > 0 ? PI : 0))
@@ -56,21 +79,9 @@ export function signal(k, r, t, side, pose) {
   for (const d of [3.52, 7.42]) {
     B(d, 5.72, 0, 0.43, 1.14, 0.196, dark)
     for (let j = 0; j < 3; j++) {
-      const h = 6.055 - j * 0.333,
-        on = j === (r === south ? 2 : 0)
-      put(
-        ball,
-        d,
-        h,
-        0.119,
-        0.124,
-        0.124,
-        0.049,
-        on ? (j === 0 ? 0xff2714 : 0x26ed96) : 0x24272b,
-        0,
-        on ? lit : undefined,
-      )
-      B(d, h + 0.136, 0.21, 0.315, 0.036, 0.256, 0x181d1d)
+      const h = 6.055 - j * 0.333
+      put(ball, d, h, -0.119, 0.124, 0.124, 0.049, new T.Color(offset(r, t) / cycle, j / 2, 0), 0, k.lenses)
+      B(d, h + 0.136, -0.21, 0.315, 0.036, 0.256, 0x181d1d)
     }
   }
   B(0.13, 2.63, 0.22, 0.514, 0.58, 0.32, dark)

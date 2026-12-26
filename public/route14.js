@@ -1,17 +1,8 @@
+import { ledge, pier, canopy as vault } from './shop-shell.js'
 import { junction } from './road-bend.js'
 import { lantern, roadside } from './avenue.js'
 import * as T from './three.module.min.js'
-import {
-  north,
-  south,
-  station,
-  section,
-  median,
-  vehicles,
-  corridor,
-  roadPass,
-  roadFloor,
-} from './route14-plan.js'
+import { north, south, station, section, median, corridor, roadPass, roadFloor } from './route14-plan.js'
 import { plants } from './hyatt-botany.js'
 const pi = Math.PI,
   cream = 0xf5e9d1,
@@ -19,38 +10,23 @@ const pi = Math.PI,
   white = 0xf5f2ea,
   gold = 0xffbd36
 export function route14(scene, u, hotels, kit) {
-  const k = { ...kit, ...plants(u, kit.put), ...hotels.streetFinishes, ...signs(scene, u) }
+  const k = {
+    driveTime: u.clock,
+    ...kit,
+    ...plants(u, kit.put),
+    ...hotels.streetFinishes,
+    ...signs(scene, u),
+  }
   for (const r of [north, south]) street(scene, r, k)
   buildings(scene, k)
   junction(scene, k)
   roadside(scene, k)
   k.finish()
-  k.frame(0, 0, 0)
-  for (const [i, [r, d, t, kind]] of vehicles.entries()) {
-    const [x, z] = station(r, d, t),
-      [, y, m] = section(r, t)
-    const pitch = Math.sign(d) * Math.atan2(section(r, t + 1)[1] - y, Math.hypot(1, m))
-    k.car(
-      kind,
-      x,
-      y - 0.15,
-      z,
-      r.yaw + Math.atan(m) + (d > 0 ? Math.PI : 0),
-      [0x286392, 0xeae9e6, 0x767672, 0xa33126, 0x272c35][i % 5],
-      pitch,
-    )
-  }
-  k.car(1, 166.35, 4.114, -35, 0, 0x7d939c)
-  k.car(0, 178.73, 4.114, -20, pi, 0x9c2e1c)
-  k.car(0, 165.14, 6.381, -82, 0, 0xf3f1de, 0.064)
+  // Parked on the feeder road only. The four through lanes run in traffic.js.
   k.frame(161, 7.09, -114, -Math.atan2(0.8, 0.6))
   k.car(1, -22, 0, -23, 2.09, 0x146093)
   k.car(0, -16.2, 0, -26.6, 2.09, 0xaab2b4)
 
-  k.frame(south.start[0], 4.11, south.start[1], south.yaw)
-  k.car(1, 5.85, 0, 22, pi, 0xb5a38a)
-  k.car(0, -3.4, 0, 33, 0, 0x2c3643)
-  k.car(2, 3.84, 0, 59, pi, white)
   k.frame(0, 0, 0)
   k.flush(scene, true)
   return {
@@ -311,7 +287,7 @@ function buildings(scene, k) {
     k.block(x, y, z, w, h, d, color, yaw, mat, ...angles)
   const dark = 0x342820,
     stone = 0xc7aa86
-  let sign, display
+  let sign, display, bound
   function lot(r, d, t, turn = 0) {
     const [, y, slope] = section(r, t),
       [x, z] = station(r, d, t)
@@ -319,14 +295,16 @@ function buildings(scene, k) {
     frame(x, y, z, angle)
     const c = Math.cos(angle),
       s = Math.sin(angle)
+    bound = (mid, h, q, w, d) => k.solids?.add(x + q * s, y + mid, z + q * c, angle, w, h, d)
     display = (a, b, q, w, h, depth, kind) =>
       k.display(kind, x + a * c + q * s, b + y, z - a * s + q * c, angle, w, h, depth)
     sign = (a, b, q, w, h, ...rest) =>
       label(x + a * c + q * s, b + y, z - a * s + q * c, angle, w, h, ...rest)
   }
-  function facade(w, h, depth, color, top = true, recess = 0) {
+  function facade(w, h, depth, color, top = true, recess = 0, lintel = 3.68) {
+    bound(h / 2 - 2, h + 4, -(depth + recess) / 2, w, depth - recess)
     B(0, h / 2 - 2, -(depth + recess) / 2, w, h + 4, depth - recess, color)
-    if (recess) B(0, (h + 3.68) / 2, -recess / 2, w, h - 3.68, recess, color)
+    if (recess) B(0, (h + lintel) / 2, -recess / 2, w, h - lintel, recess, color)
     B(0, h - 0.21, -depth / 2, w + 0.45, 0.42, depth + 0.8, cream)
     if (top) {
       B(0, h + 0.7, -depth * 0.65, w * 0.45, 1.41, depth * 0.36, 0xbbafa0)
@@ -343,7 +321,17 @@ function buildings(scene, k) {
   function glass(x, y, z, w, h, n) {
     for (let i = 0; i < n; i++) {
       const a = x - w / 2 + (w * (i + 0.5)) / n
-      B(a, y + h / 2, z, w / n - 0.035, h, 0.12, [0x2e4148, 0x425058, 0x202d34, 0x453f39][i % 4], 0, pane)
+      B(
+        a,
+        y + h / 2,
+        z,
+        w / n - 0.035,
+        h,
+        0.12,
+        [0x2e4148, 0x425058, 0x202d34, 0x453f39][i % 4],
+        0,
+        y > 4 ? k.upper : pane,
+      )
       B(a - w / n / 2, y + h / 2, z + 0.084, 0.075, h, 0.111, iron)
       B(a, y + 0.8 * h, z + 0.085, w / n, 0.061, 0.086, iron)
       if (i === Math.floor(n / 2) || i === Math.floor(n / 2) - 1)
@@ -352,28 +340,57 @@ function buildings(scene, k) {
     B(x, y + h, z + 0.06, w, 0.126, 0.22, iron)
   }
   function arcade(w, h, n, color, canopy, cafe = false) {
-    const recess = k.display ? 1.98 : 0
+    const recess = k.display ? 3.65 : 0
     facade(w, h, 15, color, true, recess)
     glass(0, 0.04, 0.062 - recess, w - 0.23, 3.55, n * 3)
     if (recess) {
-      B(0, 3.68, -0.91, w, 0.22, 2.19, color)
-      B(0, 0, -0.98, w, 0.14, 2.1, stone)
+      B(0, 0.033, 1.647, w - 0.17, 0.08, 3.23, 0xc8ae8f, 0, k.paving)
+      B(0, 0.097, 0.089, w, 0.112, 0.241, 0x835e38)
+      B(0, 3.68, -1.78, w, 0.22, 3.81, color)
+      B(0, 0, -1.79, w, 0.14, 3.84, stone)
       for (let j = 0; j <= n; j++) {
         const u = (j / n - 0.5) * w
-        B(u, 1.83, -0.94, 0.19, 3.67, 2.16, color)
+        B(u, 1.83, -1.76, 0.19, 3.67, 3.84, color)
         if (j === n) break
         const a = u + (0.5 * w) / n
         if ((w === 38 && Math.abs(a) < 7) || (cafe && w === 21 && Math.abs(a - 2) < 2.5)) continue
-        if ((j + n) % 3 !== 1 || cafe)
-          display(a, 0.071, 0.09, w / n - 0.2, 3.51, 1.81, cafe ? 'cafe' : j % 2 ? 'fashion' : 'leather')
+        if ((j + n) % 4 !== 1 || cafe)
+          display(
+            a,
+            0.071,
+            0.09,
+            w / n - 0.2,
+            3.51,
+            3.56,
+            cafe ? 'cafe' : ['salon', 'fashion', 'leather'][j % 3],
+          )
         for (const i of [-1, 1]) B(a + (i * w) / n / 6, 1.81, 0.118, 0.054, 3.55, 0.08, iron)
         B(a, 2.88, 0.145, w / n, 0.06, 0.056, iron)
       }
     }
     glass(0, 5.1, 0.06, w - 0.48, 2.78, n * 2)
-    B(0, 4.14, 1.31, w + 0.3, 0.4, 3.03, canopy)
-    B(0, 4.42, 1.56, w + 0.54, 0.14, 3.31, cream)
-    B(0, 3.78, 1.22, w, 0.15, 2.56, iron)
+    put(ledge, 0, 4.14, 1.31, w + 0.3, 0.4, 3.03, canopy, 0, k.tile)
+    put(ledge, 0, 4.42, 1.56, w + 0.54, 0.14, 3.31, cream, 0, k.plaster)
+    put(ledge, 0, 3.78, 1.22, w, 0.15, 2.56, iron, 0, k.plaster)
+    // Alternate taller shadow lines with broad eaves on the restaurant lots.
+    const lip = cafe ? 1.78 : w === 38 ? 0.85 : 1.29
+    put(ledge, 0, h - 0.06, 0.19, w + 0.81, 0.21, lip * 2, cafe ? 0xb36442 : cream, 0, k.plaster)
+    put(ledge, 0, h - 0.227, 0.12, w + 0.71, 0.103, lip * 2 - 0.16, 0x74553f, 0, k.plaster)
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) * w) / n - w * 0.5
+      B(a, 4.951, 0.36, w / n - 0.39, 0.175, 0.967, stone, 0, k.tile)
+      B(a, 5.093, 0.73, w / n - 0.42, 0.08, 0.079, 0x3f3630)
+      if (cafe || w === 29) {
+        for (let j = -3; j <= 3; j++)
+          B(a + (j * (w / n - 0.63)) / 7, h - 0.41, 0.68, 0.105, 0.37, lip + 0.64, 0x634431)
+        if (w === 21)
+          for (let j = 0; j < 5; j++)
+            B(a, 5.51 + j * 0.53, 0.176, w / n - 0.51, 0.049, 0.295, 0x564135, 0, k.matte, -0.29)
+      } else {
+        for (let j = 0; j < 4; j++) B(a, 5.43 + j * 0.172, 0.74, w / n - 0.5, 0.04, 0.058, iron)
+        for (let j = -1; j <= 1; j++) B(a + (j * (w / n - 0.58)) / 2, 5.54, 0.739, 0.061, 0.977, 0.063, iron)
+      }
+    }
     B(0, h - 0.81, 0.36, w, 0.19, 1.01, stone)
     for (const side of [-1, 1]) {
       B(side * (w * 0.5 - 0.52), 0.32, 2.38, 1.55, 0.82, 1.41, 0xb59e84)
@@ -381,9 +398,11 @@ function buildings(scene, k) {
     }
     for (let i = 0; i <= n; i++) {
       const a = -w / 2 + (w * i) / n
-      B(a, 2, 2.29, 0.48, 4, 0.51, color)
-      B(a, 1, 2.29, 0.54, 2, 0.57, stone)
-      B(a, 6.72, 0.31, 0.41, 4.9, 0.59, color)
+      put(pier, a, 1.98, 2.29, 0.48, 3.94, 0.52, color, 0, k.tile)
+      put(pier, a, 0.632, 2.29, 0.59, 1.28, 0.63, stone, 0, k.tile)
+      for (const h of [0.174, 1.29, 3.49, 3.65])
+        put(pier, a, h, 2.29, 0.64, 0.097, 0.67, h < 1 ? stone : cream, 0, k.plaster)
+      B(a, (h + 4.47) / 2, 0.31, 0.41, h - 4.47, 0.59, color, 0, k.tile)
       if (i < n) B(a + w / n / 2, 3.93, 1.86, 0.61, 0.05, 0.32, 0xffdd9c, 0, lit)
     }
   }
@@ -420,8 +439,35 @@ function buildings(scene, k) {
   // JP Superstore: two stone flights, a low landing and the projecting
   // louvred gallery above the three stone piers.
   lot(north, 19.5, -33)
-  facade(20.7, 10.9, 19, 0xe2c893)
-  glass(0, 1.52, 0.11, 16, 4.09, 12)
+  const JP = k.display ? 3.63 : 0
+  facade(20.7, 10.9, 19, 0xe2c893, true, JP, 5.68)
+  glass(0, 1.52, 0.11 - JP, 16, 4.09, 12)
+  if (JP) {
+    B(0, 1.425, -1.57, 20.7, 0.19, 4.12, stone, 0, k.tile)
+    B(0, 5.66, -1.55, 20.7, 0.15, 4.23, cream)
+    for (const side of [-1, 1]) {
+      B(side * 9.15, 3.58, -1.72, 2.36, 4.16, 4.01, stone, 0, k.tile)
+      display(side * 5.966, 1.51, 0.072, 3.83, 4.02, 3.51, side < 0 ? 'fashion' : 'salon')
+      display(side * 2.038, 1.51, 0.072, 3.87, 4.02, 3.51, side < 0 ? 'market' : 'leather')
+      for (const a of [1.95, 5.92]) B(a * side, 4.98, 0.205, 3.83, 0.039, 0.052, 0xffe7bd, 0, lit)
+    }
+  }
+  for (const side of [-1, 1]) {
+    put(pier, side * 9.47, 5.426, 0.284, 1.98, 10.92, 1.76, cream, 0, k.tile)
+    for (const h of [1.2, 5.8, 6.07, 10.7])
+      put(pier, side * 9.47, h, 0.3, 2.17, 0.154, 2, 0xbb8760, 0, k.plaster)
+  }
+  for (const [h, w, d, col] of [
+    [10.96, 22.1, 4.4, 0x54392c],
+    [11.18, 22.43, 4.58, 0xd79c6a],
+    [11.37, 22.61, 4.7, cream],
+  ])
+    put(ledge, 0, h, 0.145, w, 0.192, d, col, 0, k.plaster)
+  for (let j = -14; j <= 14; j++) B(j * 0.7, 10.785, 1.26, 0.129, 0.22, 1.73, dark)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 9; i++) B(side * (i * 0.769 + 0.853), 5.821, 1.721, 0.457, 0.109, 0.593, 0x92633b)
+    B(side * 4.014, 5.753, 1.981, 6.897, 0.054, 0.081, 0xf4d5a3, 0, lit)
+  }
   B(0, 6, 0.76, 18.1, 0.59, 2.73, dark)
   B(0, 8.39, 0.52, 17.15, 4.13, 0.81, iron)
   for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.084, 0.42, 0x987c60, 0, undefined, -0.14)
@@ -470,13 +516,19 @@ function buildings(scene, k) {
   for (let j = 0; j < 4; j++) plant(0, 1.3, 1.05 + 0.79 * j, 0.59, 0.72, j)
   lot(north, 19.6, -54)
   arcade(21, 9.86, 4, 0xd9a272, dark, true)
-  B(2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xbe8553)
+  put(pier, 2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xbe8553, 0, k.tile)
+  for (const a of [-1, 1]) {
+    put(pier, 2 + a * 1.83, 5.21, 2.69, 0.49, 10.58, 0.85, 0xe4af74, 0, k.tile)
+    for (let j = 0; j < 5; j++) B(2 + a * 1.825, 5.26 + j * 1.084, 3.11, 0.39, 0.124, 0.12, dark)
+  }
+  for (let j = 0; j < 9; j++) B(2, 1.02 + 0.282 * j, 3.036, 2.96, 0.15, 0.083, 0x8e5234)
+  put(ledge, 2, 10.57, 1.72, 5.58, 0.16, 4.02, cream, 0, k.plaster)
   B(2, 10.84, 1.58, 5.38, 0.42, 3.83, dark)
   sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#d24519')
-  sign(-5, 4.39, 2.87, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')
+  sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')
   lot(north, 20, -18)
   arcade(8.8, 8.51, 2, 0xf1e5cb, 0x61918a, true)
-  sign(0, 4.4, 2.91, 5.24, 1.05, 'little pika’s', '#336763')
+  sign(0, 4.313, 3.28, 5.24, 1.05, 'little pika’s', '#336763')
   // Covered bus stop with open boarding edge.
   lot(north, 10.79, -38.5)
   for (const i of [-1, 1]) B(i * 2.73, 1.53, 0, 0.123, 3.13, 0.129, iron)
@@ -492,7 +544,7 @@ function buildings(scene, k) {
   // are visible from different sides of the building.
   lot(north, 22, -116)
   arcade(23, 7.95, 5, 0xe5d0ac, 0x935044, true)
-  B(0, 4.28, 2.42, 5.68, 9.66, 4.81, cream)
+  put(pier, 0, 4.28, 2.42, 5.68, 9.66, 4.81, cream, 0, k.tile)
   B(0, 8.97, 2.57, 6.78, 0.39, 6.35, white)
   B(0, 9.53, 2.64, 4.55, 0.88, 3.6, white)
   for (let j = -5; j <= 5; j++) B(j * 0.6, 9.221, 2.57, 0.061, 0.13, 6.37, 0x8f7867)
@@ -520,22 +572,17 @@ function buildings(scene, k) {
       -a * 0.68,
     )
   }
-  for (let j = 0; j < 13; j++) {
-    const a = (j - 6) * 0.151
-    B(
-      Math.sin(a) * 3.01,
-      2.24 + 1.94 * Math.cos(a),
-      5.98,
-      0.49,
-      0.109,
-      2.56,
-      0x1c2330,
-      0,
-      undefined,
-      0,
-      -a * 0.69,
-    )
-    B(Math.sin(a) * 3.01, 2.01 + 1.94 * Math.cos(a), 7.21, 0.47, 0.49, 0.112, 0x1e2532)
+  // Continuous convex fabric with a dark underside and piped valance.
+  const fabric = new T.MeshLambertMaterial({ side: T.DoubleSide })
+  put(vault, 0, 3.24, 5.973, 5.08, 1.94, 2.56, 0x202839, 0, fabric)
+  for (let j = -12; j <= 12; j++) {
+    const angle = 0.0812 * j
+    B(2.9718 * Math.sin(angle), 2.049 + 1.94 * Math.cos(angle), 7.214, 0.251, 0.435, 0.091, 0x1e2532)
+  }
+  for (const side of [-1, 1]) {
+    B(side * 1.977, 3.109, 5.565, 0.063, 0.086, 2.05, 0xe9c892, 0, lit)
+    for (const h of [0.47, 4.14, 8.81])
+      put(pier, side * 2.49, h, 4.384, 0.68, 0.113, 0.87, 0xce9d72, 0, k.plaster)
   }
   sign(0, 3.67, 7.28, 1.33, 0.71, 'Dos', '#1c2330')
   for (const side of [-1, 1]) {
@@ -561,6 +608,20 @@ function buildings(scene, k) {
       B(x, 0.581, 3.22 + j * 0.37, 0.137, 0.61, 0.136, cream)
       B(x, 0.447, 3.22 + j * 0.37, 0.181, 0.157, 0.18, cream)
     }
+  }
+  for (const x of [4.96, 7.87]) {
+    const z = 4.71
+    put(pole, x, 0.503, z, 0.064, 0.89, 0.064, iron)
+    put(pole, x, 0.894, z, 0.595, 0.088, 0.595, 0x9b663b)
+    put(pole, x, 0.09, z, 0.28, 0.106, 0.28, iron)
+    for (const side of [-1, 1]) {
+      put(pole, x, 0.294, z + side * 0.916, 0.254, 0.46, 0.254, 0x603f2b)
+      put(pole, x, 0.52, z + side * 0.916, 0.298, 0.088, 0.298, 0xc57943)
+      put(pier, x, 0.74, z + side * 1.147, 0.55, 0.48, 0.088, 0xaa6241, 0, k.plaster)
+    }
+    B(x, 1.037, z, 0.183, 0.202, 0.112, 0xffe0ac)
+    B(x, 2.905, z, 0.041, 0.92, 0.041, iron)
+    put(pole, x, 2.437, z, 0.233, 0.106, 0.233, 0xffe4a6, 0, lit)
   }
   sign(2.28, 1.65, 4.91, 0.69, 0.93, 'M E N U', '#542d25')
   for (const [t, w] of [
@@ -616,8 +677,32 @@ function buildings(scene, k) {
   flush(scene, true)
   // Open-sided Park Arcade, street floor food counters below the pub.
   lot(south, 20.62, 277)
-  facade(26, 9.38, 16, cream)
-  glass(0, 0, 0.19, 25.6, 3.17, 15)
+  const food = k.display ? 3.51 : 0
+  facade(26, 9.38, 16, cream, true, food, 3.55)
+  glass(0, 0, 0.19 - food, 25.6, 3.17, 15)
+  if (food) {
+    B(0, -0.085, -1.71, 26, 0.17, 3.73, stone, 0, k.tile)
+    for (let i = -3; i < 3; i++) {
+      const x = (i + 0.5) * 4.25
+      display(x, 0.012, 0.249, 4.13, 3.21, 3.44, i === -2 ? 'fashion' : 'cafe')
+      B(x, 3.38, -1.61, 4.25, 0.31, 3.94, 0x875338)
+      B(x, 2.85, 0.364, 4.25, 0.092, 0.145, iron)
+      for (let j = -1; j <= 1; j++) B(x + j * 1.16, 2.593, 0.431, 0.82, 0.462, 0.031, j ? 0x573324 : 0x392921)
+      B(i * 4.25, 1.71, -1.61, 0.163, 3.54, 3.91, stone, 0, k.tile)
+    }
+  }
+  for (const [h, col] of [
+    [8.64, 0x763b2b],
+    [8.795, 0x975339],
+    [8.955, 0xca7b51],
+  ])
+    put(ledge, 0, h, 2.17, 27.32 - (h - 8.64) * 2, 0.153, 5.61, col, 0, k.plaster)
+  for (const side of [-1, 1]) {
+    put(pier, side * 12.67, 4.08, 4.21, 0.985, 8.27, 0.966, cream, 0, k.tile)
+    for (let j = 0; j < 4; j++) B(side * 12.62, j * 2 + 0.7, 4.683, 0.32, 0.39, 0.134, 0xffd289, 0, lit)
+    for (const y of [0.31, 3.19, 7.68])
+      put(ledge, side * 12.76, y, 2.25, 1.45, 0.165, 5.35, 0xa66141, 0, k.tile)
+  }
   glass(0, 4.1, 0.19, 25.6, 3.81, 12)
   for (const y of [3.7, 8.32]) {
     B(0, y, 2.26, 26.4, 0.41, 4.86, cream)
@@ -634,17 +719,17 @@ function buildings(scene, k) {
     B(12.8 * side, 1.48, 2.14, 0.16, 2.9, 4.28, cream)
   }
   for (let j = -5; j <= 5; j++) {
-    B(j * 2.16, 1.28, 1.54, 1.68, 0.91, 0.39, j % 3 === 0 ? 0xf5ce6b : 0xd8afa5)
-    B(j * 2.16, 1.84, 1.57, 1.83, 0.18, 0.44, iron)
+    B(j * 2.16, 0.56, 1.54, 1.68, 0.93, 0.39, j % 3 === 0 ? 0xf5ce6b : 0xd8afa5)
+    B(j * 2.16, 1.071, 1.57, 1.83, 0.11, 0.51, iron)
     B(j * 2.16, 6.14, 0.91, 1.35, 1.48, 0.23, 0x322c28)
   }
   for (let j = 0; j < 6; j++) {
     B(1 + j * 1.85, 2.61, 4.64, 1.72, 0.57, 0.09, [0xe1b051, 0x6e872f, 0xa64b31][j % 3])
   }
-  sign(-6.43, 8.56, 4.75, 10.87, 1.28, 'PARK  ARCADE', '#eee4cf', '#45464a')
-  sign(4.3, 8.33, 4.78, 8.31, 1.49, 'SHAMROCKS   PUB', '#253443')
-  sign(5.94, 3.73, 4.76, 11.97, 1.57, 'THAI Noodle Cuisine', '#c24433')
-  sign(-4.01, 3.73, 4.76, 7.12, 1.44, 'Onigiri Seven', '#477148')
+  sign(-6.43, 8.44, 5.041, 10.87, 1.28, 'PARK  ARCADE', '#eee4cf', '#45464a')
+  sign(4.3, 8.33, 5.041, 8.31, 1.49, 'SHAMROCKS   PUB', '#253443')
+  sign(5.94, 3.73, 4.827, 11.97, 1.57, 'THAI Noodle Cuisine', '#c24433')
+  sign(-4.01, 3.73, 4.827, 7.12, 1.44, 'Onigiri Seven', '#477148')
   for (const x of [-6, 0, 6]) {
     B(x, 9.89, 4, 0.073, 2.76, 0.073, iron)
     for (let j = 0; j < 3; j++)

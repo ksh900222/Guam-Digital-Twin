@@ -118,7 +118,8 @@ async function model(kind, u) {
           outgoingLight*=.76+min(indirect,vec3(.42));
           outgoingLight+=diffuseColor.rgb*vec3(.17,.104,.06)*late;`
             : `
-          outgoingLight=outgoingLight*.26+diffuseColor.rgb*(vec3(.064)+min(indirect,vec3(2.))*mix(.55,.81,late));
+          outgoingLight=outgoingLight*.16+diffuseColor.rgb*(vec3(.03)+min(indirect,vec3(2.))*mix(.61,.84,late));
+          if(finish==7.)outgoingLight+=vec3(.49,.33,.13)*pow(abs(dot(normal,normalize(vViewPosition))),9.);
           if(finish==8.)outgoingLight=vec3(1.8,1.34,.85);`
         }
         #include <opaque_fragment>`,
@@ -130,7 +131,9 @@ async function model(kind, u) {
 // The distant façade is one draw per style per cell. Its texture was rendered
 // in Cycles with the same camera-facing extent and fixtures as the near mesh.
 async function frontage(kind, u) {
-  const map = await new T.TextureLoader().loadAsync('assets/walk-' + kind + '.jpg')
+  const map = await new T.TextureLoader().loadAsync(
+    (kind.startsWith('print-') ? 'assets/' : 'assets/walk-') + kind + '.jpg',
+  )
   map.colorSpace = T.SRGBColorSpace
   const material = new T.MeshBasicMaterial({ map })
   material.onBeforeCompile = (s) => {
@@ -164,11 +167,16 @@ function glazing(u) {
       vec3 dir=normalize(V),r=reflect(-dir,N);
       float f=pow(1.-clamp(dot(N,dir),0.,1.),4.);
       float u=atan(r.x,r.z);
-      float h=r.y+.05*sin(17.*u)+.019*sin(56.*u);
+      float h=r.y+.044*sin(17.*u)+.016*sin(56.*u);
+      // The reflected shop across the street recedes with the view ray.
+      vec2 bay=vec2(u*3.,r.y*5.);
       float sky=smoothstep(.15,.27,h);
       vec3 c=mix(vec3(.052,.082,.073),vec3(.47,.61,.73),sky);
       c+=vec3(.075,.068,.053)*smoothstep(.03,.09,h)*(1.-sky)*step(.18,fract(u*9.));
-      gl_FragColor=vec4(c*(1.-.93*late),.13+.63*f);
+      float windows=step(.055,fract(bay.x*4.))*step(.16,fract(bay.y*2.))*step(.0,h)*(1.-sky);
+      c=mix(c,vec3(.19,.246,.265),windows*.62);
+      c+=vec3(.87,.56,.23)*late*windows;
+      gl_FragColor=vec4(c*(1.-.89*late),.105+.57*f);
     }`,
   })
   return { geometry: new T.PlaneGeometry(1, 1), material }
@@ -342,6 +350,11 @@ export function streetWorld(scene, u, grounds, stats) {
     dummy.rotation.set(0, yaw, 0)
     dummy.position.set(x, y + h / 2, z)
     dummy.scale.set(w, h, 1)
+    if (b.print) {
+      pigment.setRGB(1.24, 1.24, 1.24)
+      instance(c, 'far-' + k, c.list.length)
+      return
+    }
     instance(c, 'glass', c.list.length)
     const hue = Math.sin(x * 131 + z * 41)
     pigment.setRGB(1 + 0.12 * hue, 0.96 + 0.09 * hue, 0.92 - 0.16 * hue)
@@ -349,7 +362,7 @@ export function streetWorld(scene, u, grounds, stats) {
     instance(c, 'far-' + k, c.list.length)
     if (dist > 31) return
     dummy.position.set(x - 0.507 * d * Math.sin(yaw), y, z - 0.507 * d * Math.cos(yaw))
-    dummy.scale.set(w / 4, h / 3, d / 1.81)
+    dummy.scale.set(w / 4, h / 3, d / 3.6)
     instance(c, k, c.list.length)
   }
   return (p, aim, frustum) => {
@@ -368,7 +381,7 @@ export function streetWorld(scene, u, grounds, stats) {
           ahead = aim.distanceTo(probe)
         if (dist > 105) continue
         use('far-' + b.kind)
-        if (Math.min(dist, ahead) < 42) use(b.kind)
+        if (!b.print && Math.min(dist, ahead) < 42) use(b.kind)
         // All openings lie in a solid façade. Reject the half-space
         // behind that façade before touching its per-pixel shader.
         if (

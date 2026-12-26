@@ -1,6 +1,7 @@
 // CC0 sedan, SUV and minivan from Mint. Source slugs and offline conversion
 // are in tools/pack-cars.js. Share buffers and textures across the hotels.
-import { textureRoot } from './render-profile.js'
+import { motorLanes } from './motor-lanes.js'
+import { textureRoot, lite } from './render-profile.js'
 import * as T from './three.module.min.js'
 export async function traffic(u, put) {
   const loader = new T.TextureLoader()
@@ -19,16 +20,18 @@ export async function traffic(u, put) {
       'varying vec2 localWheel;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nlocalWheel=abs(position.xz);',
+        '#include <begin_vertex>\nlocalWheel=position.xz;',
       )
     s.fragmentShader =
       'varying vec2 localWheel;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
-      float base=length(max(localWheel-vec2(.19,.25),0.)*vec2(3.32,4.));
-      float tyre=length((localWheel-vec2(.287,.235))*vec2(6.5,11.));
-      diffuseColor.a=.71*(1.-smoothstep(.08,1.,base))+.31*(1.-smoothstep(.1,1.,tyre));
+      // Fold after interpolation. All four plane corners have the same absolute UV.
+      vec2 patchUV=abs(localWheel);
+      float base=length(max(patchUV-vec2(.20,.25),0.)*vec2(3.4,4.));
+      float tyre=length((patchUV-vec2(.257,.235))*vec2(6.5,11.));
+      diffuseColor.a=min(.94,.79*(1.-smoothstep(.04,.95,base))+.43*(1.-smoothstep(.1,1.,tyre)));
     `,
       )
   }
@@ -70,8 +73,9 @@ export async function traffic(u, put) {
             '#include <color_fragment>',
             `
         // Preserve chrome, wheels and original light lenses when tinting the body.
-        float body=smoothstep(.09,.32,diffuseColor.b)*smoothstep(.10,.23,localCar.y);
-        diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,body*.87);
+        float paint=diffuseColor.b;
+        float body=smoothstep(.038,.224,paint)*smoothstep(.136,.258,localCar.y);
+        diffuseColor.rgb*=mix(vec3(1.),vColor.rgb*1.38,body*.91);
      `,
           )
           .replace(
@@ -80,9 +84,12 @@ export async function traffic(u, put) {
        vec3 ray=(vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz;
        float sky=smoothstep(-.03,.39,ray.y);
        float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-       float glass=smoothstep(.305,.42,localCar.y)*(1.-smoothstep(.045,.19,diffuseColor.b));
+       float glass=smoothstep(.295,.391,localCar.y)*(1.-smoothstep(.035,.159,paint));
+       float streetHorizon=.14+.074*sin(9.*ray.x+5.*ray.z)+.032*sin(25.*ray.z);
+       float trim=smoothstep(streetHorizon-.025,streetHorizon+.036,ray.y);
+       sky*=.28+.72*trim;
        outgoingLight*=1.-.46*glass;
-       outgoingLight+=mix(vec3(.015,.017,.014),vec3(.216,.302,.42),sky)*(1.-dusk)*(.14*glass+.065*body+.24*edge);
+       outgoingLight+=mix(vec3(.015,.017,.014),vec3(.216,.302,.42),sky)*(1.-dusk)*(.29*glass+.076*body+.26*edge);
        float brake=smoothstep(.1,.38,diffuseColor.r-diffuseColor.g)*step(localCar.z,-.59);
        outgoingLight+=vec3(1.,.05,.013)*brake*dusk;
        #include <opaque_fragment>`,
@@ -90,6 +97,7 @@ export async function traffic(u, put) {
     }
     return { geo, mat, size }
   })
+  u.moveTraffic = movingFleet(u, fleet, shadow, shade)
   return (kind, x, y, z, yaw, color, tilt = 0) => {
     const { geo, mat, size } = fleet[kind]
     put(shadow, x, y + 0.014, z, 3.06, 1, 6.06, 0xffffff, yaw, shade, tilt)
@@ -106,5 +114,106 @@ export async function traffic(u, put) {
       mat,
       tilt,
     )
+  }
+}
+
+// Keep moving instances out of the static shadow atlas and district index.
+// The vehicle textures, vertices and indices are shared with parked vehicles.
+function movingFleet(u, fleet, shadow, shade) {
+  const lanes = motorLanes(),
+    count = lanes.reduce((n, l) => n + l.cars.length, 0)
+  const draw = [],
+    dummy = new T.Object3D(),
+    sphere = new T.Sphere(new T.Vector3(), 3.1)
+  const colors = [
+    0xeeeeef, 0x34496b, 0xa73f2a, 0x939692, 0x42403b, 0x30697a, 0xe2d9cf, 0x8c8073, 0xeff1ed,
+  ].map((v) => new T.Color(v))
+  function batch(g, m, label) {
+    const b = new T.InstancedMesh(g, m, count)
+    b.name = 'Route 14 · ' + label
+    b.frustumCulled = false
+    b.userData.movingVehicle = true
+    b.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    draw.push(b)
+    return b
+  }
+  const contact = batch(shadow, shade, 'contact')
+  const cars = fleet.map(({ geo, size, mat }, i) => {
+    const g = new T.BufferGeometry()
+    for (const [key, attr] of Object.entries(geo.attributes)) g.setAttribute(key, attr)
+    g.setIndex(geo.index)
+    const state = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
+    g.setAttribute('motion', state)
+    const moving = mat.clone()
+    moving.customProgramCacheKey = () => 'drive-' + i
+    moving.onBeforeCompile = (s) => {
+      mat.onBeforeCompile(s)
+      s.vertexShader =
+        'attribute vec3 motion;varying vec3 drive;\n' +
+        s.vertexShader.replace('localCar=position;', 'localCar=position;drive=motion;')
+      s.fragmentShader =
+        'varying vec3 drive;\n' +
+        s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+        // The three scanned vehicles have different wheelbase and lamp heights.
+        float wheelZ=localCar.z>0.?WD_FRONT:WD_BACK;
+        vec2 hub=localCar.yz-vec2(WD_Y,wheelZ);
+        if(abs(localCar.x)>.31 && dot(hub,hub)<.0081){
+          float spoke=cos(6.*(atan(hub.x,hub.y)+drive.x));
+          outgoingLight*=.77+.59*smoothstep(.22,.55,spoke);
+        }
+        float lamp=1.-smoothstep(.56,1.,length((vec2(abs(localCar.x),localCar.y)-vec2(.284,LAMP_Y))*vec2(9.,26.)));
+        outgoingLight+=vec3(1.,.034,.006)*(drive.y*1.48+.53*dusk)*max(brake,lamp*step(localCar.z,-.82));
+        outgoingLight+=vec3(2.3,2.19,1.86)*dusk*step(.81,localCar.z)*lamp;
+        if(drive.z<1. && drive.z<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))) discard;
+        #include <opaque_fragment>`
+            .replace('WD_FRONT', ['.607', '.596', '.570'][i])
+            .replace('WD_BACK', ['-.543', '-.545', '-.549'][i])
+            .replace('WD_Y', ['.134', '.154', '.139'][i])
+            .replace('LAMP_Y', ['.273', '.338', '.307'][i]),
+        )
+    }
+    const mesh = batch(g, moving, ['sedan', 'SUV', 'van'][i])
+    mesh.receiveShadow = true
+    const scale = new T.Vector3(1.94 / size.x, [1.47, 1.79, 1.99][i] / size.y, [4.61, 4.73, 4.87][i] / size.z)
+    return { mesh, scale, state }
+  })
+  let last
+  const range = lite ? 82 : 177
+  return (scene, p, frustum) => {
+    if (last === undefined) scene.add(...draw)
+    const now = u.clock.value,
+      dt = Math.min(0.07, now - (last ?? now))
+    last = now
+    for (const m of draw) m.count = 0
+    for (const l of lanes) {
+      if (dt > 0) l.step(dt, now, p)
+      for (const a of l.cars) {
+        sphere.center.set(a.x, a.y + 0.87, a.z)
+        const distance = p.distanceTo(sphere.center)
+        if (distance > range || !frustum.intersectsSphere(sphere)) continue
+        const { mesh, scale, state } = cars[a.kind]
+        const j = mesh.count++
+        dummy.position.set(a.x, a.y, a.z)
+        dummy.rotation.set(a.pitch, a.yaw, 0, 'YXZ')
+        dummy.scale.copy(scale)
+        dummy.updateMatrix()
+        mesh.setMatrixAt(j, dummy.matrix)
+        mesh.setColorAt(j, colors[a.color])
+        const fade = Math.min(1, (range - distance) / 18, a.s / 11, (l.length - a.s) / 11)
+        state.setXYZ(j, a.wheel / [0.32, 0.36, 0.39][a.kind], a.brake ? 1 : 0, fade)
+        dummy.position.y += 0.02
+        dummy.scale.set(3.06 * fade, 1, 6.06 * fade)
+        dummy.updateMatrix()
+        contact.setMatrixAt(contact.count++, dummy.matrix)
+      }
+    }
+    for (const b of draw) {
+      b.visible = !!b.count
+      if (!b.visible) continue
+      b.instanceMatrix.needsUpdate = true
+      if (b.instanceColor) b.instanceColor.needsUpdate = b.geometry.attributes.motion.needsUpdate = true
+    }
   }
 }

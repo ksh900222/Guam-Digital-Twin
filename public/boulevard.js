@@ -1,3 +1,4 @@
+import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
 import {
   flights,
@@ -290,7 +291,7 @@ export function boulevard(ctx) {
 function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
   const east = PI / 2
   const windowBay = (x, s, w, base, h, lines, frame = black) => {
-    B(x, base + h / 2, s, 0.072, h, w, 0x264455, metal)
+    B(x, base + h / 2, s, 0.072, h, w, 0x264455, road.upper)
     for (let j = 0; j <= lines; j++)
       B(x + 0.069, base + h / 2, s + w * (j / lines - 0.5), 0.113, h, 0.072, frame, metal)
     for (let j = 0; j < 3; j++)
@@ -461,7 +462,10 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   // High walk. The gold fin wall sits above a single shop window and
   // twin glass doors. The separate side entry has its own shallow canopy.
   B(141.54, 6.526, 74.27, 13.95, 13.135, 25.13, stone)
-  B(149.057, 7.55, 64.173, 1.32, 10.69, 5.1, white)
+  B(149.057, 7.55, 64.173, 1.32, 10.69, 5.1, white, road.tile)
+  for (const s of [62.018, 66.328]) put(pier, 150.024, H + 4.6, -s, 0.63, 9.22, 0.58, white, east, road.tile)
+  put(ledge, 150.06, H + 8.96, -64.16, 5.33, 0.24, 1.03, white, east, road.tile)
+  put(ledge, 150.068, H + 9.163, -64.16, 5.61, 0.152, 1.19, brass, east, metal)
   windowBay(149.963, 64.154, 3.68, H + 0.12, 8.118, 3)
   const lintel = arch(3.86, 1.74, 0.271)
   put(lintel, 150.06, H + 7.51, -64.154, 1, 1, 1, white, east)
@@ -492,7 +496,9 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     [68.16, 2.852],
     [72, 3.66],
   ]) {
-    B(149.99, H + 1.772, s, 0.039, 3.49, w, 0xa7bec7, glass)
+    if (road.display && s === 68.16)
+      road.display('leather', 150.021, H + 0.016, -s, east, w - 0.12, 3.46, 1.389)
+    else B(149.99, H + 1.772, s, 0.039, 3.49, w, 0xa7bec7, glass)
     for (const d of [-1, 1]) B(150.065, H + 1.761, s + (d * w) / 2, 0.147, 3.521, 0.121, black, metal)
     for (const h of [0.069, 3.452]) B(150.076, H + h, s, 0.166, 0.137, w, black, metal)
   }
@@ -537,7 +543,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   // behind the three tall bays (21:15); the uphill arcade steps down to it.
   const cream = 0xf7efd9,
     bronze = 0x4a4037
-  const face = (s) => 187.94 + 0.0048 * Math.max(0, Math.abs(s - 30) - 9) ** 2
+  const face = (s) => 187.94 + 0.0071 * Math.max(0, Math.abs(s - 30) - 9) ** 2
   function bay(a, b, x, X) {
     const yaw = Math.atan2(x - X, b - a),
       len = Math.hypot(X - x, b - a)
@@ -566,18 +572,26 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       tall = a >= 20 && b <= 40
     const y = a < 45 ? 0.79 : roadside(s) + 0.16,
       roof = a < 50 ? 10.74 : 10.39 + roadside(s)
-    const depth = road.display && (a === 15 || a === 20 || a === 33.3 || a === 10) ? 2.24 : 0
-    F(
-      6.01 + depth / 2,
-      roof * 0.5 - 0.6,
-      0,
+    const print = a === 40 || a === 45 || a === 6
+    const depth = road.display && !print ? (a < 50 ? 3.27 : 2.85) : 0
+    const yaw = Math.atan2(xs[i - 1] - xs[i], L)
+    const x = (xs[i - 1] + xs[i]) / 2
+    const width = Math.hypot(L, xs[i - 1] - xs[i])
+    const detail = (geo, d, h, w, H, r, c, m = road.tile) =>
+      put(geo, x + d * cos(yaw), h, -s - d * sin(yaw), w, H, r, c, yaw - east, m)
+    const backing = 6.01 + depth / 2
+    road.solids?.add(
+      x + backing * cos(yaw),
+      4.26 + roof * 0.5 - 0.6,
+      -s - backing * sin(yaw),
+      yaw,
       11.64 - depth,
       roof + 1.2,
-      depth ? L : L + 1.77,
-      cream,
-      road.plaster,
+      L,
     )
-    F(5, roof + 0.34, 0, 10.54, 0.85, L + 0.39, 0xe7dfcd, road.plaster)
+    F(backing, roof * 0.5 - 0.6, 0, 11.64 - depth, roof + 1.2, depth ? L : L + 1.77, cream, road.plaster)
+    F(5, roof + 0.34, 0, 10.54, 0.85, width + 0.39, 0xe7dfcd, road.plaster)
+    if (depth) F(depth * 0.5 + 0.195, roof - 0.33, 0, depth + 0.08, 0.69, width + 0.09, cream, road.plaster)
     F(0.07, roof + 0.68, 0, 0.76, 0.2, 0, white)
     F(-0.09, roof + 0.34, 0, 0.37, 0.053, 0, 0xaa967c)
     F(-0.25, y - 0.5, 0, 1.96, 0.98, 0, stone, road.plaster)
@@ -586,13 +600,12 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
         high = top - y,
         D = L - (tall ? 1.11 : 1.03)
       if (depth) {
-        const yaw = Math.atan2(xs[i - 1] - xs[i], L)
         const h = high * 0.49 - 0.2
-        F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, 0x9bb6be, road.pane)
+        F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, 0x9bb6be, road.upper)
         F(depth + 0.04, y + h / 2, 0, 0.12, h, D, 0x453326)
         for (const side of [-1, 1]) F(depth / 2, y + h / 2, side * (D / 2 + 0.04), depth, h, 0.14, bronze)
         road.display(
-          a === 10 ? 'fashion' : 'leather',
+          a === 10 || a === 20 ? 'fashion' : a === 15 || a === 26.7 ? 'salon' : 'leather',
           (xs[i - 1] + xs[i]) / 2,
           4.26 + y,
           -s,
@@ -602,8 +615,27 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
           depth,
         )
       } else F(0.1, (y + top) / 2, 0, 0.2, high, D, 0x9bb6be, road.pane)
-      F(-0.13, (y + top) / 2, -L / 2, 0.79, high + 0.19, L - D, cream, road.plaster)
-      F(-0.13, (top + roof) / 2 + 0.2, 0, 0.79, roof - top + 0.4, 0, cream, road.plaster)
+      F(-0.13, (y + top) / 2, -L / 2, 0.79, high + 0.19, L - D, cream, road.tile)
+      // Deep shadow reveals wrap the limestone into each jamb.
+      for (const side of [-1, 1]) {
+        F(-0.31, y + high / 2, side * (D / 2 - 0.045), 0.41, high, 0.083, 0x4a3b32, metal)
+        F(-0.537, y + high / 2, side * (D / 2 + 0.036), 0.052, high, 0.069, 0xba9c70, metal)
+        if (depth)
+          F(depth / 2 + 0.24, y + high / 2, side * (D / 2 + 0.24), depth + 0.28, high, 0.41, cream, road.tile)
+      }
+      if (tall) {
+        F(-0.46, top - 0.26, 0, 0.23, 0.058, D, 0xecc590, road.lit)
+        F(-0.56, y + high * 0.49 + 0.12, 0, 0.2, 0.074, D, brass, metal)
+        if (a === 26.7) {
+          for (const side of [-1, 1]) {
+            F(-0.21, y + 1.49, side * 1.19, 0.151, 2.99, 0.074, brass, metal)
+            F(-0.23, y + 0.112, side * 0.625, 0.22, 0.14, 1.18, black)
+          }
+          F(-0.39, y + 3.13, 0, 1.14, 0.14, D, black, metal)
+          text(187.04, y + 3.49, 30, 3.51, 0.42, -east, 'LOUIS VUITTON', '#fbefd4', undefined, 'Arial')
+        }
+      }
+      F(-0.13, (top + roof) / 2 + 0.2, 0, 0.79, roof - top + 0.4, 0, cream, road.tile)
       F(-0.13, top - 0.11, 0, 0.74, 0.21, D, bronze)
       F(-0.06, y + high * 0.49, 0, 0.2, 0.38, D, bronze)
       for (const j of [-1, 0, 1]) {
@@ -618,7 +650,18 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
         }
         if (a === 26.7) F(-0.11, y + 3.56, 0, 0.29, 0.77, D, cream)
       }
-      if (a === 40 || a === 45 || a === 6) {
+      if (print) {
+        if (road.campaign)
+          road.campaign(
+            a === 40 ? 0 : a === 45 ? 2 : 1,
+            x - 0.658 * cos(yaw),
+            4.26 + 5.79,
+            -s + 0.658 * sin(yaw),
+            yaw - east,
+            L - 0.84,
+            8.26,
+          )
+        F(-0.63, 9.98, 0, 0.42, 0.103, L - 0.57, bronze, metal)
         // Inset bronze frames with folded fabric screens on the return.
         F(-0.25, 5.79, 0, 0.39, 8.41, L - 0.71, 0x42373b)
         for (let j = 0; j < 17; j++) {
@@ -639,20 +682,66 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       }
     } else {
       // Deep shaded walkway, thin blade wall over a recessed shop front.
-      F(0, y + 1.94, 0, 0.38, 4.26, 0, 0x839ca8, road.pane)
+      if (depth) {
+        F(depth + 0.02, y + 1.99, 0, 0.15, 4.18, 0, 0x423427)
+        F(depth / 2, y - 0.07, 0, depth + 0.03, 0.18, 0, stone, road.plaster)
+        F(depth / 2, y + 4.17, 0, depth + 0.31, 0.28, 0, stone, road.plaster)
+        F(depth / 2, y + 2.03, -L / 2, depth + 0.25, 4.18, 0.176, bronze)
+        F(
+          depth * 0.5 + 0.11,
+          (roof + y + 4.25) * 0.5,
+          0,
+          depth + 0.3,
+          roof - y - 4.11,
+          width + 0.031,
+          cream,
+          road.plaster,
+        )
+        road.display(
+          ['salon', 'fashion', 'leather'][i % 3],
+          x - 0.158 * cos(yaw),
+          4.26 + y,
+          -s + 0.158 * sin(yaw),
+          yaw - east,
+          width - 0.14,
+          4.05,
+          depth + 0.13,
+        )
+      } else F(0, y + 1.94, 0, 0.38, 4.26, 0, 0x839ca8, road.pane)
       for (const j of [-1, 0, 1]) F(-0.27, y + 1.96, j * 1.66, 0.16, 4.23, 0.083, 0x382e27)
       F(-1.25, y + 4.29, 0, 3.15, 0.49, 0, 0x685847)
-      F(-2.12, (roof + y + 4.46) * 0.5, 0, 1.31, roof - y - 3.94, 0, white, road.plaster)
+      F(-2.12, (roof + y + 4.46) * 0.5, 0, 1.31, roof - y - 3.94, 0, white, road.tile)
+      F(-2.79, y + 4.57, 0, 0.12, 0.11, 0, bronze, metal)
+      F(-2.802, roof - 0.25, 0, 0.159, 0.18, 0, cream)
+      if (a === 60 || a === 75 || a === 85) {
+        // The film shows a broader curved entrance hood projecting under the
+        // tiled parapet, with a continuous fine metal drip trim.
+        detail(ledge, -2.48, y + 4.22, width + 1.34, 0.54, 3.23, white)
+        detail(ledge, -2.48, y + 3.96, width + 1.36, 0.067, 3.25, bronze, metal)
+        detail(ledge, -2.48, y + 3.911, width + 1.27, 0.05, 3.16, 0xffd9a3, road.lit)
+        detail(pier, -2.6, y + 2, 0.83, 4, 0.82, white)
+      } else if (road.campaign && (a === 50 || a === 70 || a === 80)) {
+        road.campaign(
+          a === 50 ? 1 : a === 70 ? 0 : 2,
+          x - 2.864 * cos(yaw),
+          4.26 + (roof + y + 4.46) * 0.5,
+          -s + 2.864 * sin(yaw),
+          yaw - east,
+          width - 0.53,
+          roof - y - 4.69,
+        )
+      }
       F(-1.53, y + 2, L / 2 - 0.31, 0.65, 4.75, 0.67, stone, road.plaster)
       for (const off of [-1, 1]) F(-2.17, y + 4.025, off * 1.13, 0.41, 0.035, 0.26, 0xffe1a2, road.lit)
       F(-2.98, (roof + y + 4.46) * 0.5, -L / 2, 0.083, roof - y - 4.17, 0.099, 0xb9ab93)
-      if (i % 3 === 0) {
+      if (a === 60 || a === 85) {
         F(-3, roof - 1.02, 0, 0.16, 3.73, 3.12, cream)
-        text(xs[i] - 3.36, roof - 0.87, s, 2.24, 2.19, -east, 'T', '#392e26')
+        text(x - 3.16, roof - 0.69, s, 2.24, 2.19, yaw - east, 'T', '#392e26')
+        text(x - 3.16, roof - 1.89, s, 2.42, 0.44, yaw - east, 'G A L L E R I A', '#493b31')
       }
     }
   }
-  text(187.367, 9.83, 30, 6.79, 0.84, -east, 'LOUIS VUITTON', '#241c19', undefined, 'Arial')
+  text(187.367, 9.83, 30, 7.93, 1.07, -east, 'LOUIS VUITTON', '#241c19', undefined, 'Arial')
   text(187.63, 9.42, 17.42, 3.68, 1.28, -east, 'Cartier', '#453732')
   // Wide central stair and flanking parapets set back from the crossing.
   B(187.94, 0.36, 30, 1.53, 0.832, 18.34, stone, road.plaster)
@@ -687,6 +776,6 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     B(x, 7.88, 94.08, 4, 10.98, 1.42, cream, road.plaster)
     B(x, 5.24, 94.85, 3.66, 4.44, 0.16, 0x9cb8b9, road.pane)
     B(x, 7.62, 95.01, 4, 0.34, 1.42, bronze)
-    B(x, 10.42, 94.82, 3.67, 3.96, 0.12, 0x6e929e, road.pane)
+    B(x, 10.42, 94.82, 3.67, 3.96, 0.12, 0x6e929e, road.upper)
   }
 }

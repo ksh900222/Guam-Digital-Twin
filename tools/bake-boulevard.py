@@ -106,7 +106,7 @@ def bake(name):
         f.writelines(vertices)
         f.write(struct.pack('<%dH'%len(indices),*indices))
     print(name, len(vertices), len(indices)//3, 'triangles')
-    if name in ('leather', 'fashion', 'cafe'):
+    if name in ('leather', 'fashion', 'cafe', 'salon', 'market'):
         # Orthographic far impostor of this exact bay, combined by cell at runtime.
         color = m.color_attributes.new(name='paint', type='FLOAT_COLOR', domain='POINT')
         for i,v in enumerate(color.data):
@@ -120,8 +120,9 @@ def bake(name):
         camera.data.type = 'ORTHO'
         camera.data.ortho_scale = 4
         scene.render.resolution_percentage = 100
-        scene.render.resolution_x, scene.render.resolution_y = 512,384
+        scene.render.resolution_x, scene.render.resolution_y = 640,480
         scene.render.image_settings.file_format = 'JPEG'
+        scene.render.image_settings.quality = 92
         scene.render.filepath = str((out / ('walk-'+name+'.jpg')).resolve())
         bpy.ops.render.render(write_still=True)
         mat.node_tree.nodes.remove(node)
@@ -154,73 +155,178 @@ def bag(x,y,z,s,col):
         ob.rotation_euler.y = pi/2-a
 
 
-for i in (-1,1):
-    lamp(i*.95,-.32,2.76,41,.68)
-lamp(0,.44,2.65,38,1.4)
-for style in range(3):
-    # 4 m shop bay with a circulation strip behind the display tables.
-    box(0,0,.075,3.99,1.76,.15,0xcdbdaa,.025)
-    box(0,0,2.89,3.99,1.76,.19,linen)
-    for x in (-.95,.95):
-        box(x,-.32,2.785,.39,.19,.028,0xffe8c6,.009,8)
+# New display rooms are 3.6 m deep. Leave the walker's light rig unchanged.
+def niche(x,y,z,r,h,c):
+    # The back of a rounded niche, stepped trim and brass reveals.
     for i in range(16):
-        box((i-7.5)*.25,.84,1.48,.246,.07,2.73,oak if style else 0xd9c3a2,.006)
+        a = (i+.5)*pi/16
+        for dr,dy,col in [(0,0,c),(.034,-.015,bronze)]:
+            o=box(x+(r+dr)*cos(a),y+dy,z+h+(r+dr)*sin(a),
+                  (r+dr)*.202,.085,.052,col)
+            o.rotation_euler.y=pi/2-a
+    for side in (-1,1):
+        box(x+side*r,y,z+h/2,.067,.087,h,c)
+        box(x+side*(r+.039),y-.019,z+h/2,.019,.083,h,bronze,0,7)
+
+
+def drum(x,y,h,r,c):
+    lathe(x,y,[(.055,r*.91,r*.91),(.108,r*.91,r*.91),(.124,r,r),
+        (h-.045,r,r),(h-.02,r*.98,r*.98),(h,r*.93,r*.93)],c,0,32)
+    lathe(x,y,[(h-.092,r+.002,r+.002),(h-.066,r+.002,r+.002)],bronze,7,32)
+
+
+def pendant(x,y,h,c):
+    box(x,y,(2.95+h)*.5,.013,.013,2.95-h,black)
+    lathe(x,y,[(h,.18,.18),(h+.043,.179,.179),(h+.142,.12,.12),
+               (h+.165,.035,.035),(h+.26,.031,.031)],c,7,24)
+    oval(x,y,h-.01,.148,.148,.04,0xffedbb,8)
+
+
+def dress(x,y,dy,c):
+    skin=0xe3caa2
     for i in (-1,1):
-        box(i*1.96,0,1.51,.077,1.73,2.75,0x684d36)
-        box(i*1.69,.489,1.45,.033,.04,2.58,bronze,0,7)
-    if not style:
-        for j in range(3):
-            z = .76+j*.57
-            box(0,.59,z,3.54,.416,.047,oak,.009)
-            box(0,.39,z-.028,3.49,.038,.018,0xffdeae,0,8)
-            for k in range(5):
-                bag((k-2)*.68,.55,z+.024,.78+.12*((k+2*j)%3),bags[(k+j*2)%6])
+        lathe(x+.084*i,y,[(dy,.045,.106,0,-.05),(dy+.08,.032,.039),
+              (dy+.37,.054,.058),(dy+.57,.058,.056),(dy+.88,.084,.084)],skin)
+        lathe(x+.22*i,y,[(dy+.85,.029,.036,.055*i,-.073),
+               (dy+1.17,.042,.05,.042*i,.02),(dy+1.46,.062,.077)],skin)
+    lathe(x,y,[(dy+.49,.294,.223),(dy+.56,.265,.21),(dy+.86,.181,.145),
+                (dy+1.05,.128,.12),(dy+1.28,.172,.143),(dy+1.45,.224,.115),
+                (dy+1.50,.165,.096),(dy+1.536,.073,.075)],c,0,36,.059)
+    lathe(x,y,[(dy+1.027,.146,.139),(dy+1.07,.146,.14)],bronze,7)
+    oval(x,y,dy+1.54,.064,.062,.117,skin)
+    oval(x,y-.008,dy+1.731,.104,.112,.147,skin)
+    lathe(x,y,[(dy+1.796,.237,.237),(dy+1.811,.239,.239),
+                (dy+1.823,.125,.125),(dy+1.92,.106,.106)],linen,0,28)
+
+
+for i in (-1,1):
+    lamp(i*.98,-.87,2.66,53,.68)
+    lamp(i*1.23,.96,2.63,49,.6)
+lamp(0,.45,2.72,56,1.3)
+lamp(0,-3.8,2.58,63,3)
+for style,name in enumerate(['leather','fashion','cafe','salon','market']):
+    pale=0xe8cda3 if style!=3 else 0xc2dacc
+    wall=[0x875339,0x385152,0x4d342b,0x224548,0xdddaca][style]
+    for i in range(6):
+        for j in range(5):
+            box((i-2.5)*.666,(j-2)*.713,.028,.665,.711,.055,pale)
+    box(0,0,2.952,3.998,3.59,.095,linen)
+    box(0,1.761,1.48,3.996,.07,2.91,wall)
+    for x in (-1.978,1.978):
+        box(x,0,1.511,.043,3.59,2.912,wall)
+        for i in range(17):
+            box(x*.975,.19*i-1.53,1.49,.066,.057,2.89,oak if style!=3 else 0x3c6864)
+        for h in (.16,2.66,2.792):
+            box(x*.969,0,h,.091,3.59,.051,bronze,0,7)
+        box(x*.946,0,2.759,.022,3.51,.036,0xffe09d,0,8)
+    for y in (-1.24,.04,1.17):
+        for x in (-1.28,0,1.28):
+            lathe(x,y,[(2.824,.089,.089),(2.927,.108,.108)],black)
+            lathe(x,y,[(2.806,.061,.061),(2.826,.061,.061)],linen,8)
+    if style==0:
         for j in (-1,0,1):
-            z=.72-.19*abs(j)
-            box(j,-.48,.15+z/2,.72,.57,z,0xdabfa3,.027)
-            box(j,-.48,.17+z,.74,.58,.035,bronze,.01,7)
-            bag(j,-.52,.19+z,1.2,bags[2+j])
-    elif style == 2:
-        for shelf in (1.46,1.97):
-            box(0,.61,shelf,3.56,.387,.051,black,.006)
-            for i in range(12):
-                x = .281*(i-5.5)
-                box(x,.576,shelf+.177,.19,.15,.3,bags[(i//3)%6],.021)
-                box(x,.499,shelf+.172,.12,.009,.115,linen)
-        box(0,-.255,.533,3.69,.776,.83,0x513429,.023)
-        for i in range(36):
-            box((i-17.5)*.101,-.658,.53,.079,.035,.736,oak,.007)
-        box(0,-.255,.99,3.78,.85,.093,linen,.022)
-        box(.92,-.115,1.28,1.23,.56,.49,0x383d3f,.068,7)
-        for i in range(4):
-            x = .515+i*.252
-            lathe(x,-.168,[(1.53,.066,.066),(1.646,.093,.093)],linen)
-            box(x,-.415,1.38,.035,.061,.063,bronze,0,7)
-        for x in (-1.54,-.93,-.32):
-            box(x,-.39,1.077,.56,.43,.073,black,.028)
-            for j in (-1,0,1):
-                oval(x+j*.157,-.39,1.162,.075,.134,.065,0xd18a3c)
+            x=j*1.248
+            niche(x,1.576,.28,.54,1.71,linen)
+            box(x,1.54,.276,1.17,.385,.453,oak,.012)
+            for i in range(3):
+                z=.54+i*.571
+                box(x,1.437,z,1.134,.462,.049,bronze,0,7)
+                box(x,1.203,z-.025,1.08,.028,.018,linen,0,8)
+                for s in (-1,1):
+                    bag(x+s*.256,1.412,z+.026,.843+.084*sin(i+j+s),bags[(2*i+j+s)%6])
+        for j in (-1,0,1):
+            h=.921-.21*abs(j)+.102*j
+            drum(j*.954,-.91+.19*j,h,.452,0xbc8669 if j else linen)
+            bag(j*.954,-.91+.19*j,h+.016,1.31-.18*abs(j),bags[j+2])
         for i in (-1,1):
-            x=i*1.23
-            box(x,-.53,2.535,.019,.019,.61,black)
-            lathe(x,-.53,[(1.991,.256,.256),(2.051,.251,.251),(2.198,.114,.114),(2.26,.044,.044)],bronze,7)
-            oval(x,-.53,1.987,.175,.175,.026,0xffe6bd,8)
-    else:
-        box(0,.52,2.28,3.39,.042,.042,bronze,.01,7)
-        for i in range(11):
-            x=(i-5)*.286
-            box(x,.5,2.206,.019,.02,.15,bronze)
-            lathe(x,.5,[(.69,.159,.227),(.79,.14,.2), (1.35,.098,.136),
-                        (1.55,.101,.15), (1.76,.152,.26), (2,.149,.28),
-                        (2.087,.11,.25), (2.14,.079,.081)],
-                  [0x275668,0xc46837,0xecc696,0xede6df,0x86a7a0][i%5],0,32,.1)
-        box(0,-.42,.79,3.16,.61,.084,oak,.025)
-        for x in (-1.47,1.47):
-            box(x,-.42,.46,.074,.49,.62,bronze,.01,7)
+            pendant(i*1.11,-.74,2.16-.131*i,bronze)
+    elif style==1:
+        box(0,1.313,2.293,3.52,.043,.046,bronze,0,7)
+        for i in range(13):
+            x=(i-6)*.255
+            box(x,1.313,2.181,.019,.02,.202,bronze)
+            lathe(x,1.313,[(.69,.132,.227),(.79,.122,.2),(1.35,.098,.136),
+                           (1.76,.129,.26),(2,.129,.28),(2.087,.11,.25),(2.14,.079,.081)],
+                  [0xd98147,0xecc696,0xede6df,0x86a7a0,0x275668][i//3],0,24,.1)
+        for i,c in [(-1,0xe4a04b),(1,0x277c83)]:
+            drum(i*.941,-.8+.22*i,.24,.51,linen)
+            dress(i*.941,-.8+.22*i,.24,c)
+        drum(0,-1.195,.563,.319,bronze)
+        bag(0,-1.2,.567,.88,0x982e23)
+    elif style==2:
+        for h in (1.31,1.82):
+            box(0,1.54,h,3.69,.344,.055,oak)
+            box(0,1.359,h-.026,3.61,.029,.024,linen,0,8)
+            for j in range(15):
+                x=.228*(j-7)
+                box(x,1.521,h+.171,.172,.161,.28,bags[(j//4)%6],.012)
+                box(x,1.428,h+.169,.121,.013,.12,linen)
+        box(.41,.067,.53,3.06,.769,.939,0x513429,.019)
+        for i in range(36):
+            box(.41+(i-17.5)*.084,-.338,.529,.063,.031,.89,oak)
+        box(.41,.059,1,3.15,.859,.081,linen,.02)
+        box(1.24,.02,1.306,1.114,.527,.506,0x383d3f,.068,7)
+        for i in range(4):
+            x=.866+i*.252
+            lathe(x,-.018,[(1.56,.066,.066),(1.675,.093,.093)],linen)
+            box(x,-.282,1.38,.033,.06,.063,bronze,0,7)
+        for x in (-.812,-.314,.178):
+            box(x,-.16,1.078,.477,.38,.071,black,.021)
+            for j in (-1,0,1):
+                oval(x+j*.137,-.161,1.172,.064,.125,.061,0xd18a3c)
+        for x in (-1.33,.03,1.35):
+            pendant(x,-.54,2.204,bronze)
+        for x in (-1.211,.864):
+            lathe(x,-1.185,[(.056,.255,.255),(.103,.23,.23),(.14,.047,.047),(.73,.047,.047)],black)
+            lathe(x,-1.185,[(.73,.445,.445),(.796,.445,.445)],oak,0,28)
+            for j in (-1,1):
+                lathe(x+.162*j,-1.17,[(.797,.053,.053),(.95,.072,.072)],linen)
+                lathe(x+.572*j,-1.177,[(.055,.151,.151),(.43,.161,.161),(.492,.179,.179)],0x397267)
+    elif style==3:
+        for j in (-1,1):
+            x=j*1.079
+            box(x,1.54,1.452,1.423,.291,2.63,pale,.041)
+            for h in (.54,.931,1.322,1.713,2.104):
+                box(x,1.25,h,1.35,.33,.044,bronze)
+                box(x,1.071,h-.013,1.324,.022,.022,linen,0,8)
+                for i in range(7):
+                    a=x+.173*(i-3)
+                    k=.124+.086*cos(i*.84)**2
+                    lathe(a,1.187,[(h+.024,.058,.062),(h+k,.058,.062),
+                          (h+k+.024,.029,.031)],bags[(i//3+j+int(h*4))%6],0,10)
+                    box(a,1.187,h+k+.041,.061,.063,.043,bronze,0,7)
+        for j in (-1,1):
+            drum(.84*j,-.778,.814,.607,wall)
+            drum(.84*j,-.778,.873,.565,pale)
+            lathe(.84*j,-.778,[(.876,.186,.147),(.941,.156,.117),(1.251,.281,.138),
+                 (1.32,.218,.131),(1.373,.107,.091),(1.486,.097,.084)],black)
+            for i in range(-11,12):
+                t=i/11
+                oval(.84*j+.118*t,-.921+.057*abs(t),1.124+.22*t*t,.013,.012,.014,bronze,7)
+            oval(.84*j,-.929,1.093,.036,.029,.042,0xe6bc6a,7)
         for i in range(5):
-            for j in range(3+i%2):
-                box(.578*(i-2),-.44,.874+j*.086,.48,.334,.088,bags[(j+i)%6],.039)
-    bake(['leather','fashion','cafe'][style])
+            pendant((i-2)*.471,-.567,2.14+.143*cos(i*1.51),bronze)
+    else:
+        # A bright grocery aisle with two shorter gondolas at the window.
+        wrappers=[0xdb4c31,0x218569,0x3367a2,0xebb64d,0xea8448,0x3b5054,0x9c333b]
+        for x in (-1.28,0,1.28):
+            box(x,0,2.791,.134,3.12,.044,0xfff9de,0,8)
+        for x,y,w,n,rows in [(0,1.47,3.57,19,6),(-1.16,-.66,1.4,8,4),(1.18,-.43,1.37,7,3)]:
+            box(x,y,.17,w,.402,.23,0x143352)
+            box(x,y+.2,.186+rows*.167,w,.041,rows*.334,linen)
+            for row in range(rows):
+                h=.292+.334*row
+                box(x,y,h,w,.446,.034,linen)
+                box(x,y-.225,h,.998*w,.016,.046,0x334e69)
+                box(x,y-.187,h-.023,.998*w,.024,.018,0xfff6d4,0,8)
+                for j in range(n):
+                    a=x+w*((j+.5)/n-.5)
+                    height=.202+.074*sin(j//3+row)**2
+                    ink=wrappers[(j//3+row*4+n)%len(wrappers)]
+                    box(a,y-.08,h+.019+.5*height,w/n-.022,.172,height,ink)
+                    box(a,y-.171,h+.079,.123,.011,.061,linen)
+                    box(a,y-.169,h+height-.032,.105,.011,.024,0xeabb65)
+    bake(name)
 
 for ob in list(scene.objects):
     if ob.type == 'LIGHT':

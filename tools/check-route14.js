@@ -3,15 +3,7 @@
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { outside } from '../public/street-plan.js'
-import {
-  avenueViews,
-  south,
-  station,
-  vehicles,
-  streetSignals,
-  roadSeats,
-  curveAt,
-} from '../public/route14-plan.js'
+import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -65,6 +57,16 @@ try {
   })
   await p.goto(base + '/?place=r14-jp&time=13:00&speed=0')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
+  // Keep Guam time frozen. Traffic must still advance in the actual WebGL batches.
+  const positions = () =>
+    window.pavement.scene.children
+      .filter((m) => m.userData.movingVehicle && m.visible && m.geometry.attributes.motion)
+      .flatMap((m) => Array.from({ length: m.count }, (_, i) => m.instanceMatrix.array[i * 16 + 14]))
+  await p.waitForFunction('(' + positions.toString() + ')().length > 0', null, { timeout: 10000 })
+  const initial = await p.evaluate(positions)
+  await p.waitForTimeout(680)
+  const moved = await p.evaluate(positions)
+  assert(initial.length && moved.length && moved.some((z, i) => Math.abs(z - initial[i]) > 0.1), 'traffic')
   await p.click('#aerial')
   assert(await p.evaluate(() => window.read().overhead))
   await p.click('#aerial')
@@ -86,6 +88,14 @@ try {
   assert.equal(await count(), await p.locator('[data-place]').count())
   await p.click('#place')
   const open = [
+    // The old parked cars must no longer block the carriageways.
+    curveAt(31, -3.55),
+    [166.35, -35],
+    [178.73, -20],
+    [165.14, -82],
+    station(south, 4, 84),
+    station(south, -5, 123),
+    station(south, 6, 210),
     // The North arcade doors lead directly to the new through sidewalk.
     ...Array.from({ length: 148 }, (_, i) => [...outside(0.23, 1.45 + i / 10), 1]),
     ...Array.from({ length: 35 }, (_, i) => curveAt(8.6, i * 0.6 - 10)),
@@ -93,11 +103,9 @@ try {
     ...Array.from({ length: 72 }, (_, i) => [219 + i * 0.1, 102 - (13 + i * 0.1) * 0.3 - 4.51]),
   ]
   const blocked = [
-    curveAt(31, -3.55),
     curveAt(21, 0),
     [157.4, -91],
     [183.41, -24],
-    ...vehicles.map(([r, d, t]) => station(r, d, t)),
     ...roadSeats.map((t) => station(south, -14.01, t)),
     station(south, -14.8, 132),
     station(south, -14.67, 220.23),

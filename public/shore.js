@@ -402,6 +402,35 @@ export async function shore(scene) {
     g.computeVertexNormals()
     return g
   }
+  // From the boulevard the beach is beyond the wave displacement radius.
+  // Keep the full vertex streams and bounds, switching only the index buffers.
+  const shoreLods = []
+  function streetGrid(mesh, nx, nz, dx, dz) {
+    if (lite) return
+    const fine = mesh.geometry, coarse = new T.BufferGeometry()
+    for (const [name, attr] of Object.entries(fine.attributes)) coarse.setAttribute(name, attr)
+    if (!fine.boundingSphere) fine.computeBoundingSphere()
+    coarse.boundingSphere = fine.boundingSphere
+    const indices = new Uint32Array(6 * (nx / dx) * (nz / dz))
+    let i = 0
+    for (let z = 0; z < nz; z += dz) for (let x = 0; x < nx; x += dx) {
+      const a = z * (nx + 1) + x, b = a + dz * (nx + 1)
+      indices[i++] = a
+      indices[i++] = b
+      indices[i++] = a + dx
+      indices[i++] = b
+      indices[i++] = b + dx
+      indices[i++] = a + dx
+    }
+    coarse.setIndex(new T.BufferAttribute(indices, 1))
+    shoreLods.push({mesh, fine, coarse})
+  }
+  let reduced = false
+  u.shoreDetail = street => {
+    if (lite || street === reduced) return
+    reduced = street
+    for (const {mesh, fine, coarse} of shoreLods) mesh.geometry = street ? coarse : fine
+  }
   const columns = 118, lines = 1792
   const land = new T.Mesh(
     grid(columns, lines, (a, b) => {
@@ -413,7 +442,8 @@ export async function shore(scene) {
   )
   // Contiguous strips share the original vertices, normals and UVs. Clip
   // just the draw range for each camera, retaining a single beach draw.
-  const strips = [], rows = 32
+  const strips = [], rows = 32, dx = 2, dz = 4
+  streetGrid(land, columns, lines, dx, dz)
   const position = land.geometry.attributes.position
   const vertex = new T.Vector3(), vp = new T.Matrix4(), view = new T.Frustum()
   for (let line = 0; line < lines; line += rows) {
@@ -428,7 +458,7 @@ export async function shore(scene) {
     let start = 0, end = strips.length
     while (start < end && !view.intersectsBox(strips[start])) start++
     while (end > start && !view.intersectsBox(strips[end - 1])) end--
-    const stride = rows * columns * 6
+    const stride = rows * columns * 6 / (reduced ? dx * dz : 1)
     land.geometry.setDrawRange(start * stride, (end - start) * stride)
   }
   land.renderOrder = 5
@@ -678,6 +708,7 @@ export async function shore(scene) {
     geometry.computeBoundingSphere()
     geometry.boundingSphere.radius += 0.2
     const tile = new T.Mesh(geometry, water)
+    streetGrid(tile, 230, tileRows, 5, 5)
     tile.receiveShadow = true
     scene.add(tile)
   }

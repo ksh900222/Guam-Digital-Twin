@@ -166,7 +166,6 @@ function centralPass({ part, d, t, w }) {
       )
     )
       return false
-    if (Math.abs(t - 31) < 3.05 && Math.abs(d + 3.55) < 1.41) return false
     if (Math.abs(Math.abs(d) - w - 0.55) < 0.54 && Math.abs(t - Math.sign(d) * 11.21) < 0.66) return false
     return true
   }
@@ -184,22 +183,14 @@ function centralPass({ part, d, t, w }) {
     if (t > 25.5 && t < 34.5 && d > 10.96) return false
     if (t > 85.5 && t < 88.5 && d < -9.45 && d > -15) return false
     if (t >= 88.5 && d > -15 && d < -14.27) return false
-    return ![
-      [166.35, 35],
-      [178.73, 20],
-      [165.14, 82],
-    ].some(([a, b]) => Math.abs(d + 172.05 - a) < 1.31 && Math.abs(t - b) < 2.61)
+    return true
   }
   if (Math.abs(d) < 1.53) return false
   if (part === 'arc') return true
   // The long bed and sheltered benches cut off the seaward traffic lane.
   if (d < 0 && d > -9.55 && t > 24 && t < 69.3) return false
   if (t > 48.55 && t < 55.46 && d > 11.92) return false
-  return ![
-    [5.85, 22],
-    [-3.4, 33],
-    [3.84, 59],
-  ].some(([a, b]) => Math.abs(d - a) < 1.33 && Math.abs(t - b) < 2.56)
+  return true
 }
 export function corridor(x, z, pad = 0) {
   if (x < 105) return
@@ -274,8 +265,6 @@ export function roadPass(q) {
     Math.abs(t + 74) > 4 &&
     Math.abs(t + 141 - 7.6 * Math.round((t + 141) / 7.6)) < 0.46
   )
-    return false
-  if (vehicles.some(([road, x, z]) => r === road && Math.abs(t - z) < 2.48 && Math.abs(d - x) < 1.29))
     return false
   if (Math.abs(d) < 1.45 && median(r, t)) return false
   if (Math.abs(Math.abs(d) - r.half - 1.05) < 0.85 && r.trees.some((a) => Math.abs(a - t) < 1.05))
@@ -470,21 +459,3 @@ for (const sea of [true, false]) {
     path,
   ])
 }
-// Signed carriageway offset, station and model index. Keep crossings clear.
-export const vehicles = [
-  [north, -3.45, -25, 0],
-  [north, -3.58, -32.1, 1],
-  [north, -3.76, -39.5, 2],
-  [north, 3.76, -29, 0],
-  [north, -6, -49, 1],
-  [north, 5, -68, 2],
-  [north, -4, -101, 0],
-  [north, 6, -136, 1],
-  [south, 4, 84, 0],
-  [south, -5, 123, 1],
-  [south, 6, 142, 2],
-  [south, -3.8, 172, 0],
-  [south, 6, 210, 1],
-  [south, -6, 238, 2],
-  [south, 4, 285, 0],
-]

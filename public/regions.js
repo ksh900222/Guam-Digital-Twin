@@ -241,6 +241,8 @@ export function regions(scene, renderer, u, grounds) {
     // roof and tall canopy batches visible, including from above the street.
     const street = x > 146 && y < 23 && (z < 145 || x > 208)
     u.streetLevel = street
+    u.shoreDetail?.(street)
+    if (street) u.streetBlocks?.update(p, frustum)
     if (!requested && u.bays && (street || (aim.x>134 && y<28))) {
       requested = true
       import('./urban-stream.js').then(({ streetWorld })=>{
@@ -248,6 +250,7 @@ export function regions(scene, renderer, u, grounds) {
       }).catch(err=>{ stats.failed++; console.warn('Street fallback',err) })
     }
     if(district)district(p,aim,frustum)
+    u.moveTraffic?.(scene, p, frustum)
     const wing=diningPlan.wing
     const oceanHall=x>wing.front && x<57.72 && z>wing.near && z<wing.far && y>12.9 && y<16
     const thani = oceanHall || x > 57.72 && x < 82.8 && z > 109.2 && z < 145.7 && y > 4 && y < 15.9
@@ -348,7 +351,8 @@ export function regions(scene, renderer, u, grounds) {
       if (street && !blocked) {
         const behind = box.max.x < 111 && box.max.y < 20 && box.max.z < 274 && box.min.z > -130
         const distant = d > 190 && box.max.y < 21 && mesh.userData.span < 22
-        if ((behind && d > 52) || distant || (r.tiny && d > 74) || (r.room && d > 64)) blocked = true
+        if ((behind && d > 52) || distant || (r.tiny && d > 74) || (r.room && d > 64) ||
+            (d > 24 && u.streetBlocks?.hidden(box))) blocked = true
       }
       if (!blocked && thani && !r.room && x > 58 && box.max.x < 57.3) {
         // AABB projected into the sea-facing window. Include the sides

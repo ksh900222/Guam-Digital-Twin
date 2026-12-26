@@ -1,3 +1,5 @@
+import { streetBlocks } from './street-occlusion.js'
+import { limestone } from './shop-shell.js'
 import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
 import { north, south, station, section, curveAt } from './route14-plan.js'
@@ -32,6 +34,14 @@ const shopGlass = `
  float sky = smoothstep(-.08,.4,reflected.y);
  float foliage=sin(reflected.x*22.+reflected.z*9.)*.07+sin(reflected.z*42.)*.05;
  vec3 viewColor=mix(vec3(.031,.058,.041),vec3(.28,.41,.54),smoothstep(.05,.17,reflected.y+foliage));
+ // Deep upper windows show ceiling lights and partially drawn curtains,
+ // never a second set of merchandise shelves floating at roof height.
+ float cornice=UPSTAIRS;
+ float blind=.5+.5*cos(q.x*37.+.21*sin(q.x*2.));
+ float reveal=smoothstep(.14,.29,abs(fract(q.x*.39)-.5));
+ vec3 room=mix(vec3(.033,.045,.053),vec3(.34,.29,.21)*(.43+.38*blind),reveal);
+ room+=vec3(.81,.62,.38)*smoothstep(1.,1.3,p.y)*spot;
+ interior=mix(interior,room,cornice);
  float f=.29+.62*pow(1.-max(0.,dot(eye,n)),3.);
  outgoingLight=.19*outgoingLight+mix(interior*(.28+.74*dusk),viewColor*(1.-.96*dusk),min(.95,f+.18*sky));
 `
@@ -62,6 +72,7 @@ export function streetFinishes(u, aggregate) {
     put(foot, x, y + 0.009, z, w, 1, d, 0xffffff, yaw, occlusion, tilt)
   const paving = new T.MeshLambertMaterial({ map })
   const pane = new T.MeshPhongMaterial({ shininess: 64, specular: 0x75879a })
+  const upper = pane.clone()
   const lit = new T.MeshLambertMaterial()
   // Project the existing concrete detail in metres, including end walls and eaves.
   const plaster = new T.MeshLambertMaterial({ map: aggregate })
@@ -99,7 +110,7 @@ export function streetFinishes(u, aggregate) {
     }),
   )
   streetLamps.push(curveAt(18, 6.55), curveAt(40, -7.41), ...[26, 39, 53, 65.5, 78.1].map((t) => [160.6, -t]))
-  for (const [name, m] of Object.entries({ pane, lit, paving, asphalt })) {
+  for (const [name, m] of Object.entries({ pane, upper, lit, paving, asphalt })) {
     m.customProgramCacheKey = () => 'r14-' + name
     m.onBeforeCompile = (s) => {
       s.uniforms.dusk = u.night
@@ -119,7 +130,7 @@ export function streetFinishes(u, aggregate) {
         #endif`,
         )
       let prefix = vary + 'uniform float dusk;\n'
-      if (m === pane) code = shopGlass
+      if (m === pane || m === upper) code = shopGlass.replace('UPSTAIRS', m === upper ? '1.' : '0.')
       if (m === paving) {
         s.uniforms.stone = { value: aggregate }
         prefix += 'uniform sampler2D stone;\n'
@@ -178,9 +189,27 @@ export function streetFinishes(u, aggregate) {
     !lite &&
     !/Android|iPad|iPhone|iPod/i.test(navigator.userAgent) &&
     !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
+  const solids = (u.streetBlocks = desktop ? streetBlocks() : null)
   const bays = (u.bays = desktop ? [] : null)
   const display =
     bays &&
     ((kind, x, y, z, yaw, width, height, depth) => bays.push({ kind, x, y, z, yaw, width, height, depth }))
-  return { pane, lit, paving, asphalt, plaster, contact, night: u.night, display }
+  const campaign =
+    bays &&
+    ((i, x, y, z, yaw, width, height) =>
+      bays.push({ kind: 'print-' + i, x, y: y - height * 0.5, z, yaw, width, height, print: true }))
+  return {
+    solids,
+    pane,
+    upper,
+    lit,
+    paving,
+    asphalt,
+    plaster,
+    contact,
+    night: u.night,
+    display,
+    campaign,
+    tile: limestone(u, aggregate),
+  }
 }

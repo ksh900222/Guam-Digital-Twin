@@ -1,0 +1,142 @@
+// Follow the road builders' five coordinate systems in travel order.
+// Integrate arc length once so steep and curved segments don't change speed.
+import { north, south, section, station, curveAt, spine, crest, streetSignals } from './route14-plan.js'
+import { roadside } from './boulevard-plan.js'
+import { arc, bend, southAt } from './south-walk-plan.js'
+
+export const cycle = 31
+export const green = 21
+export const amber = 3
+// The JP zebra and the side street immediately after it share a controller.
+export const offset = (r, t) => (r === north ? (t < -50 ? 2 : 15) : t < 130 ? 8 : t < 230 ? 21 : 4)
+const clamp = (x, max) => Math.min(max, Math.max(0, x))
+
+function lane(side, outer, index) {
+  const points = [],
+    stops = []
+  const d = side * (outer ? 7.32 : 3.47)
+  let length = 0
+  function add([x, z], y) {
+    const prev = points.at(-1)
+    if (prev) length += Math.hypot(x - prev.x, z - prev.z, y - prev.y)
+    points.push({ x, y, z, s: length })
+  }
+  function end(road) {
+    for (let t = road.knots[0][0]; t <= road.knots.at(-1)[0]; t++) {
+      const v = d * (road.half / 9.55)
+      add(station(road, v, t), section(road, t)[1] - 0.16)
+      if (streetSignals.some(([r, z]) => r === road && z === t)) {
+        // Stop on the approach to the compound junction, not between its two crossings.
+        if (road === north && t === -17 && side > 0) continue
+        stops.push({ s: length, phase: offset(road, t), setback: 6.6 })
+      }
+    }
+  }
+  end(north)
+  for (let t = -11; t <= crest; t++) {
+    add(curveAt(t, (d * spine(t)[4]) / 9.55), 7.07)
+    if (side > 0 && t === 0) stops.push({ s: length, phase: offset(north, 0), setback: 15.75 })
+  }
+  for (let z = -93; z <= -7; z++) add([172.05 + d, z], 4.1 + roadside(-z))
+  const turn = length
+  for (let i = 1; i <= 32; i++) add(arc(9.55 + d, (bend * i) / 32), 4.1)
+  const exit = length
+  for (let t = 1; t < 78; t++) add(southAt(9.55 + d, t), 4.1)
+  end(south)
+
+  const forward = side < 0
+  const along = (s) => (forward ? s : length - s)
+  for (const light of stops) light.s = along(light.s) - light.setback
+  // Front and rear wheelbase samples smooth headings over changes of grade.
+  function sample(s, out) {
+    const t = clamp(along(s), length)
+    let lo = 0,
+      hi = points.length - 1
+    while (hi > lo + 1) {
+      const m = (hi + lo) >> 1
+      if (points[m].s < t) lo = m
+      else hi = m
+    }
+    const a = points[lo],
+      b = points[hi],
+      f = (t - a.s) / (b.s - a.s)
+    out.x = a.x + (b.x - a.x) * f
+    out.z = a.z + (b.z - a.z) * f
+    out.y = a.y + (b.y - a.y) * f
+    return out
+  }
+  const a = {},
+    b = {}
+  function pose(car) {
+    sample(car.s - 1.39, a)
+    sample(car.s + 1.39, b)
+    sample(car.s, car)
+    car.y = (a.y + b.y) * 0.5 + 0.014
+    car.yaw = Math.atan2(b.x - a.x, b.z - a.z)
+    car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z))
+  }
+  const cars = []
+  const count = outer ? 6 : 8
+  for (let i = 0; i < count; i++) {
+    const seed = i + index * 11
+    const s = (length * (i + 0.13 + 0.19 * index + 0.091 * Math.sin(seed * 21))) / count
+    const car = {
+      s,
+      v: 6,
+      cruise: (outer ? 7.1 : 8.65) + 0.63 * Math.sin(seed * 19),
+      kind: [0, 1, 2, 1, 0][seed % 5],
+      color: seed % 9,
+      wheel: 0,
+    }
+    pose(car)
+    cars.push(car)
+  }
+  function step(dt, time, viewer) {
+    // Read all leaders before advancing any lane occupant, including at the wrap.
+    for (let i = 0; i < count; i++) {
+      const car = cars[i],
+        lead = cars[(i + 1) % count]
+      const clearance = ((lead.s - car.s + length) % length) - 6.65
+      const bendDist = Math.max(0, turn - along(car.s), along(car.s) - exit)
+      let target = Math.min(
+        car.cruise,
+        5.5 + 0.2 * bendDist,
+        Math.sqrt(lead.v ** 2 + 4 * clamp(clearance, 100)),
+        Math.max(0, clearance * 1.08),
+      )
+      for (const light of stops) {
+        const gap = light.s - car.s
+        if (gap < 0 || gap > 34) continue
+        const phase = (time + light.phase) % cycle
+        if (phase < green) continue
+        // A driver too close to brake at the onset of amber clears the junction.
+        if (phase < green + amber && gap < (car.v * car.v) / 6) continue
+        target = Math.min(target, Math.sqrt(4.4 * gap), 1.75 * gap)
+      }
+      // A walking visitor has priority when crossing, even with the clock paused.
+      if (viewer && Math.abs(viewer.y - car.y - 1.6) < 2.3) {
+        const dx = viewer.x - car.x,
+          dz = viewer.z - car.z
+        const f = dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)
+        if (f > 0 && f < 20 && Math.abs(dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw)) < 1.58)
+          target = Math.min(target, Math.sqrt(5 * clamp(f - 4, 20)), clamp(f - 3.6, 20))
+      }
+      car.next = Math.max(
+        0,
+        Math.min(car.v + 1.74 * dt, Math.max(car.v - 3.48 * dt, target), clamp(clearance, 100) / dt),
+      )
+      car.brake = target < car.v - 0.24 || car.next < 0.45
+    }
+    for (const car of cars) {
+      car.v = car.next
+      car.s = (car.s + car.v * dt) % length
+      car.wheel += car.v * dt
+      pose(car)
+    }
+  }
+  return { cars, length, stops, step, sample }
+}
+
+export function motorLanes() {
+  return [-1, 1].flatMap((side, i) => [lane(side, false, i * 2), lane(side, true, i * 2 + 1)])
+}

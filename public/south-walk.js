@@ -1,3 +1,4 @@
+import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
 import {
   arc,
@@ -167,10 +168,41 @@ export function southWalk(scene, kit, ctx, base) {
   // Arcaded stone bays. Leave the yellow boom on the store side of
   // the line of cones so the passage beside the grass stays open.
   B(-17.08, 4.23, -3.09, 13.52, 8.83, 6.24, white)
-  B(-17.93, 5.01, 37.2, 14.14, 10.73, 74.42, white, plaster)
+  const inset = ctx.road.display ? 3.41 : 0
+  B(-17.93 - inset / 2, 5.01, 37.2, 14.14 - inset, 10.73, 74.42, white, plaster)
+  if (inset) {
+    const [x, z] = southAt(-17.93 - inset / 2, 37.2)
+    ctx.road.solids.add(x, base + 5.01, z, bend, 14.14 - inset, 10.73, 74.42)
+    B(-12.49, 7.03, 37.2, 3.52, 6.72, 74.39, white, plaster)
+    B(-12.49, -0.17, 37.2, 3.51, 0.34, 74.42, white, plaster)
+    for (const s of [0, 18.38, 24, 31.8, 38.9, 54.83, 62.3, 70.8, 74.34])
+      B(-12.49, 1.92, s, 3.51, 3.89, 0.23, white, plaster)
+    for (const [a, b, kind, n] of [
+      [18.55, 23.81, 'cafe', 1],
+      [39.3, 54.43, 'fashion', 3],
+      [55.31, 61.78, 'market', 1],
+      [62.63, 70.59, 'cafe', 2],
+    ]) {
+      const w = (b - a) / n
+      for (let i = 0; i < n; i++) {
+        const [x, z] = southAt(-10.498, a + (i + 0.5) * w)
+        ctx.road.display(
+          i === 1 && a === 39.3 ? 'leather' : kind,
+          x,
+          base + 0.022,
+          z,
+          PI / 2 + bend,
+          w - 0.08,
+          3.57,
+          3.55,
+        )
+      }
+    }
+  }
   B(-17.98, 10.41, 37.2, 14.64, 0.23, 74.57, 0xddd4c5)
   function grid(d, y, s, w, h, n, c = white) {
-    B(d - 0.069, y, s, 0.076, h, w, 0x283447, pane)
+    const rear = inset && y < 2 && terraces.some(([a, b]) => s > a && s < b)
+    B(d - 0.069 - (rear ? inset : 0), y, s, 0.076, h, w, 0x283447, y > 4 ? ctx.road.upper : pane)
     for (let k = 0; k <= n; k++) B(d + 0.072, y, s + w * (k / n - 0.5), 0.086, h, 0.068, c, metal)
     B(d + 0.073, y + h * 0.216, s, 0.086, 0.061, w, c, metal)
   }
@@ -273,7 +305,7 @@ export function southWalk(scene, kit, ctx, base) {
   }
   gallery(kit, ctx, label, art, base)
   shopRow({ ctxPane: pane, contact, B, E, C, label, grid, lamp, metal, soft, glass, put, matte, light })
-  shelters({ B, E, C, put, ball, matte, metal,trees:ctx.trees })
+  shelters({ B, E, C, put, ball, matte, metal, trees: ctx.trees })
   kit.flush(scene, true)
   kit.frame(0, 0, 0)
   for (const [u, s, h] of streetTrees) {
@@ -296,11 +328,28 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
   ]) {
     const s = (a + b) / 2,
       len = b - a
-    B(-10.79, 5.15, s, 0.345, 10.42, len, col)
+    const open = a === 18.4 || a === 36.5 || a >= 48 ? 3.65 : 0
+    B(-10.79, 5.15 + open / 2, s, 0.345, 10.42 - open, len, col)
+    put(ledge, -10.536, 10.186, s, len + 0.081, 0.277, 1.29, col, east, matte)
+    put(ledge, -10.532, 9.963, s, len + 0.047, 0.142, 1.254, 0x725643, east, matte)
+    for (const lo of [a + 0.108, b - 0.139])
+      put(pier, -10.52, 5.091, lo, 0.347, 10.17, 0.438, white, east, matte)
+    if (open && a !== 55) {
+      B(-10.561, 1.883, a + 0.24, 0.281, 3.82, 0.472, col)
+      if (a === 18.4) B(-10.799, 1.82, 27.898, 0.344, 3.71, 7.79, col)
+      if (a === 36.5) B(-10.79, 1.85, 37.741, 0.34, 3.76, 2.47, col)
+      if (a === 61) B(-10.79, 1.81, 72.34, 0.34, 3.71, 3.44, col)
+    }
     B(-10.61, 10.21, s, 0.411, 0.22, len, col)
     if (a === 36.5)
       for (let k = 0; k < 25; k++) B(-10.598, 4.86 + k * 0.168, s, 0.127, 0.065, len, 0x777d84, metal)
-    else if (a >= 31.8) grid(-10.582, 7.457, s, len * 0.61, 3.13, 3, dark)
+    else if (a === 18.4) {
+      for (const center of [21.4, 25.1, 28.8]) {
+        grid(-10.556, 7.414, center, 3.34, 3.23, 3, dark)
+        put(ledge, -10.412, 5.762, center, 3.56, 0.154, 0.65, white, east, matte)
+        put(ledge, -10.412, 9.086, center, 3.6, 0.119, 0.76, white, east, matte)
+      }
+    } else if (a >= 31.8) grid(-10.582, 7.457, s, len * 0.61, 3.13, 3, dark)
   }
   label(-10.53, 5.96, 41.8, 5.18, 0.985, east, 'BILLABONG', '#fffef3', '#212125')
   grid(-10.56, 2.074, 28.12, 4.41, 4.121, 4, dark)
@@ -351,7 +400,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       B(-9.47, 4.14, 55.3, 2.34, 1.03, 0.24, navy)
       label(-9.48, 4.14, 55.17, 2.32, 0.94, PI, 'ABC STORES', '#fffbf0', '#11234f')
       label(-10.24, 3.1, 58.43, 4.93, 0.66, east, 'ABC STORES', '#ffffff', '#11234f')
-      B(-10.28, 1.39, 58.57, 0.12, 2.77, 2.64, 0x54707e, ctxPane)
+      B(-10.28, 1.39, 58.57, 0.034, 2.77, 2.64, 0xabcadc, glass)
       for (const z of [57.27, 58.56, 59.87]) B(-10.166, 1.41, z, 0.093, 2.82, 0.081, steel, metal)
       for (const z of [58.39, 58.74]) C(-10.056, 1.23, z, 0.032, 0.591, steel, metal)
       B(-9.52, 0.012, 58.57, 1.13, 0.024, 2.75, 0x242123)
@@ -428,7 +477,13 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
 // Recess the shop windows behind the tall limestone sign panels.
 function gallery(kit, { box: B, put, road }, label, art, base) {
   const west = -PI / 2
-  B(31.57, 5.96, 37.03, 11.99, 13.1, 75.48, 0xe5dfd1, road.plaster)
+  const cut = road.display ? 2.55 : 0
+  B(31.57 + cut / 2, 5.96, 37.03, 11.99 - cut, 13.1, 75.48, 0xe5dfd1, road.plaster)
+  if (cut) {
+    const [x, z] = southAt(31.57 + cut / 2, 37.03)
+    road.solids.add(x, base + 5.96, z, bend, 11.99 - cut, 13.1, 75.48)
+  }
+  if (cut) B(26.88, 8.49, 37.03, 2.71, 8.1, 75.48, 0xe5dfd1, road.plaster)
   for (const [s, name, accent] of [
     [5, 'Ferragamo', '#69442d'],
     [19.5, 'TIFFANY & CO.', '#225962'],
@@ -437,32 +492,78 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
     [63, 'GUAM', '#973930'],
   ]) {
     // Merchandise cases occupy the recess under the sign fascia.
-    if (road.display && s !== 48.5) {
-      const [x,z] = southAt(24.38,s)
-      road.display(s === 63 ? 'fashion':'leather', x,base+0.55,z,west+bend,5.98,3.81,0.87)
+    if (road.display) {
+      const [x, z] = southAt(24.38, s)
+      road.display(
+        s === 63 || s === 5 ? 'fashion' : s === 19.5 || s === 34 ? 'salon' : 'leather',
+        x,
+        base + 0.56,
+        z,
+        west + bend,
+        9.42,
+        3.817,
+        3.35,
+      )
+      B(26.19, 0.23, s, 3.83, 0.65, 9.59, 0xd9cdc1, road.tile)
+      B(26.12, 4.469, s, 3.91, 0.159, 9.56, 0xb3966a, road.tile)
+      for (const d of [-4.8, 4.8]) B(26.12, 2.37, s + d, 3.77, 4.27, 0.2, 0x6c533d, road.tile)
+      for (let j = -3; j <= 3; j++) B(24.285, 2.45, s + j * 1.487, 0.107, 3.84, 0.067, 0x534237)
+      B(24.266, 3.76, s, 0.181, 0.069, 9.54, 0x534237)
     }
     const ad = s + 7.22
-    B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.plaster)
+    B(24.98, 8.55, s, 1.45, 7.97, 9.56, 0xf8f6ec, road.tile)
+    const tone = s === 19.5 ? 0x91d5ca : s === 34 ? 0xb69169 : 0x544738
+    put(ledge, 24.334, 4.611, s, 10.213, 0.293, 2.187, 0xf2e5cf, west, road.tile)
+    put(ledge, 24.334, 4.439, s, 10.176, 0.063, 2.122, tone, west, road.plaster)
+    put(ledge, 24.377, 12.498, s, 10.046, 0.23, 1.852, 0xf9eee1, west, road.tile)
+    for (const edge of [-1, 1]) {
+      put(pier, 24.232, 6.54, s + edge * 4.636, 0.489, 11.935, 0.561, 0xe5dac7, west, road.tile)
+      for (const z of [4.29, 4.52, 11.96]) B(24.016, z, s + edge * 4.636, 0.397, 0.074, 0.652, tone)
+    }
+    if (road.campaign && (s === 19.5 || s === 34 || s === 48.5)) {
+      const [x, z] = southAt(24.189, ad)
+      road.campaign(s === 19.5 ? 1 : s === 34 ? 2 : 0, x, base + 8.52, z, west + bend, 4.78, 7.12)
+    }
     for (let j = -2; j <= 2; j++) B(24.239, 8.55, s + j * 2.32, 0.029, 7.93, 0.034, 0xcac4b8)
     for (const h of [4.76, 7.86, 11.98]) B(24.211, h, s, 0.062, 0.049, 9.48, 0xcac4b8)
-    label(24.16, 9.77, s, 7.95, 1.42, west, name, '#212020')
+    const flagship = s === 19.5 || s === 34
+    label(24.16, 9.77, s, flagship ? 8.58 : 7.95, flagship ? 2.28 : 1.42, west, name, '#212020')
     B(25.02, 8.19, ad, 1.21, 8.68, 4.921, 0xeae5da, road.plaster)
     if (s !== 5 && s !== 63) {
-      B(24.35, 8.518, ad, 0.167, 6.074, 4.678, 0x544c41)
-      art(24.249, 8.52, ad, 4.52, 5.91, west, (g) => display(g, accent, s))
+      B(24.35, 8.518, ad, 0.167, 7.27, 4.92, 0x544c41)
+      art(24.249, 8.52, ad, 4.7, 7.06, west, (g) => display(g, accent, s))
     }
     for (let j = -2; j <= 4; j++) {
       const z = s + j * 2.063
-      B(25.44, 2.54, z, 0.33, 3.96, 2.01, 0x506471, road.pane)
-      B(25.2, 2.54, z - 1.018, 0.19, 4.01, 0.063, 0x403c38)
+      B(25.44 + cut, 2.54, z, 0.33, 3.96, 2.01, 0x506471, road.pane)
+      B(25.2 + cut, 2.54, z - 1.018, 0.19, 4.01, 0.063, 0x403c38)
       B(24.99, 4.474, z, 0.32, 0.076, 0.414, 0xffe4b5, road.lit)
     }
     B(24.95, 2.08, ad, 1.34, 4.29, 4.83, 0xece6d9, road.plaster)
     B(23.47, 0.29, s + 2, 2.43, 0.56, 14.5, 0xe7dfd2, road.plaster)
     B(22.46, 0.713, s + 2, 0.43, 0.82, 14.5, 0xe7dfd2, road.plaster)
     B(22.46, 1.139, s + 2, 0.53, 0.074, 14.5, 0xfffbed)
-    for (let i = 0; i < 8; i++)
-      kit.trees.clump(23.34, 0.5, s - 4.25 + 1.81 * i, 1.81, 1.38 + 0.38 * sin(i + s), s + i)
+    if (s === 19.5) {
+      // Stepped planting bed below the Tiffany lightbox, backed by a second sign.
+      label(24.178, 3.51, ad, 4.1, 1.16, west, name, '#242222')
+      for (let j = 0; j < 6; j++) {
+        const h = 0.48 + 0.267 * j,
+          t = s + 2.84 + 0.93 * j
+        B(23.685, 0.55 + h * 0.5, t, 1.148, h, 0.93, 0xeae5df, road.tile)
+        B(23.666, 0.59 + h, t, 1.27, 0.086, 0.934, white)
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const terrace = s === 19.5 && i > 3
+      kit.trees.clump(
+        terrace ? 22.946 : 23.34,
+        0.5,
+        s - 4.25 + 1.81 * i,
+        terrace ? 1.08 : 1.81,
+        (terrace ? 1.01 : 1.66) + 0.38 * sin(i + s),
+        s + i,
+      )
+    }
     road.contact(put, 22.39, 0, s + 2, 1.52, 17.4)
   }
 }
@@ -552,7 +653,7 @@ function foodBanner(g) {
     g.fill()
   }
 }
-function shelters({ B, E, C, put, ball, matte, metal,trees }) {
+function shelters({ B, E, C, put, ball, matte, metal, trees }) {
   const wood = 0x785034
   B(-0.631, 0.025, 49.56, 1.241, 0.058, 48.12, 0x62712e)
   for (const s of shadeRows) {
@@ -650,9 +751,22 @@ function shelters({ B, E, C, put, ball, matte, metal,trees }) {
       }
     }
   }
-  for (let i=0;i<42;i++){
-    const s=24.58+1.172*i
-    trees.clump(-.69,.045,s,1.23,.81+.21*cos(i*.78),s)
-    for(let j=0;j<5;j++)put(leaf,-.81,.51,s,.39,.25,.43,j%2?0x536c26:0x819748,i*3.61+j*2.4,matte,.33+j*.193)
+  for (let i = 0; i < 42; i++) {
+    const s = 24.58 + 1.172 * i
+    trees.clump(-0.69, 0.045, s, 1.23, 0.81 + 0.21 * cos(i * 0.78), s)
+    for (let j = 0; j < 5; j++)
+      put(
+        leaf,
+        -0.81,
+        0.51,
+        s,
+        0.39,
+        0.25,
+        0.43,
+        j % 2 ? 0x536c26 : 0x819748,
+        i * 3.61 + j * 2.4,
+        matte,
+        0.33 + j * 0.193,
+      )
   }
 }

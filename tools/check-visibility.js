@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as T from '../public/three.module.min.js'
 import { indexInstances, instancePass } from '../public/instance-visibility.js'
 import { regions } from '../public/regions.js'
+import { streetBlocks } from '../public/street-occlusion.js'
 
 const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 600)
 for (let i = 0; i < mesh.count; i++) {
@@ -72,3 +73,25 @@ for (const [version, count] of [[1, 600], [1, 200], [2, 600], [2, 200]]) {
   assert.equal(mesh.instanceMatrix, matrix)
 }
 console.log('Shadow refresh and subsequent camera uploads passed')
+
+// A shop can hide a batch only if every corner is behind the same wall.
+// Test both directions, oblique lots and a camera looking over the roof.
+for (const yaw of [0, Math.PI / 2, .69, -1.3]) {
+  const shop = streetBlocks()
+  shop.add(0, 4, 0, yaw, 10, 8, 6)
+  const point = (x, z, y = 4) =>
+    new T.Vector3(x, y, z).applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+  const object = (x, z, y) =>
+    new T.Box3().setFromCenterAndSize(point(x, z, y), new T.Vector3(2, 2, 2))
+  for (const side of [-1, 1]) {
+    const view = { intersectsBox: () => true }
+    shop.update(point(0, 10 * side), view)
+    assert(shop.hidden(object(0, -9 * side)))
+    assert(!shop.hidden(object(0, 6 * side)))
+    assert(!shop.hidden(object(14, -9 * side)))
+    assert(!shop.hidden(object(0, -9 * side, 15)))
+    shop.update(point(0, 10 * side, 24), view)
+    assert(!shop.hidden(object(0, -9 * side)))
+  }
+}
+console.log('Opaque shop walls, visible edges and high sightlines passed')
