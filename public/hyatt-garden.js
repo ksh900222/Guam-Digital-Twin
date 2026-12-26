@@ -173,23 +173,21 @@ export function courtyard(scene, u, k) {
     const x = 40 + i * 0.5,
       y = archHeight(x),
       rise = archHeight(x + 0.5) - y
-    block(x + 0.25, y + rise * 0.5 - 0.16, 209, 0.519, 0.32, 3.65, 0xffffff, 0, stone, 0, atan2(rise, 0.5))
+    const tilt = atan2(rise, 0.5),
+      mid = y + rise * 0.5
+    block(x + 0.25, mid - 0.105, 209, 0.536, 0.21, 3.53, 0xf2e9de, 0, stone, 0, tilt)
+    block(x + 0.25, mid - 0.258, 209, 0.554, 0.101, 3.31, 0x426165, 0, undefined, 0, tilt)
     for (const z of [207.39, 210.61]) {
-      const tilt = atan2(rise, 0.5)
-      const mid = y + rise * 0.5
-      // Fine square balusters with an uninterrupted central bay. A dark
-      // reveal under the fascia separates the arch from its reflection.
-      block(x + 0.25, mid - 0.154, z, 0.549, 0.286, 0.37, 0xf4cfb0, 0, lit, 0, tilt)
-      block(x + 0.25, mid - 0.277, z, 0.551, 0.039, 0.39, 0xa07860, 0, lit, 0, tilt)
-      block(x + 0.25, mid + 1.11, z, 0.55, 0.107, 0.31, ivory, 0, lit, 0, tilt)
-      block(x + 0.25, mid + 0.084, z, 0.549, 0.094, 0.24, ivory, 0, lit, 0, tilt)
-      block(x, y + 0.59, z, 0.094, 1.016, 0.122, 0xf5dabc, 0, lit)
-      if ([0, 8, 20, 27].includes(i)) {
-        put(pole, x, y + 0.59, z, 0.191, 1.31, 0.191, ivory, 0, lit)
-        put(pole, x, y + 1.25, z, 0.238, 0.132, 0.238, ivory, 0, lit)
-        put(pole, x, y + 1.18, z, 0.208, 0.036, 0.208, 0x987961)
-        block(x, y + 0.42, z + Math.sign(209 - z) * 0.187, 0.14, 0.075, 0.023, 0xffdc95, 0, glow)
-      }
+      block(x + 0.25, mid - 0.086, z, 0.56, 0.215, 0.47, 0xe2d6cd, 0, undefined, 0, tilt)
+      block(x + 0.25, mid - 0.206, z, 0.55, 0.047, 0.45, 0x785e53, 0, undefined, 0, tilt)
+      block(x + 0.25, mid + 1.123, z, 0.554, 0.108, 0.34, 0xf8f3ea, 0, lit, 0, tilt)
+      block(x + 0.25, mid + 0.088, z, 0.554, 0.153, 0.261, 0xe3ddd4, 0, undefined, 0, tilt)
+      if (i % 4 === 0 && (i <= 8 || i >= 20)) {
+        put(pole, x, y + 0.56, z, 0.239, 1.55, 0.239, 0xebdfd4)
+        put(pole, x, y + 1.311, z, 0.273, 0.128, 0.273, 0xf8f3ea)
+        put(pole, x, y + 1.242, z, 0.253, 0.026, 0.253, 0x826c5d)
+        block(x, y + 0.42, z + Math.sign(209 - z) * 0.238, 0.14, 0.075, 0.023, 0xffdc95, 0, glow)
+      } else block(x, y + 0.624, z, 0.117, 0.945, 0.146, 0xefe8de, 0, lit)
     }
   }
   // At swimmer height the bridge emerges directly from two rocky banks.
@@ -199,7 +197,24 @@ export function courtyard(scene, u, k) {
       const a = i * 1.76 + side
       const x = 47.2 + side * (2.99 + 0.39 * cos(a))
       const z = 205.91 + i * 0.68
-      const h = Math.abs(z - 209) < 2.6 ? 0.32 : 0.72 + 0.21 * sin(a)
+      const h = Math.abs(z - 209) < 2.6 ? 0.83 : 0.72 + 0.21 * sin(a)
+      if (i === 2 || i === 7) {
+        put(
+          rock,
+          47 + 3.33 * side,
+          deck + 0.37,
+          z,
+          1.14,
+          1.03,
+          0.89,
+          0x6a574c,
+          a,
+          weathered,
+          0.18,
+          0.31 * side,
+        )
+        plant(47 + 3.77 * side, deck + 1.08, z, 1.31, 1.73, a, 0x39682c)
+      }
       put(rock, x, deck + 0.12, z, 0.84, h, 1.04, 0x937d68, a, weathered, 0.18 * cos(a), 0.14 * sin(a))
       if (Math.abs(z - 209) > 2.19) {
         // Interlocking shore shelves stay outside the central swim slot.
@@ -499,6 +514,24 @@ export function courtyard(scene, u, k) {
     )
     plant(47.5 + dx, deck + 3.71 - 0.085 * dx * dx, 199.34 - 0.19 * dx, 0.92, 1.13, j, 0x739133)
   }
+  // Narrow rock face under the eastern spring. The existing grotto
+  // boundary starts at x=49.4. Do not obstruct the two passages to its west.
+  for (let j = 0; j < 5; j++) {
+    put(
+      rock,
+      50.48 + 0.19 * sin(4 * j),
+      deck + 0.66 * j,
+      198.38 + 0.14 * cos(j),
+      0.96,
+      0.92,
+      0.85,
+      0x56493d,
+      j,
+      weathered,
+      0.23,
+      0.1,
+    )
+  }
   scene.add(waterfallSpray(u, poolLevel, 47.5, 199.46, 0.68))
   // Sparse, translucent, accelerating ribbons between the separate drops.
   const film = new T.PlaneGeometry(1, 1, 64, 16)
@@ -645,9 +678,9 @@ function poolFlume(scene, u, k, rock, weathered) {
   const pos = [],
     idx = []
   const curve = (t, l) => {
-    const height = 1.68 * t * t * (3 - 2 * t) + 0.11 * t
+    const height = 1.37 * t * t * (3 - 2 * t) + 0.056 * t
     const lip = Math.max(0, Math.abs(l) - 0.62) / 0.38
-    return [1.41 * t * t * t + l * (1.23 - 0.32 * t), height + (0.49 + 0.29 * t) * lip * lip, -5.26 * t]
+    return [2.11 * t * t + l * (1.16 - 0.25 * t), height + (0.68 + 0.19 * t) * lip * lip, -5.26 * t]
   }
   for (let i = 0; i <= 44; i++) {
     for (let j = 0; j <= 32; j++) {
@@ -663,7 +696,7 @@ function poolFlume(scene, u, k, rock, weathered) {
   tray.setIndex(idx)
   tray.computeVertexNormals()
   const resin = new T.MeshPhongMaterial({ side: T.DoubleSide, specular: 0xc2e6ff, shininess: 54 })
-  put(tray, 0, 0, 0, 1, 1, 1, 0x389ede, 0, resin)
+  put(tray, 0, 0, 0, 1, 1, 1, 0x268ad2, 0, resin)
   for (const side of [-1, 1]) {
     const edge = new T.CatmullRomCurve3(
       Array.from({ length: 18 }, (_, i) => new T.Vector3(...curve(i / 17, side))),
@@ -689,14 +722,14 @@ function poolFlume(scene, u, k, rock, weathered) {
   for (let j = 0; j < 6; j++) {
     const t = (j + 0.5) / 6,
       [a, h, b] = curve(t, 0)
-    block(a, h * 0.5 - 0.41, b, 1.62, h + 0.15, 0.97, 0x625942, 0, weathered)
+    block(a, h * 0.5 - 0.53, b, 1.62, h + 0.12, 0.97, 0x625942, 0, weathered)
   }
   for (const side of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const t = i / 8,
         [a, h, b] = curve(t, 0),
         q = a + side * (1.98 + 0.08 * sin(i))
-      put(rock, q, h + 0.11, b - 0.44, 0.76, 0.46 + 0.11 * cos(i), 0.94, 0x72675e, i, weathered)
+      put(rock, q, h + 0.11, b - 0.44, 0.83, 0.59 + 0.12 * cos(i), 0.94, 0x877971, i, weathered)
       plant(q + 0.64 * side, h + 0.29, b - 0.62, 1.21, 1.43 + 0.61 * sin(i * 5), i, 0x738334)
       if (i % 2 === 0) broad(q + 1.24 * side, h + 0.19, b - 0.94, 3.26, i)
     }
@@ -711,9 +744,15 @@ function poolFlume(scene, u, k, rock, weathered) {
   for (let j = 0; j < 15; j++) {
     const a = (j - 7) * 1.19
     const y = 1.25 + 0.46 * cos(j * 4)
-    put(rock, a, 0.35, -4.88, 1.23, y, 1.24, 0x766c53, j, weathered)
+    // Keep the trough clear all the way around the return bend.
+    if (a < -0.37 || a > 3.88) put(rock, a, 0.35, -4.88, 1.23, y, 1.24, 0x766c53, j, weathered)
     if (a < -1.5 || a > 3.62) bush(a, y - 0.22, -5.09, 10 + cos(j), j)
     if (j % 3 === 0 && Math.abs(a - 1.25) > 2.6) fern(a, y, -4.86, 6.2, j)
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = i * 1.92 - 6
+    bush(a, 1.14, -6.48, 11.8 + 2 * cos(i * 5), i)
+    broad(a, 1.16, -5.86, 4.27 + 0.54 * sin(i), i)
   }
   palm(-4.27, -3.27, 8.31, 0.83, true, -0.2, true)
   palm(3.31, -5.76, 6.65, 0.71, true, -0.19, true)

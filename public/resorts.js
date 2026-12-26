@@ -1,3 +1,4 @@
+import { loadExteriors } from './exteriors.js'
 import {traffic} from './traffic.js'
 import { route14 } from './route14.js'
 import { thaniRoad } from './thani-road.js'
@@ -1066,6 +1067,7 @@ export async function resorts(scene, u) {
     vegetation('fern_02'),
     vegetation('calathea_orbifolia_01'),
     traffic(u,put),
+    loadExteriors(),
   ])
 
   await inland(scene, { block, put, frame, flush, cliff, trees })

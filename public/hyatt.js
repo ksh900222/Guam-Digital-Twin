@@ -45,7 +45,7 @@ export function hyatt(scene, u, grounds, kit) {
     const w = hypot(x - a, z - b),
       pitch = w / n
     origin((a + x) / 2, (b + z) / 2, atan2(x - a, z - b))
-    block(11, (roof + base) / 2, 0, 17, roof - base, w + 1, 0xcca283)
+    block(11, (roof + base) / 2, 0, 17, roof - base, w + 1, 0xdbc5ad)
     if (i !== 1) {
       block(10, 8, 0, 18, 16, w - 0.6, 0xbd9375)
       block(0.98, 9.55, 0, 0.16, 6.2, w - 0.7, 0x4c5654, 0, glass)
@@ -58,12 +58,17 @@ export function hyatt(scene, u, grounds, kit) {
       }
       for (let j = 0; j <= n; j++) block(0.6, 9.3, j * pitch - w / 2, 0.89, 12.4, 0.58, ivory)
     }
+    block(-0.498, roof - 0.095, 0, 0.51, 0.224, w + 0.235, 0xe4cfbd)
+    block(-0.513, roof + 0.385, 0, 0.57, 0.553, w + 0.238, 0xf7e8db)
+    block(-0.554, roof + 0.714, 0, 0.64, 0.101, w + 0.41, 0xc3a790)
     block(9.6, roof + 0.36, 0, 20, 0.79, w + 0.5, ivory)
     block(11, roof + 1.38, 0, 8.4, 1.48, w * 0.42, 0xd7c3ad)
     for (let j = 0; j <= n; j++) {
       const z = j * pitch - w / 2
       block(1.12, base + (levels * step) / 2, z, 3.17, levels * step + 0.25, j === n / 2 ? 0.81 : 0.31, ivory)
       block(19.68, base + (levels * step) / 2, z, 0.42, levels * step, 0.21, ivory)
+      // Recess the paired square window lights into the pale rear skin.
+      block(19.896, base + (levels * step) / 2, z, 0.071, levels * step, 0.027, 0x9e8f80)
       if (j === n) continue
       for (let k = -3; k <= 3; k++) {
         const r = pitch / 7
@@ -85,7 +90,10 @@ export function hyatt(scene, u, grounds, kit) {
           p = z + pitch / 2
         block(2.45, y + 1.5, p, 0.14, 2.57, pitch - 0.24, 0x344249, 0, rooms)
         block(2.3, y + 1.4, p, 0.14, 2.74, 0.086, brass)
-        for (const q of [-1, 1]) block(19.56, y + 1.5, p + q * 0.65, 0.11, 1.53, 1.05, 0x394452, 0, rooms)
+        block(19.54, y + 1.5, p, 0.135, 1.81, 2.609, 0x7d6c61)
+        for (const q of [-1, 1]) block(19.615, y + 1.5, p + q * 0.65, 0.081, 1.55, 1.07, 0x35424a, 0, rooms)
+        block(19.663, y + 0.646, p, 0.415, 0.133, 2.682, 0xf2e2d2)
+        block(19.663, y + 2.383, p, 0.343, 0.118, 2.682, 0xe7d5c5)
         block(0.11, y + 0.62, p, 0.08, 0.82, pitch - 0.18, 0x433c36, 0, clear)
         block(0.09, y + 0.28, p, 0.082, 0.066, pitch - 0.15, brass)
         if (h < 5)
@@ -105,9 +113,9 @@ export function hyatt(scene, u, grounds, kit) {
     }
     for (let h = 0; h < levels; h++) {
       block(1.2, base + step * h, 0, 3.32, 0.35, w + 0.42, ivory)
-      block(19.6, base + step * h, 0, 0.24, 0.12, w + 0.46, 0xe2b68d)
+      block(19.6, base + step * h, 0, 0.24, 0.12, w + 0.46, 0xc5ac94)
     }
-    if (i !== 1) block(9.7, (roof + 4) / 2, ((i === 0 ? -1 : 1) * w) / 2, 20, roof - 4, 1, 0xd7aa87)
+    if (i !== 1) block(9.7, (roof + 4) / 2, ((i === 0 ? -1 : 1) * w) / 2, 20, roof - 4, 1, 0xe2cfba)
   }
   // Rear service towers close the two angled joints, above the public floor.
   origin()
@@ -131,10 +139,19 @@ export function hyatt(scene, u, grounds, kit) {
   for (let j = 0; j <= 15; j++) block(-8 + j * 5.88, 14.5, 59, 0.6, 17, 0.8, sand)
   block(53, 4.81, 19, 43, 5.18, 79, 0x837974)
   block(39, 13, 0, 15, 0.48, 17, ivory)
-  block(39, 13.45, 0, 15, 0.45, 17, 0x627c67)
+  block(39, 13.45, 0, 15, 0.45, 17, 0xe5d9ca)
+  // Shallow trim, inset soffit panels and a continuous shadow line.
+  block(46.56, 13.263, 0, 0.21, 0.97, 17.19, 0xdac5ac)
+  block(46.681, 12.836, 0, 0.058, 0.079, 17.24, 0x8e7361)
+  for (let j = -2; j <= 2; j++) {
+    block(39.336, 12.744, j * 3.1, 13.66, 0.048, 2.99, 0xd1b797)
+    for (let k = 0; k < 3; k++) block(35.45 + k * 3.63, 12.716, j * 3.1, 0.061, 0.026, 2.994, 0x886f5a)
+  }
   for (const z of [-7.2, 7.2])
     for (const x of [34, 44]) {
       put(pole, x, 10.1, z, 0.43, 5.5, 0.43, ivory, 0, illuminated)
+      for (const h of [7.68, 12.44]) put(pole, x, h, z, 0.467, 0.136, 0.467, 0xc1a989)
+      put(pole, x, 7.587, z, 0.494, 0.244, 0.494, 0x887462)
       solid(x, z, 1, 1)
       put(pole, x, 12.68, z, 0.69, 0.22, 0.69, brass)
     }

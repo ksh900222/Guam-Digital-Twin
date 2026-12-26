@@ -370,8 +370,8 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
   // long wing each suite pairs an angled picture window with a recess.
   function beach() {
     const pose = face(76, -42, 0.192)
-    const sand = 0xe2bd8b,
-      light = 0xf5dfbb,
+    const sand = 0xdab582,
+      light = 0xf7e6c8,
       edge = 0xf0cf9a
     const base = 12.2,
       h = 3.29,
@@ -482,6 +482,10 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
         if (y < start) continue
         if (j >= stories - 2 && (i === 8 || i === 9 || i === 10)) continue
         balcony(wing, mid, y, 11, light)
+        // The oblique bay has a projecting pale nosing and a dark drip
+        // joint. Its diagonal meets the rail posts on the same chord.
+        slab(a + 1.795, y - 0.122, 12.594, 2.292, 0.163, 0.069, light, 0.391)
+        block(a + 1.79, y - 0.211, 12.555, 2.28, 0.041, 0.061, 0x6b5443, 0.391)
         block(mid, y + 2.96, 11.59, 2.87, 0.23, 1.14, 0x7a5e48)
         block(mid, y + 0.108, 11.23, 2.77, 0.205, 0.32, 0x775536)
         window(mid, y + 1.46, 11.065, 2.67, 2.61, door, 2, bronze)
@@ -592,6 +596,8 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
           y,
           graphite,
         )
+        // Thin shadow under the cantilever, set behind the white lip.
+        block(c + (i % 2 ? -0.98 : 0.98), y - 0.222, 14.304, 2.76, 0.041, 0.134, 0x657078)
         block(c - 0.36, y + h - 0.354, 12.54, 3.7, 0.24, 1.08, 0x62686c)
         window(c - 0.36, y + 1.49, 12.076, 3.62, 2.77, door, 3, 0x465463)
         slab(c + 1.66, y + 1.63, 12.15, 0.95, 3.16, 0.42, wall)

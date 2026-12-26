@@ -80,10 +80,14 @@ export function grill(scene, u, k) {
   soffit.onBeforeCompile = (s) => {
     plankFinish(s)
     s.uniforms.scaleUV.value = 0.63
-    s.uniforms.gain.value = 1.32
+    s.uniforms.gain.value = 1.46
   }
   slab(roof, 3.28, 0.16, soffit, 0xe9d8c6, holes)
-  slab(roof, 3.44, 0.36, matte, 0xf7f6f1, holes)
+  // Fold the curved soffit into a narrow wooden fascia. Leave a
+  // continuous recessed joint below the projecting weather cap.
+  slab(ellipse(21.6, 144, 9.666, 14.886, 96), 3.44, 0.193, soffit, 0xd3b396, holes)
+  slab(roof, 3.633, 0.051, matte, 0x493327, holes)
+  slab(ellipse(21.6, 144, 9.708, 14.928, 96), 3.684, 0.116, matte, 0xe4d2bc, holes)
   slab(roof, 3.8, 0.05, matte, 0x463b36, holes)
   const reveal = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.92 })
   for (let z of [140.5, 147.5]) {
@@ -109,6 +113,8 @@ export function grill(scene, u, k) {
    #include <opaque_fragment>`,
       )
   }
+  const column = new T.CylinderGeometry(0.476, 0.5, 1, 32)
+  const foot = new T.CylinderGeometry(0.33, 0.33, 0.16, 32)
   for (const [x, z] of [
     [17.23, 131.67],
     [17.6, 139.9],
@@ -121,8 +127,14 @@ export function grill(scene, u, k) {
     [23.5, 153.1],
   ]) {
     frame(x, D, z)
-    block(0, 1.65, 0, 0.61, 3.31, 0.61, 0xfff8f1, 0, plaster)
-    block(0, 0.096, 0, 0.63, 0.16, 0.63, 0xa29b90)
+    if (x < 21) {
+      put(column, 0, 1.65, 0, 0.652, 3.31, 0.652, 0xfff9f1, 0, plaster)
+      put(foot, 0, 0.096, 0, 1, 1, 1, 0xb7a797)
+      put(foot, 0, 3.242, 0, 1, 0.465, 1, 0xc2b298)
+    } else {
+      block(0, 1.65, 0, 0.61, 3.31, 0.61, 0xfff8f1, 0, plaster)
+      block(0, 0.096, 0, 0.63, 0.16, 0.63, 0xa29b90)
+    }
     for (let a of [-1, 1]) {
       block(a * 0.337, 2.45, 0, 0.09, 0.304, 0.118, black)
       for (let s of [-1, 1]) block(a * 0.337, 2.45 + s * 0.155, 0, 0.087, 0.006, 0.108, 0xffe1a5, 0, glow)

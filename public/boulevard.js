@@ -1,3 +1,4 @@
+import { exterior } from './exteriors.js'
 import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
 import {
@@ -42,7 +43,15 @@ function pavement() {
     float green=abs(q.x-2.55*sin(q.y*.43)+1.68)-1.88;
     vec3 shade=mix(vec3(.48,.29,.046),vec3(.029,.139,.116),1.-smoothstep(-.025,.025,min(green,rim+.12)));
     shade=mix(shade,vec3(.33,.076,.062),1.-smoothstep(-.19,-.13,rim));
-    float scuff=smoothstep(.75,.91,.61*hashP+.22*sin(p.x*13.)*cos(p.y*18.)+.16*sin(p.y*3.+p.x));
+    vec2 flower=(p-vec2(-.8,14.3))*vec2(1.,.86);
+    float r=length(flower);
+    float petal=r-2.83-.91*cos(5.*atan(flower.y,flower.x)+.6);
+    shade=mix(shade,vec3(.085,.205,.159),1.-smoothstep(.12,.18,petal));
+    shade=mix(shade,vec3(.36,.098,.056),1.-smoothstep(-.12,-.07,petal));
+    shade=mix(shade,vec3(.45,.295,.099),1.-smoothstep(.78,.81,r));
+    float seam=min(abs(fract(p.x*.26)-.5),abs(fract(p.y*.26)-.5));
+    shade*=.74+.26*smoothstep(.0,.004+fwidth(p.y)*.095,seam);
+    float scuff=smoothstep(.65,.82,.61*hashP+.22*sin(p.x*13.)*cos(p.y*18.)+.16*sin(p.y*3.+p.x));
     diffuseColor.rgb=mix(shade,vec3(.57,.52,.44),.7*scuff)*(.84+.26*hashP);
     if(plazaUV.y>=63.19 && plazaUV.x<160.5){
       vec2 c=vec2(p.x+p.y,p.y-p.x)*vec2(2.05,4.1);
@@ -376,7 +385,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     const a = ((j + 0.5) * PI) / 18,
       x = 136.49 + 4.27 * sin(a),
       s = 38.61 - 4.27 * cos(a)
-    B(x, 5.46, s, 0.778, 10.94, 0.146, stone, matte, a)
+    B(x, 5.46, s, 0.778, 10.94, 0.146, white, matte, a)
     for (const y of [1.65, 5.16, 8.35]) {
       B(x + 0.11 * sin(a), y, s - 0.11 * cos(a), 0.76, 2.99, 0.086, blue, metal, a)
       B(x + 0.18 * sin(a), y, s - 0.18 * cos(a), 0.053, 3.02, 0.077, white, matte, a)
@@ -385,7 +394,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   for (const [x, s, w, col] of [
     [140.72, 39.91, 3.25, white],
     [141.12, 44.68, 6.31, stone],
-    [142.37, 51.42, 7.22, black],
+    [142.37, 50.51, 5.37, black],
   ]) {
     B((x + 138.94) / 2, 5.87, s, x - 138.94, 11.84, w, col)
     windowBay(x + 0.06, s, w - 0.64, 0.09, 2.99, 4)
@@ -405,79 +414,124 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       sign(x + 0.17, 1.45, s - 1.7, 2.33, 2.69, 'COACH', '#181d20', '#dddad3')
     } else {
       sign(x + 0.267, 3.445, s, w - 1.29, 0.662, w > 5 ? 'G U C C I' : 'BALENCIAGA', '#33291e')
-      for (let j = -1; j <= 1; j++)
-        E(
-          x + 0.256,
-          4.94,
-          s + j * w * 0.235,
-          0.046,
-          0.977,
-          0.554,
-          [0x304364, 0x8e7154, 0x3f454a][j + 1],
-          soft,
-        )
+      // Recessed light box and ribbed metal return around the shop glazing.
+      B(x + 0.255, 5.09, s, 0.09, 2.47, w - 0.54, 0x181d21, metal)
+      if (road.campaign) road.campaign(w > 5 ? 2 : 0, x + 0.311, 4.26 + 5.09, -s, east, w - 0.8, 2.19)
+      for (const side of [-1, 1]) {
+        const v = s + side * (w / 2 - 0.21)
+        B(x + 0.192, 5.88, v, 0.519, 11.71, 0.382, 0x1b2126, metal)
+        for (let j = -2; j <= 2; j++) B(x + 0.459, 5.87, v + j * 0.073, 0.064, 11.69, 0.038, 0x383c3c, metal)
+        B(x + 0.246, 1.47, s + side * 0.88, 0.146, 2.95, 0.12, black, metal)
+      }
+      B(x + 0.255, 3.81, s, 0.29, 0.047, w - 0.5, brass, metal)
     }
   }
-  // ABC below the deep upper loggia. Spring the arches from the same
-  // piers used by the storefront below; keep the space behind the rails open.
-  B(141.7, 5.8, 62.34, 15.8, 11.71, 10.47, stone)
-  B(146.69, 10.86, 60.16, 6.57, 8.86, 4.27, 0xbd935c)
-  // The white attic sweeps up behind the badge and returns onto the side street.
-  B(146.42, 11.36, 57.1, 8.78, 1.12, 4.2, white)
-  const parapet = new T.Shape()
-  parapet.moveTo(-4.4, 0)
-  parapet.lineTo(-4.4, 0.52)
-  parapet.quadraticCurveTo(0, 2.52, 4.4, 0.52)
-  parapet.lineTo(4.4, 0)
-  parapet.closePath()
-  put(
-    new T.ExtrudeGeometry(parapet, { depth: 0.48, bevelEnabled: false }),
-    146.42,
-    11.69,
-    -55.48,
-    1,
-    1,
-    1,
-    white,
-  )
-  for (let j = -8; j <= 8; j++) {
-    const t = j / 8
-    B(146.42 + 4.16 * t, 13.21 - 0.895 * t * t, 54.97, 0.55, 0.127, 0.348, 0xe6d5b2, matte, 0, -0.402 * t)
+  // South end of the gallery is tangent to Coach. Three arches turn
+  // towards the steps, with a full-depth open balcony behind each one.
+  const cx = 142.42,
+    cs = 60.87,
+    radius = 8.18
+  exterior(put, 'gallery', cx, 0, -cs + radius)
+  const curvePoint = (a, r = 0) => [cx + (radius + r) * sin(a), cs - (radius + r) * cos(a)]
+  const strip = (a, r, y, w, h, d, color, mat = matte) => {
+    const [x, s] = curvePoint(a, r)
+    B(x, y, s, w, h, d, color, mat, a)
   }
-  B(146.35, 6.44, 57.046, 8.88, 6.41, 0.275, 0x493b31)
-  B(146.35, 8.98, 56.147, 8.89, 0.18, 1.82, 0xd0baa3)
-  for (let i = -5; i <= 5; i++) {
-    B(146.42 + i * 0.72, 6.49, 56.887, 0.68, 3.74, 0.079, 0x21313b, road.upper)
-    B(146.42 + i * 0.72, 7.54, 56.81, 0.72, 0.062, 0.117, 0x2c2624)
+  B(138.01, 5.83, 61, 8.87, 11.74, 16.53, white)
+  B(144.54, 5.61, 64.42, 4.29, 11.26, 7.11, stone)
+  B(146.41, 5.49, 61.98, 8.23, 11.02, 2.25, white)
+  for (let j = 0; j < 27; j++) {
+    const a = (PI * (j + 0.5)) / 54
+    const w = (PI * 5.34) / 54
+    // Glazed screen at the back of the balcony. Recessed bronze reveals.
+    strip(a, -3.1, 7.14, w, 5.13, 0.15, 0x4a5357, road.upper)
+    strip(a, -3, 7.05, 0.039, 4.31, 0.056, black, metal)
+    strip(a, -3.01, 7.88, w, 0.087, 0.092, black, metal)
+    strip(a, -2.04, 10.27, 0.387, 1.93, 2.73, 0xede3ce)
+    if (j % 3 === 1) strip(a, -1.67, 9.11, 0.156, 0.037, 0.16, 0xffdfae, road.lit)
   }
-  B(146.26, 3.37, 55.97, 9.36, 0.34, 2.3, white)
-  B(146.4, 1.56, 56.66, 8.87, 3.128, 0.135, 0x2a4350)
-  for (let i = -4; i <= 4; i++) B(146.4 + i * 1.03, 1.56, 56.55, 0.099, 3.121, 0.143, white)
-  for (let j = -3; j <= 3; j++) {
-    const x = 146.4 + j * 1.03
-    B(x, 0.99, 56.44, 0.934, 1.76, 0.06, 0x182635)
-    for (let i = 0; i < 5; i++) {
-      B(x, 0.357 + i * 0.32, 56.388, 0.911, 0.026, 0.067, brass)
-      for (let k = -2; k <= 2; k++)
-        B(
-          x + k * 0.182,
-          0.461 + i * 0.32,
-          56.413,
-          0.124,
-          0.171,
-          0.083,
-          [0x675442, 0x313b46, 0x876256, 0x8b8c83][(i + j + k + 8) % 4],
-        )
+  for (let i = 0; i < 3; i++) {
+    const a = ((i + 0.5) * PI) / 6
+    const [gx, gs] = curvePoint(a, -1.71)
+    lamp(gx, 9.1, -gs, 0.083)
+    for (let j = -7; j <= 7; j++) {
+      const q = a + j * 0.026
+      strip(q, -0.17, 5.81, 0.028, 0.97, 0.042, 0x332d2b, metal)
+      if (j % 4 === 0) strip(q, -0.18, 5.81, 0.061, 1.01, 0.058, black, metal)
+      for (const h of [5.48, 6.27]) strip(q, -0.178, h, 0.224, 0.057, 0.067, 0x463833, metal)
+      if (j % 2) {
+        const [x, s] = curvePoint(q - 0.024, -0.165),
+          [X, S] = curvePoint(q + 0.024, -0.165)
+        rod([x, 5.54, s], [X, 6.21, S], 0.018, brass)
+        rod([X, 5.54, S], [x, 6.21, s], 0.018, brass)
+      }
     }
-    lamp(x, 2.54, -55.41, 0.069)
   }
-  B(146.42, 2.858, 55.37, 8.96, 0.35, 2.85, 0x154b96)
-  B(146.42, 2.73, 53.93, 8.96, 0.725, 0.11, 0x1857ac)
-  text(146.42, 2.75, 53.844, 7.4, 0.749, 0, 'A B C   S T O R E S')
-  for (const x of [142.18, 146.414, 150.65]) {
-    B(x, 5.294, 55.08, 0.592, 10.651, 0.78, white)
-    B(x, 0.434, 55.08, 0.742, 0.868, 0.95, stone)
+  // Glass corner of ABC. Doors and canopy have different radii.
+  for (let i = 0; i < 21; i++) {
+    const a = ((i + 0.5) * PI) / 42
+    const paneWidth = 0.541
+    strip(a, -1.076, 2.14, paneWidth, 4.33, 0.044, 0x92a6a9, road.display ? glass : road.upper)
+    strip(a, -3.29, 1.61, 0.41, 3.29, 0.14, 0x534035)
+    if (i % 3 === 1) strip(a, 0.73, 2.928, 0.135, 0.029, 0.113, 0xfbe4b8, road.lit)
+    if (i === 6 || i === 7) strip(a, -0.93, 1.27, 0.037, 0.659, 0.088, brass, metal)
+    strip(a, -1.006, 2.19, 0.061, 4.32, 0.082, 0xabb4b4, metal)
+    for (const h of [0.123, 2.76, 3.26]) strip(a, -1.005, h, paneWidth, 0.086, 0.089, 0xbec8c7, metal)
+    if (i < 15) {
+      strip(a, 0.22, 3.045, 0.665, 0.19, 2.39, 0x163e83)
+      strip(a, 1.39, 2.82, 0.733, 0.762, 0.127, 0x1549a3)
+      for (const h of [2.45, 3.19]) strip(a, 1.408, h, 0.739, 0.037, 0.151, 0x7192cb)
+    }
   }
+  for (let i = 0; i < 3; i++) {
+    const a = ((i + 0.5) * PI) / 6
+    const [x, s] = curvePoint(a, -1.38)
+    road.display?.('market', x, 4.29, -s, a, 3.32, 2.86, 1.54)
+  }
+  // Short tangent sections follow the canopy without a texture for each letter.
+  function arcText(words, mid, span, y, h, r, ink) {
+    const step = span / words.length
+    words.forEach((word, i) => {
+      const a = mid + step * (i + 0.5 - words.length / 2)
+      const [x, s] = curvePoint(a, r)
+      text(x, y, s, step * (radius + r) * 1.035, h, a, word, ink, undefined, 'Arial')
+    })
+  }
+  // Split a single typeset line into three neighbouring panels so
+  // tracking stays continuous at the two joins on the curved fascia.
+  for (let j = 0; j < 3; j++) {
+    const a = 0.453 + (j - 1) * 0.185
+    const [x, s] = curvePoint(a, 1.494)
+    panel(x, 2.813, -s, 1.799, 0.743, a, (c) => {
+      c.fillStyle = '#fff'
+      c.scale(1, 1.799 / 0.743)
+      c.font = 'bold 243px Arial'
+      c.textBaseline = 'middle'
+      c.textAlign = 'center'
+      c.fillText('ABC STORES', 1152 - j * 768, 161)
+    })
+  }
+  arcText(['LOVE', 'ALL', 'SERVE', 'ALL'], 0.635, 0.665, 9.992, 0.44, 0.08, '#291e1b')
+  const [badgeX, badgeS] = curvePoint(0.598, 0.58)
+  for (const a of [0.52, 0.67]) strip(a, 0.315, 11.77, 0.075, 1.21, 0.482, 0x5f4232, metal)
+  panel(badgeX, 11.66, -badgeS, 4.61, 3.37, 0.598, (c) => {
+    c.fillStyle = '#e9a029'
+    c.strokeStyle = '#92200c'
+    c.lineWidth = 20
+    c.beginPath()
+    c.ellipse(384, 384, 243, 340, 0, 0, 2 * PI)
+    c.fill()
+    c.stroke()
+    c.textAlign = 'center'
+    c.fillStyle = '#ad2310'
+    c.strokeStyle = '#fff1cc'
+    c.lineWidth = 13
+    c.font = 'italic bold 175px Georgia'
+    c.strokeText('Hard Rock', 384, 414, 733)
+    c.fillText('Hard Rock', 384, 414, 733)
+    c.font = 'bold 87px Georgia'
+    c.fillText('CAFE', 384, 551)
+  })
   const arch = (w, h, d) => {
     const p = new T.Shape()
     p.moveTo(-w / 2, 0)
@@ -487,60 +541,9 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     p.closePath()
     return new T.ExtrudeGeometry(p, { depth: d, bevelEnabled: false })
   }
-  const span = arch(3.71, 2.29, 0.71)
-  for (const x of [144.296, 148.524]) {
-    put(span, x, 8.24, -55.44, 1, 1, 1, white)
-    B(x, 4.01, 55.055, 3.74, 1.276, 0.64, white)
-    B(x, 4.55, 55.915, 3.74, 0.152, 1.97, 0x916f5a)
-    for (const y of [4.77, 5.64]) B(x, y, 55.08, 3.69, 0.093, 0.103, black, metal)
-    for (let i = -8; i <= 8; i++) B(x + i * 0.207, 5.21, 55.08, 0.041, 0.878, 0.065, black, metal, 0, 0)
-    for (let i = -3; i <= 3; i++)
-      rod([x + i * 0.476 - 0.237, 4.8, 54.985], [x + i * 0.476 + 0.237, 5.61, 54.985], 0.026, brass)
-    lamp(x, 9.13, -56.15, 0.12)
-  }
-  B(146.42, 10.296, 55.57, 9.205, 1.557, 1.76, white)
-  for (let j = 0; j < 3; j++)
-    B(146.407, 10.82 + j * 0.226, 55.23, 9.61 + j * 0.206, 0.142, 1.536 + j * 0.22, 0xe4d4ba)
-  text(146.43, 10.19, 54.624, 6.34, 0.479, 0, 'LOVE ALL    SERVE ALL', '#251d1a')
-  panel(146.43, 12.33, -54.27, 5.93, 3.08, 0, (c) => {
-    c.fillStyle = '#b33d26'
-    c.strokeStyle = '#f7bb6c'
-    c.lineWidth = 21
-    c.beginPath()
-    c.ellipse(384, 384, 189, 352, 0, 0, 2 * PI)
-    c.fill()
-    c.stroke()
-    c.textAlign = 'center'
-    c.fillStyle = '#fff1b4'
-    c.font = 'italic bold 151px Georgia'
-    c.fillText('Hard Rock', 384, 400)
-    c.font = 'bold 89px Georgia'
-    c.fillText('CAFE', 384, 550)
-  })
-  // Rounded return of the loggia, tangent to the long window beside the stairs.
-  B(149.221, 5.23, 59.83, 2.48, 10.5, 5.43, white)
-  B(149.87, 1.65, 59.87, 1.64, 3.36, 5.41, white)
-  B(149.87, 9.978, 59.87, 1.64, 1.524, 5.41, white)
-  windowBay(150.578, 59.875, 4.83, 3.29, 5.973, 5)
-  for (let j = 0; j < 10; j++) {
-    const a = (PI * (j + 0.5)) / 20
-    for (const [r, y, h, col] of [
-      [1.84, 1.73, 3.46, white],
-      [1.84, 6.35, 5.78, blue],
-      [1.84, 10.072, 1.67, white],
-      [2, 10.87, 0.18, brass],
-      [2.04, 11.15, 0.14, brass],
-    ]) {
-      B(148.77 + r * sin(a), y, 57.06 - r * cos(a), 0.334, h, 0.174, col, matte, a)
-    }
-    for (const y of [3.62, 6.47, 9.2])
-      B(148.77 + 1.941 * sin(a), y, 57.06 - 1.941 * cos(a), 0.34, 0.103, 0.062, stone, matte, a)
-    B(148.77 + 1.929 * sin(a), 6.412, 57.06 - 1.929 * cos(a), 0.035, 5.57, 0.066, black, metal, a)
-  }
-  for (const y of [10.87, 11.15]) B(150.77, y, 59.83, 0.217, 0.166, 5.74, brass)
-  C(149.278, 0.717, 52.69, 0.117, 1.438, 0x70685c)
+  rod([149.39, 3.27, 54.36], [150.46, 3.27, 53.36], 0.055, black)
   for (const a of [PI * 0.89, -PI * 0.11])
-    panel(149.278 + 0.044 * sin(a), 1.857, -52.69 + 0.044 * cos(a), 1.83, 1.02, a, (c) => {
+    panel(150.46 + 0.044 * sin(a), 2.928, -53.36 + 0.044 * cos(a), 1.83, 1.02, a, (c) => {
       c.fillStyle = '#183877'
       c.strokeStyle = 'white'
       c.lineWidth = 21
@@ -668,7 +671,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       tall = a >= 20 && b <= 40
     const y = a < 45 ? 0.79 : roadside(s) + 0.16,
       roof = a < 50 ? 10.74 : 10.39 + roadside(s)
-    const print = a === 40 || a === 45 || a === 6
+    const print = a === 40 || a === 45 || a === 6 || a === 10
     const depth = road.display && !print ? (a < 50 ? 3.27 : 2.85) : 0
     const yaw = Math.atan2(xs[i - 1] - xs[i], L)
     const x = (xs[i - 1] + xs[i]) / 2
@@ -694,7 +697,13 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     if (a < 50) {
       const top = tall ? 8.87 : 7.85,
         high = top - y,
-        D = L - (tall ? 1.11 : 1.03)
+        D = L - (tall ? 2.43 : 1.03)
+      if (a === 15) {
+        // Solid stone transition to the next retail wing.
+        F(-0.082, 5.32, 0, 1.12, 10.87, L + 0.08, cream, road.tile)
+        for (const v of [-1, 1]) F(-0.66, 5.66, 1.61 * v, 0.042, 9.53, 0.041, 0x998670)
+        continue
+      }
       if (depth) {
         const h = high * 0.49 - 0.2
         F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, 0x9bb6be, road.upper)
@@ -711,7 +720,17 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
           depth,
         )
       } else F(0.1, (y + top) / 2, 0, 0.2, high, D, 0x9bb6be, road.pane)
-      F(-0.13, (y + top) / 2, -L / 2, 0.79, high + 0.19, L - D, cream, road.tile)
+      for (const side of [-1, 1])
+        F(
+          -0.16,
+          (y + top) / 2,
+          (side * (D + L)) / 4,
+          0.91,
+          high + 0.19,
+          (L - D) / 2 + 0.011,
+          cream,
+          road.tile,
+        )
       // Deep shadow reveals wrap the limestone into each jamb.
       for (const side of [-1, 1]) {
         F(-0.31, y + high / 2, side * (D / 2 - 0.045), 0.41, high, 0.083, 0x4a3b32, metal)
@@ -736,7 +755,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       F(-0.06, y + high * 0.49, 0, 0.2, 0.38, D, bronze)
       for (const j of [-1, 0, 1]) {
         if (j) F(-0.07, y + high * 0.5, j * D * 0.5, 0.21, high, 0.102, bronze)
-        F(-0.072, y + high * 0.74, j * D * 0.248, 0.14, high * 0.49, 0.045, 0x756656)
+        if (!tall) F(-0.072, y + high * 0.74, j * D * 0.248, 0.14, high * 0.49, 0.045, 0x756656)
       }
       if (tall) {
         F(-0.09, y + 0.19, 0, 0.23, 0.31, D, 0x3e3530)

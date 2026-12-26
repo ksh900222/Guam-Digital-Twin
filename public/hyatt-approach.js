@@ -166,20 +166,38 @@ export function arrivalCourt(scene, k) {
     frame(x, r.h, z, atan2(-r.Z, r.X))
   }
   // Low capped walls and the pedestrian opening visible at 03:06.
-  const cream = 0xf0dfc1,
+  const cream = 0xf8f1e7,
     dark = 0x413933
   here(2, walkOffset)
   for (const s of [-1, 1]) {
     const x = 1.48 * s
-    B(x, 0.84, 0, 0.42, 1.78, 0.42, cream, 0, plaster)
-    B(x, 1.74, 0, 0.55, 0.12, 0.55, 0xc1b090, 0, plaster)
-    B(x, 1.82, 0, 0.59, 0.055, 0.59, cream)
-    B(x, 1.85, 0, 0.45, 0.047, 0.45, cream)
-    B(x + s * 0.58, 0.61, 0.07, 1.06, 1.24, 0.19, cream, 0, plaster)
-    B(x + s * 0.58, 1.26, 0.07, 1.12, 0.1, 0.32, 0xf7e7cd)
-    put(pole, x, 1.42, -0.218, 0.094, 0.27, 0.094, 0xffcf8c, 0, lit)
-    for (let j = 0; j < 3; j++)
-      plant(x + s * (0.24 + j * 0.43), 0, -0.54, 0.61, 0.66 + 0.19 * sin(2 * j), j, 0xa9ba36)
+    // Pilasters frame the walk. The cap projects beyond the plaster
+    // on four sides, with a recessed drip edge below the coping.
+    B(x, 0.943, 0, 0.55, 2, 0.55, cream, 0, plaster)
+    B(x, 1.94, 0, 0.601, 0.09, 0.601, 0xb1a492)
+    B(x, 2.077, 0, 0.77, 0.198, 0.77, cream, 0, plaster)
+    B(x, 2.188, 0, 0.79, 0.041, 0.79, 0xe5d8be)
+    if (s === 1) {
+      B(x + 0.64, 0.735, 0.07, 1.13, 1.54, 0.24, cream, 0, plaster)
+      B(x + 0.64, 1.54, 0.07, 1.19, 0.13, 0.37, 0xf4e8d0)
+    }
+    for (let j = 0; j < 6; j++) {
+      const q = x + s * (0.24 + j * 0.341)
+      plant(q, -0.05, -0.52 + 0.26 * sin(5 * j), 0.7, 0.59 + 0.26 * sin(j), j, 0x9cac3d)
+      if (j % 2 === 1) trees.clump(q, -0.05, 0.43, 0.87, 1.17 + 0.34 * cos(j), 1 + j)
+    }
+  }
+  // Continuous trimmed hedge on the inside of the bend. Stay outside
+  // the 2.6 m paving and taper down before the next crossing.
+  for (let i = 3; i <= 8; i++) {
+    here(i, walkOffset)
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 2; j++) {
+        const x = side * (1.63 + 0.053 * sin(i + j))
+        trees.clump(x, 0.057, j * 1.035 - 0.39, 1.14, 1.04 + 0.092 * sin(2 * i + j), i + j)
+      }
+      if (side < 0 && i % 2) palm(-2.34, -0.15, 8.3 + sin(i), 0.83, !lite, -0.21, true)
+    }
   }
   // The tree behind the name wall has a spreading umbrella crown.
   for (const [i, d, h, r] of [

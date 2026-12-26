@@ -50,6 +50,7 @@ export const modules = [
   'suncalc.js',
   'shore.js',
   'resorts.js',
+  'exteriors.js',
   'traffic.js',
   'motor-lanes.js',
   'route14.js',
@@ -172,6 +173,7 @@ export const images = [
 ]
 export const grids = [
   'tumon-land.bin',
+  'exteriors.bin',
   'traffic.bin',
   'shrub_04-lod.bin',
   'fern_02-lod.bin',

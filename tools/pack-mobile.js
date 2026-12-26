@@ -10,7 +10,7 @@ async function output(file, bytes) {
   const stored = await readFile('public/' + file)
   assert(stored.equals(Buffer.from(bytes)), 'Regenerate ' + file + ' with npm run pack:mobile')
 }
-const grids = ['tumon-land.bin', 'traffic.bin', 'shrub_04-lod.bin', 'fern_02-lod.bin', 'calathea_orbifolia_01-lod.bin']
+const grids = ['tumon-land.bin', 'exteriors.bin', 'traffic.bin', 'shrub_04-lod.bin', 'fern_02-lod.bin', 'calathea_orbifolia_01-lod.bin']
 for (const [name, width] of [['tumon-bay', 512], ['garden-gi', 160]]) {
   const source = await readFile('public/assets/' + name + '.bin')
   const n = source.length / 4

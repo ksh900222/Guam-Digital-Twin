@@ -1,3 +1,4 @@
+import { exterior } from './exteriors.js'
 import { ledge, pier, canopy as vault } from './shop-shell.js'
 import { junction } from './road-bend.js'
 import { arrivalCourt } from './hyatt-approach.js'
@@ -493,37 +494,31 @@ function buildings(scene, k) {
       )
     B(8 * i, 10.67, 1.24, 0.2, 0.49, 1.94, dark)
   }
+  // Continue the recessed, louvred upper bays around the corner.
+  // Lower window reveals are split by a broad stone course.
+  for (const side of [-1, 1]) {
+    const x = 10.35 * side
+    for (let j = 0; j < 4; j++) {
+      const v = -3.195 - 3.79 * j
+      B(x, 5.06, v, 0.18, 9.92, 3.69, 0xc6a478, 0, k.tile)
+      B(x + side * 0.103, 7.98, v, 0.117, 4.068, 3.34, 0x3b3633)
+      B(x + side * 0.116, 2.821, v, 0.111, 3.387, 3.13, 0x3d4345, 0, k.upper)
+      for (const y of [1.152, 4.481, 5.792, 10.105]) B(x + side * 0.137, y, v, 0.434, 0.167, 3.775, 0x825338)
+      for (let m = -6; m <= 6; m++) B(x + side * 0.234, 7.98, v + 0.251 * m, 0.161, 4.17, 0.076, 0x684427)
+      for (let m = -1; m <= 1; m++) B(x + side * 0.159, 2.826, v + 0.778 * m, 0.098, 3.316, 0.07, iron)
+      B(x + side * 0.186, 2.56, v, 0.13, 0.079, 3.19, iron)
+    }
+    for (const v of [-1.29, -5.08, -8.87, -12.66, -16.45])
+      put(pier, x + side * 0.206, 5.174, v, 0.465, 10.448, 0.433, 0xebd0a7, 0, k.tile)
+    for (let j = 0; j < 11; j++) {
+      B(9.25 * side, 11.019, 2.94 - 0.954 * j, 4.46, 0.172, 0.114, 0x413028)
+    }
+  }
   // Shallow hipped eaves with a continuous tile drip and ridge. The roof
   // crosses the stone piers, beyond the front of the louvre screen.
-  const hip = new T.BufferGeometry()
-  const ring = [
-    [-11.93, 3.77],
-    [11.93, 3.77],
-    [11.93, -9.2],
-    [-11.93, -9.2],
-  ]
-  const verts = []
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = ring[i],
-      [X, Z] = ring[(i + 1) % 4]
-    const a = [x, 11.29, z],
-      b = [X, 11.29, Z]
-    const c = [Math.sign(X) * 6.5, 14.22, -2.72],
-      d = [Math.sign(x) * 6.5, 14.22, -2.72]
-    verts.push(...a, ...b, ...c)
-    if (x !== X) verts.push(...a, ...c, ...d)
-  }
-  hip.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-  hip.computeVertexNormals()
-  put(hip, 0, 0, 0, 1, 1, 1, 0x93816a, 0, k.plaster)
-  B(0, 11.243, -2.715, 23.94, 0.164, 13.08, 0x68513f)
+  exterior(put, 'hip', 0, 11.29, -2.715)
+  B(0, 11.189, -2.715, 23.94, 0.164, 13.08, 0x68513f)
   B(0, 11.13, 3.803, 23.98, 0.098, 0.116, 0xcbad7a)
-  B(0, 14.26, -2.72, 13.27, 0.149, 0.198, 0x645448)
-  for (let j = -24; j <= 24; j++) {
-    const x = j * 0.48,
-      l = Math.min(6.48, ((11.93 - Math.abs(x)) * 6.48) / 5.43)
-    B(x, 11.294 + l * 0.226, 3.77 - l / 2, 0.034, 0.043, 1.097 * l, 0x78634e, 0, k.plaster, 0.425)
-  }
   for (const side of [-1, 1]) {
     for (let j = 0; j < 6; j++) {
       const x = side * (1.63 + j * 1.129)
@@ -731,6 +726,26 @@ function buildings(scene, k) {
     for (let j = 0; j < 9; j++) {
       B(x, 0.581, 3.22 + j * 0.37, 0.137, 0.61, 0.136, cream)
       B(x, 0.447, 3.22 + j * 0.37, 0.181, 0.157, 0.18, cream)
+    }
+  }
+  // The side view shows a red return, with the brick balusters
+  // continuing behind the first column. Table tops sit below the sill.
+  for (const dx of [-1, 1]) {
+    const u = 6.35 + 3.782 * dx
+    B(u, 3.428, 4.47, 0.103, 0.342, 5.26, 0x992a31, 0, undefined, 0.19)
+    for (let j = 0; j < 14; j++) {
+      const z = 2.085 + 0.367 * j
+      B(u, 3.23 - (z - 4.47) * 0.192, z, 0.115, 0.095, 0.327, 0xb43238)
+    }
+  }
+  for (const x of [4.17, 6.161, 8.37]) {
+    B(x, 0.782, 4.721, 0.921, 0.079, 1.066, 0x945d42)
+    B(x, 0.395, 4.721, 0.106, 0.783, 0.106, iron)
+    B(x, 0.063, 4.721, 0.551, 0.071, 0.55, iron)
+    for (const d of [-1, 1]) {
+      B(x, 0.46, 4.721 + d * 0.768, 0.52, 0.079, 0.524, 0x4d3826)
+      B(x, 0.726, 4.721 + d * 0.998, 0.524, 0.622, 0.072, 0x4d3826)
+      for (const s of [-1, 1]) B(x + s * 0.217, 0.209, 4.721 + d * 0.768, 0.049, 0.422, 0.489, iron)
     }
   }
   // The half wall under the awning returns across the side facing the road.

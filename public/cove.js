@@ -179,7 +179,7 @@ export function slideCove(scene, u, k) {
   for (let i = 0; i < 10; i++) {
     const a = 3.45 + i * 0.285
     const [x, z] = spaPt(a, 2.32 + 0.09 * sin(4 * i))
-    rock(x, 0.024, z, 0.34, 0.154 + 0.057 * sin(i * 3.9), 0.43, -a)
+    rock(x, 0.024, z, 0.352, 0.133 + 0.041 * sin(i * 3.9), 0.46, -a)
   }
   for (let i = 0; i < 21; i++) {
     const a = -0.37 + i * 0.137,
@@ -191,6 +191,16 @@ export function slideCove(scene, u, k) {
       stone,
       i % 3 ? 0xffead3 : 0xfff7e5,
     )
+  }
+  // Two separate concentric finishes below the pale spa coping: a
+  // recessed shadow course and narrow lengths of blue-green tile.
+  for (let i = 0; i < 64; i++) {
+    const a = ((i + 0.5) * PI) / 32
+    const [x, z] = spaPt(a, 1.434)
+    const [u, v] = spaPt(a, 2.021)
+    block(x, D + 0.106, z, 0.046, 0.126, 0.138, i % 5 ? 0x56797b : 0x41676b, -a, stone)
+    block(u, D + 0.159, v, 0.072, 0.043, 0.201, 0x55473c, -a, stone)
+    if (i % 4 === 0) block(u, D + 0.047, v, 0.09, 0.172, 0.015, 0xf6f0dd, -a, stone)
   }
   for (const dz of [-0.265, 0.265]) {
     const pt = (r, y) => new V(sx + r, D + y, sz + dz)
@@ -213,24 +223,24 @@ export function slideCove(scene, u, k) {
     [32.05, 102.98, 0.53, 0.49, 0.37],
     [32.44, 103.33, 0.49, 0.37, 0.35],
   ]) {
-    rock(x, 0.18, z, w, h, d, 0.31 * x)
+    rock(x, 0.127, z, w, 0.73 * h, d, 0.31 * x)
     stop(x, z, w * 0.83, d * 0.81)
   }
   // These shoulders stay on the spa side of the channel. A lower sightline
   // sees the rock before the flume, the higher hut view clears it.
-  rock(34.74, 0.35, 98.83, 0.88, 0.72, 0.65, 0.38)
+  rock(34.74, 0.187, 98.83, 0.88, 0.54, 0.65, 0.38)
   // Low, pale shoulder on the pool side, with a recessed water-stained base.
   rock(33.97, 0.23, 98.36, 0.53, 0.68, 0.42, 0.24)
   rock(34.71, 0.08, 98.13, 0.48, 0.43, 0.37, -0.15)
   stop(34.26, 98.37, 0.67, 0.34)
   stop(35.86, 99.17, 0.51, 0.39)
-  rock(35.86, 0.34, 99.17, 0.77, 0.54, 0.54, 0.91)
+  rock(35.86, 0.175, 99.17, 0.77, 0.36, 0.54, 0.91)
   for (const [x, z, h, w] of site.cascadeLips) {
     put(ledge[2], x + 0.22, D + h * 0.48, z, 0.31, h * 0.55, w * 0.84, 0x635749, 0.07, limestone)
   }
   for (let j = 0; j < 4; j++) {
     const x = 35.38 + 0.29 * j
-    rock(x, 0.57, 102.36 + 0.17 * j, 0.59, 0.63 + 0.13 * sin(j * 4), 0.46, j)
+    rock(x, 0.298, 102.36 + 0.17 * j, 0.59, 0.425 + 0.11 * sin(j * 4), 0.46, j)
     for (let l = 0; l < 19; l++) {
       const a = 2.4 * l + j,
         len = 0.236 + 0.077 * cos(4 * l),

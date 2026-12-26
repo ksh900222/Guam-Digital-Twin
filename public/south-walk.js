@@ -211,8 +211,10 @@ export function southWalk(scene, kit, ctx, base) {
   for (let i = 0; i < 6; i++) {
     const s = 1.53 + 3.08 * i
     grid(-10.74, 2.086, s, 2.31, 3.99, 3)
-    grid(-10.74, 6.07, s, 2.39, 2.14, 2)
-    B(-10.65, 6.04, s, 0.038, 0.69, 2.16, 0x6c8c35)
+    grid(-10.59, 6.09, s, 2.39, 3.19, 2)
+    B(-10.47, 6.21, s, 0.083, 0.74, 2.39, 0x81a33d)
+    B(-10.39, 4.49, s, 0.71, 0.16, 2.51, 0xcec3b8, plaster)
+    for (const y of [4.68, 7.73]) B(-10.36, y, s, 0.82, 0.12, 2.51, white, plaster)
     B(-10.47, 4.49, s - 1.49, 0.884, 9.58, 0.68, white)
     if (i % 3 !== 0) {
       B(-10.73, 9.4, s, 0.164, 1.66, 3.1, walnut)
@@ -224,9 +226,10 @@ export function southWalk(scene, kit, ctx, base) {
   // Sea Grill, black canopy return, then the green and brown shop signs.
   const east = PI / 2
   for (const s of [0.14, 6.2]) {
-    put(pier, -8.41, 4.86, s, 1.03, 9.72, 1.14, 0xe4dfd1, east, plaster)
-    B(-9.43, 4.84, s, 2.04, 9.68, 0.88, white, plaster)
-    for (const y of [0.24, 3.95, 8.8, 9.66]) B(-8.42, y, s, 1.39, 0.11, 1.27, 0xe8e2d3, plaster)
+    const edge = s > 1 ? -10.165 : -8.41
+    put(pier, edge, 4.86, s, 1.03, 9.72, 1.14, 0xe4dfd1, east, plaster)
+    B((edge - 10.45) * 0.5, 4.84, s, 10.45 + edge, 9.68, 0.88, white, plaster)
+    for (const y of [0.24, 3.95, 8.8, 9.66]) B(edge, y, s, 1.39, 0.11, 1.27, 0xe8e2d3, plaster)
   }
   grid(-8.48, 7.33, 3.17, 5.62, 4.32, 5, white)
   B(-9.34, 4.41, 3.17, 3.44, 0.81, 6.53, white, plaster)
@@ -242,11 +245,33 @@ export function southWalk(scene, kit, ctx, base) {
   grid(-4.97, 7.14, 3.12, 5.91, 4.37, 5)
   for (let i = 0; i <= 5; i++) B(-10.7 + 1.11 * i, 7.12, 6.44, 0.102, 4.53, 0.148, white, metal)
   for (const y of [5.03, 6.42, 7.78, 9.15]) B(-7.95, y, 6.48, 5.81, 0.087, 0.182, white, metal)
-  B(-7.95, 9.65, 3.12, 6.02, 0.79, 7.05, white, plaster)
+  B(-7.95, 9.94, 3.12, 6.02, 1.41, 7.05, white, plaster)
+  B(-7.95, 10.669, 6.47, 6.17, 0.131, 0.604, 0xcebfae, plaster)
+  for (const side of [-1, 1]) {
+    B(-7.95 + side * 2.738, 7.19, 6.47, 0.263, 4.47, 0.55, white, plaster)
+    B(-7.95 + side * 2.58, 7.19, 6.509, 0.047, 4.38, 0.318, 0x6c6f77, metal)
+  }
+  B(-7.95, 4.93, 6.61, 5.68, 0.082, 0.47, 0xab9d90, metal)
+  for (let j = 0; j < 6; j++) B(-10.13 + 0.844 * j, 3.934, 6.42, 0.16, 0.048, 0.179, 0xffdfb4, lit)
+
   B(-5.39, 4.66, 6.16, 0.66, 9.41, 0.74, white, plaster)
   B(-5.39, 2.03, 6.36, 0.72, 4.03, 0.59, 0x605950, plaster)
-  label(-7.92, 4.47, 6.83, 5.38, 0.786, 0, 'SEA GRILL', '#302b28', '#eee8dc')
-  label(-7.92, 9.66, 6.66, 5.45, 0.68, 0, 'UNDERWATER WORLD', '#214564', '#eee8dc')
+  // Frame the entrance below the aquarium bridge, behind the public walk.
+  // This is a recessed storefront; it does not cover the open strip below.
+  B(-8.12, 3.91, 3.081, 5.95, 0.148, 6.29, 0x594137)
+  B(-8.62, 3.82, 0.105, 4.61, 0.167, 0.415, 0x28221e)
+  for (let j = 0; j < 4; j++) {
+    const x = -10.114 + j * 1.117
+    B(x, 1.865, -0.071, 1.081, 3.722, 0.078, 0x343b40, ctx.road.pane)
+    B(x - 0.554, 1.876, 0.017, 0.073, 3.757, 0.095, 0x392c27, metal)
+    B(x, 3.801, 2.014, 0.128, 0.077, 0.142, 0xffda9d, lit)
+    B(x, 3.801, 4.558, 0.128, 0.077, 0.142, 0xffda9d, lit)
+  }
+  for (const y of [0.203, 2.534, 3.234]) B(-8.438, y, 0.029, 4.568, 0.076, 0.118, 0x524330, metal)
+  for (const x of [-8.549, -8.33]) B(x, 1.169, 0.15, 0.028, 0.688, 0.099, 0xc9aa7b, metal)
+  label(-7.92, 4.46, 6.842, 5.35, 0.84, 0, 'SEAGRILL', '#1b2227', '#f4f0e8')
+  label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
+  label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
   for (let i = 0; i < 5; i++)
     B(-8.72, 0.043 + i * 0.034, 3.26 - i * 0.055, 3.54 - 0.41 * i, 0.087, 4.21 - 0.36 * i, 0xb79976, plaster)
   for (const s of [1.13, 5.06]) {
@@ -356,6 +381,17 @@ export function southWalk(scene, kit, ctx, base) {
   shelters({ B, E, C, put, ball, matte, metal, trees: ctx.trees })
   kit.flush(scene, true)
   kit.frame(0, 0, 0)
+  // Two shorter fan-height palms sit in the raised bed across the
+  // carriageway. Keep them off the walk and clear of the centre sign.
+  for (const [s, h] of [
+    [14.88, 6.28],
+    [18.967, 4.67],
+    [30.32, 4.88],
+    [42.73, 5.86],
+  ]) {
+    const [x, z] = southAt(23.24, s)
+    kit.streetPalm(x, z, h, 0.478, true, base + 0.51, true, 1, true)
+  }
   for (const [u, s, h] of streetTrees) {
     const [x, z] = southAt(u, s)
     kit.streetPalm(x, z, h, 0.655, true, base + 0.026, true, 1, true)
@@ -444,6 +480,17 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       roofEnd = a === 55 ? 61.12 : b
     const span = roofEnd - roofStart,
       center = (roofStart + roofEnd) / 2
+    // Turnbuckles and clear folded weather curtains hang from the
+    // outside of the canvas. Leave the door in the middle of the run open.
+    for (let j = 0; j < span - 1.6; j += 1.8) {
+      const t = roofStart + j + 0.86
+      B(d + 0.078, 2.857, t, 0.102, 0.164, 1.742, 0x8ba1b5, glass)
+      for (const side of [-1, 1]) {
+        B(d + 0.122, 2.847, t + side * 0.631, 0.084, 0.212, 0.044, steel, metal)
+        B(d - depth * 0.5, 3.304, t + side * 0.83, depth, 0.067, 0.055, 0x413f41, metal, 0, 0, -0.104)
+      }
+      if (a === 39 || a === 55) B(d + 0.083, 2.547, t, 0.015, 0.584, 1.721, 0x9bb2c2, glass)
+    }
     const blue = a === 55 ? 0x164693 : 0x175499
     B(d - depth * 0.5, 3.51, center, depth + 0.484, 0.15, span, blue, undefined, 0, 0, -0.112)
     for (let j = 0; j < span - 0.08; j += 1.14) {
@@ -585,7 +632,22 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
       const left = s - 4.79,
         width = 14.45,
         center = left + width / 2
-      const finish = full ? 0xe6dccb : 0xf5f1e5
+      const finish = full ? 0xf5ede3 : 0xfafaf4
+      for (const side of [-1, 1]) {
+        const t = center + side * (width * 0.5 - 0.147)
+        B(24.003, 6.452, t, 0.379, 12.11, 0.244, finish, road.tile)
+        B(23.81, 6.482, t, 0.038, 12.03, 0.034, 0xb6ad9b)
+      }
+      B(24.143, 12.543, center, 0.711, 0.214, width, finish, road.tile)
+      B(23.981, 12.38, center, 0.369, 0.054, width, 0xb9ad9c)
+      if (!full) {
+        B(23.966, 4.38, s - 0.78, 0.967, 0.142, 8.094, 0xfffff4, road.tile)
+        for (const q of [-1, 1]) {
+          B(24.05, 2.423, s - 0.78 + q * 3.937, 0.611, 3.83, 0.296, 0xf4eede, road.tile)
+          for (let j = 0; j < 3; j++)
+            B(23.759, 2.411, s - 0.78 + q * (3.862 + j * 0.076), 0.064, 3.81, 0.047, 0x786857)
+        }
+      }
       B(24.93, 8.55, center, 1.48, 8.07, width, finish, road.tile)
       B(24.859, 4.52, center, 1.59, 0.14, width, 0x9e907c, road.tile)
       B(24.91, 12.58, center, 1.52, 0.106, width, 0xfffbed, road.tile)
@@ -605,7 +667,7 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
         label(24.101, 11.36, ad, 9.24, 1.58, west, 'B V L G A R I', '#36322f')
         for (let j = -3; j <= 3; j++) B(24.04, 2.01, ad + 1.78 * j, 0.044, 3.87, 0.022, 0xb5aa9a)
       } else {
-        label(24.107, 9.45, s - 0.78, 7.28, 1.84, west, 'TIFFANY & Co.', '#232021')
+        label(24.107, 9.45, s - 0.78, 7.46, 1.95, west, 'TIFFANY & CO.', '#232021')
         B(24.24, 2.14, ad, 0.304, 4.61, 6.49, 0xf3ecdc, road.tile)
       }
       for (const edge of [left, left + width]) B(24.1, 6.47, edge, 0.28, 12.07, 0.126, 0xe8e2d8, road.tile)
