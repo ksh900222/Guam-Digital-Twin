@@ -76,6 +76,30 @@ try {
     ]),
     [true, false, true, true],
   )
+  // The grotto spans a dry path and a parallel swimming lane. Both
+  // must remain passable when the edge stones and beds are regenerated.
+  assert(
+    await p.evaluate(async () => {
+      const { grottoWall } = await import('./hyatt-plan.js')
+      for (let i = 0; i <= 60; i++) {
+        const z = 193 + i * 0.1
+        if (
+          !pass(grottoWall(z) + 2.54, z, false) ||
+          pass(grottoWall(z), z, false) ||
+          pass(46, z, false) ||
+          !pass(46, z, true)
+        )
+          return false
+      }
+      // Walk out past the last pier towards the beach chairs.
+      for (let i = 0; i <= 22; i++) {
+        const z = 193 - i * 0.1
+        if (!pass(grottoWall(z) + 2.55 - 0.03 * i, z, false)) return false
+      }
+      return true
+    }),
+    'grotto ledge, wall and water',
+  )
   const results = await p.evaluate(() => window.runTours())
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {

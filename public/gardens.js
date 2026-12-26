@@ -2956,6 +2956,7 @@ export async function gardens(scene, u, kit) {
     explorable,
     slideBridge,
     inPool,
+    caustics: water.patch.map,
     allowed,
     height,
     reflect(renderer, camera) {

@@ -98,6 +98,9 @@ function inside(x, z, p) {
   }
   return hit
 }
+// The walking tour at 14:15 shows a continuous dry ledge under the arch.
+// The bank curves away from the water at the back of the opening.
+export const grottoWall = (z) => 32.1 + 1.18 * (z - 193)
 export const onBridge = (x, z) => x >= 40 && x <= 54 && Math.abs(z - 209) < 1.43
 export const wet = (x, z) =>
   x > 31 && x < 97 && z > 169 && z < 248 && !onBridge(x, z) && pools.some((p) => inside(x, z, p))
@@ -107,6 +110,8 @@ export const beds = [
   [31, 198],
   [35, 215],
   [31, 221],
+  [32.4, 226.55],
+  [31.3, 237.55],
   [26, 229],
   [32, 244],
   [40, 246],
@@ -256,7 +261,7 @@ export function access(x, z, coast, wade, free, objects) {
   if (x > 40 && x < 54 && Math.abs(z - 209) < 1.98) return onBridge(x, z)
   if (
     (x > 23 && x < 46.6 && z < 186.2) ||
-    (x > 37 && x < 57 && z > 193 && z < 199 && (!wade || Math.abs(x - 47) > 2.6))
+    (z > 192.8 && z < 199.3 && (Math.abs(x - grottoWall(z)) < 1.86 || (x > 49.4 && x < 55.3)))
   )
     return false
   if (wet(x, z)) return wade

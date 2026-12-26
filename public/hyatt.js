@@ -1,3 +1,6 @@
+import { finishes } from './hyatt-finishes.js'
+import { plants } from './hyatt-botany.js'
+import { reflections } from './hyatt-optics.js'
 import * as T from './three.module.min.js'
 import { coast, ground } from './shore.js'
 import { access, angle, at, deck, floor, lobby, local, wet, wings } from './hyatt-plan.js'
@@ -27,52 +30,8 @@ export function hyatt(scene, u, grounds, kit) {
     shininess: 87,
     specular: 0xc2ebff,
   })
-  const illuminated = new T.MeshLambertMaterial({ side: T.DoubleSide })
-  // Window spill from either side of the lobby, warm pools at the columns
-  // and a soft, view-dependent reflection of the high gridded windows.
-  illuminated.onBeforeCompile = (shader) => {
-    shader.uniforms.dimming = u.night
-    shader.fragmentShader =
-      'uniform float dimming;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-      vec3 eye=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
-      vec3 pos=cameraPosition-eye*length(vViewPosition)-vec3(128.,7.46,202.);
-      mat2 basis=mat2(.95533649,.29552021,-.29552021,.95533649);
-      vec2 q=basis*pos.xz;
-      float edge=min(abs(q.x),abs(32.-q.x));
-      float spill=exp(-.16*edge)*(1.-dimming);
-      float d=length(vec2(mod(q.x+2.,8.)-4.,abs(abs(q.y)-9.)-3.));
-      float light=exp(-.27*d*d);
-      vec3 N=inverseTransformDirection(normal,viewMatrix);
-      outgoingLight+=diffuseColor.rgb*(vec3(.72,.83,1.)*spill*.54+
-        vec3(1.,.63,.34)*(.08+.4*light+.029*dimming))*(.62+.38*abs(N.y));
-      float portico=exp(-.05*pow(max(0.,abs(q.x-39.)-6.),2.)-.084*pow(max(0.,abs(q.y)-6.),2.));
-      outgoingLight+=diffuseColor.rgb*vec3(1.,.71,.39)*dimming*portico*.39;
-      if(abs(pos.y)<.025&&N.y>.7){
-        float grain=sin(q.x*1.73+sin(q.y*3.)+.8*sin(q.x*.91+q.y*3.4));
-        outgoingLight*=.966+.027*grain+.012*sin(17.*grain+q.x);
-        vec2 tile=fract(q*vec2(.76,1.13));
-        vec2 seam=min(tile,1.-tile)/max(fwidth(q),vec2(.001));
-        outgoingLight*=.82+.18*smoothstep(.0,1.,min(seam.x,seam.y));
-        if(q.x>32.||q.x<0.||abs(q.y)>15.){
-          outgoingLight+=vec3(.048,.069,.088)*spill;
-        }
-        vec2 R=basis*(-eye.xz);
-        float t=(R.x<0.?-q.x:32.-q.x)/((abs(R.x)<.001)?.001:R.x);
-        vec2 pane=vec2(q.y+R.y*t,t*eye.y);
-        vec2 bar=abs(fract(pane/vec2(1.6,2.05))-.5);
-        float fade=step(.0,q.x)*step(q.x,32.)*step(abs(q.y),14.99)*smoothstep(0.,.7,t)*(1.-smoothstep(7.7,8.5,pane.y))*(1.-smoothstep(12.,15.,abs(pane.x)));
-        outgoingLight+=vec3(.64,.83,1.)*(.05+.35*(1.-dimming))*fade*
-          (1.-.71*smoothstep(.4,.52,max(bar.x,bar.y)))*pow(1.-eye.y,1.55);
-        outgoingLight*=.52+.48*smoothstep(.16,1.48,d);
-        outgoingLight*=.6+.4*smoothstep(1.03,2.42,length(q-vec2(22.5,0.)));
-        outgoingLight*=.68+.32*smoothstep(.1,1.75,abs(abs(q.y)-14.8));
-      }
-      #include <opaque_fragment>`,
-      )
-  }
+  const optics = reflections(u, grounds)
+  const illuminated = finishes(u, optics)
   // Three linked frontage planes. A continuous recessed stack, edge
   // piers, a central service core and shallow arches cap each bay.
   const levels = 13,
@@ -90,6 +49,13 @@ export function hyatt(scene, u, grounds, kit) {
     if (i !== 1) {
       block(10, 8, 0, 18, 16, w - 0.6, 0xbd9375)
       block(0.98, 9.55, 0, 0.16, 6.2, w - 0.7, 0x4c5654, 0, glass)
+      for (let j = 0; j < n; j++) {
+        const p = (j + 0.5) * pitch - w / 2
+        for (const d of [-1, 0, 1]) block(0.83, 9.55, p + d * pitch * 0.25, 0.13, 6.3, 0.088, timber)
+        block(0.8, 9.62, p, 0.16, 0.11, pitch, timber)
+        block(0.81, 12.06, p, 0.16, 0.18, pitch, timber)
+        block(0.83, 12.21, p, 0.13, 0.035, pitch * 0.89, 0xffd694, 0, glow)
+      }
       for (let j = 0; j <= n; j++) block(0.6, 9.3, j * pitch - w / 2, 0.89, 12.4, 0.58, ivory)
     }
     block(9.6, roof + 0.36, 0, 20, 0.79, w + 0.5, ivory)
@@ -120,7 +86,19 @@ export function hyatt(scene, u, grounds, kit) {
         block(2.45, y + 1.5, p, 0.14, 2.57, pitch - 0.24, 0x344249, 0, rooms)
         block(2.3, y + 1.4, p, 0.14, 2.74, 0.086, brass)
         for (const q of [-1, 1]) block(19.56, y + 1.5, p + q * 0.65, 0.11, 1.53, 1.05, 0x394452, 0, rooms)
-        block(0.11, y + 0.62, p, 0.08, 0.82, pitch - 0.18, 0x483930)
+        block(0.11, y + 0.62, p, 0.08, 0.82, pitch - 0.18, 0x433c36, 0, clear)
+        block(0.09, y + 0.28, p, 0.082, 0.066, pitch - 0.15, brass)
+        if (h < 5)
+          for (const d of [-1, 1])
+            block(
+              2.22,
+              y + 1.5,
+              p + d * pitch * 0.392,
+              0.086,
+              2.62,
+              0.41 + 0.23 * Math.sin(h * 11 + j * 8 + d),
+              0xc8bda8,
+            )
         for (const t of [-1, 0, 1]) block(0.036, y + 0.63, p + t * pitch * 0.255, 0.063, 0.89, 0.051, brass)
         block(0.08, y + 1.08, p, 0.11, 0.074, pitch, ivory)
       }
@@ -139,7 +117,7 @@ export function hyatt(scene, u, grounds, kit) {
     for (let j = 0; j < levels; j++)
       block(25.6, base + step * j + 1.45, z, 0.17, 1.47, 3.66, 0x293947, 0, rooms)
   }
-  block(17, 16, 0, 36, 1.1, 33, ivory)
+  block(17, 16.1, 0, 36, 0.96, 33, ivory)
   block(15, 4.43, 0, 38, 5.6, 33, sand)
   // Parking court extends along the right return. The opposite, shorter
   // roof is the event wing. Its public glazed gallery is built separately.
@@ -227,10 +205,14 @@ export function hyatt(scene, u, grounds, kit) {
     put(pole, -12.6, 14.98, z, 0.63, 0.46, 0.63, ivory)
     solid(-12.6, z, 0.8, 0.8)
   }
-  block(-6.8, 15.35, 0, 14.4, 0.76, 32, ivory)
+  block(-6.8, 15.35, 0, 14.4, 0.76, 32, ivory, 0, illuminated)
+  for (let i = -3; i <= 3; i++) {
+    block(-6.95, 14.81, 4 * i, 13.51, 0.35, 0.28, ivory, 0, illuminated)
+    for (const x of [-10, -6, -2]) put(pole, x, 14.93, 4 * i + 1.45, 0.11, 0.09, 0.11, 0xffedcd, 0, glow)
+  }
   block(-13.8, 15.54, 0, 0.48, 1.14, 32, 0xd3aa84)
   flush(scene, true)
-  const tools = { ...kit, origin, glow, clear, illuminated, solid }
+  const tools = { ...kit, ...plants(u, put), optics, origin, glow, clear, illuminated, solid }
   interior(scene, u, tools)
   courtyard(scene, u, tools)
   frame(0, 0, 0)
@@ -238,6 +220,7 @@ export function hyatt(scene, u, grounds, kit) {
   const zone = (x, z) => z > 197 || (z > 165 && x > 15) || (z > 151 && x > 125 && local(x, z)[0] > 0)
   return {
     ...grounds,
+    reflect: optics.reflect,
     allowed(x, z, px, pz, wade, level) {
       if (!zone(x, z)) return grounds.allowed(x, z, px, pz, wade, level)
       return access(x, z, coast(z), wade, false, objects)

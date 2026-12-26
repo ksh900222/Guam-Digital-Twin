@@ -1,3 +1,5 @@
+import { upholstery } from './hyatt-finishes.js'
+import { decor } from './hyatt-decor.js'
 import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
 import { lobby as Y, columns, seats } from './hyatt-plan.js'
@@ -6,7 +8,8 @@ import { printedMap } from './mobile-detail.js'
 // 01:55–02:14, 03:08–04:17 and 04:29–04:44 of the walking tour.
 // The camera cuts do not establish the length of either gallery.
 export function interior(scene, u, k) {
-  const { origin, put, block, pole, ball, cushion, flush, glow, clear, illuminated: lit, solid, broad } = k
+  const { origin, put, block, pole, flush, glow, clear, illuminated: lit, solid, broad } = k
+  const cushion = upholstery()
   const ivory = 0xfff6e5,
     bronze = 0x85674b,
     oak = 0x75432c,
@@ -55,6 +58,12 @@ export function interior(scene, u, k) {
   sign('HYATT   REGENCY', 46.57, 5.75, 0, 5.14, Math.PI / 2)
   slab(9, -0.28, 0, 47, 0.56, 31, 0xe1cdb5)
   slab(16, 8.22, 0, 32, 0.34, 31)
+  slab(29, 7.4, 15, 7, 1.49, 0.42)
+  slab(21, 6.31, -15, 6.22, 3.56, 0.42)
+  for (const z of [-5, 5]) {
+    slab(24, 7.85, z, 15, 0.28, 0.28, 0x664733)
+    block(24, Y + 7.7, z, 15, 0.026, 0.085, 0xffd5a1, 0, glow)
+  }
   // A two-storey grid at the arrival court. Both door axes stay open.
   for (const x of [0, 32]) {
     for (let j = -3; j <= 3; j++) {
@@ -102,7 +111,7 @@ export function interior(scene, u, k) {
       }
     }
   for (let i = 17; i < 32; i += 2.85) for (let j = -13; j < 14; j += 3.25) spot(i, 8.033, j)
-  for (const z of [-5, 5]) slab(24, 8.01, z, 15, 0.05, 0.16, black)
+
   // Check-in recessed under a bronze patterned screen. A lower ceiling
   // distinguishes the desk from the double-height waiting area.
   slab(11, 4, 14.91, 29.97, 8, 0.35, 0xddc5aa)
@@ -150,20 +159,7 @@ export function interior(scene, u, k) {
   for (let i = 0; i < 60; i++) {
     const x = 25.44 + (i % 10) * 0.54,
       y = 0.68 + Math.floor(i / 10) * 1.08
-    put(
-      ball,
-      x,
-      Y + y,
-      -14.5,
-      0.43,
-      0.79,
-      0.19,
-      [0x334720, 0x687c3b, 0x556a2c][i % 3],
-      0,
-      lit,
-      0,
-      Math.sin(i) * 0.5,
-    )
+    k.plant(x, Y + y - 0.52, -14.44, 0.48, 1.26, i, [0x52622d, 0x8f9a42, 0x4a7d35][i % 3])
   }
   sign('HYACTIVITIES', 28, 3, -14.23, 3.3)
   slab(21, -0.16, -28, 9, 0.32, 26, 0xe0cbbb)
@@ -196,20 +192,7 @@ export function interior(scene, u, k) {
     slab(11.74, 1.24, z, 1.11, 0.055, 2.87, bronze)
     block(12.3, Y + 1.25, z, 0.028, 0.55, 2.84, 0xb8e4ec, 0, clear)
     for (const h of [1.02, 1.27, 1.54]) {
-      block(12.21, Y + h, z, 0.043, 0.026, 2.85, 0xffcd80, 0, glow)
-      for (let j = -3; j <= 3; j++)
-        put(
-          ball,
-          12,
-          Y + h + 0.09,
-          z + j * 0.37,
-          0.19,
-          0.105,
-          0.165,
-          [0xdeb165, 0xc77734, 0xffdb9a][(j + 3) % 3],
-          j,
-          lit,
-        )
+      block(12.21, Y + h, z, 0.043, 0.026, 2.85, 0xeeba72, 0, glow)
     }
     for (const y of [1.7, 1.91]) slab(10.67, y, z, 0.87, 0.058, 3.08, bronze)
     slab(10.31, 2.72, z, 0.2, 1.12, 2.14, black)
@@ -219,6 +202,15 @@ export function interior(scene, u, k) {
     spot(12, 4.55, z, 0.15)
   }
   slab(21, 2.36, -41, 9, 4.75, 0.23, oak)
+  for (const z of [-16.8, -25.38]) {
+    slab(10.77, 0.85, z, 1.09, 1.7, 1.08, oak)
+    slab(11.19, 1.96, z, 0.262, 0.59, 0.93, black)
+    for (const t of [-1, 1]) {
+      round(11.4, 1.86, z + 0.24 * t, 0.066, 0.26, bronze)
+      round(10.95, 2.39, z + 0.24 * t, 0.165, 0.32, black)
+    }
+    slab(11.33, 2.15, z, 0.074, 0.062, 0.94, bronze)
+  }
   for (const z of [-16, -22, -28, -34, -40]) {
     slab(21, 4.26, z, 8.6, 0.25, 0.24, bronze)
     spot(21, 4.11, z, 0.16)
@@ -299,48 +291,18 @@ export function interior(scene, u, k) {
   round(22.5, 0.09, 0, 1.14, 0.18, black)
   round(22.5, 0.54, 0, 0.48, 0.85, bronze)
   round(22.5, 0.99, 0, 1.74, 0.19, 0x140f0e)
-  for (let i = 0; i < 5; i++) {
-    const t = i * 2.4,
-      x = 22.5 + 0.81 * Math.cos(t),
-      z = 0.81 * Math.sin(t)
-    const h = 1.9 + (i % 3) * 0.47
-    round(x, 1.26, z, 0.289, 0.38, 0x403939)
-    round(x, 1.1 + h / 2, z, 0.302, h, 0xcbe2db, clear)
-    for (let j = 0; j < 12; j++) {
-      const p = j * 2.4 + i,
-        dx = Math.sin(p) * 0.22,
-        dz = Math.cos(p) * 0.21,
-        top = 1.39 + h * (0.23 + 0.052 * j)
-      line([x, 1.38, z], [x + dx, top, z + dz], 0.014, 0x416431)
-      for (let k = 0; k < (lite ? 2 : 4); k++) {
-        const a = p + k * 1.57
-        put(
-          ball,
-          x + dx + 0.058 * Math.sin(a),
-          Y + top + 0.025 * Math.cos(a),
-          z + dz + 0.056 * Math.cos(a),
-          0.061,
-          0.042,
-          0.085,
-          [0xffbd45, 0xfffbed, 0xf693a7][i % 3],
-          a,
-          lit,
-          0.43,
-        )
-      }
-    }
-  }
+  decor(k, { line, slab, round, cushion })
   // Paired cafe tables leave the door-to-garden sightline open.
   for (const z of [-3.54, 3.54])
     for (const x of [4, 8.6]) {
       solid(x, z, 3.07, 2.32)
       round(x, 0.37, z, 0.23, 0.74, oak)
       round(x, 0.76, z, 0.77, 0.087, black)
-      round(x, 0.96, z, 0.144, 0.33, bronze)
+
       for (const side of [-1, 1]) {
         const a = x + side * 1.08
-        put(cushion, a, Y + 0.49, z, 0.79, 0.18, 0.81, 0xc5af91, 0, lit)
-        put(cushion, a + side * 0.31, Y + 0.91, z, 0.18, 0.77, 0.88, 0x5c493d, 0, lit)
+        put(cushion, a, Y + 0.49, z, 0.79, 0.18, 0.81, 0xc8ae86, 0, lit)
+        put(cushion, a + side * 0.31, Y + 0.91, z, 0.18, 0.77, 0.88, 0x557170, 0, lit)
         for (const d of [-0.35, 0.35]) {
           slab(a, 0.72, z + d, 0.75, 0.066, 0.065, oak)
           for (const e of [-0.29, 0.29]) slab(a + e, 0.36, z + d, 0.055, 0.72, 0.055, oak)
@@ -348,7 +310,7 @@ export function interior(scene, u, k) {
       }
     }
   for (const [x, z] of seats) {
-    slab(x, 0.015, z, 5, 0.026, 4.43, 0x93745a)
+    slab(x, 0.015, z, 5, 0.026, 4.43, 0x4b6265)
     for (const side of [-1, 1]) {
       const q = z + side * 1.56
       slab(x, 0.22, q, 3.5, 0.38, 0.89, 0x483328)
@@ -384,6 +346,7 @@ export function interior(scene, u, k) {
     for (const z of [-12, 12]) {
       round(x, 0.56, z, 0.53, 1.12, black)
       solid(x, z, 1.12, 1.12)
+      k.plant(x, Y + 1, z, 0.77, 1.51, x)
       broad(x, Y + 1, z, 3.2, x)
     }
   flush(scene, false, 0, lite)

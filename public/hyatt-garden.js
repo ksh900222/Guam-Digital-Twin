@@ -1,7 +1,9 @@
+import { limestone, pavilion, borders } from './hyatt-court.js'
+import { basinField, lagoonWater, poolLevel, fountainLevel } from './hyatt-optics.js'
 import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
 import { ground } from './shore.js'
-import { at, local, lobby, deck, beds, pools, terrace, stairs, floor, wet } from './hyatt-plan.js'
+import { grottoWall, at, local, lobby, deck, beds, pools, terrace, stairs, floor, wet } from './hyatt-plan.js'
 
 const { sin, cos, PI, hypot, atan2 } = Math
 
@@ -17,40 +19,6 @@ function surface(outline, holes, material, y, scene) {
   return mesh
 }
 
-function water(u) {
-  const material = new T.MeshPhongMaterial({ color: 0x329997, shininess: 90, specular: 0xddddff })
-  material.onBeforeCompile = (s) => {
-    s.uniforms.tide = u.clock
-    s.uniforms.sparkle = u.froth
-    s.uniforms.dim = u.night
-    s.fragmentShader =
-      'uniform float tide,dim;uniform sampler2D sparkle;\n' +
-      s.fragmentShader
-        .replace(
-          '#include <normal_fragment_maps>',
-          `
-      #include <normal_fragment_maps>
-      vec3 site=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
-      vec2 uvW=site.xz;
-      vec2 offset=vec2(.018,-.012)*tide;
-      vec2 wave=texture2D(sparkle,uvW*.079+offset).rg-texture2D(sparkle,uvW.yx*.134-offset).gr;
-      wave+=.15*sin(4.3*uvW.xy+tide*2.+sin(uvW.yx*2.5));
-      normal=normalize(normal+mat3(viewMatrix)*vec3(wave.x,0.,wave.y)*.23);
-      float focus=texture2D(sparkle,uvW*.24+.064*wave+offset*.4).r;
-      diffuseColor.rgb*=.69+focus*focus*1.65;`,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `
-      float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      outgoingLight=mix(outgoingLight,vec3(.36,.58,.68)*(1.-dim),edge*.65);
-      outgoingLight+=vec3(.01,.12,.154)*dim*(.66+focus*focus);
-      #include <opaque_fragment>`,
-        )
-  }
-  return material
-}
-
 export function courtyard(scene, u, k) {
   const {
     origin,
@@ -58,7 +26,6 @@ export function courtyard(scene, u, k) {
     frame,
     block,
     beam,
-    ball,
     pole,
     flush,
     palm,
@@ -67,7 +34,7 @@ export function courtyard(scene, u, k) {
     fern,
     umbrella,
     solid,
-    canopy,
+    plant,
     glow,
     illuminated: lit,
   } = k
@@ -75,12 +42,15 @@ export function courtyard(scene, u, k) {
     ivory = 0xffe8c5,
     cap = 0xe5c8a6,
     dark = 0x42342c
+  const { rock, weathered } = limestone(u)
+  const bank = basinField()
   const stone = new T.MeshLambertMaterial({ color: 0xdbc7af })
   stone.onBeforeCompile = (s) => {
+    s.uniforms.distanceMap = { value: bank }
     s.uniforms.grain = u.wet
     s.uniforms.dimming = u.night
     s.fragmentShader =
-      'uniform sampler2D grain;uniform float dimming;\n' +
+      'uniform sampler2D grain,distanceMap;uniform float dimming;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -103,11 +73,22 @@ export function courtyard(scene, u, k) {
       float path=exp(-.097*dot(row,row))*(1.-smoothstep(65.,88.,P.x));
       float basin=exp(-.008*dot(fountain,fountain));
       outgoingLight+=dimming*diffuseColor.rgb*(.017+vec3(1.,.56,.28)*.295*path+vec3(.08,.14,.21)*basin);
+      float ambient=exp(-.07*pow(min(distance(P,vec2(51.,240.)),distance(P,vec2(63.,199.))),2.));
+      float wet=texture2D(distanceMap,(P-vec2(16.,164.))/96.).r;
+      float shore=1.-smoothstep(.04,.32,wet);
+      float grain2=texture2D(grain,P*.95).r;
+      outgoingLight*=(.85+.29*grain2)*(1.-.26*shore*(.5+n));
+      float cave=(1.-smoothstep(1.7,4.1,abs(P.y-196.)))*(1.-smoothstep(6.,10.,abs(P.x-41.5)));
+      outgoingLight*=1.-.57*cave;
+      vec2 trail=vec2(P.x-38.31-1.18*(P.y-196.),abs(P.y-196.)-1.65);
+      outgoingLight+=dimming*diffuseColor.rgb*vec3(.55,.32,.14)*exp(-.26*dot(trail,trail));
+      float bridge=exp(-.4*pow(abs(abs(P.y-209.)-1.6),2.)-.51*pow(abs(mod(P.x-38.25,3.5)-1.75),2.))*step(40.,P.x)*step(P.x,54.);
+      outgoingLight+=diffuseColor.rgb*dimming*vec3(1.,.61,.32)*bridge*.41;
+      outgoingLight+=diffuseColor.rgb*dimming*(vec3(1.,.58,.25)*(.47*ambient+.24*basin+.045)+vec3(.05,.19,.25)*shore);
       #include <opaque_fragment>`,
         )
   }
-  const blue = water(u),
-    rockEdge = new T.IcosahedronGeometry(1, 1)
+  const blue = lagoonWater(u, k.optics, bank)
   surface(terrace, pools, stone, deck, scene)
   frame(0, 0, 0)
   // Raised terrace with a single sand access, aligned to the bridge.
@@ -141,12 +122,12 @@ export function courtyard(scene, u, k) {
     block(17.5, 3.62, 209 + dir * 2.31, 9, 0.1, 0.25, ivory)
   }
   for (const p of pools) {
-    surface(p, [], blue, deck - 0.115, scene)
+    surface(p, [], blue, poolLevel, scene).layers.set(2)
     p.forEach(([x, z], i) => {
       const [a, b] = p[(i + 1) % p.length]
-      if (z > 186 && z < 206 && x < 57 && i % 2 === 0) {
+      if (z > 186 && z < 206 && x < 57 && (z < 189 || z > 200 || x > 48) && i % 2 === 0) {
         put(
-          rockEdge,
+          rock,
           x,
           deck + 0.19,
           z,
@@ -155,10 +136,11 @@ export function courtyard(scene, u, k) {
           0.83,
           i % 3 ? 0xd1bfab : 0xa59b8a,
           i,
-          undefined,
+          weathered,
           0.4 * i,
         )
-        bush(x + (x < 47 ? -1 : 1), deck - 0.05, z, 10, i)
+        const px = x + (x < 47 ? -1.18 : 1.18)
+        if ((z < 192 || x > 49) && !wet(px, z)) plant(px, deck, z, 0.92, 1.02 + 0.32 * sin(i), i)
       }
       block(
         (x + a) / 2,
@@ -177,11 +159,17 @@ export function courtyard(scene, u, k) {
     const x = 40 + i * 0.5,
       y = arch(x),
       rise = arch(x + 0.5) - y
-    block(x + 0.25, y + rise * 0.5 - 0.16, 209, 0.54, 0.32, 3.65, cap, 0, lit, 0, atan2(rise, 0.5))
+    block(x + 0.25, y + rise * 0.5 - 0.16, 209, 0.519, 0.32, 3.65, 0xffffff, 0, stone, 0, atan2(rise, 0.5))
     for (const z of [207.39, 210.61]) {
       put(pole, x, y + 0.46, z, 0.093, 0.96, 0.093, ivory)
       block(x + 0.25, y + 0.97 + rise * 0.5, z, 0.55, 0.18, 0.36, ivory, 0, lit, 0, atan2(rise, 0.5))
-      if (i % 7 === 0 || i === 27) block(x, y + 0.55, z, 0.43, 1.1, 0.43, ivory)
+      put(pole, x, y + 0.88, z, 0.133, 0.088, 0.133, ivory)
+      put(pole, x, y + 0.112, z, 0.131, 0.148, 0.131, ivory)
+      if (i % 7 === 0 || i === 27) {
+        block(x, y + 0.55, z, 0.43, 1.1, 0.43, ivory)
+        block(x, y + 1.11, z, 0.54, 0.089, 0.54, ivory)
+        block(x, y + 0.42, z + Math.sign(209 - z) * 0.224, 0.16, 0.069, 0.025, 0xffdc95, 0, glow)
+      }
     }
   }
   // Fountain basin, four low wings and a central plume, tour 11:55.
@@ -191,7 +179,7 @@ export function courtyard(scene, u, k) {
     [16, 8],
   ]) {
     block(-35, deck + 0.27, 0, w, 0.55, d, ivory)
-    block(-35, deck + (w === 12 ? 0.555 : 0.553), 0, w - 0.62, 0.065, d - 0.62, 0xadeffe, 0, blue)
+
     for (const side of [-1, 1]) {
       if (w === 16) block(-35 + (side * w) / 2, deck + 0.56, 0, 0.46, 0.22, d + 0.32, ivory)
       else for (const q of [-1, 1]) block(-35 + (side * w) / 2, deck + 0.56, q * 6, 0.46, 0.22, 4.27, ivory)
@@ -199,6 +187,27 @@ export function courtyard(scene, u, k) {
       else for (const q of [-1, 1]) block(-35 + q * 7, deck + 0.56, (side * d) / 2, 2.43, 0.22, 0.46, ivory)
     }
   }
+  const rim = [
+    [-6, -8],
+    [6, -8],
+    [6, -4],
+    [8, -4],
+    [8, 4],
+    [6, 4],
+    [6, 8],
+    [-6, 8],
+    [-6, 4],
+    [-8, 4],
+    [-8, -4],
+    [-6, -4],
+  ]
+  surface(
+    rim.map(([x, z]) => at(x - 35, z)),
+    [],
+    blue,
+    fountainLevel,
+    scene,
+  ).layers.set(2)
   for (let j = 0; j < stairs; j++) {
     const y = deck + ((lobby - deck) * (j + 1)) / stairs
     block(-24 + ((j + 0.5) * 10) / stairs, (deck + y) / 2, 0, 10 / stairs + 0.008, y - deck, 8.5, cap)
@@ -223,6 +232,8 @@ export function courtyard(scene, u, k) {
   const jets = new T.BufferGeometry(),
     data = []
   for (let i = 0; i < 1460; i++) data.push(((i * 1171) % 1460) / 1460, ((i * 71) % 509) / 509, i * 2.39996)
+  for (let i = 0; i < 12; i++)
+    for (let j = 0; j < 84; j++) data.push(j / 84, 1.5 + (j % 7) * 0.003, (i * PI) / 6)
   jets.setAttribute('position', new T.Float32BufferAttribute(data, 3))
   const spray = new T.Points(
     jets,
@@ -235,6 +246,11 @@ export function courtyard(scene, u, k) {
       float a=fract(position.x+t*(.39+.09*position.y));
       float r=.09+.24*a*a+position.y*.28;
       float y=4.*a*(1.-a)*(3.3+1.38*position.y);
+      if(position.y>1.){
+        a=fract(position.x+t*.94);
+        r=.65+2.2*a;
+        y=4.*a*(1.-a)*(.91+position.y-1.5);
+      }
       vec4 v=modelViewMatrix*vec4(r*cos(position.z),y,r*sin(position.z),1.);
       gl_Position=projectionMatrix*v;
       gl_PointSize=clamp(.064*h*projectionMatrix[1][1]/max(.1,-v.z),1.,31.);
@@ -264,6 +280,7 @@ export function courtyard(scene, u, k) {
       for (const b of [-1, 1])
         put(pole, x + a * r * 0.618, deck + 1.53, z + b * r * 0.618, 0.136, 3.14, 0.136, ivory)
     if (z !== 251) {
+      pavilion(k, x, z, r)
       block(x, deck + 0.56, z, r, 1.12, r * 0.86, dark)
       block(x, deck + 1.16, z, r + 0.52, 0.12, r * 0.9, ivory)
     }
@@ -294,38 +311,100 @@ export function courtyard(scene, u, k) {
     solid(...local(x, z), 3.55, 3.36)
   }
   frame(0, 0, 0)
-  // Rock overhang at the river bend leaves the central bridge open.
-  // A planted canopy over the limestone, with varied rock faces at the waterline.
-  const rock = new T.IcosahedronGeometry(1, 1)
-  for (let i = 0; i < 45; i++) {
-    const x = 43 + 10 * sin(i * 0.53),
-      z = 189 + 11 * cos(i * 0.53)
-    if (x < 44 || z > 198) continue
-    put(rock, x, deck + 0.51, z, 1.91, 1.4 + 0.7 * sin(i), 1.64, 0x91826f, i, undefined, i * 0.6)
+  // The old chapel bounds the far bank. Keep the planting behind
+  // the coping, out of both the dry ledge and the swim lane.
+  for (let j = 0; j < 14; j++) {
+    const x = 33 + j * 1.06,
+      z = 185.65 - 0.19 * Math.max(0, x - 42)
+    plant(x, deck, z, 1.23, 1.63 + 0.56 * cos(j), j)
+    bush(x, deck - 0.13, z, 12.4, j)
+    if (j % 3 === 1) broad(x, deck, z, 5.33, j)
+    if (j % 4 === 0) palm(x, z, 6.7 + sin(j), 0.72, false, deck - 0.2)
   }
-  for (let j = 0; j < 13; j++) {
-    if (j % 2 === 0) {
-      const h = deck + 3.9 + 0.77 * sin((j * PI) / 12)
-      put(canopy, 43 + j * 0.69, h, 195.83, 1.63, 0.74 + 0.2 * cos(j), 2.14, j % 3 ? 0x456026 : 0x66883c, j)
-      broad(43 + j * 0.69, h, 196.94, 2.5, j)
+  for (const z of [194.35, 197.65]) {
+    const x = grottoWall(z) + 2.67
+    put(pole, x, deck + 2.64, z, 0.103, 0.56, 0.103, dark)
+    put(pole, x, deck + 2.35, z, 0.145, 0.067, 0.145, 0xffdfaa, 0, glow)
+    put(pole, x, deck + 2.4, z, 0.19, 0.062, 0.19, dark)
+  }
+  // A low, layered limestone ceiling spans both the pool and its dry
+  // western margin. No loose rocks or shrubs on the path through it.
+  for (let row = 0; row < 4; row++) {
+    const z = 193.55 + row * 1.59,
+      west = grottoWall(z),
+      east = 51.88 + 0.42 * sin(row)
+    for (const side of [west, east]) {
+      for (let i = 0; i < 4; i++) {
+        const j = i + row * 5
+        put(
+          rock,
+          side + 0.13 * sin(j * 2),
+          deck + 0.37 + i * 0.93,
+          z,
+          side === west ? 1.51 : 2.02,
+          1.02,
+          side === west ? 1.01 : 1.51,
+          i % 2 ? 0x9b8b73 : 0x897962,
+          side === west ? -0.86 : 0,
+          weathered,
+          0.07 * sin(j),
+          0.06 * cos(j),
+        )
+      }
     }
-    const t = (j * PI) / 12
-    put(
-      rock,
-      47 + 4.8 * cos(t),
-      deck + 3.36 * sin(t) + 0.24 * cos(12 * t),
-      196 + 0.33 * sin(j),
-      1.41 + 0.61 * cos(2 * t),
-      1.24,
-      2.23,
-      [0xb6a795, 0xa39179, 0x8b8276][j % 3],
-      j,
-      undefined,
-      0.51 * j,
-      j * 2.1,
-    )
+    for (let j = 0; j <= 10; j++) {
+      const f = j / 10,
+        x = west + f * (east - west),
+        h = deck + 3.14 + 0.76 * sin(PI * f)
+      const t = row * 11 + j
+      put(
+        rock,
+        x,
+        h,
+        z + 0.16 * sin(t * 8),
+        1.66,
+        1.03 + 0.14 * cos(t),
+        1.64,
+        [0x776858, 0x9f917c, 0x847764][t % 3],
+        t,
+        weathered,
+        0.094 * sin(t),
+        0.16 * cos(t),
+      )
+      if ((j + row) % 2 === 0) {
+        plant(x, h + 0.69, z, 1.33, 1.07 + 0.25 * cos(j), t)
+        bush(x, h + 0.39, z, 9.8, t)
+      }
+      if (row === 3) {
+        fern(x, h + 0.35, z + 0.84, 4.4, t)
+        plant(x, h + 0.17, z + 1.12, 0.78, 0.69, t, 0x567925)
+      }
+    }
+  }
+  for (let i = 0; i < 13; i++) {
+    const x = 51.65 + 1.48 * sin(i * 0.42),
+      z = 187 + i * 1.08
+    put(rock, x, deck + 0.53, z, 1.54, 1.13 + 0.35 * sin(i), 1.51, 0x95856a, i, weathered)
+    if (i % 2 === 0) broad(x, deck + 1.12, z, 3.55, i)
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = 51.4 + i * 0.57,
+      z = 199.7 + 0.54 * sin(i)
+    plant(x, deck, z, 1.03, 1.06 + 0.33 * cos(i), i, 0x577928)
+    if (i % 2 === 1) fern(x, deck, z, 5.15, i)
   }
   flush(scene, true)
+  // Screen the rear of the pool bar with a second, lower planting line.
+  for (let j = 0; j < 13; j++) {
+    const x = 36 + 2.4 * j,
+      z = 250 + 0.67 * sin(3.65 * j)
+    bush(x, deck - 0.12, z, 11.4 + cos(j), j)
+    plant(x, deck, z, 1.34, 1.46 + 0.43 * sin(j), j)
+    if (j % 3 === 1) {
+      palm(x, z, 8.7 + 2.1 * sin(j), 0.87, false, deck - 0.14)
+      solid(...local(x, z), 1.52, 1.52)
+    }
+  }
   const clumps = [
     [20, 189],
     [22, 197],
@@ -343,7 +422,7 @@ export function courtyard(scene, u, k) {
     [103, 194],
     [100, 185],
     [116, 241],
-    [40, 202],
+    [36.9, 202],
     [54, 188],
     [32, 188],
     [53, 201],
@@ -375,7 +454,7 @@ export function courtyard(scene, u, k) {
     const y = q > 0 ? lobby + 0.25 : deck
     palm(x, z, 8 + 3.7 * (1 + sin(i * 3.83)), 0.98, false, y - 0.16, false, 0.97, false, 1, 1, 0.63)
     solid(q, v, 1.68, 1.68)
-    put(canopy, x, y + 0.23, z, 1.29, 0.64, 1.28, 0x506820, i)
+    plant(x, y, z, 1.47, 1.61, i, i % 3 ? 0x567c25 : 0x8c9d42)
     for (let j = 0; j < (lite ? 5 : 9); j++) {
       const a = i * 8 + j * 2.4,
         d = 0.82 + (1.45 * (j % 3)) / 2
@@ -414,37 +493,11 @@ export function courtyard(scene, u, k) {
       palm(a, b, 10.9 + 2.84 * sin(q), 1, false, deck - 0.26)
       for (let n = 0; n < 8; n++) {
         const [c, d] = at(q + sin(n * 2.4) * 2.5, sign * (15.35 + cos(n * 2.4) * 1.1))
-        put(
-          canopy,
-          c,
-          deck + 0.63,
-          d,
-          1.57,
-          1.05 + sin(n) * 0.49,
-          1.49,
-          [0x50752f, 0x34572a, 0x6d8a32][n % 3],
-          n,
-        )
+        plant(c, deck, d, 1.7, 2.1 + sin(n) * 0.63, n, 0x426421)
+        if (n % 2) broad(c, deck, d, 5.3, n)
       }
     }
     solid(-35.2, sign * 8.92, 17.8, 1.03)
-    for (let j = 0; j < 31; j++) {
-      const [p, r] = at(-43.6 + j * 0.56, sign * 8.92)
-      bush(p, deck - 0.12, r, 4.75 + sin(j), j)
-      put(ball, p, deck + 0.56, r, 0.56, 0.56, 0.54, 0x3e641d, j)
-      for (let i = 0; i < 3; i++)
-        put(
-          ball,
-          p + 0.29 * sin(i + j),
-          deck + 1.04 + 0.09 * cos(i + 2 * j),
-          r + 0.35 * cos(i + j),
-          0.071,
-          0.064,
-          0.064,
-          i % 2 ? 0xd34924 : 0xffae3b,
-          j,
-        )
-    }
     for (const q of [-23.46, -42.4]) {
       const [p, r] = at(q, sign * 6.77)
       broad(p, deck - 0.04, r, 4.45, q)
@@ -455,5 +508,6 @@ export function courtyard(scene, u, k) {
       fern(x, lobby - 0.19, z, 5.4, j)
     }
   }
+  borders(k)
   flush(scene, true)
 }
