@@ -33,6 +33,12 @@ for (const [engine, device] of [[webkit, 'iPhone 14'], [chromium, 'Pixel 7']]) {
     await ready(false)
     const state = () => p.evaluate(async () => (await import('./main.js')).state())
     const start = await state()
+    // An unrelated tab's in-flight launch is not a renderer failure here.
+    await p.evaluate(() => {
+      const key = 'tumon:starting:' + location.pathname
+      sessionStorage.removeItem(key)
+      localStorage.setItem(key, JSON.stringify({ entry: 'other', time: Date.now(), mode: 'safe' }))
+    })
     assert(!requests.some(file => file.startsWith('s-')))
     // An intentional reload must not be treated as an interrupted launch.
     await p.reload({ waitUntil: 'domcontentloaded' })
@@ -72,6 +78,19 @@ for (const [engine, device] of [[webkit, 'iPhone 14'], [chromium, 'Pixel 7']]) {
     await p.goto(url + '&safe=1&trace=1&quality=high', { waitUntil: 'domcontentloaded' })
     await ready(true)
     assert.equal((await state()).ray, 0)
+    await p.tap('#pace')
+    await p.tap('#settings')
+    assert.match(await p.innerText('#phoneMode'), /일반 모드/)
+    await Promise.all([p.waitForURL(u => !u.searchParams.has('safe')), p.tap('#phoneMode')])
+    await ready(false)
+    assert.equal((await state()).pace, 2)
+    assert.equal((await state()).utc, start.utc)
+    assert.equal(await p.inputValue('#quality'), '.7')
+    assert(await p.isEnabled('#quality'))
+    assert.equal(new URL(p.url()).searchParams.get('place'), 'beach')
+    await p.tap('#settings')
+    await Promise.all([p.waitForURL(u => u.searchParams.get('safe') === '1'), p.tap('#phoneMode')])
+    await ready(true)
     // A blocked storage API must not prevent a manual recovery launch.
     await p.addInitScript(() => {
       for (const key of ['sessionStorage', 'localStorage']) {

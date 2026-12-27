@@ -1,9 +1,11 @@
+import { compactSurfaces } from './mobile-detail.js'
+import { marataFloor, marataViews } from './marata-plan.js'
 import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
-import { lite, safe, offerRetry } from './render-profile.js'
+import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
 import {boutiqueTours,boutiqueViews,boutiqueAngles} from './boutique-plan.js'
@@ -103,6 +105,7 @@ canvas.dataset.hdr = String(hdr)
 canvas.dataset.lite = String(lite)
 canvas.dataset.safe = String(safe)
 const grounds = await resorts(scene, u)
+if (lite) compactSurfaces(scene)
 await gardenLights(scene, u, site.bridges)
 lightThroughClouds(scene, u)
 camera.layers.enable(2)
@@ -175,7 +178,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews,marataViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -216,7 +219,9 @@ const arrivalStart=avenueStart+avenueViews.length
 const insideStart=arrivalStart+arrivalViews.length
 const gardenStart=insideStart+insideViews.length
 const roadShopStart=gardenStart+gardenViews.length
+const marataStart=roadShopStart+shopViews.length
 const tours = {
+  ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,v[7]])),
   ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,v[7]])),
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
   ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,v[7]])),
@@ -524,7 +529,7 @@ function aerial(enable) {
       yaw=Math.PI/2
       pitch=-1.46
     }
-    if (corridor(x,z) || shopFloor(x,z)!=null) {
+    if (corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null) {
       overhead.position.set(x,Math.max(94,58/camera.aspect),z+8)
       yaw=0
       pitch=-1.47
@@ -721,6 +726,7 @@ function teleport(i) {
       ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
+      ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,68])),
       ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,69])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
@@ -953,11 +959,26 @@ $('audio').onclick = async () => {
 }
 let paceFactor = 1
 const paceButton = $('pace')
-paceButton.onclick = () => {
-  paceFactor = paceFactor === 8 ? 1 : paceFactor * 2
+function setPace(value) {
+  paceFactor = value
   paceButton.lastElementChild.textContent = paceFactor + '×'
   paceButton.classList.toggle('fast', paceFactor > 1)
   paceButton.setAttribute('aria-label', '이동 속도 ' + paceFactor + '배')
+}
+paceButton.onclick = () => setPace(paceFactor === 8 ? 1 : paceFactor * 2)
+const requestedPace = Number(query.get('pace'))
+if ([2, 4, 8].includes(requestedPace)) setPace(requestedPace)
+if (lite) {
+  $('phoneMode').hidden = $('phoneHint').hidden = false
+  $('phoneMode').textContent = safe ? '일반 모드 다시 시도' : '안전 모드로 전환'
+  $('phoneHint').textContent = safe
+    ? '선택한 장소에서 절약 화질로 다시 열어요. 안정적으로 열리면 화질을 높일 수 있어요.'
+    : '끊김이 심하면 선택한 장소를 더 적은 메모리로 다시 열어요.'
+  $('phoneMode').onclick = () => {
+    const id = Number(document.querySelector('[data-place][aria-current]')?.dataset.place)
+    const place = Object.keys(landmarks).find(key => landmarks[key] === id)
+    switchPhoneMode(place, paceFactor)
+  }
 }
 window.onkeydown = (e) => {
   if ((e.target === $('findPlace') || e.target === $('subArea')) && (e.code !== 'Escape' || e.isComposing)) return
@@ -1117,7 +1138,7 @@ function render(now) {
       dx = (a - x) * move
       dz = (b - z) * move
       if (guide) {
-        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
         const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
         yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
         pitch +=

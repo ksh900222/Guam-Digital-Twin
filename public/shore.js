@@ -370,18 +370,23 @@ export async function shore(scene) {
     #include <opaque_fragment>`,
         )
   }
+  // The 16 near-water tiles have different vertices but identical
+  // topology. Reuse a single element buffer on memory-limited phones.
+  const indicesBySize = new Map()
   function grid(nx, nz, position, sand = false) {
     if (lite) {
       // PlaneGeometry builds JS arrays for normals and UVs even though
       // the water uses only position, and sand computes UVs in world space.
       const count = (nx + 1) * (nz + 1)
       const vertices = new Float32Array(3 * count)
-      const indices = count > 65535 ? new Uint32Array(6*nx*nz) : new Uint16Array(6*nx*nz)
+      const key = nx + '/' + nz
+      const shared = indicesBySize.get(key)
+      const indices = shared ? null : count > 65535 ? new Uint32Array(6*nx*nz) : new Uint16Array(6*nx*nz)
       let offset = 0
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
         const a = j * (nx + 1) + i, b = a + nx + 1
         vertices.set(position(i / nx, j / nz), 3*a)
-        if (i === nx || j === nz) continue
+        if (shared || i === nx || j === nz) continue
         indices[offset++] = a
         indices[offset++] = b
         indices[offset++] = a+1
@@ -390,7 +395,8 @@ export async function shore(scene) {
         indices[offset++] = a+1
       }
       const g = new T.BufferGeometry()
-      g.setIndex(new T.BufferAttribute(indices, 1))
+      g.setIndex(shared || new T.BufferAttribute(indices, 1))
+      if (!shared) indicesBySize.set(key, g.index)
       g.setAttribute('position', new T.BufferAttribute(vertices, 3))
       if (sand) g.computeVertexNormals()
       return g

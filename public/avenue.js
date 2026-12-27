@@ -234,6 +234,7 @@ export function roadside(scene, k) {
     [288, 299],
   ]) {
     for (let t = a; t < b; t += 3.72) {
+      if (Math.abs(t - 202) < 8.5) continue
       verge(south, t, -16.73)
       B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
       for (let i = 0; i < 3; i++) {

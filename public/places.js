@@ -15,6 +15,7 @@ const groups = [
 function category(i, key) {
   if (key.startsWith('db-')) return ['beach', '현관과 승하차장']
   if (key.startsWith('hyatt-')) return ['hyatt', '하얏트 리젠시']
+  if (key.startsWith('marata-')) return ['road', '마라타 거리와 두짓타니']
   if (key.startsWith('r14-shop-')) return ['road', '길가 매장과 실내']
   if (key.startsWith('r14-')) return ['road', '큰길 주요 지점']
   if (i >= 648) return ['road', '두짓타니 진입로']

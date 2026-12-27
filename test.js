@@ -1,3 +1,4 @@
+import {marataViews} from './public/marata-plan.js'
 import {shopViews,shopFloor} from './public/shop-plan.js'
 import {avenueViews,corridor,roadFloor,section,north,south,junctionHeight,drive,crest} from './public/route14-plan.js'
 import {hyattViews, insideViews, gardenViews, floor as hyattFloor} from './public/hyatt-plan.js'
@@ -234,7 +235,15 @@ try {
       assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
       continue
     }
-    const shopView=shopViews[i-placeCount+shopViews.length]
+    const marataStart = placeCount - marataViews.length
+    const marataView = marataViews[i - marataStart]
+    if (marataView) {
+      const [key,,x,z] = marataView
+      const v = await read()
+      assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
+      continue
+    }
+    const shopView=shopViews[i-marataStart+shopViews.length]
     if (shopView) {
       const [key,,x,z]=shopView, v=await read()
       const h=shopFloor(x,z) ?? roadFloor(corridor(x,z))

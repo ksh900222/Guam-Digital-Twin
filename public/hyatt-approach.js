@@ -87,6 +87,10 @@ export function arrivalCourt(scene, k) {
       if (side < 0) ends.reverse()
       edge(mat, col, ...ends, first, last)
     }
+    // A continuous raised crossing carries the original hotel footpath
+    // across the Marata branch, at the same grade as drive.sample().
+    if (side < 0)
+      band(k.paving, 0xefe5d4, r => [r.half, curb(r.i)], r => [r.half + 2.67, curb(r.i)], 0, 48)
     // The left kerb opens onto the parking branch. Past the fork the
     // sidewalk and the broad lawn run along one undivided carriageway.
     const verge =
@@ -95,7 +99,7 @@ export function arrivalCourt(scene, k) {
             [0, 21],
             [24, 48],
           ]
-        : [[0, 48]]
+        : [[0, 6], [10, 48]]
     for (const [first, last] of verge) {
       const strip = (m, col, a, b) =>
         band(
@@ -108,7 +112,7 @@ export function arrivalCourt(scene, k) {
         )
       strip(plaster, 0x849644, [2.63, () => -0.02], [19, () => -0.68])
       strip(plaster, 0xb9ab93, [2.66, () => -0.23], [2.66, curb])
-      strip(k.paving, 0xefe5d4, [0, curb], [2.67, curb])
+      if (side > 0) strip(k.paving, 0xefe5d4, [0, curb], [2.67, curb])
       strip(plaster, 0xd5c3ac, [-0.08, () => -0.055], [-0.08, curb])
       strip(plaster, 0xeadac4, [-0.08, curb], [0.16, curb])
       strip(plaster, 0xaaa096, [-0.39, () => 0.005], [-0.08, () => 0.005])
@@ -168,7 +172,7 @@ export function arrivalCourt(scene, k) {
   }
   // Continuous trimmed hedge on the inside of the bend. Stay outside
   // the 2.6 m paving and taper down before the next crossing.
-  for (let i = 3; i <= 8; i++) {
+  for (let i = 3; i <= 5; i++) {
     here(i, -drive.rows[i].half - 1.4)
     for (const side of [-1, 1]) {
       for (let j = 0; j < 2; j++) {
@@ -191,6 +195,7 @@ export function arrivalCourt(scene, k) {
   flush(scene, true)
   for (const side of [-1, 1]) {
     for (let i = 4; i < 44; i++) {
+      if (side < 0 && i >= 6 && i <= 10) continue
       if (side === 1 && i >= 18 && i <= 26) continue
       const r = drive.rows[i]
       here(i, side * (r.half + 3.29))

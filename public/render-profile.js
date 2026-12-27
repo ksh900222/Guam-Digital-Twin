@@ -12,6 +12,19 @@ export const lite = override === '1' || (override !== '0' && phone)
 // a reload. Fall back to local storage if WebKit also discarded the tab state.
 const key = 'tumon:starting:' + globalThis.location?.pathname
 const now = Date.now()
+// A reload in a second tab must not consume this tab's recovery record.
+// Keep the token with the navigation entry, independently of WebKit's
+// session storage. It is not added to URLs shared with other visitors.
+function entryId() {
+  if (!lite || typeof history === 'undefined') return
+  try {
+    if (history.state?.tumonEntry) return history.state.tumonEntry
+    const id = now + '-' + Math.random().toString(36).slice(2)
+    history.replaceState({ ...history.state, tumonEntry: id }, '')
+    return id
+  } catch { /* An embedded viewer may not expose the history API. */ }
+}
+const entry = entryId()
 function stores() {
   const result = []
   for (const name of ['sessionStorage', 'localStorage']) {
@@ -28,6 +41,7 @@ function interrupted() {
       // A fresh tab may be opened while another tab is still loading.
       if (!reload && store !== window.sessionStorage) continue
       const last = JSON.parse(store.getItem(key))
+      if (last?.entry && entry && last.entry !== entry) continue
       if (last && now >= last.time && now - last.time < 90000) return last.mode
     } catch { /* Ignore malformed or inaccessible records. */ }
   }
@@ -39,7 +53,7 @@ export const textureRoot = safe ? 'assets/s-' : lite ? 'assets/m-' : 'assets/'
 
 export function markLaunch() {
   if (!lite) return
-  const record = JSON.stringify({ time: now, mode: safe ? 'safe' : 'normal' })
+  const record = JSON.stringify({ entry, time: now, mode: safe ? 'safe' : 'normal' })
   const storage = stores()
   for (const store of storage) {
     try { store.setItem(key, record) } catch { /* Quota exceeded. */ }
@@ -57,6 +71,36 @@ export function markLaunch() {
   window.addEventListener('tumon-ready', () => setTimeout(clear, 15000), { once: true })
 }
 
+function clearLaunch() {
+  for (const store of stores()) {
+    try {
+      const last = JSON.parse(store.getItem(key))
+      if (!entry || !last?.entry || entry === last.entry) store.removeItem(key)
+    } catch { /* Storage may be disabled. */ }
+  }
+}
+
+// Switch asset sets only on a user action and a fresh page load. A crash
+// during a manual retry will still engage the normal recovery circuit.
+export function switchPhoneMode(place, pace) {
+  const url = new URL(location.href)
+  const p = url.searchParams
+  p.set('lite', '1')
+  if (safe) {
+    p.delete('safe')
+    p.set('quality', 'low')
+    p.delete('trace')
+  } else p.set('safe', '1')
+  if (place) p.set('place', place)
+  p.delete('auto')
+  p.delete('look')
+  p.set('pace', pace)
+  p.set('time', document.querySelector('#time span').textContent)
+  p.set('speed', document.getElementById('speed').value)
+  clearLaunch()
+  location.replace(url.href)
+}
+
 export function offerRetry(message) {
   const url = new URL(location.href)
   url.searchParams.set('lite', '1')
@@ -64,11 +108,7 @@ export function offerRetry(message) {
   const link = document.createElement('a')
   link.href = url.href
   link.textContent = lite ? '안전 모드로 열기' : '경량 모드로 다시 열기'
-  link.onclick = () => {
-    for (const store of stores()) {
-      try { store.removeItem(key) } catch { /* Storage disabled. */ }
-    }
-  }
+  link.onclick = clearLaunch
   const loading = document.getElementById('loading')
   loading.replaceChildren(message, link)
   loading.hidden = false

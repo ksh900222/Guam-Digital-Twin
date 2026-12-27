@@ -1,5 +1,6 @@
 // CC0 sedan, SUV and minivan from Mint. Source slugs and offline conversion
 // are in tools/pack-cars.js. Share buffers and textures across the hotels.
+import { hotelLoop } from './hotel-loop.js'
 import { motorLanes } from './motor-lanes.js'
 import { textureRoot, lite } from './render-profile.js'
 import * as T from './three.module.min.js'
@@ -120,8 +121,9 @@ export async function traffic(u, put) {
 // Keep moving instances out of the static shadow atlas and district index.
 // The vehicle textures, vertices and indices are shared with parked vehicles.
 function movingFleet(u, fleet, shadow, shade) {
-  const lanes = motorLanes(),
-    count = lanes.reduce((n, l) => n + l.cars.length, 0)
+  const lanes = motorLanes()
+  lanes.push(hotelLoop(lanes[1]))
+  const count = lanes.reduce((n, l) => n + l.cars.length, 0)
   const draw = [],
     dummy = new T.Object3D(),
     sphere = new T.Sphere(new T.Vector3(), 3.1)
@@ -201,7 +203,7 @@ function movingFleet(u, fleet, shadow, shade) {
         dummy.updateMatrix()
         mesh.setMatrixAt(j, dummy.matrix)
         mesh.setColorAt(j, colors[a.color])
-        const fade = Math.min(1, (range - distance) / 18, a.s / 11, (l.length - a.s) / 11)
+        const fade = Math.min(1, (range - distance) / 18, l.loop ? 1 : Math.min(a.s, l.length - a.s) / 11)
         state.setXYZ(j, a.wheel / [0.32, 0.36, 0.39][a.kind], a.brake ? 1 : 0, fade)
         dummy.position.y += 0.02
         dummy.scale.set(3.06 * fade, 1, 6.06 * fade)

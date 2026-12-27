@@ -185,6 +185,32 @@ export function thaniRoad(scene, u, kit) {
     '#ffbc17',
     '#2a201b',
   )
+  // The white service wing steps up behind the screen. Its horizontal
+  // return joins the angled bay above the G opening, not the traffic island.
+  block(117.4, 8.72, 80.39, 24.86, 9.4, 6.47, 0xf4f0e4)
+  block(115.8, 13.45, 80.42, 22.01, .27, 6.78, ivory)
+  block(124.56, 13.19, 79.62, 3.74, 4.67, 7.66, 0xf5f2e8)
+  block(125.8, 2.17, 81.29, 7.91, 4.38, 5.76, 0xece7d9)
+  for (let i=0; i<7; i++) {
+    const x = 107.02 + 3.27*i
+    block(x, 11.18, 83.71, 1.74, 1.55, .14, 0x37474c, 0, metal)
+    block(x, 11.18, 83.8, .061, 1.55, .093, bronze)
+    block(x, 11.14, 83.79, 1.79, .063, .12, bronze)
+    block(x, 10.37, 83.8, 1.94, .083, .32, ivory)
+  }
+  block(116.8, 4.24, 84.95, 22.22, .45, 3.47, bronze)
+  block(116.8, 8.64, 84.76, 22.22, .22, 3.27, 0x623d2e)
+  for(let i=0;i<=44;i++) {
+    const x=105.8+i*.496
+    block(x,6.44,86.54,.089,4.47,.11,0x593624)
+    if(i%4===0) {
+      block(x,6.44,86.65,.126,4.47,.15,0x774630)
+      block(x,3.98,85.43,.39,.045,.28,0xffddb4,0,lamp)
+    }
+  }
+  for(let j=0;j<16;j++) block(116.78,4.51+j*.258,86.47,22.16,j<3?.23:.073,.13,0x8a5537)
+  for(let j=0;j<6;j++) block(127.81,6.44,83.65+j*.53,.125,4.39,.106,bronze)
+  for(let j=0;j<16;j++) block(127.77,4.51+j*.258,85.01,.124,j<3?.23:.071,2.95,0x8a5537)
   // Covered edge and low stone walk opposite the entrance wall.
   block(114.35, 2.01, 83.18, 18.3, 4.03, 2.17, 0x936649)
   block(114.42, 4.18, 83.55, 19.14, 0.38, 5.25, ivory)
@@ -236,13 +262,13 @@ export function thaniRoad(scene, u, kit) {
   }
 
   streetEnd(kit, { line, post, lamp, road: tar, label })
-  upperDrive(kit, { lamp, surface: tar })
+  upperDrive(kit, { lamp, surface: tar, u })
   elephantGarden(u, kit, { label, round, lamp, y0 })
   flush(scene, true)
   frame(0, 0, 0)
 }
 
-function upperDrive(kit, { lamp, surface }) {
+function upperDrive(kit, { lamp, surface, u }) {
   const { put, block, palm, bush } = kit
 
   function band(a, ha, b, hb, color, mat = surface, first = 0, end = ascent.length - 1) {
@@ -297,9 +323,25 @@ function upperDrive(kit, { lamp, surface }) {
     color: 0x96aeb9,
     emissive: 0x192129,
   })
+  // Interior light is visible through the low glazing. Keep the two
+  // storeys above the canopy dark and preserve the dark metal frames.
+  const portal = glass.clone()
+  portal.emissive.set(0xffcd90)
+  portal.onBeforeCompile = shader => {
+    shader.uniforms.dusk = u.night
+    shader.fragmentShader = 'uniform float dusk;\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        float y = (cameraPosition - (vec4(vViewPosition,0.)*viewMatrix).xyz).y;
+        float sill = smoothstep(8.45,9.1,y)*(1.-smoothstep(11.95,12.84,y));
+        float band = .5+.5*cos(y*6.);
+        totalEmissiveRadiance *= .014 + (.075+.67*dusk)*sill*(.77+.23*band);
+      `
+    )
+  }
   for (let j = -10; j <= 10; j++) {
     const z = j * 1.43
-    block(0.192, 8.55, z, 0.089, 8.54, 1.37, 0xb8ccd7, 0, glass)
+    block(0.192, 8.55, z, 0.089, 8.54, 1.37, 0xb8ccd7, 0, Math.abs(j)<6 ? portal : glass)
     block(0.274, 8.55, z + 0.71, 0.186, 8.71, 0.081, black)
     if (j % 4 === 0) {
       block(0.63, 8.48, z + 0.71, 0.83, 8.93, 0.789, ivory)
@@ -318,6 +360,19 @@ function upperDrive(kit, { lamp, surface }) {
       if (j % 3 === 0) block(0.719, y, z + 1.284, 0.59, 3.24, 0.449, ivory)
     }
   }
+  // Double set of recessed sliding leaves under the porte cochere.
+  block(0.665, 6.39, 0, .71, 4.17, 8.41, bronze)
+  for (const side of [-1, 1]) {
+    for (let j=0;j<3;j++) {
+      const z = side * (.62+1.29*j)
+      block(1.03, 6.33, z, .14, 3.56, 1.24, j===0?0x2a3538:0x4e636a, 0, portal)
+      block(1.13, 6.33, z+side*.61, .082, 3.56, .063, black)
+      block(1.117, 5.53, z, .038, .097, 1.24, 0xc8b798)
+    }
+    block(1.16, 5.54, side*.14, .072, .67, .061, sand)
+    block(1.38, 8.31, side*2, 1.18, .22, 4.16, bronze)
+    block(1.89, 8.19, side*2, .074, .027, 3.92, 0xffda9f, 0, lamp)
+  }
   for (const h of [4.68, 7.65, 9.68, 12.81]) block(0.28, h, 0, 0.16, 0.108, 30, black)
   for (let j = -5; j <= 5; j++) {
     const x = 0.87 + 1.16 * (j + 5)
@@ -325,6 +380,10 @@ function upperDrive(kit, { lamp, surface }) {
     for (const z of [-5, -2, 2, 5]) block(x, 9.806, z, 0.21, 0.018, 0.21, 0xffe3b9, 0, lamp)
   }
   for (const z of [-7.06, 7.06]) block(6.58, 10.06, z, 13.4, 0.782, 0.331, ivory)
+  for(const z of [-5.57,0,5.57]){
+    block(7.1,9.785,z,9.75,.055,.23,0x422c20)
+    block(7.1,9.747,z,9.57,.025,.115,0xffe3ac,0,lamp)
+  }
   block(13.21, 10.06, 0, 0.36, 0.782, 14.45, ivory)
   block(13.404, 9.97, 0, 0.04, 0.145, 14.46, bronze)
   for (const z of [-5.94, 5.94]) {
@@ -393,15 +452,17 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
           m,
         )
       }
-      slab(4.68, 1.89, 0.073, 0.48, 0xcfc3ae)
-      slab(3.69, 0.162, 0.076, 0.22, i % 10 < 3 ? 0xb3462f : 0x9a9082)
-      slab(3.33, 0.083, 0.018, 0.02, ivory)
-      if (k > 0) {
-        slab(0, 7.34, 0, 0.79, 0x747071, road)
-        if (i % 3 === 0) slab(0, 0.098, 0.015, 0.019, 0xe1b367)
+      if ((k < 0 || i >= 11) && x < (k < 0 ? 226 : 223)) {
+        slab(4.68, 1.89, 0.073, 0.48, 0xcfc3ae)
+        slab(3.69, 0.162, 0.076, 0.22, i % 10 < 3 ? 0xb3462f : 0x9a9082)
+        slab(3.33, 0.083, 0.018, 0.02, ivory)
       }
+      if (k > 0 && i < 38) {
+        slab(0, 7.34, 0, 0.79, 0x747071, road)
+      }
+      if ((k > 0 && i < 13) || x > (k<0?222:219)) continue
       slab(7.48, 3.69, 0.029, 1.58, 0x5d7929)
-      if (i % 4 === 0) {
+      if (i % 4 === 0 && x < 218) {
         const verge = feeder(x) + 8.47 * k
         palm(x, verge, 6.2 + 1.1 * cos(i * 1.45 + k), 0.87, false, h - 1.19, true, 1, false, 1, 1, 0.2)
         for (let j = 0; j < 4; j++)

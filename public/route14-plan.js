@@ -44,6 +44,7 @@ export const south = {
   crossings: [93, 188, 258],
   trees: [84, 117, 132, 147, 163, 178, 211, 225, 240, 249, 286, 297],
 }
+export const driveway = t => (t >= 98 && t < 110) || (t >= 195 && t < 209) || (t >= 257 && t < 283)
 export function section(r, t) {
   const i = r.knots.findIndex((p) => p[0] >= t)
   const index = i < 0 ? r.knots.length - 1 : Math.max(1, i)
@@ -349,7 +350,7 @@ export function roadFloor({ r, d, t, h, part, w }) {
     if (part === 'hill' && d < -9.55 && t < 19 && t > 10) return h - 0.115
     return h - 0.16 * Math.min(1, Math.max(0, (w + 0.18 - Math.abs(d)) / 0.36))
   }
-  if (r === south && d < -9.55 && ((t >= 98 && t < 110) || (t >= 257 && t < 283))) return h - 0.082
+  if (r === south && d < -9.55 && driveway(t)) return h - 0.082
   const side = Math.max(0, Math.min(1, (Math.abs(d) - r.half) * 3))
   const ramp = r.crossings.some((a) => Math.abs(t - a) < 2.2)
   return h - 0.16 + 0.16 * side * (ramp ? Math.min(1, Math.max(0, Math.abs(d) - r.half - 1)) : 1)

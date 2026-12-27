@@ -225,6 +225,22 @@ section button {
   right: 0;
   min-width: 116px;
 }
+#phoneMode {
+  width: 100%;
+  justify-content: center;
+  min-height: 38px;
+  background: #30534f;
+  color: #cefff4;
+  font-size: 13px;
+  border-radius: 10px;
+}
+#phoneHint {
+  color: #c7d9e2;
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 6px 8px 10px;
+  word-break: keep-all;
+}
 #options {
   right: 34px;
   top: 88px;

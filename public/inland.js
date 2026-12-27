@@ -1,3 +1,4 @@
+import { marataFloor } from './marata-plan.js'
 import {storefronts} from './shop-plan.js'
 import {
   drive,
@@ -213,6 +214,8 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
         return T.MathUtils.lerp(height, original, T.MathUtils.smoothstep(border, 0, 14))
       }
     }
+    const marata = marataFloor(x,z,7)
+    if (marata != null) return Math.min(original,marata-.37)
     // Feather the road cut beyond the two landscaped verges.
     if (x > 145 && x < 350 && z > 150 && z < 348) {
       const q = drive.sample(x, z, 28)
@@ -488,6 +491,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
   }
   // Skip only the crowns that overhang the hotel approach. Keep their RNG draws.
   const approachClearing = (x, z) =>
+    marataFloor(x,z,10) != null ||
     corridor(x, z, 19) ||
     (x > 107 && x < 171 && z > 78 && z < 151) ||
     (x >= 171 && x < 235 && Math.abs(z - feeder(x)) < 13)

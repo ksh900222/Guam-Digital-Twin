@@ -1,3 +1,5 @@
+import { buildMarata } from './marata.js'
+import { marataFloor } from './marata-plan.js'
 import { lotFrame, shopFloor } from './shop-plan.js'
 import { buildShops } from './shops.js'
 import { lite, safe } from './render-profile.js'
@@ -23,6 +25,7 @@ import {
   section,
   median,
   corridor,
+  driveway,
   roadPass,
   roadFloor,
 } from './route14-plan.js'
@@ -46,8 +49,9 @@ export function route14(scene, u, hotels, kit) {
   junction(scene, k)
   roadside(scene, k)
   arrivalCourt(scene, k)
+  buildMarata(scene,k)
   k.finish()
-  // Parked on the feeder road only. The four through lanes run in traffic.js.
+  // Parked by the northern feeder road.
   k.frame(161, 7.09, -114, -Math.atan2(0.8, 0.6))
   k.car(1, -22, 0, -23, 2.09, 0x146093)
   k.car(0, -16.2, 0, -26.6, 2.09, 0xaab2b4)
@@ -60,19 +64,19 @@ export function route14(scene, u, hotels, kit) {
       const floor = shopFloor(x, z)
       if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
-      return q ? roadPass(q) : hotels.allowed(x, z, ...args)
+      return q ? roadPass(q) : marataFloor(x,z) != null || hotels.allowed(x, z, ...args)
     },
     explorable(x, z, ...args) {
       const floor = shopFloor(x, z)
       if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
-      return q ? roadPass(q) : hotels.explorable(x, z, ...args)
+      return q ? roadPass(q) : marataFloor(x,z) != null || hotels.explorable(x, z, ...args)
     },
     height(x, z, level) {
       const floor = shopFloor(x, z)
       if (floor != null) return floor
       const q = corridor(x, z)
-      return q ? roadFloor(q) : hotels.height(x, z, level)
+      return q ? roadFloor(q) : marataFloor(x,z) ?? hotels.height(x, z, level)
     },
   }
 }
@@ -161,7 +165,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [110, 215.2, 220.8, 257, 258, 283] : []),
+      ...(r === south ? [98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : []),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -173,7 +177,7 @@ function street(scene, r, k) {
     band(0, a, b, 2 * W, 1, -0.16, 0x555457, k.asphalt)
     if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
-      const drive = side < 0 && r === south && ((t >= 98 && t < 110) || (t >= 257 && t < 283))
+      const drive = side < 0 && r === south && driveway(t)
       const back = drive && t < 130 ? 9 : 6
       band(
         side * (W + back / 2),
@@ -199,7 +203,7 @@ function street(scene, r, k) {
         band(side * (W + 4.1), a, b, 4, 0.159, 0, r === north && t > -21 ? 0xf2ebe1 : 0xe1ad77, paving)
       if (split) band(side * 1.22, a, b, 0.18, 0.16, -0.009, 0xcbb08a)
       if (!cross) {
-        band(side * (W - 0.31), a, b, 0.108, 0.009, -0.148, 0xd9d2c6, k.plaster)
+        if (!drive) band(side * (W - 0.31), a, b, 0.108, 0.009, -0.148, 0xd9d2c6, k.plaster)
         band(side * (split ? 1.45 : 0.17), a, b, 0.122, 0.009, -0.148, gold)
       }
     }

@@ -357,7 +357,10 @@ export function regions(scene, renderer, u, grounds) {
       if (street && !blocked) {
         const behind = box.max.x < 111 && box.max.y < 20 && box.max.z < 274 && box.min.z > -130
         const distant = d > 190 && box.max.y < 21 && mesh.userData.span < 22
-        if ((behind && d > 52) || distant || (r.tiny && d > 74) || (r.room && d > 64) ||
+        // The two G-level openings give a direct view through the podium
+        // from the approach. Keep the walls beyond them in this sightline.
+        const throughGate = x < 196 && z > 76 && z < 120 && box.max.z > 81 && box.min.z < 112
+        if ((behind && !throughGate && d > 52) || distant || (r.tiny && d > 74) || (r.room && d > 64) ||
             (d > 24 && u.streetBlocks?.hidden(box))) blocked = true
       }
       if (!blocked && thani && !r.room && x > 58 && box.max.x < 57.3) {

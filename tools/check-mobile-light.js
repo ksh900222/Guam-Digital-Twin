@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { unpackGrid } from '../public/mobile-grids.js'
 // Grid seams, floor isolation and outer edges on the phone profile.
 import assert from 'node:assert/strict'
 import { roomTiles } from '../public/room-tiles.js'
-import { gardenVolume } from '../public/garden-volume.js'
+import { gardenVolume, gardenLayout } from '../public/garden-volume.js'
 
 const garden = new Uint8Array(160 * 368 * 32 * 4)
 for (let i = 0; i < garden.length; i++) garden[i] = (i * 13 + Math.floor(i / 640)) % 251
@@ -13,6 +15,12 @@ for (let z = 0; z < 64; z++) for (let j = 0; j < 186; j++) {
   const dst = (z * 186 + j) * 640
   assert.deepEqual(image.data.subarray(dst, dst + 640), garden.subarray(src, src + 640))
 }
+
+const asset = name => readFileSync(new URL('../public/assets/' + name + '.bin', import.meta.url))
+const compressed = new Blob([asset('m-garden-gi-delta')]).stream()
+const packed = await unpackGrid(compressed, 160, 160 * 368 * 32, gardenLayout)
+assert.equal(gardenVolume(packed, true).image.data, packed)
+assert.deepEqual(packed, gardenVolume(asset('garden-gi'), true).image.data)
 
 const tiles = roomTiles()
 tiles.add(8, 2, 5, 16, .5, -.25, 0, 1)

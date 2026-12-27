@@ -138,3 +138,25 @@ export function mobileDetail(scene, stats) {
 export function nextStage() {
   return new Promise(resolve => setTimeout(resolve, 0))
 }
+
+// Static geometry has finished modelling by this point, before any GL upload.
+// Preserve positions, custom data, wrapped UVs and all animation buffers.
+export function compactSurfaces(scene) {
+  const seen = new WeakSet()
+  scene.traverse(({geometry:g}) => {
+    if (!g || seen.has(g) || g.attributes.position?.count < 512) return
+    seen.add(g)
+    for (const key of ['normal','uv']) {
+      const a = g.attributes[key]
+      if (!a || a.usage !== T.StaticDrawUsage || a.isInterleavedBufferAttribute ||
+          a.normalized || !(a.array instanceof Float32Array)) continue
+      const signed = key === 'normal'
+      const values = a.array
+      if (values.some(v => v > 1 || v < (signed ? -1 : 0))) continue
+      const integers = signed ? new Int16Array(values.length) : new Uint16Array(values.length)
+      const scale = signed ? 32767 : 65535
+      for (let i = 0; i < values.length; i++) integers[i] = Math.round(values[i] * scale)
+      g.setAttribute(key,new T.BufferAttribute(integers,a.itemSize,true))
+    }
+  })
+}

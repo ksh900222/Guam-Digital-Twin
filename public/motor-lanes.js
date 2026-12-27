@@ -52,6 +52,7 @@ function lane(side, outer, index) {
   for (let i = 1; i <= 32; i++) add(arc(9.55 + d, (bend * i) / 32), 4.1)
   const exit = length
   for (let t = 1; t < 78; t++) add(southAt(9.55 + d, t), 4.1)
+  const startSouth = length
   end(south)
 
   const forward = side < 0
@@ -85,7 +86,7 @@ function lane(side, outer, index) {
     car.yaw = Math.atan2(b.x - a.x, b.z - a.z)
     car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z))
   }
-  const cars = []
+  const cars = [], merging = []
   const count = outer ? 6 : 8
   for (let i = 0; i < count; i++) {
     const seed = i + index * 11
@@ -106,7 +107,11 @@ function lane(side, outer, index) {
     for (let i = 0; i < count; i++) {
       const car = cars[i],
         lead = cars[(i + 1) % count]
-      const clearance = ((lead.s - car.s + length) % length) - 6.65
+      let clearance = ((lead.s - car.s + length) % length) - 6.65
+      for (const other of merging) {
+        const gap = other.roadS - car.s
+        if (gap > 0) clearance = Math.min(clearance, gap - 6.65)
+      }
       const bendDist = Math.max(0, turn - along(car.s), along(car.s) - exit)
       let target = Math.min(
         car.cruise,
@@ -144,7 +149,7 @@ function lane(side, outer, index) {
       pose(car)
     }
   }
-  return { cars, length, stops, step, sample }
+  return { cars, length, stops, step, sample, merging, startSouth }
 }
 
 export function motorLanes() {

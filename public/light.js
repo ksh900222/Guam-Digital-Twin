@@ -1,5 +1,5 @@
 import { loadGrid } from './mobile-grids.js'
-import { gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
+import { gardenLayout, gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
 import { lite, safe } from './render-profile.js'
 import { foot as northFoot, axis as northAxis, top as northTop, kiosk as poolDesk } from './ochre-plan.js'
 import { waterfall, flume, smallSlide, towelStand } from './layout.js'
@@ -390,7 +390,7 @@ export async function gardenLights(scene, u, bridges) {
   // full-size decode or the two-section repacking step.
   const transport = safe
     ? new T.Data3DTexture(await loadGrid('s-garden-gi', 80, 80 * 184 * 16), 80, 184, 16)
-    : gardenVolume(await loadGrid('garden-gi', 160, 160 * 368 * 32))
+    : gardenVolume(await loadGrid('garden-gi', 160, 160 * 368 * 32, gardenLayout))
   transport.magFilter = transport.minFilter = T.LinearFilter
   transport.needsUpdate = true
   u.transport = { value: transport }
