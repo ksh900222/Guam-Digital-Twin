@@ -1,3 +1,4 @@
+import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
@@ -173,7 +174,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -210,7 +211,9 @@ const playStart = hotelStart + hotelViews.indexOf(splashViews[0])
 const isletStart = hotelStart + hotelViews.indexOf(courtShots[0])
 const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
 locations($('places'), hotelViews, hotelStart)
+const arrivalStart=avenueStart+avenueViews.length
 const tours = {
+  ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
   ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,v[7]])),
   ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,v[7]])),
   ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
@@ -708,6 +711,7 @@ function teleport(i) {
   specialFov =
     {
       ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,72])),
+      ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
@@ -1085,7 +1089,7 @@ function render(now) {
     dx = (a - x) * move
     dz = (b - z) * move
     if (guide) {
-      const look = corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+      const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
       const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
       pitch +=

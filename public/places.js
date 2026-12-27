@@ -13,6 +13,7 @@ const groups = [
 // The original cameras have stable numeric identities. Group contiguous
 // photo studies without changing the route or URL associated with each one.
 function category(i, key) {
+  if (key.startsWith('db-')) return ['beach', '현관과 승하차장']
   if (key.startsWith('hyatt-')) return ['hyatt', '하얏트 리젠시']
   if (key.startsWith('r14-')) return ['road', '큰길 주요 지점']
   if (i >= 648) return ['road', '두짓타니 진입로']

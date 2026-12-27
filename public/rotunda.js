@@ -1,3 +1,4 @@
+import {arrivalDoors,streetHall,pickup,gallery} from './beach-arrival.js'
 import { pavingMap } from './mobile-detail.js'
 import {southWalk} from './south-walk.js'
 import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
@@ -78,8 +79,8 @@ export function beachCourt(scene, kit, panel, u) {
      vec3 reveal=mix(vec3(.055,.054,.048),vec3(.67,.62,.52),column)*(.88-.81*skyDark);
      if(length(rel)<7.1)env=mix(reveal,env,open*(1.-column));
      float rim=pow(1.-abs(dot(incoming,reflected-incoming))*.5,3.);
-     outgoingLight=outgoingLight*.34+env*(.53+rim*.37);
-     diffuseColor.a=.32+rim*.27;
+     outgoingLight=outgoingLight*.27+env*(.74+rim*.34);
+     diffuseColor.a=.43+rim*.24;
      #include <opaque_fragment>`,
       )
   }
@@ -112,16 +113,18 @@ export function beachCourt(scene, kit, panel, u) {
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-     float t=tile.x*7.+tile.y*13.+tile.z*7.;
+     vec3 q=tile*vec3(10.,21.,10.);
+     float t=dot(q,vec3(.7,.56,.6))+sin(1.08*q.y+sin(1.6*q.x+.7*q.z))*2.+.8*sin(4.6*q.x+2.2*q.y+3.5*q.z);
      float f=sin(t+sin(1.84*t+tile.y*9.)+sin(3.67*t+tile.x*3.));
-     diffuseColor.rgb*=.86+.21*f+.12*sin(7.*t+f)+.13*sin(3.*t+tile.z*11.);`,
+     diffuseColor.rgb*=.88+.18*f+.19*sin(5.*t+f)+.14*sin(2.*t+tile.z*11.);
+     diffuseColor.rgb+=.13*smoothstep(.45,.93,f);`,
       )
   }
   for (let i = 0; i < n; i++) {
     const [x, z] = pillars[i],
       a = PI / 2 - bayAngle * i
     box(x, 4.13, z, 0.54, 8.26, 0.63, white, soft, a)
-    box(x, 0.608, z, 0.607, 1.216, 0.693, 0xbfb6a0, stone, a)
+    box(x, 0.608, z, 0.607, 1.216, 0.693, 0xc9c6b6, stone, a)
     box(x, 1.224, z, 0.632, 0.039, 0.707, pearl, soft, a)
     const [lx, lz] = rim(i, R - 0.37)
     box(lx, 3.055, lz, 0.146, 0.481, 0.139, bronze, metal, a)
@@ -144,15 +147,11 @@ export function beachCourt(scene, kit, panel, u) {
     if (i === 0 || i === 9) {
       for (const t of [-1.514, 1.514]) bay(t, 1.471, 0.18, 0.073, 0.072, pearl, metal, -0.055)
       // Two independent pairs of entrance doors tangent to the drum.
-      for (const t of [-1.81, -1.05, 0, 1.05, 1.81]) bay(t, 1.94, 0.083, 3.89, 0.127, ink, metal)
-      for (const y of [0.062, 2.54, 2.94, 3.85])
-        bay(0, y, span - 0.4, y === 2.54 ? 0.178 : 0.097, 0.146, ink, metal)
-      for (const j of [-1, 1]) {
-        bay(j * 0.528, 1.295, 0.961, 2.312, 0.035, 0x718ea2, glass)
-        bay(j * 1.442, 1.257, 0.702, 2.269, 0.034, 0x5c899f, glass)
-        bay(j * 0.534, 0.153, 0.993, 0.19, 0.118, 0x52463f, metal)
-        bay(j * 0.107, 1.24, 0.038, 0.575, 0.102, 0xa9906e, metal, -0.116)
-        for (const y of [0.974, 1.506]) bay(j * 0.107, y, 0.041, 0.044, 0.147, bronze, metal, -0.072)
+      for (const t of [-1.81,-1.05,1.05,1.81]) bay(t,1.94,.083,3.89,.127,ink,metal)
+      for (const y of [2.54,2.94,3.85]) bay(0,y,span-.4,y===2.54?.178:.097,.146,ink,metal)
+      for (const j of [-1,1]){
+        bay(j*1.442,1.257,.702,2.269,.034,0x5c899f,glass)
+        bay(j*1.442,.079,.734,.158,.108,ink,metal)
       }
       bay(0, 3.403, span - 0.5, 0.84, 0.041, 0x528496, glass)
       bay(0, 2.789, span - 0.42, 0.35, 0.11, 0x2e2a2a)
@@ -199,20 +198,6 @@ export function beachCourt(scene, kit, panel, u) {
     const [x, z] = rim(j / 2, 2.42)
     lamp(x, 7.66, z)
   }
-  // Shallow interior visible through both pairs, stopping at the existing wing.
-  box(134.071, 1.95, Z, 1.148, 3.96, 8.28, 0x36302d)
-  box(136.15, -0.075, Z, 4.02, 0.136, 8.45, pearl)
-  for (let j = -3; j <= 3; j++) {
-    box(134.85, 1.76, Z + j * 1.02, 0.105, 3.62, 0.078, bronze, metal)
-    box(135.26, 3.459, Z + j * 1.02, 0.44, 0.045, 0.152, white, light)
-  }
-  box(135.08, 1.951, -30.49, 3.61, 3.902, 0.39, white, soft)
-  box(135.03, 1.964, -22.47, 3.71, 3.939, 0.31, white, soft)
-  box(135.32, 3.941, Z, 2.87, 0.274, 8.36, pearl, soft)
-  for (const t of [-1, 1]) {
-    box(134.682, 0.823, Z + 1.77 * t, 0.121, 1.645, 2.227, wood, soft)
-    box(134.797, 1.65, Z + 1.77 * t, 0.274, 0.094, 2.33, gold, soft)
-  }
   const vase = new T.LatheGeometry(
     [
       [0.15, 0],
@@ -245,7 +230,11 @@ export function beachCourt(scene, kit, panel, u) {
       )
     }
   }
-  const context = { trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
+  const context = { stone, trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
+  const moveDoors=arrivalDoors(scene,kit,context,base)
+  streetHall(context)
+  pickup(context)
+  gallery(context)
   driveway(context,kit.car)
   boulevard(context)
   frontage(context)
@@ -256,13 +245,14 @@ export function beachCourt(scene, kit, panel, u) {
   for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
   for (const [x, z, y] of [
 
-    [107.73, -15.19, 5.247],
+    [106.73, -16.29, 5.247],
     [108.73, -21.97, 6.64],
     [109.71, -20.33, 4.56],
   ]) {
     kit.streetPalm(x, z, y, 0.71, true, base - 0.126, true, 1, true)
   }
   flush(scene, true)
+  return moveDoors
 }
 
 function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel },car) {
@@ -323,8 +313,9 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       box(x + 0.061, y, z, 0.116, i < 7 ? 0.069 : 0.089, d + 0.076, i % 3 ? wood : 0x805849)
     }
     for (let i = 0; i < 4; i++) lamp(x - 1.16 - i * 1.85, h - 0.239, z, 0.119)
-    box(x - 4.37, h / 2 - 0.11, a, 8.03, h, 0.78, 0x988462)
-    box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
+    if(a===-24)box(x - 4.37, h / 2 - 0.11, a, 8.03, h, 0.78, 0x988462)
+    else box(127,h/2-.11,-17.91,.69,h,.81,white)
+    if(a===-24)box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
   }
   // The central support is an island shared between the spans.
   box(130.48, 6.3, -17.72, 2.12, 4.78, 0.18, wood)
@@ -341,12 +332,12 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   // inset wheels preserve the sightline under the link from the kerb.
   for (const [x, z, a, c] of [
     [151.16, -17.13, -0.227, 0xeae7e3],
-    [138.24, -16.9, -0.055, 0x27282b],
-    [132.63, -21.47, -0.067, 0x20232a],
+    [142.02, -16.18, -0.055, 0xf4f2e8],
+    [127.63, -21.47, -0.067, 0x20232a],
     [121.54, -21.27, 0.08, 0xc8c4b9],
-    [118.65, -13.29, 0.02, 0xaea393],
+    [118.65, -15.36, 0.02, 0xaea393],
   ]) {
-    car(x>145?1:0,x,-.088,z,a+PI/2,c)
+    car(x>140?1:0,x,-.088,z,a+PI/2,c)
   }
 }
 function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {
@@ -494,14 +485,4 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     put(new T.CylinderGeometry(0.046, 0.188, 0.72, 9), x, 0.435, -6.335, 1, 1, 1, 0xdd5926)
     cyl(x, 0.536, -6.335, 0.113, 0.102, white)
   }
-  // Legible street-facing edge above the rotunda's open bay.
-  box(148.716, 4.49, -24.39, 3.1, 0.881, 0.182, white, soft, PI * 0.4)
-  panel(148.827, 4.49, -24.354, 3.029, 0.816, PI * 0.4, (c) => {
-    c.fillStyle = '#142c49'
-    c.font = 'bold 204px Georgia'
-    c.textAlign = 'center'
-    c.fillText('Dusit', 384, 362)
-    c.font = 'bold 92px Arial'
-    c.fillText('BEACH RESORT', 384, 624)
-  })
 }

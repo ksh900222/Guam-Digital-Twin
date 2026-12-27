@@ -8,6 +8,7 @@ import {boutique,galleryCorner} from './boutique.js'
 import {spaHall} from './spa.js'
 import { readingBay } from './reading.js'
 import {threshold} from './pond-entry-plan.js'
+import {streetLift} from './beach-arrival-plan.js'
 import {beachCourt} from "./rotunda.js"
 import { street } from './street.js'
 import { fan, terraceGlassX, upperCourt } from "./hotel-route.js"
@@ -1211,7 +1212,7 @@ export async function entrance(scene, u, kit) {
   // The arcade extends behind the far shop windows, under the skew tower.
   const upper = hall + rise, endNorth=58.15, midNorth=(endNorth+87.5)/2
   slab(endNorth, 87.5, -24, -4.95, hall, false)
-  wall(midNorth, -14.47, 87.5-endNorth, 19.05, 0x68584e, -2, hall + 1.72, stone)
+  wall(midNorth-1.7, -14.47, 84.1-endNorth, 19.05, 0x68584e, -2, hall + 1.72, stone)
   for (const X of [endNorth,87.5]) wall(X,-14.47,.21,19.05,cream,hall,8)
   // 2F north aisle, centred on world z = -29.
   for(const [a,b] of [[endNorth,67.82],[71.98,87.5]])wall((a+b)/2,-24,b-a,.24,cream,hall,rise-.26)
@@ -1480,13 +1481,19 @@ export async function entrance(scene, u, kit) {
   for (const z of [126.5, 134.5]) planter(82.06, z, 1.02)
   flush(scene, false)
   if (lite) await nextStage()
+  kit.frame(streetLift.foot,0,streetLift.axis,pi)
+  flight(0,0,0,true,hall,streetLift.foot-streetLift.head,true)
+  kit.frame(0,0,0)
+  for(const x of [129,131.5,134.45])u.roomLights.add(x,5.7,streetLift.axis,1.85)
+  flush(scene,false)
   u.roomLights.finish()
   for (const mesh of scene.children.slice(first)) mesh.userData.room = true
   const polish = floorReflections(scene, scene.children.slice(first), floor, base, rise, u)
   const updateStreet=street(scene,kit,panel,u)
-  beachCourt(scene,kit,panel,u)
+  const updateCourt=beachCourt(scene,kit,panel,u)
   return (renderer, camera) => {
     updateStreet(camera.position)
+    updateCourt(camera.position)
     const { x, y, z } = camera.position
     // Pivot outside, with approach clearance for the complete swing.
     // Use distance to the clear opening rather than its centre. Off-axis

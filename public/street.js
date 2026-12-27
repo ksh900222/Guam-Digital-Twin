@@ -96,15 +96,17 @@ function passage(kit, light) {
   const mass = [...wing(-9), ...wing(7.5).reverse(), [117, -24]]
   shell(mass, 3.8, 3.94, bone)
   shell(mass, 7.74, 0.19, white)
-  shell(mass, -6.9, 6.61, 0xb5a895)
+  // Leave the 1F street escalators and their upper landing open.
+  shell([...wing(-9), ...wing(7.5).slice(1).reverse(), [133.5,-31.05],[117,-31.05]], -6.9, 6.61, 0xb5a895)
   for (const sign of [-1, 1]) {
     const edge = sign < 0 ? -9 : 7.5
     const outer = wing(edge),
       inner = wing(sign * 2.24)
     if (sign < 0) outer[0][1] = inner[0][1]
+    else outer[0][1] = inner[0][1] = -30.57
     shell([...outer, ...inner.reverse()], -0.32, 4.16, white)
   }
-  block(125.25, 1.75, -25.36, 16.5, 4.14, 2.72, white)
+  block(125.25, 1.75, -25.16, 16.5, 4.14, 2.32, white)
   const edges = [aisleEdge(-2.08), aisleEdge(2.08)]
   const ribbon = (w, y, h, col, m) => {
     const poly = [...aisleEdge(-w), ...aisleEdge(w).reverse()].map(([x, z]) => [x, -z])
@@ -115,7 +117,7 @@ function passage(kit, light) {
   ribbon(2.15, -6.3, 6, 0x998779)
   for (const [j, path] of edges.entries())
     for (let i = 0; i < 3; i++) {
-      const [x, z] = path[i],
+      const [x, z] = j && i===1 ? [path[i][0],-30.57] : path[i],
         [X, Z] = path[i + 1]
       const w = Math.hypot(X - x, Z - z),
         a = Math.atan2(z - Z, X - x),
@@ -132,6 +134,12 @@ function passage(kit, light) {
           a,
           m,
         )
+      }
+      if(!i) {
+        box(w/2,1.802,.69,w+.12,3.61,.24,bone)
+        box(w/2,3.31,-.09,w,.48,.23,white)
+        box(w/2,3.415,-.209,w,.038,.046,white,light)
+        continue
       }
       box(w / 2, 1.802, 0.12, w + 0.12, 3.61, 0.24, bone)
       box(w / 2, 0.09, -0.026, w, 0.18, 0.055, trim)

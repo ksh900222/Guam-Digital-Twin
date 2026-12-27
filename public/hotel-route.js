@@ -22,6 +22,7 @@ import {courtShots,gardenLook} from './pool-court-plan.js'
 import {gateViews,gateLook} from './beach-gate.js'
 import {inSouthWalk,southPass,southWalkViews,southLook} from './south-walk-plan.js'
 import {inBoulevard,boulevardViews,boulevardLevel,boulevardPass,promenadeY,boulevardLook} from './boulevard-plan.js'
+import {arrivalPass,arrivalFloor,arrivalHeight,inArrival} from './beach-arrival-plan.js'
 import {inCourt,courtViews,courtLook,courtPass,courtHall} from './rotunda-plan.js'
 import {inStreet,streetPass,streetViews,streetLook} from './street-plan.js'
 import { pondWalk } from './layout.js'
@@ -612,6 +613,8 @@ const onTurn = (x, z, level) =>
   between(x, turn.lower - turn.half, turn.upper + turn.half) && between(z, turnStart(x), turn.end)
 const onLobbyEsc = (x, z) => between(z, lobbyEsc.foot, lobbyEsc.head) && Math.abs(x - lobbyEsc.x) < 1.45
 export function advanceFloor(x, z, level, px, pz) {
+  const arrival=arrivalFloor(x,z,level,px,pz)
+  if(arrival!==undefined)return arrival
   if(inSouthWalk(x,z))return level
   if(inBoulevard(px,pz))return boulevardLevel(x,z,level,px,pz)
   if (level && onTurn(px,pz,level) && z>=turn.bend) return x<(turn.lower+turn.upper)/2?1:2
@@ -661,7 +664,7 @@ export function advanceFloor(x, z, level, px, pz) {
   return level
 }
 export const indoor = (x, z, level=0) =>
-  inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
+  inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
   (level===2 && z>108.6) ||
   // The same broad phase must select both the slab height and the
   // railing collisions, even one step beyond the two window returns.
@@ -673,6 +676,8 @@ export const indoor = (x, z, level=0) =>
   (x > 61.1 && between(z, -24.25, 27)) ||
   (x > 59.55 && between(z, 19.7, 22.3))
 export function hotelHeight(x, z, level, D) {
+  const arriving=arrivalHeight(x,z,level,checkin.hall)
+  if(arriving!==undefined)return D+.09+arriving
   if (!level && x >= 162 && approachArea(x,z)) {
     const sidewalk = Math.abs(z - feeder(x)) >= 3.63
     return D + .09 + feederHeight(x) + (sidewalk ? .073 : 0)
@@ -745,6 +750,8 @@ function northPass(x,z,level,px,pz){
 export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   const rect = (a, b, c, d) => between(x, a, b) && between(z, c, d)
   const near = (a, b, w, d) => Math.abs(x - a) < w && Math.abs(z - b) < d
+  const arriving=arrivalPass(x,z,level,px,pz)
+  if(arriving!==undefined)return arriving
   if(inSouthWalk(x,z))return !level && southPass(x,z)
   if(inBoulevard(x,z))return boulevardPass(x,z,px,pz)
   if (!level && inCourt(x,z) && x>135.56)return courtPass(x,z)

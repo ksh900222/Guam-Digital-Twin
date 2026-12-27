@@ -153,6 +153,13 @@ function doorCourt(h){
   for(const [lo,hi] of [[0,2.68],[3.6,5.28],[5.77,8.52]]){
     for(const left of [X,mid]){
       const w=mid-X-.31,center=left+(mid-X)/2,side=lo===0&&left===X
+      if(!lo && !side){
+        // The street-level pickup door beside the bench.
+        wall(center,Z,w,.048,0x9bb8c6,2.15,.53,windowPane)
+        box(center,2.16,Z+.063,w,.092,.15,charcoal,metal)
+        for(const t of [.05,.95])wall(left+.155+w*t,Z+.063,.084,.125,charcoal,0,2.2,metal)
+        continue
+      }
       const sill=side?1.1:lo
       wall(center,Z,w,.048,0x9bb8c6,sill,hi-sill,windowPane)
       if(side)wall(center,Z,w,.16,0x333538,0,sill,metal)
@@ -186,7 +193,7 @@ function doorCourt(h){
     box(X+.34,.221,z,.6,.416,.737,walnut,wood)
     part(cushion,X+.34,.462,z,.592,.117,.734,0x70624a,cloth)
   }
-  for(const dx of [-.078,.078])rod((mid+E)/2+dx,1.11,Z+.16,.016,.54,brass,metal)
+
   // Low kiosk at the last timber bay and folding caution boards.
   wall(83.91,-9.92,.69,.736,charcoal,0,1.44,metal)
   box(84.08,1.43,-9.92,.76,.081,.941,walnut,wood,0,0,-.22)

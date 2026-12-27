@@ -38,7 +38,7 @@ export function plazaFork(h, spot) {
   frame(0, 0, 0)
   rail(head, edge, 82, edge, y)
   box((head + 82) / 2, y + 1.088, edge, 82 - head, 0.065, 0.075, walnut, wood)
-  wall(81.94, axis, 0.13, 3.27, cream, 0, 6.42)
+  wall(81.94, axis, 0.13, 3.27, cream, 2.55, 3.87)
   wall(81.84, axis, 0.12, 3.18, walnut, 2.58, 2.72, wood)
   box(81.76, 2.53, axis, 0.08, 0.065, 2.95, lamp, glow)
   h.u.roomLights.add(81.52, 2.36, axis, 1.75)
