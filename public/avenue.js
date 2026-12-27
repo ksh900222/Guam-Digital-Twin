@@ -156,7 +156,7 @@ export function roadside(scene, k) {
     [north, -119],
     [north, -99],
     [north, -65],
-    [south, 137],
+    [south, 155],
     [south, 161],
     [south, 175],
     [south, 221],
@@ -239,7 +239,7 @@ export function roadside(scene, k) {
       B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
       for (let i = 0; i < 3; i++) {
         const z = (i - 1) * 1.31
-        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 145)) continue
+        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 148)) continue
         trees.clump(-0.22 + sin(t + i) * 0.35, -0.16, z, 1.69, 1.41 + 0.29 * cos(i + t), i + t)
         plant(0.8, -0.12, z, 0.95, 1.03, i + t, i % 2 ? 0x93b43e : 0x57772c)
       }

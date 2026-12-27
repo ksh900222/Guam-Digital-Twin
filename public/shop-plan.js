@@ -160,55 +160,132 @@ store(
   ],
   { side: true, floor: 1.148, ceiling: 2.86, opening: 1.89 },
 )
-// Speculative fit-outs of the three existing low arcades. Retain their
-// actual bay divisions and signs, without attributing tenants to a unit.
-export const rows = [
-  [19.4, 134, 29, ['goods', 'fashion', 'leather', 'cafe', 'goods']],
-  [18.9, 177, 28, ['dining', 'grill', 'lounge', 'karaoke']],
-  [22, 221, 24, ['leather', 'goods', 'cafe', 'fashion']],
-]
-for (const [d, t, width, types] of rows) {
-  const site = lotFrame(south, d, t),
-    bay = width / types.length
-  for (const [i, kind] of types.entries()) {
-    const x = bay * (i + 0.5) - width / 2,
-      w = bay / 2 - 0.08
-    const retail = ['fashion', 'goods', 'leather'].includes(kind)
-    const cases = retail
-      ? [
-          fixture(kind, x - w + 0.38, -3.28, 0.57, 5.48),
-          fixture(kind, x + w - 0.38, -3.28, 0.57, 5.48),
-          fixture('island', x + 1.12, -2.23, 1, 2.17),
-        ]
-      : [-1, 1].flatMap((s) =>
-          [-1.29, -3.39].map((z) =>
-            fixture(
-              kind === 'lounge' || kind === 'karaoke' ? 'lounge' : 'window',
-              x + s * (w - 0.91),
-              z,
-              1.17,
-              1.88,
-            ),
-          ),
-        )
-    store(
-      'bay-' + t + '-' + i,
-      '',
-      site,
-      [x - w, x + w, -7.46, 0.07],
-      x,
-      [
-        [x, d - 13.4],
-        [x, 3.86],
-        [x, 0.61],
-        [x, -2.92],
-        [x, -4.52],
-      ],
-      [...cases, fixture(retail ? 'till' : kind === 'cafe' ? 'pastry' : 'bar', x, -6.05, bay - 2, 0.86)],
-      { kind },
-    )
-  }
+// Southbound, one building per roof, not a shop per upstairs window.
+// Aerial anchors are compressed onto the road stations. The gallery
+// represents the trading period, before DFS closed in March 2026.
+const gallery = lotFrame(south, 17.85, 98)
+const gift = lotFrame(south, 19.4, 134)
+const rack = (x, kind, z = -3.56, depth = 5.66) => fixture(kind, x, z, 0.64, depth)
+const round = (x, z) => fixture('round', x, z, 1.54, 1.54)
+function southShop(id, name, site, l, r, back, door, reach, fixtures, kind, opening = 2.22) {
+  store(
+    id,
+    name,
+    site,
+    [l, r, back, 0.07],
+    door,
+    [
+      [door, reach],
+      [door, 0.92],
+      [door, -0.68],
+      [door, back + 3.21],
+    ],
+    fixtures,
+    { kind, opening },
+  )
 }
+southShop(
+  'gallery',
+  'T 갤러리아 · 영업 당시',
+  gallery,
+  -18.81,
+  18.81,
+  -7.96,
+  0,
+  5.41,
+  [
+    ...[-1, 1].flatMap((s) => [
+      rack(s * 18.35, 'fashion'),
+      ...[3.4, 7.65, 12, 16].flatMap((x) => [round(s * x, -1.8), round(s * x, -4.48)]),
+      ...[5.6, 11.3, 16].map((x) => fixture('till', s * x, -6.37, 3.35, 0.85)),
+    ]),
+    fixture('till', 0, -6.37, 3.9, 0.85),
+  ],
+  'gallery',
+  4.28,
+)
+southShop(
+  'puff',
+  '퍼프 서플라이',
+  gift,
+  -14.31,
+  -5.89,
+  -7.44,
+  -10.1,
+  6.96,
+  [
+    rack(-13.85, 'goods'),
+    rack(-6.37, 'goods'),
+    fixture('till', -10.1, -5.97, 6, 0.84),
+    round(-12, -2.48),
+    round(-8.14, -2.48),
+  ],
+  'supply',
+)
+southShop(
+  'bay-134-1',
+  '기프트 괌',
+  gift,
+  -5.71,
+  14.31,
+  -7.44,
+  -2.61,
+  6.96,
+  [
+    rack(-5.22, 'fashion'),
+    rack(13.83, 'fashion'),
+    ...[0.1, 4.68, 9.35].flatMap((x) => [fixture('gondola', x, -3.1, 0.74, 3.3), round(x + 1.94, -2.1)]),
+    ...[-2.45, 4.26, 10.65].map((x) => fixture('till', x, -5.98, 4.95, 0.84)),
+  ],
+  'gift',
+)
+// SandCastle forecourt opposite Gift Guam. Service on the short rear wall.
+southShop(
+  'bay-221-2',
+  '아네모스',
+  lotFrame(south, -15.25, 138),
+  -8.3,
+  8.3,
+  -5.16,
+  0,
+  2.83,
+  [
+    ...[-1, 1].flatMap((s) => [
+      fixture('banquette', s * 7.02, -2.52, 2.44, 4.72),
+      four(s * 3.9, -1.22),
+      four(s * 3.9, -3.63),
+      fixture('planter', s * 5.32, -4.9, 5.54, 0.54),
+      fixture('pot', s * 1.91, -0.46, 0.7, 0.71),
+    ]),
+    fixture('bar', 0, -4.12, 4.65, 0.8),
+  ],
+  'anemos',
+  3.04,
+)
+// Open timber deck at the back of the parking court.
+const deckTurn = -0.22
+southShop(
+  'bay-177-1',
+  '그린 리저드',
+  lotFrame(south, 26, 185, deckTurn),
+  -7,
+  7,
+  -8.4,
+  0,
+  13.84,
+  [
+    ...[-1, 1].flatMap((s) => [
+      fixture('rail', s * 4.58, -0.03, 4.62, 0.2),
+      four(s * 4.48, -1.57),
+      four(s * 4.48, -4.16),
+      fixture('pot', s * 6.27, -0.78, 1.1, 1.12),
+      fixture('pot', s * 6.27, -6.91, 1.1, 1.12),
+    ]),
+    fixture('bar', 0, -6.91, 9.31, 0.91),
+  ],
+  'tiki',
+  12.6,
+)
 // Park Arcade: takeaway hatch, deep dining room and a second frontage
 // well behind the street. The driveway under the terrace stays open.
 store(
@@ -268,6 +345,7 @@ store(
     [-10.16, -14.14],
   ],
   [
+    fixture('stage', -12.05, -11.09, 1.71, 0.69),
     fixture('cask', -13.25, -11.54, 0.76, 0.76),
     fixture('cask', -7.4, -11.54, 0.76, 0.76),
     fixture('bar', -10.32, -15.87, 5.9, 1),
@@ -308,6 +386,24 @@ function sample(q, x, z) {
       if (z > 4.55) return -0.03
     } else {
       if (z > q.path[0][1] - 0.48) return
+      // The public pavement still owns the SandCastle marquee and bench.
+      if (q.kind === 'anemos') {
+        if (z > 0.32 && gap > 2.12) return
+        if (z > 0.32) return 0
+      }
+      if (q.kind === 'tiki' && z > 0.4) {
+        // Clip the rotated forecourt to the road-aligned pavement.
+        if (z * Math.cos(deckTurn) - x * Math.sin(deckTurn) > 12.4) return
+        return gap > 2.05 ? null : 0
+      }
+      if (q.kind === 'supply' && z < 4.1 && Math.abs(gap - 2.04) < 0.28) return null
+      if (
+        q.kind === 'gallery' &&
+        z < 1.92 &&
+        (Math.abs(gap - 5.95) < 0.53 || [10, 12.88, 15.76].some((u) => Math.abs(gap - u) < 0.53 && z > 0.77))
+      )
+        return null
+      if (q.kind === 'gallery' && z > 1.7 && z < 2.88 && Math.abs(x) > 17.6) return null
       if (z > 4) return 0
       if (z > 1.54 && z < 3.17 && Math.min(x - left, right - x) < 0.56) return null
     }
@@ -365,13 +461,5 @@ for (const q of shops) {
       )
       view('-inside', q.name, room, q.id === 'coffee' ? [-2.3, -4] : [q.door, q.back])
     }
-  } else if (['bay-134-1', 'bay-177-1', 'bay-221-2'].includes(q.id)) {
-    view(
-      '',
-      { 'bay-134-1': '부티크', 'bay-177-1': '바 앤 그릴', 'bay-221-2': '아치 상가 카페' }[q.id] +
-        ' · 추정 배치',
-      q.path,
-      [q.door, q.back],
-    )
   }
 }

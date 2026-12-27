@@ -144,7 +144,10 @@ function finishFor(q, night) {
   const m = new T.MeshPhongMaterial({ shininess: 28, specular: 0x242021 })
   const { site } = q
   m.onBeforeCompile = (s) => {
-    s.uniforms.entry = { value: new T.Vector4(site.x, site.y + q.floor, site.z, site.yaw) }
+    s.uniforms.entry = {
+      value: new T.Vector4(site.x, site.y + q.floor, site.z, site.yaw),
+    }
+    s.uniforms.deckLight = { value: q.kind === 'tiki' ? 1 : 0 }
     s.uniforms.darkness = night
     s.uniforms.shopShade = { value: occlusion }
     s.uniforms.plan = { value: new T.Vector4(L, q.back, width, depth) }
@@ -160,7 +163,7 @@ function finishFor(q, night) {
    grain=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));`,
       )
     s.fragmentShader =
-      'varying vec3 shopPos; varying vec3 grain;uniform float darkness;uniform sampler2D shopShade;uniform vec4 plan;\n' +
+      'varying vec3 shopPos; varying vec3 grain;uniform float deckLight; uniform float darkness;uniform sampler2D shopShade;uniform vec4 plan;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -189,6 +192,10 @@ function finishFor(q, night) {
     float wash=.19+.13*(1.-floorMask)*smoothstep(0.,1.2,shopPos.y);
     vec3 localLight=vec3(1.,.806,.597)*(wash+.32*fall+.11*darkness);
     localLight+=vec3(.64,.746,.85)*daylight*mix(.5,1.,shaft);
+    vec2 bulb=vec2(shopPos.x-3.*clamp(floor(shopPos.x/3.+.5),-2.,2.),shopPos.z+4.);
+    float pool=exp(-.59*dot(bulb,bulb));
+    float rail=exp(-1.4*abs(abs(shopPos.x)-6.6));
+    localLight+=deckLight*(.35+darkness)*vec3(1.,.52,.17)*(.94*pool+.8*rail+.48*fall);
     outgoingLight=grainShade*edge*wallFall*(outgoingLight*.49+diffuseColor.rgb*localLight);
     outgoingLight*=mix(1.,edgeFall,floorMask)*(.16+.84*under);
     outgoingLight+=vec3(.82,.94,1.)*floorMask*glint*under;
@@ -256,7 +263,21 @@ export function buildShops(scene, k) {
       thai = id === 'thai',
       ice = id === 'ice',
       pub = id === 'ship'
-    const wood = pub ? 0x552b22 : coffee ? 0xb77a50 : pika ? 0x61361e : dos ? 0x82472d : 0x915636
+    const tiki = q.kind === 'tiki',
+      anemos = q.kind === 'anemos'
+    const wood = tiki
+      ? 0x562d17
+      : anemos
+        ? 0xeeddb8
+        : pub
+          ? 0x552b22
+          : coffee
+            ? 0xb77a50
+            : pika
+              ? 0x61361e
+              : dos
+                ? 0x82472d
+                : 0x915636
     const wall = pub ? 0x3b3731 : dos ? 0xf9dea1 : pika ? 0xede0ca : 0xfaf3e4
     const mat = finishFor(q, k.night)
     k.frame(site.x, site.y + q.floor, site.z, site.yaw)
@@ -285,11 +306,16 @@ export function buildShops(scene, k) {
     }
     // Shells and opening returns cast shadows. The other batches are local
     // to this room and can go dormant independently of the outer arcade.
-    const floor = dos || pub ? 0x925438 : pika ? 0x9a6147 : 0xe2d4bc
+    const floor = tiki ? 0x855536 : dos || pub ? 0x925438 : pika ? 0x9a6147 : 0xe2d4bc
     B(X, -0.105, M, W, 0.21, D, floor)
-    B(X, H + 0.06, M, W, 0.12, D + 0.11, coffee || pub ? iron : pika ? dark : wall)
+    B(X, H + 0.06, M, W, 0.12, D + 0.11, tiki ? wood : coffee || pub ? iron : pika ? dark : wall)
     B(X, H / 2, Z, W, H, 0.14, wall)
     for (const x of [L, R]) {
+      if (tiki) {
+        B(x, 1.06, M, 0.14, 0.11, D, wood)
+        for (let z = Z; z < F; z += 0.21) B(x, 0.53, z, 0.068, 1.05, 0.068, wood)
+        continue
+      }
       if (x === L && pika) {
         for (const [a, b] of [
           [Z, -0.99],
@@ -302,7 +328,9 @@ export function buildShops(scene, k) {
       B(x, H / 2, M, 0.11, H, D, wall)
       B(x, 0.084, M, 0.14, 0.17, D, wood)
     }
-    if (q.takeout) {
+    if (tiki) {
+      B(0, H - 0.08, F, W, 0.21, 0.24, wood)
+    } else if (q.takeout) {
       B(X, 0.46, F, W, 0.92, 0.14, wood)
       B(X, 2.64, F, W, 0.93, 0.15, wall)
       glass(L + 0.39, F, 0.78, 1.35, 0, 0.92)
@@ -340,17 +368,20 @@ export function buildShops(scene, k) {
       }
     }
     if (q.kind || id === 'ship' || thai || q.takeout) {
-      const start = q.kind ? 3.26 : 4.57,
+      const start = tiki || anemos ? 0.065 : q.kind ? 3.26 : 4.57,
         end = q.path[0][1] - 0.35
 
-      B(X, -q.floor - 0.106, (start + end) / 2, W + 0.16, 0.21, end - start, 0xcaba9f)
+      B(X, -q.floor - 0.106, (start + end) / 2, tiki ? 4.11 : W + 0.16, 0.21, end - start, 0xcaba9f)
     }
     if (pika) B(-5.11, -0.04, 0, 4.29, 0.066, 6.63, 0x9a5840)
     k.flush(scene, true)
     const offset = scene.children.length
     const unit = dos || pub ? 0.194 : coffee ? 0.83 : 0.63
-    for (let z = Z + unit; z < F; z += unit) B(X, 0.002, z, W, 0.003, 0.011, dos || pub ? 0x66391f : 0xada083)
-    if (!dos && !pub) for (let x = L + unit; x < R; x += unit) B(x, 0.003, M, 0.011, 0.003, D, 0xb0a088)
+    if (!tiki)
+      for (let z = Z + unit; z < F; z += unit)
+        B(X, 0.002, z, W, 0.003, 0.011, dos || pub ? 0x66391f : 0xada083)
+    if (!dos && !pub && !tiki)
+      for (let x = L + unit; x < R; x += unit) B(x, 0.003, M, 0.011, 0.003, D, 0xb0a088)
     if (pika) {
       for (let z = Z + 0.36; z < F; z += 0.59) B(X, H - 0.105, z, W, 0.21, 0.115, wood)
       for (let x = L + 0.23; x < R; x += 2.38) B(x, H - 0.22, M, 0.178, 0.19, D, wood)
@@ -358,6 +389,11 @@ export function buildShops(scene, k) {
     }
     function pendant(x, z, h) {
       cyl(x, (H + h) / 2, z, 0.012, H - h, iron)
+      if (thai) {
+        k.put(k.ball, x, h, z, 0.149, 0.16, 0.149, white, 0, k.lit)
+        cyl(x, h + 0.17, z, 0.05, 0.106, white)
+        return
+      }
       k.put(shade, x, h, z, 0.188, 0.249, 0.188, coffee ? 0xcf8751 : thai ? white : iron, 0, mat)
       cyl(x, h - 0.118, z, 0.173, 0.024, 0xffe3a6, k.lit)
       if (!lite) ball(x, h - 0.13, z, 0.058, 0.048, 0.058, 0xffe2a5)
@@ -451,9 +487,9 @@ export function buildShops(scene, k) {
         }
       }
     }
-    function stock(x, z, w, d, kind) {
+    function stock(x, z, w, d, kind, direction) {
       const side = d > w,
-        face = side ? (x < X ? 1 : -1) : 0
+        face = direction || (side ? (x < X ? 1 : -1) : 0)
       const run = side ? d : w,
         depth = side ? w : d
       function part(a, y, b, l, h, t, col) {
@@ -482,8 +518,15 @@ export function buildShops(scene, k) {
             part(u, y + 0.26, 0.009, 0.212, 0.049, 0.052, dark)
           } else {
             const h = 0.21 + 0.077 * (i % 3)
-            part(u, y + 0.031 + 0.5 * h, 0.037, 0.23, h, 0.191, t)
-            part(u, y + 0.112, depth * 0.25, 0.16, 0.057, 0.02, pale)
+            if (direction && i % 2) {
+              cyl(x, y + 0.034 + h / 2, z + u, 0.097, h, t)
+              cyl(x, y + 0.034 + h, z + u, 0.091, 0.034, metal)
+              cyl(x, y + 0.13, z + u, 0.101, 0.094, pale)
+            } else {
+              part(u, y + 0.031 + 0.5 * h, 0.037, 0.23, h, 0.191, t)
+              part(u, y + 0.132, 0.138, 0.157, 0.088, 0.016, pale)
+              if (!lite) part(u, y + 0.141, 0.149, 0.104, 0.026, 0.012, dark)
+            }
           }
         }
       }
@@ -553,6 +596,13 @@ export function buildShops(scene, k) {
         }
         return
       }
+      if (thai) {
+        for (let i = -5; i <= 5; i++) {
+          const a = x + i * 0.61
+          for (let n = 0; n < 4; n++) cyl(a, 1.059 + 0.023 * n, z + 0.14, 0.147, 0.018, white)
+          ball(a, 1.18, z + 0.14, 0.104, 0.049, 0.096, hues[(i + 6) % 6])
+        }
+      }
       if (cream || kind === 'pastry') casework(x + 0.46, z, w - 1.07, cream)
       if (bar || buffet) {
         B(x, 1.39, Z + 0.13, w, 2.52, 0.168, iron)
@@ -598,7 +648,7 @@ export function buildShops(scene, k) {
           B(x + i * 0.67, 1.303, Z + 0.31, 0.56, 0.216, 0.29, i % 2 ? metal : 0x87705a)
         for (let side of [-1, 1]) B(x + side * (w / 2 - 0.14), 1.59, z, 0.14, 1.22, 0.21, wood)
       }
-      const count = dos ? 3 : bar || buffet || pika ? 1 : 2
+      const count = q.kind && !bar ? 0 : dos ? 3 : bar || buffet || pika ? 1 : 2
       for (let j = 0; j < count; j++) {
         const a = pika ? x + 1.51 : x + ((j + 0.5) / count - 0.5) * w
         const width = pika ? 1.05 : Math.min(1.61, w / count - 0.07)
@@ -649,7 +699,10 @@ export function buildShops(scene, k) {
     for (const f of q.fixtures) {
       const { kind, x, z, w, d } = f
       if (['four', 'pair', 'window', 'deck', 'lounge'].includes(kind)) seating(f)
-      else if (['rack', 'leather', 'goods', 'fashion'].includes(kind)) stock(x, z, w, d, kind)
+      else if (kind === 'gondola') {
+        stock(x - 0.183, z, 0.35, d, 'goods', -1)
+        stock(x + 0.183, z, 0.35, d, 'goods', 1)
+      } else if (['rack', 'leather', 'goods', 'fashion'].includes(kind)) stock(x, z, w, d, kind)
       else if (kind === 'island') {
         B(x, 0.45, z, w, 0.84, d, wood)
         B(x, 0.89, z, w + 0.04, 0.064, d + 0.04, pale)
@@ -657,7 +710,8 @@ export function buildShops(scene, k) {
       } else if (kind === 'cooler') chilled(x, z, w)
       else if (kind === 'pier') B(x, H / 2, z, w, H, d, wood)
       else if (kind === 'espresso') espresso(f)
-      else if (!['pot', 'cask', 'return'].includes(kind)) counter(f)
+      else if (!['pot', 'cask', 'stage', 'return', 'rail', 'planter', 'round', 'banquette'].includes(kind))
+        counter(f)
     }
     function pot(x, y, z, size) {
       k.put(stool, x, y + 0.21 * size, z, 0.212 * size, 0.422 * size, 0.212 * size, 0x463f33, 0, mat)
@@ -697,6 +751,24 @@ export function buildShops(scene, k) {
       B(X, 2.924, Z + 0.41, W, 0.7, 0.74, 0x7c1931)
     }
     if (q.takeout) {
+      for (let i = -19; i <= 19; i++) B(X + i * 0.089, 0.47, F + 0.08, 0.068, 0.88, 0.041, 0xb97048)
+      cyl(X, 1.76, F + 0.355, 0.021, 0.38, metal)
+      for (let i = -2; i <= 2; i++) {
+        B(X + i * 0.499, 2.58, F + 0.26, 0.088, 0.21, 0.054, 0x93668c)
+        for (let j = -2; j <= 2; j++)
+          B(
+            X + i * 0.499 + j * 0.083,
+            2.21,
+            F + 0.321,
+            0.048,
+            0.659,
+            0.033,
+            j % 2 ? 0x83547f : 0x956296,
+            0,
+            mat,
+            0.084,
+          )
+      }
       for (let j = -2; j <= 2; j++) {
         B(X + j * 0.434, 0.981, F + 0.169, 0.41, 0.118, 0.316, iron)
         ball(X + j * 0.434, 1.087, F + 0.203, 0.104, 0.087, 0.105, pale)
@@ -741,6 +813,20 @@ export function buildShops(scene, k) {
         }
     }
     if (pub) {
+      // Wheel on the window platform, beside the door rather than across it.
+      const x = L + 1.91,
+        z = F - 0.37
+      B(x, 0.123, z, 1.68, 0.246, 0.67, 0x1e4738)
+      B(x, 0.677, z, 0.21, 0.91, 0.19, wood)
+      k.put(new T.TorusGeometry(0.41, 0.037, 8, 32), x, 1.27, z - 0.1, 1, 1, 1, wood, 0, mat)
+      cyl(x, 1.28, z, 0.085, 0.17, 0xbc8e4a)
+      for (let i = 0; i < 5; i++) B(x, 1.27, z - 0.1, 0.042, 1.07, 0.052, wood, 0, mat, 0, (i * pi) / 5)
+      for (let s of [-1, 1]) {
+        B(x + s * 0.81, 1.42, z, 0.08, 2.42, 0.08, white)
+        B(x + s * 0.81, 1.42, z - 0.049, 0.026, 2.42, 0.02, 0xff5c46, 0, k.lit)
+        for (let i = 0; i < 4; i++)
+          ball(x + s * (0.65 + 0.04 * i), 1.92, z + 0.13, 0.052, 0.61, 0.084, 0x77252c)
+      }
       for (let x of [L + 0.71, R - 0.71]) {
         k.put(stool, x, 0.572, F - 0.82, 0.38, 1.068, 0.39, wood, 0, mat)
         for (let y of [0.27, 0.81, 1.09]) cyl(x, y, F - 0.82, 0.37, 0.058, iron)
@@ -750,6 +836,163 @@ export function buildShops(scene, k) {
         B(X, 2.42 + j * 0.13, Z + 0.15, W - 0.23, 0.036, 0.062, 0x648f68, 0, k.lit)
       for (const z of [-11.7, -13.2, -14.7])
         for (const x of [L + 0.16, R - 0.16]) B(x, 1.767, z, 0.071, 1.884, 0.076, 0xc53b52, 0, k.lit)
+    }
+    // Rounded cosmetics islands, concentric display tiers and colour samples.
+    for (const { kind, x, z } of q.fixtures) {
+      if (kind === 'round') {
+        cyl(x, 0.09, z, 0.61, 0.18, dark)
+        cyl(x, 0.49, z, 0.654, 0.72, q.kind === 'gift' ? wood : 0x342825)
+        cyl(x, 0.819, z, 0.67, 0.046, 0xffd899, k.lit)
+        cyl(x, 0.88, z, 0.731, 0.087, pale)
+        cyl(x, 1.042, z, 0.332, 0.25, metal)
+        cyl(x, 1.19, z, 0.4, 0.048, white)
+        for (let i = 0; i < (lite ? 6 : 12); i++) {
+          const a = i * 2.4,
+            h = 0.112 + 0.091 * (i % 3),
+            r = i % 2 ? 0.537 : 0.22,
+            y = i % 2 ? 0.93 : 1.22
+          const u = x + r * Math.cos(a),
+            v = z + r * Math.sin(a)
+          cyl(u, y + h / 2, v, 0.068, h, hues[i % 6])
+          cyl(u, y + h + 0.025, v, 0.047, 0.046, metal)
+        }
+      }
+      if (kind === 'pot' && (anemos || tiki)) pot(x, 0, z, anemos ? 1 : 1.42)
+      if (kind === 'banquette') {
+        const s = Math.sign(x)
+        B(x + s * 0.73, 0.32, z, 0.82, 0.61, 4.51, white)
+        B(x + s * 1.02, 0.85, z, 0.19, 0.61, 4.51, white, 0, mat, 0, s * -0.13)
+        for (let i = -1; i <= 1; i++) {
+          const v = z + i * 1.46
+          ball(x + s * 0.71, 0.61, v, 0.39, 0.094, 0.729, white)
+          ball(x + s * 0.91, 0.89, v, 0.14, 0.32, 0.54, 0x73b8c7, 0.06, 0, s * 0.24)
+          B(x, 0.762, v, 0.91, 0.084, 1.38, white)
+          cyl(x, 0.371, v, 0.068, 0.74, metal)
+          chair(x - s * 0.73, v, (-s * pi) / 2, false)
+          for (const j of [-1, 1]) {
+            B(x + 0.224 * j, 0.81, v, 0.406, 0.012, 0.65, 0x164267)
+            cyl(x + 0.22 * j, 0.829, v, 0.141, 0.028, white)
+            cyl(x + 0.132 * j, 0.9, v + 0.264 * j, 0.049, 0.18, 0x8cccca)
+          }
+          k.plant(x + 1.13 * s, 1.11, v, 0.36, 0.51, v, 0x366c48)
+          for (let j = -1; j <= 1; j++)
+            ball(x + 1.05 * s, 1.39 + 0.056 * j, v + j * 0.16, 0.068, 0.084, 0.078, 0xb51828)
+          // Radial wicker ribs over the long table.
+          cyl(x, 2.96, v, 0.012, 1, metal)
+          for (let j = 0; j < (lite ? 8 : 26); j++) {
+            const a = (j * 2 * pi) / (lite ? 8 : 26)
+            B(
+              x + 0.234 * Math.sin(a),
+              2.34,
+              v + 0.234 * Math.cos(a),
+              0.019,
+              0.53,
+              0.019,
+              0xc48b45,
+              a,
+              mat,
+              -0.92,
+            )
+          }
+          k.put(k.ball, x, 2.29, v, 0.104, 0.139, 0.104, 0xffe2a8, 0, k.lit)
+        }
+      }
+    }
+    if (q.kind === 'gift') {
+      // Hibiscus window graphics flank the recessed door.
+      for (const x of [-4.73, 0.14, 1.98, 4.56, 6.25, 9.31, 11.2, 13.28]) {
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 2 * pi) / 5 + x
+          ball(
+            x + 0.345 * Math.cos(a),
+            0.96 + 0.34 * Math.sin(a),
+            0.117,
+            0.414,
+            0.256,
+            0.024,
+            i % 2 ? 0xd84d51 : 0xf0787f,
+            0,
+            0,
+            a,
+          )
+        }
+        ball(x, 0.96, 0.146, 0.143, 0.146, 0.022, 0xffbc43)
+        for (const s of [-1, 1])
+          ball(x + s * 0.409, 0.356, 0.106, 0.401, 0.115, 0.017, 0x568139, 0, 0, s * 0.51)
+      }
+    }
+    if (tiki) {
+      for (let z = Z; z < 0.1; z += 0.54) B(0, H - 0.115, z, W, 0.157, 0.099, wood)
+      for (const x of [-6, -3, 0, 3, 6]) {
+        B(x, H - 0.213, M, 0.162, 0.163, D, wood)
+        cyl(x, 2.89, -4, 0.012, 0.824, iron)
+        k.put(
+          k.ball,
+          x,
+          2.42,
+          -4,
+          0.212,
+          0.237,
+          0.212,
+          x === 0 ? 0xffbc56 : x > 0 ? 0xc3ec80 : 0xff9965,
+          0,
+          k.lit,
+        )
+      }
+      for (const s of [-1, 1]) {
+        for (let i = 0; i <= 20; i++) {
+          const u = i / 20
+          k.put(k.ball, 6.6 * s, 3 - 0.45 * Math.sin(u * pi), -u * 8, 0.041, 0.061, 0.041, 0xffcf6a, 0, k.lit)
+        }
+        const x = 4.62 * s
+        cyl(x, 1.29, 3.62, 0.037, 2.58, iron)
+        k.put(shade, x, 2.5, 3.62, 1.64, 0.51, 1.64, 0xd52317, 0, mat)
+        cyl(x, 2.76, 3.62, 0.76, 0.037, 0xc31f13)
+        cyl(x, 0.96, 3.62, 0.61, 0.117, wood)
+      }
+    }
+    if (tiki) {
+      // Woven slats, low rail and warm back bar, visible through both sides.
+      for (let j = -1; j <= 1; j += 2) {
+        B(j * 4.58, 0.92, 0.01, 4.62, 0.13, 0.14, wood)
+        for (let i = 0; i < 21; i++) B(j * (2.34 + i * 0.224), 0.47, 0.01, 0.072, 0.94, 0.079, wood)
+        B(j * 5.84, 1.73, Z + 0.09, 2.27, H, 0.084, wood)
+        for (let y of [0.28, 0.58, 1.19, 1.97, 2.82]) B(j * 5.84, y, Z + 0.15, 2.27, 0.03, 0.035, dark)
+      }
+      for (let i = 0; i < 3; i++) B(0, 1.443 + i * 0.411, Z + 0.36, 9.31, 0.036, 0.051, 0xffb765, 0, k.lit)
+      for (let i = -7; i <= 7; i++) B(0.59 * i, 0.51, -6.44, 0.072, 0.84, 0.066, 0xb27846)
+      for (let j = 0; j < 19; j++) B(0, 0.007, -0.21 - 0.44 * j, W, 0.011, 0.019, dark)
+    }
+    if (anemos) {
+      for (const s of [-1, 1]) {
+        B(5.32 * s, 1.86, Z + 0.09, 5.81, 2.86, 0.13, 0xb88f65)
+        B(5.32 * s, 1.89, Z + 0.18, 4.78, 2.54, 0.059, 0xb1d6d1, 0, pane)
+        for (let j = -2; j <= 2; j++) {
+          B(5.32 * s + j * 1.06, 1.82, Z + 0.22, 0.055, 2.66, 0.074, 0xe8cca5)
+          k.plant(5.32 * s + j * 0.97, 0.31, Z + 0.25, 0.62, 1.28, j, 0x3c703e)
+        }
+        B(5.32 * s, 0.24, Z + 0.32, 5.54, 0.48, 0.42, white)
+        for (let i = 0; i < 3; i++) {
+          const z = -1.03 - 1.46 * i
+          B(s * 8.21, 2.04, z, 0.14, 2.34, 1.39, 0xeacda5)
+          B(s * 8.12, 2.05, z, 0.045, 2.25, 1.29, 0x618782)
+          for (let j = -1; j <= 1; j++)
+            k.plant(s * 8.023, 1.2, z + j * 0.41, 0.361, 0.64 + 0.12 * j, i + j, 0x277450)
+          for (let j = 0; j < 4; j++) cyl(s * 7.02, 2.124 + j * 0.09, z, 0.44 - 0.112 * j, 0.019, 0xd5a261)
+        }
+      }
+    }
+    if (q.kind === 'gallery') {
+      for (let s of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const x = s * (3.4 + 4.21 * i)
+          cyl(x, 3.273, -3.13, 1.63, 0.29, 0x413730)
+          cyl(x, 3.117, -3.13, 1.47, 0.044, 0xffdfa6, k.lit)
+          cyl(x, 3.09, -3.13, 1.389, 0.029, white)
+          B(x, 1.62, Z + 0.23, 4.01, 3.22, 0.41, 0x493632)
+          for (let j = 0; j < 3; j++) B(x, 1.24 + 0.52 * j, Z + 0.47, 3.74, 0.042, 0.064, 0xffddaf, 0, k.lit)
+        }
+      }
     }
     finish()
     k.flush(scene, false, 0, lite)

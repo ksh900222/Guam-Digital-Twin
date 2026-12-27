@@ -49,7 +49,7 @@ export function route14(scene, u, hotels, kit) {
   junction(scene, k)
   roadside(scene, k)
   arrivalCourt(scene, k)
-  buildMarata(scene,k)
+  buildMarata(scene, k)
   k.finish()
   // Parked by the northern feeder road.
   k.frame(161, 7.09, -114, -Math.atan2(0.8, 0.6))
@@ -64,19 +64,19 @@ export function route14(scene, u, hotels, kit) {
       const floor = shopFloor(x, z)
       if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
-      return q ? roadPass(q) : marataFloor(x,z) != null || hotels.allowed(x, z, ...args)
+      return q ? roadPass(q) : marataFloor(x, z) != null || hotels.allowed(x, z, ...args)
     },
     explorable(x, z, ...args) {
       const floor = shopFloor(x, z)
       if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
-      return q ? roadPass(q) : marataFloor(x,z) != null || hotels.explorable(x, z, ...args)
+      return q ? roadPass(q) : marataFloor(x, z) != null || hotels.explorable(x, z, ...args)
     },
     height(x, z, level) {
       const floor = shopFloor(x, z)
       if (floor != null) return floor
       const q = corridor(x, z)
-      return q ? roadFloor(q) : marataFloor(x,z) ?? hotels.height(x, z, level)
+      return q ? roadFloor(q) : (marataFloor(x, z) ?? hotels.height(x, z, level))
     },
   }
 }
@@ -449,6 +449,7 @@ function buildings(scene, k) {
     }
     for (let i = 0; i <= n; i++) {
       const a = -w / 2 + (w * i) / n
+      if ((w === 38 && i === 3) || (w === 29 && i > 0 && i < n)) continue
       put(pier, a, 1.98, 2.29, 0.48, 3.94, 0.52, color, 0, k.tile)
       put(pier, a, 0.632, 2.29, 0.59, 1.28, 0.63, stone, 0, k.tile)
       for (const h of [0.174, 1.29, 3.49, 3.65])
@@ -1203,89 +1204,77 @@ function buildings(scene, k) {
   }
   flush(scene, true)
   // The DFS arcade steps back behind the Dusit drive opening.
+  // Former DFS gallery. Leave a clear span under the dark stone portal.
   lot(south, 17.85, 98)
-  arcade(38, 10.78, 6, cream, iron)
-  B(0, 6.02, 0.62, 12.58, 12.75, 1.06, 0x322d2b)
-  glass(0, 0.06, 1.23, 11.56, 7.75, 8)
+  arcade(38, 10.78, 6, cream, iron, false, 'row')
+  B(0, 8.06, 0.62, 12.58, 8.67, 1.06, 0x322d2b)
+  glass(0, 4.21, 1.23, 11.56, 3.55, 8)
   sign(0, 10.07, 1.19, 9.89, 1.24, 'T GALLERIA   |   DFS', '#312d2b')
-  for (const x of [-7.03, 7.03])
-    for (let j = 0; j < 4; j++) B(x + j * 0.2, 6.23, 0.81, 0.112, 12.51, 1.29, stone)
-  // The low shops across from the drive have a deep gallery, with
-  // small individual signs below the rail. Keep the existing display bays.
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 4; j++) B(s * (6.42 + j * 0.21), 6.23, 0.81, 0.112, 12.51, 1.29, stone)
+    B(s * 5.95, 1.91, 0.51, 0.68, 3.82, 1.19, 0x322d2b)
+    put(ledge, s * 12.58, 3.33, 0.28, 9.62, 0.48, 0.8, iron)
+    for (let j = 0; j < 3; j++) plant(s * (10 + j * 2.88), 0.09, 1.27, 0.84, 1.36, j + s)
+  }
   lot(south, 19.4, 134)
-  arcade(29, 8.85, 5, 0xf0d5a4, 0xb98453, false, 'row')
-  for (let j = 0; j < 5; j++) {
-    const x = (j - 2) * 5.8,
-      tint = j % 2 ? 0x335849 : 0x923b32
-    B(x, 3.39, 2.69, 4.99, 0.086, 1.95, tint, 0, k.matte, 0.29)
-    B(x, 3.01, 3.61, 5.01, 0.24, 0.076, tint)
-    B(x, 2.93, 3.66, 4.99, 0.024, 0.012, cream)
-    for (const q of [-1, 1]) B(x + q * 2.37, 3.23, 2.82, 0.044, 0.046, 1.76, iron, 0, k.matte, 0.13)
+  arcade(29, 8.85, 5, 0xf3e5d1, 0xe47026, false, 'row')
+  put(ledge, 4.35, 3.57, 1.41, 20.25, 1.05, 3.12, 0xe86518)
+  sign(-0.86, 3.57, 2.984, 5.52, 0.91, 'GIFT  GUAM', '#e86518', '#2a2424')
+  // Half barrel canopy with rolled seams over the side entrance.
+  const hood = new T.CylinderGeometry(1, 1, 1, 28, 1, true, -pi / 2, pi)
+  for (const [z, d] of [
+    [1.98, 3.88],
+    [3.94, 0.075],
+    [2.06, 0.062],
+    [0.15, 0.07],
+  ])
+    put(hood, -10.1, 2.67, z, 2.08, d, d > 1 ? 0.91 : 0.94, d > 1 ? 0x282835 : iron, 0, k.matte, -pi / 2)
+  for (const s of [-1, 1])
+    for (const z of [0.18, 2.08, 3.85]) put(pole, -10.1 + s * 2.04, 1.38, z, 0.053, 2.7, 0.053, iron)
+  sign(-10.1, 2.98, 3.98, 2.76, 0.55, 'Puff Supply', '#282835')
+  lot(south, -15.25, 138)
+  for (const x of [-8.32, 8.32]) B(x, 1.67, -2.6, 0.19, 3.87, 5.31, cream)
+  // Three adjoining peaks over the SandCastle forecourt.
+  const sail = new T.CylinderGeometry(0.045, 1, 1, 4, 1, false, pi / 4)
+  for (let j = -1; j <= 1; j++) {
+    put(sail, j * 5.59, 4.54, -2.21, 4.03, 1.84, 4.32, 0xfff7de)
+    put(ledge, j * 5.59, 3.51, -2.21, 5.61, 0.25, 6.12, cream)
+    for (const s of [-1, 1]) put(pole, j * 5.59 + s * 2.75, 1.8, 0.52, 0.071, 3.56, 0.071, 0xb59058)
   }
-  sign(-5.8, 4.09, 2.85, 5.17, 0.57, 'B O U T I Q U E', '#48433b')
-  sign(5.8, 4.09, 2.85, 4.81, 0.57, 'C O F F E E', '#61342c')
-  lot(south, 18.9, 177)
-  arcade(28, 9.6, 4, 0xd3c4ac, dark, false, 'row')
-  put(ledge, 0, 8.61, 1.6, 28.65, 0.31, 3.35, cream, 0, k.tile)
-  B(0, 8.39, 1.49, 28, 0.15, 3.14, 0x54372d)
-  for (let j = -2; j <= 2; j++) {
-    put(pier, j * 6.94, 6.46, 2.33, 0.43, 4.22, 0.45, cream, 0, k.tile)
-    if (j === 2) break
-    const x = j * 6.94 + 3.47
-    for (let l = 0; l < 5; l++) B(x, 4.67 + l * 0.193, 2.55, 6.56, l === 4 ? 0.084 : 0.037, 0.082, iron)
-    for (let l = -2; l <= 2; l++) B(x + l * 1.39, 5, 2.55, 0.053, 1.01, 0.07, iron)
-    B(x, 6.13, 2.93, 5.41, 0.91, 0.15, 0x302822)
-    B(x, 6.64, 2.93, 5.64, 0.09, 0.44, stone)
-    sign(
-      x,
-      6.13,
-      3.012,
-      5.25,
-      0.84,
-      ['D I N I N G', 'B A R   &   G R I L L', 'L O U N G E', 'K A R A O K E'][j + 2],
-      '#302822',
-      j % 2 ? '#ffc78d' : '#fc9588',
-    )
-    for (const side of [-1, 1]) {
-      const u = x + side * 2.3
-      B(u, 4.68, 2.11, 1.7, 0.43, 0.72, 0x85543d, 0, k.tile)
-      k.trees.clump(u, 4.82, 2.08, 1.55, 0.76, u)
+  sign(0, 3.52, 0.868, 4.33, 0.66, 'A N E M O S', '#fbefce', '#155469')
+  lot(south, 26, 185, -0.22)
+  for (const s of [-1, 1]) {
+    B(0, 4.37, -3.95 + s * 2.6, 15.65, 0.21, 5.48, 0x5b402d, 0, k.tile, s * 0.296)
+    for (let i = -12; i <= 12; i++)
+      B(i * 0.63, 4.476, -3.95 + s * 2.6, 0.047, 0.047, 5.54, 0x856850, 0, k.matte, s * 0.296)
+    for (const z of [-8, -4, -0.22]) put(pole, s * 6.93, 1.74, z, 0.144, 3.75, 0.144, 0x694329)
+    rainTree(k, s * 9.98, -0.09, -4.52, 8.7 + s, 5.75, 12 + s)
+    palm(s * 7.91, 1.41, 6.21 + s * 0.47, 1, true, s * 0.34, true)
+    for (let i = 0; i < 11; i++) {
+      const a = s * (9.52 + 0.42 * Math.sin(i))
+      k.trees.clump(a, -0.23, -9 + i, 2.5, 2.1 + 0.61 * Math.cos(i * 3), i + s)
+      plant(a, -0.06, -8 + i, 1.25, 1.6, i * s)
+    }
+    for (const z of [2.1, 6.2, 10.2]) {
+      const x = 3.14 * s
+      plant(x, 0, z, 1.45, 1.66, z * s)
+      put(pole, x, 0.46, z, 0.09, 1, 0.09, 0x463127)
+      put(pole, x, 0.98, z, 0.111, 0.18, 0.111, 0xffcc7a, 0, lit)
     }
   }
-  lot(south, 22, 221)
-  arcade(24, 8.94, 4, 0xebe1ce, 0xc9bba6, false, 'row')
-  // Curved plaster spandrels wrap around the end wall. Share a single
-  // arch profile across both elevations instead of stepped polygon cutouts.
-  const cut = new T.Shape()
-  cut.moveTo(-3, 0)
-  cut.lineTo(-2.62, 0)
-  cut.bezierCurveTo(-2.62, 1.88, 2.62, 1.88, 2.62, 0)
-  cut.lineTo(3, 0)
-  cut.lineTo(3, 1.76)
-  cut.lineTo(-3, 1.76)
-  cut.closePath()
-  const spandrel = new T.ExtrudeGeometry(cut, { depth: 0.4, bevelEnabled: false, curveSegments: 26 })
-  for (let j = -2; j <= 2; j++) {
-    put(pier, j * 6, 5.6, 2.49, 0.79, 2.31, 0.71, cream, 0, k.tile)
-    if (j < 2) put(spandrel, 6 * j + 3, 6.74, 2.34, 1, 1, 1, cream, 0, k.plaster)
-  }
-  B(0, 8.61, 1.53, 24.33, 0.34, 3.05, cream)
-  B(0, 8.39, 1.54, 24.15, 0.089, 2.94, stone)
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 2; j++) {
-      const z = -3.74 - j * 6
-      B(side * 12.04, 5.7, z, 0.081, 5.25, 5.27, 0x263438, 0, k.upper)
-      put(spandrel, side * 12.14, 6.74, z, 1, 1, 1, cream, (side * pi) / 2, k.plaster)
-      for (const delta of [-3, 3]) B(side * 12.17, 4.86, z + delta, 0.55, 7.12, 0.76, cream)
-      B(side * 12.21, 4.33, z, 0.64, 0.42, 5.98, stone)
-    }
-  }
+  B(0, -0.39, 5.42, 23, 0.69, 11.8, 0x736d63, 0, k.asphalt)
+  for (let j = 0; j < 4; j++) B(-10.88 + j * 2.65, -0.037, 6.92, 0.09, 0.019, 5.2, cream)
+  k.car(1, -7, 0, 6.8, 0.06, 0x955049)
+  sign(0, 3.38, 1.32, 5.51, 0.78, 'GREEN  LIZARD', '#1d4024', '#eee292')
+  B(0, 3.38, 1.24, 5.64, 0.89, 0.12, 0x45311e)
   flush(scene, true)
   // Tree-lined gaps frame the service drives instead of exposing the
   // distant, simplified inland vegetation directly behind the shops.
   for (const [t, w] of [
     [155, 11],
-    [200, 15],
+    [166, 10],
+    [204, 14],
+    [222, 22],
     [244, 16],
     [259, 7],
   ]) {
@@ -1424,7 +1413,7 @@ function buildings(scene, k) {
     [-103, 19],
     [-130, 20],
     [-150, 20],
-    [126, 18],
+    [119, 18],
     [166, 18],
     [228, 18],
     [240, 18],
