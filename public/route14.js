@@ -1,3 +1,5 @@
+import { lotFrame, shopFloor } from './shop-plan.js'
+import { buildShops } from './shops.js'
 import { lite, safe } from './render-profile.js'
 import { exterior } from './exteriors.js'
 import { ledge, pier, canopy as vault } from './shop-shell.js'
@@ -40,6 +42,7 @@ export function route14(scene, u, hotels, kit) {
   }
   for (const r of [north, south]) street(scene, r, k)
   buildings(scene, k)
+  buildShops(scene, k)
   junction(scene, k)
   roadside(scene, k)
   arrivalCourt(scene, k)
@@ -54,14 +57,20 @@ export function route14(scene, u, hotels, kit) {
   return {
     ...hotels,
     allowed(x, z, ...args) {
+      const floor = shopFloor(x, z)
+      if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
       return q ? roadPass(q) : hotels.allowed(x, z, ...args)
     },
     explorable(x, z, ...args) {
+      const floor = shopFloor(x, z)
+      if (floor !== undefined) return floor !== null
       const q = corridor(x, z)
       return q ? roadPass(q) : hotels.explorable(x, z, ...args)
     },
     height(x, z, level) {
+      const floor = shopFloor(x, z)
+      if (floor != null) return floor
       const q = corridor(x, z)
       return q ? roadFloor(q) : hotels.height(x, z, level)
     },
@@ -315,10 +324,7 @@ function buildings(scene, k) {
     stone = 0xc7aa86
   let sign, display, bound
   function lot(r, d, t, turn = 0, rise = 0) {
-    const [, grade, slope] = section(r, t),
-      y = grade + rise,
-      [x, z] = station(r, d, t)
-    const angle = r.yaw + Math.atan(slope) - (Math.sign(d) * pi) / 2 + turn
+    const { x, y, z, yaw: angle } = lotFrame(r, d, t, turn, rise)
     frame(x, y, z, angle)
     const c = Math.cos(angle),
       s = Math.sin(angle)
@@ -366,33 +372,47 @@ function buildings(scene, k) {
     }
     B(x, y + h, z + 0.06, w, 0.126, 0.22, iron)
   }
-  function arcade(w, h, n, color, canopy, cafe = false) {
-    const recess = k.display ? 3.65 : 0
-    facade(w, h, 15, color, true, recess)
-    glass(0, 0.04, 0.062 - recess, w - 0.23, 3.55, n * 3)
+  function arcade(w, h, n, color, canopy, cafe = false, interior = '') {
+    const coffee = interior === 'coffee',
+      dos = interior === 'dos',
+      walk = !!interior
+    const recess = walk ? 8.45 : k.display ? 3.65 : 0
+    facade(w, h, 15, color, true, recess, coffee ? 4.62 : dos ? 4.17 : 3.68)
+    if (!walk) glass(0, 0.04, 0.062 - recess, w - 0.23, 3.55, n * 3)
+    else {
+      // Keep closed bays outside the walk-in tenant and close both end returns.
+      for (const side of [-1, 1]) B(side * (w / 2 - 0.06), 1.93, -4.2, 0.12, 5.55, 8.49, color)
+      if (coffee) glass(4.98, 0.01, 0.08, 10.72, 3.64, 6)
+      if (dos) {
+        glass(-7.9, 0.01, 0.08, 7.1, 3.64, 4)
+        glass(9.02, 0.01, 0.08, 4.89, 3.64, 3)
+      }
+    }
     if (recess) {
       B(0, 0.033, 1.647, w - 0.17, 0.08, 3.23, 0xc8ae8f, 0, k.paving)
-      B(0, 0.097, 0.089, w, 0.112, 0.241, 0x835e38)
-      B(0, 3.68, -1.78, w, 0.22, 3.81, color)
-      B(0, 0, -1.79, w, 0.14, 3.84, stone)
-      for (let j = 0; j <= n; j++) {
-        const u = (j / n - 0.5) * w
-        B(u, 1.83, -1.76, 0.19, 3.67, 3.84, color)
-        if (j === n) break
-        const a = u + (0.5 * w) / n
-        if ((w === 38 && Math.abs(a) < 7) || (cafe && w === 21 && Math.abs(a - 2) < 2.5)) continue
-        if ((j + n) % 4 !== 1 || cafe)
-          display(
-            a,
-            0.071,
-            0.09,
-            w / n - 0.2,
-            3.51,
-            3.56,
-            cafe ? 'cafe' : ['salon', 'fashion', 'leather'][j % 3],
-          )
-        for (const i of [-1, 1]) B(a + (i * w) / n / 6, 1.81, 0.118, 0.054, 3.55, 0.08, iron)
-        B(a, 2.88, 0.145, w / n, 0.06, 0.056, iron)
+      if (!walk) {
+        B(0, 0.097, 0.089, w, 0.112, 0.241, 0x835e38)
+        B(0, 3.68, -1.78, w, 0.22, 3.81, color)
+        B(0, 0, -1.79, w, 0.14, 3.84, stone)
+        for (let j = 0; j <= n; j++) {
+          const u = (j / n - 0.5) * w
+          B(u, 1.83, -1.76, 0.19, 3.67, 3.84, color)
+          if (j === n) break
+          const a = u + (0.5 * w) / n
+          if (w === 38 && Math.abs(a) < 7) continue
+          if ((j + n) % 4 !== 1 || cafe)
+            display(
+              a,
+              0.071,
+              0.09,
+              w / n - 0.2,
+              3.51,
+              3.56,
+              cafe ? 'cafe' : ['salon', 'fashion', 'leather'][j % 3],
+            )
+          for (const i of [-1, 1]) B(a + (i * w) / n / 6, 1.81, 0.118, 0.054, 3.55, 0.08, iron)
+          B(a, 2.88, 0.145, w / n, 0.06, 0.056, iron)
+        }
       }
     }
     glass(0, 5.1, 0.06, w - 0.48, 2.78, n * 2)
@@ -606,7 +626,7 @@ function buildings(scene, k) {
   B(0, -1.12, 4, 8.5, 1.68, 11, stone, 0, k.tile)
   lot(north, ...jpCoffee)
   B(0, -0.829, 1.564, 21, 1.685, 3.308, 0x93623e, 0, k.tile)
-  arcade(21, 9.86, 4, 0xd9a272, dark, true)
+  arcade(21, 9.86, 4, 0xd9a272, dark, true, 'coffee')
   put(pier, 2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xbe8553, 0, k.tile)
   for (const a of [-1, 1]) {
     put(pier, 2 + a * 1.83, 5.21, 2.69, 0.49, 10.58, 0.85, 0xe4af74, 0, k.tile)
@@ -617,11 +637,6 @@ function buildings(scene, k) {
   B(2, -0.728, 1.49, 4.79, 1.78, 3.071, 0xb88252, 0, k.tile)
   B(2, 10.84, 1.58, 5.38, 0.42, 3.83, dark)
   sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#d24519')
-  for (const x of [-6.87, -5.74]) {
-    B(x, 1.464, 0.424, 1.08, 2.83, 0.052, 0x445660, 0, pane)
-    for (const s of [-1, 1]) B(x + 0.54 * s, 1.47, 0.474, 0.06, 2.84, 0.067, iron)
-    B(x + (-6.305 - x) * 0.78, 1.2, 0.553, 0.041, 0.714, 0.074, 0xd6be91)
-  }
   B(-6.31, 3.04, 0.362, 2.45, 0.34, 0.43, iron)
   sign(-6.31, 3.041, 0.59, 2.06, 0.283, 'JP SUPERSTORE', '#32241d')
   sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')
@@ -698,8 +713,6 @@ function buildings(scene, k) {
     B(x, 2.27, -2.5, 0.133, 1.49, 6.22, 0x334049, 0, pane, 0.588)
     B(x, 2.86, -2.5, 0.16, 0.161, 6.27, iron, 0, undefined, 0.588)
   }
-  if (k.display) display(-3, 0.06, 0.17, 6.28, 3.91, 4.88, 'cafe')
-  glass(-3, 0.1, 0.24, 6.32, 3.76, 5)
   B(-3, 3.79, 0.66, 6.6, 0.86, 1.76, 0x781c32)
   sign(-3, 3.79, 1.553, 5.1, 0.75, 'Häagen-Dazs', '#79182e')
   // The setback between the two JP facades is an open pedestrian apron.
@@ -736,7 +749,9 @@ function buildings(scene, k) {
     for (let i = -3; i <= 3; i++)
       k.trees.clump(d - 0.38, h + 0.53, t + i * 0.62, 1.12, 0.82 + 0.18 * Math.sin(i), i)
   }
-  lot(north, 32.9, -60.1, 0.19)
+  // Keep the angled return behind the ice cream parlour, including
+  // its projecting lower display panels.
+  lot(north, 34.56, -60.1, 0.19)
   B(0, 5.15, -11, 27, 15.2, 23, 0xe5b779)
   for (let j = -3; j <= 3; j++) {
     const a = j * 3.31
@@ -865,26 +880,6 @@ function buildings(scene, k) {
     wood = 0x4d3026
   B(0, -0.68, 0, 11.96, 3.55, 8.43, 0xffebcc)
   B(0, 1.101, 0, 12.07, 0.093, 8.53, 0x9e553e, 0, k.tile)
-  B(1.3, 2.56, -3.3, 8.62, 3.3, 1.81, cream)
-  B(4.23, 2.56, -0.44, 2.76, 3.3, 4.04, cream)
-  B(-2.9, 2.56, -0.44, 0.19, 3.3, 4.04, wood)
-  for (let j = -6; j <= 6; j++) B(j * 0.46, 3.97, -0.44, 0.11, 0.15, 4.23, wood)
-  for (let j = -2; j <= 2; j++) {
-    B(j * 1.04, 1.93, -1.83, 0.98, 1.53, 0.7, 0x755439, 0, k.tile)
-    B(j * 1.04, 3.18, -2.29, 0.98, 0.61, 0.12, iron)
-    for (let i = 0; i < 5; i++)
-      B(j * 1.04, 3.36 - i * 0.084, -2.208, 0.61 + 0.11 * Math.sin(i * j), 0.023, 0.028, cream)
-  }
-  B(0, 2.69, -1.83, 5.3, 0.084, 0.94, 0xdbb983)
-  B(0, 3.74, -1.98, 4.91, 0.031, 0.14, 0xffc677, 0, lit)
-  B(0.21, 3.99, 1.54, 5.87, 0.22, 0.23, iron)
-  B(0.21, 1.26, 1.54, 5.87, 0.21, 0.23, wood)
-  glass(0.21, 1.15, 1.72, 5.78, 2.73, 5)
-
-  for (const s of [-1, 1]) {
-    B(s * 1.17, 2.49, 1.91, 0.072, 2.69, 0.071, 0xc1a88a)
-    B(s * 0.13, 2.33, 1.93, 0.039, 0.62, 0.081, cream)
-  }
   // Four folded standing-seam roof planes, with seams cut at the hips.
   const roof = new T.BufferGeometry(),
     verts = []
@@ -993,7 +988,6 @@ function buildings(scene, k) {
   }
   // Café service side, with its own lower stair and kerb-side tables.
   lot(north, pika[0], pika[1], pika[2] - pi / 2, pikaLevel - section(north, pika[1])[1])
-  glass(0.1, 1.16, 3.04, 5.93, 2.8, 5)
   for (const side of [-1, 1]) {
     B(side * 2.51, 0.565, 7.21, 2.84, 1.12, 0.24, cream)
     k.trees.clump(side * 2.51, 0.36, 7.53, 1.51, 1.57, side)
@@ -1006,16 +1000,6 @@ function buildings(scene, k) {
   sign(0.3, 3.48, 7.55, 3.43, 0.732, 'little PIKA’S', '#fff7e5', '#ae4e33')
   for (const s of [-1, 1]) {
     B(s * 4.08, 2.29, 7.12, 0.116, 2.73, 0.136, wood)
-    for (let i = 0; i < 3; i++) {
-      const z = 4.13 + i * 1.24
-      B(s * 2.43, 1.9, z, 1.72, 0.072, 0.837, 0xcfae86)
-      for (const q of [-1, 1]) {
-        B(s * 2.43 + q * 0.591, 1.597, z, 0.49, 0.063, 0.52, iron)
-        B(s * 2.43 + q * 0.826, 1.887, z, 0.064, 0.65, 0.475, iron)
-        for (const dx of [-0.18, 0.18]) B(s * 2.43 + q * 0.591 + dx, 1.356, z, 0.037, 0.45, 0.381, iron)
-      }
-      B(s * 2.43, 1.524, z, 0.128, 0.739, 0.128, iron)
-    }
   }
   for (const side of [-1, 1]) {
     B(side * 2.57, 0.74, 7.64, 2.7, 0.99, 0.86, 0x854939)
@@ -1023,6 +1007,7 @@ function buildings(scene, k) {
       k.trees.clump(side * (1.38 + 0.593 * i), 1.111, 7.65, 0.78, 0.66 + 0.14 * Math.sin(i), i)
   }
   B(0, 0.065, 6.63, 8.4, 2.09, 1.31, 0x995243)
+  B(0, 1.125, 6.62, 8.41, 0.044, 1.34, 0x9e553e, 0, k.tile)
   for (let i = 0; i < 6; i++) B(0, 0.095 * (6 - i), 7.405 + i * 0.283, 2.1, 0.19 * (6 - i), 0.29, 0x8c4833)
   flush(scene, true)
   // The tall blank return across the side road belongs to DFS. Step it
@@ -1053,8 +1038,9 @@ function buildings(scene, k) {
   // Meskla Dos. The older arched entry and the later red canvas return
   // are visible from different sides of the building.
   lot(north, 22, -143)
-  arcade(23, 7.95, 5, 0xe5d0ac, 0x935044, true)
-  put(pier, 0, 4.28, 2.42, 5.68, 9.66, 4.81, cream, 0, k.tile)
+  arcade(23, 7.95, 5, 0xe5d0ac, 0x935044, true, 'dos')
+  put(pier, 0, 6.3, 2.42, 5.68, 5.62, 4.81, cream, 0, k.tile)
+  for (const s of [-1, 1]) B(s * 2.4, 1.74, 2.42, 0.88, 3.6, 4.81, cream, 0, k.tile)
   B(0, 8.97, 2.57, 6.78, 0.39, 6.35, white)
   // Open steel cupola above Dos' white return. Keep the view through it.
   for (const side of [-1, 1]) {
@@ -1066,7 +1052,8 @@ function buildings(scene, k) {
   for (let j = -5; j <= 5; j++) B(j * 0.6, 9.221, 2.57, 0.061, 0.13, 6.37, 0x8f7867)
   for (let j = 0; j < 4; j++) B(0, 0.062 * (4 - j), 5.16 + j * 0.41, 4, 0.123 * (4 - j), 0.47, 0xbd8b64)
   glass(0, 5.62, 4.91, 2.68, 2.41, 5)
-  glass(0, 0.06, 4.91, 3.6, 3.12, 4)
+  B(0, -0.155, 6.91, 4, 0.31, 0.66, stone, 0, k.tile)
+  B(0, -0.224, 7.38, 4, 0.16, 0.39, stone, 0, k.tile)
   for (let j = 0; j < 6; j++) B(0, 5.79 + j * 0.396, 5.08, 2.7, 0.047, 0.052, 0x729399)
   for (let j = -4; j <= 4; j++) B(j * 0.33, 6.81, 5.08, 0.047, 2.48, 0.06, 0x708486)
   B(0, 5.53, 5.02, 3.22, 0.19, 0.56, white)
@@ -1222,7 +1209,7 @@ function buildings(scene, k) {
   // The low shops across from the drive have a deep gallery, with
   // small individual signs below the rail. Keep the existing display bays.
   lot(south, 19.4, 134)
-  arcade(29, 8.85, 5, 0xf0d5a4, 0xb98453)
+  arcade(29, 8.85, 5, 0xf0d5a4, 0xb98453, false, 'row')
   for (let j = 0; j < 5; j++) {
     const x = (j - 2) * 5.8,
       tint = j % 2 ? 0x335849 : 0x923b32
@@ -1234,7 +1221,7 @@ function buildings(scene, k) {
   sign(-5.8, 4.09, 2.85, 5.17, 0.57, 'B O U T I Q U E', '#48433b')
   sign(5.8, 4.09, 2.85, 4.81, 0.57, 'C O F F E E', '#61342c')
   lot(south, 18.9, 177)
-  arcade(28, 9.6, 4, 0xd3c4ac, dark)
+  arcade(28, 9.6, 4, 0xd3c4ac, dark, false, 'row')
   put(ledge, 0, 8.61, 1.6, 28.65, 0.31, 3.35, cream, 0, k.tile)
   B(0, 8.39, 1.49, 28, 0.15, 3.14, 0x54372d)
   for (let j = -2; j <= 2; j++) {
@@ -1262,7 +1249,7 @@ function buildings(scene, k) {
     }
   }
   lot(south, 22, 221)
-  arcade(24, 8.94, 4, 0xebe1ce, 0xc9bba6)
+  arcade(24, 8.94, 4, 0xebe1ce, 0xc9bba6, false, 'row')
   // Curved plaster spandrels wrap around the end wall. Share a single
   // arch profile across both elevations instead of stepped polygon cutouts.
   const cut = new T.Shape()
@@ -1341,31 +1328,28 @@ function buildings(scene, k) {
   flush(scene, true)
   // Open-sided Park Arcade, street floor food counters below the pub.
   lot(south, 20.62, 277)
-  const food = k.display ? 3.51 : 0
+  const food = 10.18
   // The west opening runs through to the recessed shop. The two columns
   // next to it frame the change in direction of the upper gallery.
-  bound(3.2, 11.2, -10, 19, 11)
+  bound(3.2, 11.2, -13.28, 19, 6)
   B(3.26, 3.33, -8.14 - food / 2, 19.51, 11.71, 16.33 - food, cream)
   B(3.26, 6.17, -food / 2, 19.51, 5.34, food + 0.12, cream)
   B(0, -0.89, -4.62, 28.4, 1.72, 21.54, 0xb2a69c, 0, k.paving)
   B(3.22, 0.028, 0.39, 19.55, 0.153, 8.33, stone, 0, k.tile)
-  glass(3.27, 0.12, 0.18 - food, 19.36, 3.14, 15)
-  for (let i = 0; i < 5; i++) {
-    const a = -4.48 + i * 3.87
-    if (food) display(a, 0.107, 0.249, 3.72, 3.16, 3.44, i === 0 ? 'market' : 'cafe')
-    B(a, 3.39, -1.57, 3.91, 0.27, 3.94, cream)
-    B(a, 2.89, 0.39, 3.8, 0.093, 0.156, iron)
-    B(a - 1.94, 1.81, -1.55, 0.18, 3.47, 3.97, white)
-    for (const side of [-1, 1]) {
-      const col = i < 2 ? 0x325980 : 0xe7a34c
-      B(a + side * 1.29, 1.55, 0.47, 0.86, 2.42, 0.078, col)
-      for (const h of [1.08, 2.04]) put(k.ball, a + side * 1.29, h, 0.526, 0.305, 0.305, 0.031, 0xf9e6be)
-    }
+  B(12.94, 1.47, -5.15, 0.17, 4.22, 10.54, cream)
+  B(-6.49, 1.47, -5.15, 0.17, 4.22, 10.54, cream)
+  // Low white lattice cheek walls on both sides of the dining entrance.
+  for (const [a, b] of [
+    [-0.36, 1.75],
+    [4.77, 12.58],
+  ]) {
+    for (const y of [0.24, 0.88]) B((a + b) / 2, y, 4, b - a, 0.11, 0.17, white)
+    for (let x = a + 0.09; x < b - 0.09; x += 0.23)
+      for (const turn of [-0.54, 0.54]) B(x, 0.56, 4, 0.051, 0.71, 0.046, white, 0, k.matte, 0, turn)
   }
   // Short wing behind the drive-through opening.
-  B(-10.16, 3.11, -14.6, 8.11, 10.03, 7.51, 0xcdab86)
+  B(-10.16, 5.65, -14.6, 8.11, 4.94, 7.51, 0xcdab86)
   glass(-10.16, 4.04, -10.77, 7.84, 3.49, 4)
-  glass(-10.16, 0.14, -10.77, 7.84, 2.97, 4)
   B(-10.16, 3.22, -9.22, 8, 0.27, 3.26, 0x9a3326)
   sign(-10.16, 3.81, -10.31, 7.26, 0.96, 'ABANDON SHIP', '#8e312d')
   // The pub has a deep terrace with a separate dark open roof deck.

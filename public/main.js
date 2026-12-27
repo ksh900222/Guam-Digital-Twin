@@ -1,4 +1,5 @@
 import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
+import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
 import { approachArea, approachViews, rampHeight } from './approach-plan.js'
@@ -174,7 +175,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -214,7 +215,9 @@ locations($('places'), hotelViews, hotelStart)
 const arrivalStart=avenueStart+avenueViews.length
 const insideStart=arrivalStart+arrivalViews.length
 const gardenStart=insideStart+insideViews.length
+const roadShopStart=gardenStart+gardenViews.length
 const tours = {
+  ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,v[7]])),
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
   ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,v[7]])),
   ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,v[7]])),
@@ -521,7 +524,7 @@ function aerial(enable) {
       yaw=Math.PI/2
       pitch=-1.46
     }
-    if (corridor(x,z)) {
+    if (corridor(x,z) || shopFloor(x,z)!=null) {
       overhead.position.set(x,Math.max(94,58/camera.aspect),z+8)
       yaw=0
       pitch=-1.47
@@ -718,6 +721,7 @@ function teleport(i) {
       ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
+      ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,69])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
@@ -1113,7 +1117,7 @@ function render(now) {
       dx = (a - x) * move
       dz = (b - z) * move
       if (guide) {
-        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
         const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
         yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
         pitch +=

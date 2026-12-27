@@ -20,7 +20,11 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 큰길을 향한 외관과 보행 구간을 [JP 슈퍼스토어](https://www.visitguam.com/listing/jp-superstore/889/), [메스클라 도스](https://www.iguam.jp/jp/restaurant/MESKLA_DOS_TUMON), [파크 아케이드](https://www.guam.co.kr/en/restaurant/ONIGIRI_SEVEN_JAPANESE_FOOD_STAND?p=japanese) 사진에 맞춰 구성했습니다. 도로 높이와 건물 치수, 점포의 진열과 야간 조명은 추정했습니다. 리프에서 하얏트까지 네 차로를 따라 차량 28대가 이동합니다. 차선 변경과 교차로 회전은 구현하지 않았습니다. 속도와 신호 주기는 추정값입니다. 괌 시각을 고정해도 신호와 차량은 함께 움직입니다.
 
-로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 이동, 항공뷰와 10개 산책 경로와 주요 구간 역방향를 검사합니다.
+**위치 이동 → 14번 도로 → 길가 매장과 실내**에서 진입 경로와 실내 시점 16개를 선택할 수 있습니다. [리틀피카스 홀을 지나 테라스까지 걷기](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shop-pika&time=13:00&speed=0&auto=1) · [JP 호놀룰루 커피](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shop-coffee-inside&time=13:00&speed=0) · [파크 아케이드 타이누들](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-shop-thai&time=13:00&speed=0&auto=1)
+
+점포 20곳의 실내와 보행 판정은 같은 평면을 사용합니다. 7곳은 [JP 매장 안내도](https://guamplazaresort.com/jpsuperstore/), [커피점 사진](https://islandtime-guam.com/ja/news/food/post-14197/), [리틀피카스 영상](https://www.youtube.com/watch?v=-ufokQbfauE&t=93s) 등으로 확인한 출입구와 집기를 기준으로 구성했습니다. 오니기리 세븐은 주문 창구까지 접근할 수 있고, 아케이드 뒤편 바는 과거 사진을 참고했습니다. 중간 상가 13칸은 건물 폭과 업종을 바탕으로 추정했습니다. 점포 깊이와 좌석 수, 가구 간격은 실측값이 아닙니다.
+
+로컬 서버 실행 후 `node tools/check-route14.js`와 `WK=1 node tools/check-route14.js`로 추천 목록, 검색과 필터, 보도 연결, 차량 이동, 항공뷰와 주요 산책 경로의 왕복을 검사합니다. `node tools/check-shops.js`와 `WK=1 node tools/check-shops.js`는 점포별 경로의 바닥과 장애물, 자동 산책의 양방향 도착을 검사합니다.
 
 [리프에서 하얏트 로비와 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-resort&auto=1&time=13:00&speed=0) · [하얏트 정문에서 출발](https://ksh900222.github.io/Guam-Digital-Twin/?place=r14-hyatt&auto=1&time=13:00&speed=0)
 

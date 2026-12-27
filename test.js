@@ -1,3 +1,4 @@
+import {shopViews,shopFloor} from './public/shop-plan.js'
 import {avenueViews,corridor,roadFloor,section,north,south,junctionHeight,drive,crest} from './public/route14-plan.js'
 import {hyattViews, insideViews, gardenViews, floor as hyattFloor} from './public/hyatt-plan.js'
 import {railViews,railEyes} from './public/rail-plan.js'
@@ -231,6 +232,13 @@ try {
       const [key,,x,z] = avenue
       const v=await read()
       assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
+      continue
+    }
+    const shopView=shopViews[i-placeCount+shopViews.length]
+    if (shopView) {
+      const [key,,x,z]=shopView, v=await read()
+      const h=shopFloor(x,z) ?? roadFloor(corridor(x,z))
+      assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-h)<.01,key)
       continue
     }
     const resortView = resortViews.get(i)

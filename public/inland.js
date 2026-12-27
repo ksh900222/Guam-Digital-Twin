@@ -1,3 +1,4 @@
+import {storefronts} from './shop-plan.js'
 import {
   drive,
   corridor,
@@ -372,6 +373,11 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       for (let i = 0; i < 9; i++) rand()
       const cut = u === 367.1 ? 25.5 : 0
       footprints.push([x + (Math.cos(yaw) * cut) / 2, z - (Math.sin(yaw) * cut) / 2, w - cut, d, yaw])
+    } else if (u === 451 && v === 476) {
+      // The street end of the coarse inland block overlapped four bays
+      // of the 134 m arcade. Keep its far parapet and trim the near return.
+      const cut = 5.7
+      building(x + Math.cos(yaw)*cut/2, z - Math.sin(yaw)*cut/2, w-cut, d, h, yaw)
     } else building(x, z, w, d, h, yaw)
   }
   // Hotel service court and access loop on the narrow strip behind the podium.
@@ -571,7 +577,10 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       )
     )
       continue
-    if (approachClearing(x, z) || frontage(x, z)) {
+    const corner = storefronts.ice
+    const [u,v] = corner.site.local(x,z)
+    const inShop = u>corner.left-2 && u<corner.right+2 && v>corner.back-3 && v<corner.front+2
+    if (approachClearing(x, z) || frontage(x, z) || inShop) {
       rand()
       continue
     }

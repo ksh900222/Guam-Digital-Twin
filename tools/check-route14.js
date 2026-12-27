@@ -87,7 +87,8 @@ try {
   await p.selectOption('#subArea', { label: '북관 교차로' })
   assert.equal(await count(), 15)
   await p.fill('#findPlace', '타이 누들')
-  assert.equal(await count(), 1)
+  // Street approach, dining room approach and interior all match.
+  assert.equal(await count(), 3)
   await p.press('#findPlace', 'Enter')
   assert(Math.abs((await p.evaluate(() => window.read())).x - avenueViews[5][2]) < 0.01)
   await p.click('#place')
