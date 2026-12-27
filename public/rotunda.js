@@ -43,6 +43,7 @@ function mosaic(night) {
 export function beachCourt(scene, kit, panel, u) {
   const { block, put, frame, flush, pole, ball, D, matte } = kit
   const light = new T.MeshBasicMaterial({ color: 0xffdfa4 })
+  light.userData.streetEmitter = true
   const glass = new T.MeshPhongMaterial({
     transparent: true,
     opacity: 0.41,

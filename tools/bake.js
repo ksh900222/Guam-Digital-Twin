@@ -1,3 +1,6 @@
+import { bakeAvenue } from './avenue-bake.js'
+import { gzipSync } from 'node:zlib'
+import { grid } from '../public/avenue-light.js'
 // Run against the local simulator. Extract static geometry and light positions in a
 // private test page. No scene export endpoint or development hook in production.
 import { chromium } from 'playwright-core'
@@ -29,6 +32,13 @@ try {
     }
     await p.route('**/voxels', async (r) => {
       await writeFile(d + '/grid', r.request().postDataBuffer())
+      await r.fulfill({ body: 'ok' })
+    })
+    await p.route('**/avenue-gi.bin', (r) => r.fulfill({ status: 204 }))
+    await p.route('**/avenue-grid', async (r) => {
+      const raw = r.request().postDataBuffer()
+      if (raw.length !== grid.width * grid.rows * grid.levels * 4) throw Error('Incomplete street grid')
+      await writeFile(d + '/street.bin', gzipSync(raw, { level: 9 }))
       await r.fulfill({ body: 'ok' })
     })
     await p.goto('http://localhost:5000/?speed=0')
@@ -129,6 +139,7 @@ try {
       await fetch('/voxels', { method: 'POST', body: vox })
       return window.bulbs
     })
+    console.log('Avenue samples', await p.evaluate(bakeAvenue, grid))
     if (lights.length < 70) throw Error('Incomplete light list')
     await writeFile(d + '/lamps', lights.map((row) => row.join(' ')).join('\n'))
     console.log('Light fixtures sampled', lights.length)
@@ -141,6 +152,7 @@ try {
   })
 
   if ((await stat(d + '/baked.bin')).size !== 160 * 368 * 32 * 4) throw Error('Incomplete light volume')
+  await rename(d + '/street.bin', 'public/assets/avenue-gi.bin')
   await rename(d + '/baked.bin', 'public/assets/garden-gi.bin')
 } finally {
   await rm(d, { recursive: true, force: true })

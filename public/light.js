@@ -1,3 +1,4 @@
+import { avenueTexture, avenueShader, avenueBounce } from './avenue-light.js'
 import { loadGrid } from './mobile-grids.js'
 import { gardenLayout, gardenVolume, gardenCoords, gardenSample } from './garden-volume.js'
 import { lite, safe } from './render-profile.js'
@@ -385,7 +386,8 @@ export function bounceLighting(scene, u, water) {
 
 // Local irradiance for the garden uplights, steps, dining canopy and rail
 // strips. Bake the footprint once so light count does not limit the walk.
-export async function gardenLights(scene, u, bridges) {
+export async function gardenLights(scene, u, bridges, max3D) {
+  const avenue = avenueTexture(max3D)
   // The recovery grid fits the 3D texture limit without a temporary
   // full-size decode or the two-section repacking step.
   const transport = safe
@@ -574,19 +576,36 @@ export async function gardenLights(scene, u, bridges) {
           !['glass', 'doorGlass', 'steel'].includes(m.userData.finish),
       ),
   )
+  const volume = await avenue
+  // Only programs used in street batches need the extra volume sampler.
+  // Most of the resort, including the ocean and interior passes, never uses it.
+  const roadside = new Set()
+  if (volume) {
+    for (const mesh of scene.children) {
+      if (!mesh.isInstancedMesh || roadside.has(mesh.material)) continue
+      const matrices = mesh.instanceMatrix.array
+      for (let i = 12; i < matrices.length; i += 16) {
+        if (matrices[i] < 107 || matrices[i] > 410) continue
+        roadside.add(mesh.material)
+        break
+      }
+    }
+  }
   for (const material of materials) {
     const prev = material.onBeforeCompile,
       key = material.customProgramCacheKey()
-    material.customProgramCacheKey = () => key + '-garden'
+    const boulevard = roadside.has(material) ? volume : null
+    material.customProgramCacheKey = () => key + (boulevard ? '-avenue' : '-garden')
     material.onBeforeCompile = (s) => {
       prev.call(material, s)
       if (s.uniforms.afterDark) return
       s.uniforms.afterDark = u.night
+      if (boulevard) s.uniforms.boulevardGI = { value: boulevard }
       s.uniforms.transport = u.transport
       s.uniforms.twilight = u.evening
       s.uniforms.lamps = { value: tex }
       s.fragmentShader =
-        'uniform highp sampler3D transport;uniform sampler2D lamps;uniform float afterDark,twilight;\n' + gardenCoords +
+        'uniform highp sampler3D transport;uniform sampler2D lamps;uniform float afterDark,twilight;\n' + gardenCoords + (boulevard ? avenueShader : '') +
         s.fragmentShader
           .replace(
             '#include <lights_fragment_end>',
@@ -594,6 +613,7 @@ export async function gardenLights(scene, u, bridges) {
         #include <lights_fragment_end>
         vec3 normalG=inverseTransformDirection(normal,viewMatrix);
         vec3 positionG=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+        ${boulevard ? avenueBounce : ''}
         vec3 probeSite=((positionG+normalG*.32).xzy+vec3(8.,16.,1.))/vec3(80.,184.,16.);
         vec3 borderG=min(probeSite,1.-probeSite)*vec3(80.,184.,16.);
         float probeFadeG=smoothstep(0.,2.5,min(borderG.x,min(borderG.y,borderG.z)));

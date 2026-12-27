@@ -101,10 +101,22 @@ function signs(scene, u) {
     g.fillStyle = fg
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.font = 'bold 55px Arial'
+    g.font =
+      text === 'JP'
+        ? 'italic bold 62px Georgia'
+        : text.includes('GALLERIA') || text.includes('PARK')
+          ? '48px Arial'
+          : 'bold 55px Arial'
+    // Cast type and a narrow highlight along the top of the sign cabinet.
+    g.fillStyle = '#ffffff35'
+    g.fillRect(a, b + 4, 512, 2)
+    g.fillStyle = fg
     g.save()
     g.translate(a + 256, b + 41)
     g.scale(Math.min(472 / g.measureText(text).width, (6.9 * h) / w), 1)
+    g.shadowColor = '#130e0fc4'
+    g.shadowBlur = 3 * density
+    g.shadowOffsetY = 3 * density
     g.fillText(text, 0, 0)
     g.restore()
     for (let i = 0; i < 4; i++) {
@@ -459,7 +471,24 @@ function buildings(scene, k) {
       for (const h of [0.174, 1.29, 3.49, 3.65])
         put(pier, a, h, 2.29, 0.64, 0.097, 0.67, h < 1 ? stone : cream, 0, k.plaster)
       B(a, (h + 4.47) / 2, 0.31, 0.41, h - 4.47, 0.59, color, 0, k.tile)
-      if (i < n) B(a + w / n / 2, 3.93, 1.86, 0.61, 0.05, 0.32, 0xffdd9c, 0, lit)
+    }
+    // Recessed heads follow the actual underside. Gift has a second, lower fascia.
+    for (let i = 0; i < n; i++) {
+      const x = w * ((i + 0.5) / n - 0.5)
+      const y = w === 29 && x > -5.8 ? 3.04 : 3.7
+      for (const side of [-1, 1]) {
+        const a = x + ((side * w) / n) * 0.23
+        put(pole, a, y, 1.91, 0.15, 0.043, 0.15, iron)
+        put(pole, a, y - 0.026, 1.91, 0.106, 0.022, 0.106, 0xffe2bc, 0, lit)
+      }
+      if (!lite) {
+        B(x, 4.661, 0.241, w / n - 0.11, 0.071, 0.47, 0x725541)
+        for (const side of [-1, 1]) {
+          const a = x + side * ((w / n) * 0.5 - 0.33)
+          B(a, 6.47, 0.264, 0.092, 2.89, 0.338, 0x564236)
+          B(a, 6.47, 0.444, 0.037, 2.89, 0.042, 0xbc9761)
+        }
+      }
     }
   }
   // On the seaward side the stepped hotel presents its END to the road.
@@ -532,12 +561,16 @@ function buildings(scene, k) {
     B(side * 4.014, 5.753, 1.981, 6.897, 0.054, 0.081, 0xf4d5a3, 0, lit)
   }
   B(0, 6, 0.76, 18.1, 0.59, 2.73, dark)
-  B(0, 8.39, 0.52, 17.15, 4.13, 0.81, 0x312820)
+  B(0, 8.39, 0.52, 17.15, 4.13, 0.81, 0x232226)
+  for (let j = -4; j <= 4; j++) {
+    B(j * 1.82, 8.38, 0.962, 1.77, 3.98, 0.064, 0x303838, 0, k.upper)
+    if (j % 2 === 0) B(j * 1.82, 10.4, 1.81, 0.32, 0.061, 0.16, 0xffdfab, 0, lit)
+  }
   for (const x of [-7.2, -3.6, 0, 3.6, 7.2]) {
     B(x, 8.46, 0.966, 0.123, 4.25, 0.25, 0x493321)
     B(x, 6.14, 1.83, 0.218, 0.37, 1.52, 0x3e281d)
   }
-  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.134, 0.42, 0x80614a, 0, undefined, -0.14)
+  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.079, 0.336, 0x56473b, 0, undefined, 0.085)
   for (let j = -4; j <= 4; j++) {
     B(j * 2.07, 8.26, 1.54, 0.113, 4.11, 0.16, dark)
     B(j * 2.07, 8.26, 1.634, 0.056, 4.14, 0.045, 0xa69379)
@@ -556,6 +589,21 @@ function buildings(scene, k) {
         [0xab927a, 0xcdbba4, 0xc4a48a][(i + j * 7 + 3) % 3],
       )
     B(8 * i, 10.67, 1.24, 0.2, 0.49, 1.94, dark)
+  }
+  // Dark transoms and door pulls in front of the recessed retail displays.
+  for (const side of [-1, 1]) {
+    for (const j of [0, 1, 2, 3, 4]) {
+      const x = side * (0.65 + 1.674 * j)
+      B(x, 3.44, 0.31, 0.072, 3.86, 0.137, 0x252322)
+      if (j === 2) for (const d of [-1, 1]) B(x + d * 0.15, 2.68, 0.446, 0.045, 1.19, 0.067, 0xcbbfa5)
+    }
+    for (const h of [1.556, 4.52, 5.21]) B(4 * side, h, 0.32, 6.89, 0.096, 0.17, 0x242120)
+    for (let j = 0; j < 9; j++)
+      B(4 * side, 1.512 - j * 0.168, 0.628 + j * 0.429, 7.08, 0.041, 0.067, 0x827566)
+  }
+  for (const i of [-1, 0, 1]) {
+    B(i * 8, 3.93, 1.87, 0.36, 0.36, 0.25, iron, 0, k.matte, 0, Math.PI / 4)
+    B(i * 8, 3.72, 1.89, 0.24, 0.055, 0.21, 0xffedc3, 0, lit)
   }
   // Continue the recessed, louvred upper bays around the corner.
   // Lower window reveals are split by a broad stone course.
@@ -780,6 +828,13 @@ function buildings(scene, k) {
   B(0, 12.13, -12.3, 29.5, 0.33, 25.7, cream)
   B(1, 7, -0.44, 21, 13.98, 10.89, 0xd8ad7a)
   B(1, 13.97, -0.34, 21.3, 0.26, 11.28, cream)
+  // Divide the high blank stucco into inset bays below the parapet.
+  for (let j = -3; j <= 2; j++) {
+    const x = j * 2.99 + 0.11
+    B(x, 10.82, 5.044, 0.069, 6.16, 0.106, 0xb38b61)
+    B(x, 13.53, 5.17, 2.99, 0.081, 0.4, 0xf0cf9b)
+    if (j % 2 === 0) B(x, 13.466, 5.27, 0.21, 0.038, 0.12, 0xffdfad, 0, lit)
+  }
   // Recessed window ribbon in the rough stone stair core behind Pika's.
   // The side facing the feeder is visible all the way across the junction.
   B(9.8, 6.64, 3.7, 6.63, 14.64, 4.42, 0x998572, 0, k.tile)
@@ -804,6 +859,10 @@ function buildings(scene, k) {
     }
   }
   B(9.8, 9.44, 6.1, 6.64, 0.13, 0.46, stone)
+  for (const x of [7.18, 9.8, 12.43]) {
+    B(x, 9.331, 6.192, 0.214, 0.086, 0.184, iron)
+    B(x, 9.276, 6.192, 0.16, 0.036, 0.149, 0xffe7bf, 0, lit)
+  }
   // The service face steps up to the set-back Guam Plaza tower.
   B(-9.64, 12.78, -8.37, 7.49, 11.66, 8.54, 0xdab891)
   B(-9.64, 18.66, -8.37, 7.68, 0.15, 8.73, cream)
@@ -974,6 +1033,18 @@ function buildings(scene, k) {
     for (let j = 0; j < 5; j++)
       k.trees.clump(s * (2.01 + 0.831 * j), 0.01, 4.86, 1.46, 1.35 + 0.12 * Math.sin(j), j)
   }
+  // Twin lanterns and suspended sockets at the edge of the café terrace.
+  for (const side of [-1, 1]) {
+    const x = side * 1.26
+    B(x, 2.86, 4.282, 0.29, 0.53, 0.17, wood)
+    B(x, 2.87, 4.39, 0.17, 0.399, 0.09, 0xffde99, 0, lit)
+    B(x, 3.15, 4.34, 0.36, 0.081, 0.32, iron)
+  }
+  for (let i = -7; i <= 7; i++) {
+    const h = 3.32 + 0.106 * Math.cos(i * 0.92)
+    B(i * 0.79, h + 0.132, 5.27, 0.034, 0.264, 0.034, iron)
+    put(k.ball, i * 0.79, h, 5.27, 0.057, 0.075, 0.057, 0xffc478, 0, lit)
+  }
   // Menu photographs in the reference occupy a single board on the rail.
   B(-3.55, 1.91, 4.32, 2.56, 0.86, 0.08, cream)
   for (let i = -2; i <= 2; i++)
@@ -1006,6 +1077,10 @@ function buildings(scene, k) {
   }
   B(0, 3.8, 5.36, 8.7, 0.164, 4.31, red, 0, undefined, 0.176)
   B(0, 3.303, 7.46, 8.7, 0.318, 0.13, red)
+  for (let j = -4; j <= 4; j++) {
+    B(j * 0.936, 3.611, 5.83, 0.067, 0.087, 3.15, wood, 0, undefined, 0.176)
+    put(k.ball, j * 0.936, 3.122, 7.35, 0.054, 0.072, 0.054, 0xffcb8e, 0, lit)
+  }
   sign(0.3, 3.48, 7.55, 3.43, 0.732, 'little PIKA’S', '#fff7e5', '#ae4e33')
   for (const s of [-1, 1]) {
     B(s * 4.08, 2.29, 7.12, 0.116, 2.73, 0.136, wood)
@@ -1213,6 +1288,13 @@ function buildings(scene, k) {
   arcade(38, 10.78, 6, cream, iron, false, 'row')
   B(0, 8.06, 0.62, 12.58, 8.67, 1.06, 0x322d2b)
   glass(0, 4.21, 1.23, 11.56, 3.55, 8)
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 1.76
+    B(x, 11.79, 1.191, 1.724, 1.14, 0.099, 0x403d3c, 0, k.tile)
+    B(x, 11.113, 1.414, 0.14, 0.109, 0.56, iron)
+    B(x, 11.052, 1.622, 0.127, 0.044, 0.128, 0xffead1, 0, lit)
+  }
+  for (const h of [4.27, 7.77, 12.39]) B(0, h, 1.339, 12.48, 0.078, 0.414, 0x978573)
   sign(0, 10.07, 1.19, 9.89, 1.24, 'T GALLERIA   |   DFS', '#312d2b')
   for (const s of [-1, 1]) {
     for (let j = 0; j < 4; j++) B(s * (6.42 + j * 0.21), 6.23, 0.81, 0.112, 12.51, 1.29, stone)
@@ -1223,6 +1305,8 @@ function buildings(scene, k) {
   lot(south, 19.4, 134)
   arcade(29, 8.85, 5, 0xf3e5d1, 0xe47026, false, 'row')
   put(ledge, 4.35, 3.57, 1.41, 20.25, 1.05, 3.12, 0xe86518)
+  for (const h of [3.066, 4.036]) B(4.31, h, 2.934, 17.57, 0.053, 0.151, 0xae4918)
+  for (let i = 0; i < 5; i++) B(4.18 + 2.14 * i, 3.55, 2.979, 0.026, 0.943, 0.019, 0xbf4e17)
   sign(-0.86, 3.57, 2.984, 5.52, 0.91, 'GIFT  GUAM', '#e86518', '#2a2424')
   // Half barrel canopy with rolled seams over the side entrance.
   const hood = new T.CylinderGeometry(1, 1, 1, 28, 1, true, -pi / 2, pi)
@@ -1363,7 +1447,16 @@ function buildings(scene, k) {
   glass(3.24, 4.07, 0.15, 19.35, 3.54, 11)
   for (const h of [3.67, 8.16]) {
     const upper = h > 5
-    B(upper ? 0 : 3.26, h, 2.12, upper ? 26.44 : 19.45, 0.35, 4.83, cream)
+    // Stop the lower slab at the diagonal sign. Its former square corner
+    // ran right through the Onigiri lettering from the opposite pavement.
+    if (upper) B(0, h, 2.12, 26.44, 0.35, 4.83, cream)
+    else {
+      B(5.3, h, 2.12, 15.37, 0.35, 4.83, cream)
+      for (let i = 0; i < 16; i++) {
+        const depth = 1.05 + 0.1925 * i
+        B(-5.82 + (i + 0.5) * 0.215, h, depth / 2 - 0.21, 0.216, 0.35, depth, cream)
+      }
+    }
     for (let j = upper ? -3 : -1; j <= 3; j++) B(j * 3.88, h - 0.24, 2.24, 0.52, 0.11, 0.33, 0xffdf96, 0, lit)
   }
   B(-9.5, 8.24, -5.55, 7.2, 0.39, 11.83, cream)
@@ -1381,7 +1474,32 @@ function buildings(scene, k) {
   }
   const bevel = Math.atan2(3.08, 3.27)
   B(-4.195, 3.66, 2.616, 4.54, 1.27, 0.196, 0x305884, -bevel)
-  B(-4.195, 4.95, 2.616, 4.54, 1.28, 0.131, 0x84a84c, -bevel)
+  // The coloured mural follows the recessed return; only the fascia projects.
+  B(-4.195, 5.85, 1.986, 4.54, 3.12, 0.131, 0x789f46, -bevel)
+  for (let j = -2; j <= 2; j++) {
+    const a = j * 0.85
+    B(
+      -4.195 + a * Math.cos(bevel),
+      5.85,
+      1.986 + a * Math.sin(bevel),
+      0.826,
+      3.09,
+      0.152,
+      [0x9b8b9e, 0xc97c50, 0x6c9955, 0xdcb050, 0x629cb2][j + 2],
+      -bevel,
+    )
+  }
+  for (const h of [3.02, 4.31]) B(-4.195, h, 2.616, 4.59, 0.074, 0.351, cream, -bevel)
+  for (const x of [-12.82, -2.57, -0.49, 12.79]) {
+    B(x, 1.547, 4.18, 0.686, 0.104, 0.732, 0xc9ad81)
+    B(x, 7.665, 4.18, 0.764, 0.18, 0.769, 0xf1e4cb)
+  }
+  for (const h of [2.907, 4.604, 9.148]) B(6.22, h, 4.586, 12.97, 0.071, 0.185, 0xe6ceab)
+  for (let i = 0; i < 11; i++) {
+    const x = 0.38 + 1.162 * i
+    B(x, 7.85, 4.338, 0.027, 0.296, 0.029, iron)
+    put(k.ball, x, 7.693, 4.338, 0.045, 0.067, 0.045, 0xffdead, 0, lit)
+  }
   B(0, 8.49, 4.32, 26.42, 1.38, 0.51, cream)
   B(0, 9.06, -2.68, 26.84, 0.18, 14.9, cream)
   B(0, 11.38, -2.93, 26.72, 0.2, 14.11, 0x22232b)
@@ -1396,7 +1514,7 @@ function buildings(scene, k) {
   sign(4.3, 8.47, 4.684, 8.39, 1.26, 'SHAMROCKS   PUB', '#26364a')
   B(6.22, 3.74, 4.55, 12.86, 1.78, 0.082, 0xa93b29)
   sign(6.19, 4.06, 4.602, 12.67, 0.94, 'THAI Noodle Cuisine', '#bc503c')
-  sign(-4.3, 3.68, 2.742, 3.76, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
+  sign(-4.32, 3.68, 2.758, 4.38, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
   for (let j = 0; j < 8; j++) {
     const x = 1.14 + j * 1.44
     put(k.ball, x, 3.25, 4.61, 0.338, 0.314, 0.048, 0xfff1d7)

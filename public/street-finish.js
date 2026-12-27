@@ -1,3 +1,4 @@
+import { glazing } from './glazing.js'
 import { streetBlocks } from './street-occlusion.js'
 import { limestone } from './shop-shell.js'
 import { lite } from './render-profile.js'
@@ -31,19 +32,50 @@ const shopGlass = `
  interior=mix(interior,vec3(.26,.197,.146),ceiling);
  interior*=1.-.78*trims;
  interior+=vec3(1.,.79,.49)*spot*2.;
- float sky = smoothstep(-.08,.4,reflected.y);
- float foliage=sin(reflected.x*22.+reflected.z*9.)*.07+sin(reflected.z*42.)*.05;
- vec3 viewColor=mix(vec3(.031,.058,.041),vec3(.28,.41,.54),smoothstep(.05,.17,reflected.y+foliage));
- // Deep upper windows show ceiling lights and partially drawn curtains,
- // never a second set of merchandise shelves floating at roof height.
- float cornice=UPSTAIRS;
- float blind=.5+.5*cos(q.x*37.+.21*sin(q.x*2.));
- float reveal=smoothstep(.14,.29,abs(fract(q.x*.39)-.5));
- vec3 room=mix(vec3(.033,.045,.053),vec3(.34,.29,.21)*(.43+.38*blind),reveal);
- room+=vec3(.81,.62,.38)*smoothstep(1.,1.3,p.y)*spot;
- interior=mix(interior,room,cornice);
- float f=.29+.62*pow(1.-max(0.,dot(eye,n)),3.);
- outgoingLight=.19*outgoingLight+mix(interior*(.28+.74*dusk),viewColor*(1.-.96*dusk),min(.95,f+.18*sky));
+ // The exterior follows the same sun, cloud drift and dusk as the hotel.
+ // Approximate opposite buildings with the baked sky mask along the reflected ray.
+ vec3 outside=facadeLight(reflected,2.);
+ vec3 world=cameraPosition-eye*length(vViewPosition);
+ #ifdef STREET_GRID
+   vec3 uv=avenueUV(world+reflected*8.);
+   vec3 stride=(avenueUV(world+reflected*34.6)-uv)/7.;
+   float remain=1.;
+   vec3 storefront=vec3(0.);
+   for(int i=0;i<8;i++){
+     vec3 edge=min(uv,1.-uv);
+     vec4 field=textureLod(boulevardGI,uv,0.);
+     float coverage=remain*(1.-smoothstep(.37,.86,field.a))*step(0.,min(edge.x,min(edge.y,edge.z)));
+     storefront+=coverage*(field.rgb*field.rgb*(.25+1.85*dusk)+vec3(.117,.137,.147)*(1.-.94*dusk));
+     remain-=coverage;
+     uv+=stride;
+   }
+   outside=outside*remain+storefront;
+ #endif
+ // Layer curtains, ceiling and back wall at distinct distances from the glass.
+ vec2 back=shopUV-3.2*shift;
+ vec2 drape=shopUV-.38*shift;
+ float blind=.5+.5*cos(36.*drape.x+id*8.);
+ float opening=mix(.09,.49,fract(id*7.8));
+ float curtain=smoothstep(opening-.02,opening+.03,abs(drape.x)/max(.1,paneSpan.x));
+ float occupied=smoothstep(.32,.46,id);
+ float head=paneSpan.y-.13;
+ float ceilingDepth=clamp((head-shopUV.y)/max(.01,-shift.y),0.,3.2);
+ vec2 ceilingUV=vec2(shopUV.x-shift.x*ceilingDepth,ceilingDepth);
+ vec2 toLamp=(fract(ceilingUV/vec2(1.65,1.44)+vec2(.5,.12))-.5)*vec2(1.65,1.44);
+ float fixture=1.-smoothstep(.046,.085+min(.14,length(fwidth(ceilingUV))),length(toLamp));
+ float soffit=smoothstep(head-.018,head+.018,back.y);
+ vec3 warm=mix(vec3(1.,.68,.41), vec3(.93,.9,.77),fract(id*3.));
+ float wash=exp(-1.21*abs(head-back.y))*(.46+.37*cos(3.8*back.x));
+ vec3 room=vec3(.061,.062,.06)+warm*(.085+.14*soffit+wash*.41+1.74*soffit*fixture);
+ room=mix(room,warm*(.31+.15*blind),curtain);
+ room*=mix(.19,.08+.99*occupied,dusk);
+ interior=mix(interior*(.34+.65*dusk),room,UPSTAIRS);
+ vec2 border=paneSpan-abs(shopUV);
+ float rim=1.-smoothstep(.01,.16,min(border.x,border.y));
+ float f=glassWeight(dot(eye,n),mix(.27,.44,UPSTAIRS));
+ outgoingLight=.13*outgoingLight+mix(interior*(1.-.57*rim),outside*vec3(.81,.94,1.),f);
+ outgoingLight+=.021*rim*vec3(.7,.82,1.);
+
 `
 export function streetFinishes(u, aggregate) {
   const map = pavingMap('street')
@@ -74,14 +106,21 @@ export function streetFinishes(u, aggregate) {
   const pane = new T.MeshPhongMaterial({ shininess: 64, specular: 0x75879a })
   const upper = pane.clone()
   const lit = new T.MeshLambertMaterial()
+  lit.userData.streetEmitter = true
+  pane.userData.streetWindow = upper.userData.streetWindow = true
   // Project the existing concrete detail in metres, including end walls and eaves.
   const plaster = new T.MeshLambertMaterial({ map: aggregate })
   plaster.onBeforeCompile = (s) => {
+    const wall = 'varying vec3 faceMetres, faceHalf;\n'
+    s.vertexShader = wall + s.vertexShader
+    s.fragmentShader = wall + s.fragmentShader
     s.vertexShader = s.vertexShader.replace(
       '#include <uv_vertex>',
       `
       #include <uv_vertex>
       #ifdef USE_MAP
+      faceHalf=.5*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      faceMetres=position*2.*faceHalf;
       vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
       vec3 axis=abs(normalize(mat3(instanceMatrix)*normal));
       vMapUv=(axis.y>.65?p.xz:vec2(axis.x>axis.z?p.z:p.x,p.y))*.24;
@@ -94,7 +133,21 @@ export function streetFinishes(u, aggregate) {
       #ifdef USE_MAP
         float grain=texture2D(map,vMapUv).r;
         float stain=texture2D(map,vMapUv*.32).r;
-        diffuseColor.rgb*=.765+.24*smoothstep(.02,.47,grain)+.145*smoothstep(.085,.316,stain);
+        vec3 size=faceHalf-abs(faceMetres);
+        // Second smallest distance is the distance to the nearest arris.
+        float edge=max(min(size.x,size.y),min(max(size.x,size.y),size.z));
+        float bevel=1.-smoothstep(.006,.029+fwidth(edge),edge);
+        float top=max(0.,faceHalf.y-faceMetres.y),base=max(0.,faceMetres.y+faceHalf.y);
+        float wall=smoothstep(.95,1.45,faceHalf.y)*smoothstep(.5,1.4,max(faceHalf.x,faceHalf.z));
+        vec2 uv=vec2(abs(faceHalf.x)<abs(faceHalf.z)?faceMetres.z:faceMetres.x,faceMetres.y);
+        vec2 cell=uv/vec2(2.16,1.07);
+        vec2 fw=max(fwidth(cell),vec2(.001));
+        vec2 joint=smoothstep(.494-fw,.499+fw,abs(fract(cell)-.5))*min(vec2(1.),.009/fw);
+        float runoff=texture2D(map,uv*vec2(.44,.024)).r;
+        float course=fract(sin(dot(floor(cell),vec2(51.3,43.17)))*93.);
+        float aged=.13*course-.28*max(joint.x,joint.y)-(.47-.62*runoff)*exp(-top*1.53)-.29*exp(-base*2.4);
+        diffuseColor.rgb*=.664+.28*smoothstep(.02,.47,grain)+.26*smoothstep(.085,.316,stain)+wall*aged;
+        diffuseColor.rgb+=vec3(.036,.031,.023)*bevel/(1.+37.*fwidth(edge));
       #endif
     `,
     )
@@ -115,7 +168,8 @@ export function streetFinishes(u, aggregate) {
     m.onBeforeCompile = (s) => {
       s.uniforms.dusk = u.night
       let code = 'outgoingLight+=diffuseColor.rgb*(.35+2.4*dusk);'
-      const vary = 'varying vec2 shopUV; varying vec3 shopOrigin;\n'
+      if (m === pane || m === upper) glazing(s, u)
+      const vary = 'varying vec2 shopUV,paneSpan; varying vec3 shopOrigin;\n'
       s.vertexShader =
         vary +
         s.vertexShader.replace(
@@ -123,14 +177,16 @@ export function streetFinishes(u, aggregate) {
           `
         #include <uv_vertex>
         vec3 metres=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-        shopUV=vec2(abs(normal.x)>.5?-metres.z:metres.x,metres.y);
+        paneSpan=.5*vec2(abs(normal.x)>.5?length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+        // Upward road faces use local X for tyre tracks. Reverse only back-facing panes.
+        shopUV=vec2(abs(normal.x)>.5?-metres.z*sign(normal.x):metres.x*(normal.z<-.5?-1.:1.),metres.y);
         shopOrigin=instanceMatrix[3].xyz;
         #ifdef USE_MAP
           vMapUv=(instanceMatrix*vec4(position,1.)).xz*.38;
         #endif`,
         )
       let prefix = vary + 'uniform float dusk;\n'
-      if (m === pane || m === upper) code = shopGlass.replace('UPSTAIRS', m === upper ? '1.' : '0.')
+      if (m === pane || m === upper) code = shopGlass.replaceAll('UPSTAIRS', m === upper ? '1.' : '0.')
       if (m === paving) {
         s.uniforms.stone = { value: aggregate }
         prefix += 'uniform sampler2D stone;\n'
