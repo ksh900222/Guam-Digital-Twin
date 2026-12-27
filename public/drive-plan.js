@@ -116,13 +116,14 @@ export function hotelDrive(street, throat) {
       Math.hypot(u - 72, v - 1.9) < 4.98
     return { part: 'drive', h: mix(a.h, b.h) + curb * 0.092, blocked }
   }
-  const path = [
+  const forecourt = [
     street(-12, gateT),
     ...rows.map((r) => r.xy(-r.half - 1.4)),
     at(46, -12),
     at(46, -6),
     at(46, 0),
-    ...complete,
   ]
-  return { rows, sample, path }
+  const path = forecourt.concat(complete)
+  const toEntrance = forecourt.concat(complete.slice(0, 3))
+  return { rows, sample, path, toEntrance }
 }

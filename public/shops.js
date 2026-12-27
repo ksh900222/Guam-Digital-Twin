@@ -23,7 +23,7 @@ function counterArt() {
     ['Coffee', '#433329', 'Espresso|Cappuccino|Latte|Tea|Juice'],
     ['BAR  &  GRILL', '#242025', 'From the Grill|Seafood|Salads|Drinks|Dessert'],
     ['BOUTIQUE', '#34443a', 'Accessories|New arrivals|Island wear|Gifts|Essentials'],
-    ['TUMON', '#345a61', 'Beach|Sun|Sea|Island|Guam'],
+    ['Dolce Frutti', '#618429', 'Pistachio|Stracciatella|Mango|Chocolate|Strawberry'],
   ]
   for (let [i, [title, color, labels]] of cards.entries()) {
     g.save()
@@ -278,7 +278,7 @@ export function buildShops(scene, k) {
               : dos
                 ? 0x82472d
                 : 0x915636
-    const wall = pub ? 0x3b3731 : dos ? 0xf9dea1 : pika ? 0xede0ca : 0xfaf3e4
+    const wall = id === 'eat-street' ? 0xcfb289 : pub ? 0x3b3731 : dos ? 0xf9dea1 : pika ? 0xede0ca : 0xfaf3e4
     const mat = finishFor(q, k.night)
     k.frame(site.x, site.y + q.floor, site.z, site.yaw)
     const B = (a, y, b, w, h, d, c, r = 0, m = mat, t = 0, l = 0) => k.block(a, y, b, w, h, d, c, r, m, t, l)
@@ -387,6 +387,47 @@ export function buildShops(scene, k) {
       for (let x = L + 0.23; x < R; x += 2.38) B(x, H - 0.22, M, 0.178, 0.19, D, wood)
       for (let x = -7.15; x < -3; x += 0.3) B(x, -0.007, 0, 0.292, 0.023, 6.5, wood)
     }
+    if (q.mall) {
+      // Give each tenant a different fit-out behind the continuous glazing.
+      if (id === 'abc') {
+        for (const x of [-2.14, -1.18, 1.18, 2.14]) chilled(x, Z + 0.46, 0.94)
+        B(0, 2.39, Z + 0.11, 5.32, 0.46, 0.18, 0x113678)
+        for (let i = -4; i <= 4; i++) B(i * 0.55, 2.39, Z + 0.211, 0.36, 0.034, 0.035, white, 0, k.lit)
+      }
+      const eat = id === 'eat-street',
+        grocery = id === 'abc'
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? L + 0.064 : R - 0.064
+        B(x, 0.58, M, 0.118, 1.16, D, eat ? 0x543630 : grocery ? 0x255399 : 0x96bb4d)
+        B(x, 1.17, M, 0.15, 0.054, D, wood)
+        for (let j = 1; j <= 3; j++) {
+          const z = F - (j * D) / 4
+          if (grocery) {
+            B(side * 1.54, H - 0.09, z, 1.83, 0.053, 0.25, white, 0, k.lit)
+          } else if (j !== 2) {
+            const tone = eat ? 0xb78045 : 0x93ae44
+            B(x, 2.11, z, 0.13, 1.34, 1.18, wood)
+            B(x - side * 0.074, 2.11, z, 0.023, 1.23, 1.06, white)
+            for (let stripe = 0; stripe < 5; stripe++)
+              B(
+                x - side * 0.09,
+                1.67 + 0.21 * stripe,
+                z + 0.1 * Math.sin(j + stripe),
+                0.023,
+                0.18,
+                0.71 + 0.12 * Math.cos(side + stripe),
+                stripe % 2 ? tone : wood,
+              )
+          } else {
+            B(x, 2.11, z, 0.13, 1.34, 1.18, wood)
+            B(x - side * 0.074, 2.11, z, 0.023, 1.23, 1.06, white)
+            card(eat ? 9 : 11, x - side * 0.09, 2.11, z, 0.9, 1.07, (-side * pi) / 2)
+          }
+        }
+        if (eat)
+          for (let j = 0; j < 7; j++) B(side * (0.44 + 0.46 * j), H - 0.08, M, 0.094, 0.16, D, 0x654638)
+      }
+    }
     function pendant(x, z, h) {
       cyl(x, (H + h) / 2, z, 0.012, H - h, iron)
       if (thai) {
@@ -400,7 +441,8 @@ export function buildShops(scene, k) {
     }
     for (let x = L + 1.08; x < R - 0.32; x += 2.4)
       for (let z = Z + 1.15; z < F - 0.42; z += 2.4) {
-        if (coffee || thai || pub || dos || pika) pendant(x, z, coffee ? 3.22 : H - 0.5)
+        if (coffee || thai || pub || dos || pika || id === 'eat-street')
+          pendant(x, z, coffee ? 3.22 : H - 0.5)
         else cyl(x, H - 0.02, z, 0.101, 0.038, 0xffe0a5, k.lit)
       }
     function chair(x, z, yaw, fabric = false) {
@@ -517,6 +559,18 @@ export function buildShops(scene, k) {
             part(u, y + 0.141, 0.015, 0.302, 0.211, 0.161, t)
             part(u, y + 0.26, 0.009, 0.212, 0.049, 0.052, dark)
           } else {
+            if (id === 'abc' && side && !lite && (i + j) % 3 !== 0) {
+              for (const sign of [-1, 1]) {
+                const a = z + u + 0.092 * sign
+                const base = y + 0.032,
+                  h = 0.18 + 0.066 * ((i + j) % 3)
+                cyl(x, base + h * 0.5, a, 0.071, h, t)
+                cyl(x, base + h * 0.54, a, 0.073, h * 0.37, (i + j) % 2 ? white : 0x174281)
+                cyl(x, base + h, a, 0.044, 0.058, pale)
+                cyl(x, base + h + 0.038, a, 0.038, 0.038, metal)
+              }
+              continue
+            }
             const h = 0.21 + 0.077 * (i % 3)
             if (direction && i % 2) {
               cyl(x, y + 0.034 + h / 2, z + u, 0.097, h, t)
@@ -575,7 +629,7 @@ export function buildShops(scene, k) {
         prep = kind === 'prep'
       const bar = kind === 'bar',
         cream = kind === 'gelato'
-      const finish = cream ? 0x812032 : take ? 0xbc7743 : wood
+      const finish = id === 'dolce' ? 0x83ad44 : cream ? 0x812032 : take ? 0xbc7743 : wood
       B(x, 0.498, z, w - 0.081, 0.953, d - 0.062, finish)
       B(x, 0.079, z, w, 0.148, d, dark)
       B(x, 0.98, z, w + 0.074, 0.092, d + 0.051, cream || buffet || take ? pale : dark)
@@ -639,7 +693,10 @@ export function buildShops(scene, k) {
       const till = x - w / 2 + 0.47
       B(till, 1.1, z, 0.24, 0.15, 0.18, iron)
       B(till, 1.3, z, 0.395, 0.266, 0.055, iron, 0, mat, -0.17)
-      const index = { grill: 1, gelato: 3, cuisine: 5, hatch: 0, pastry: 8, till: 10 }[kind] ?? (pub ? 6 : 9)
+      const index =
+        id === 'dolce'
+          ? 11
+          : ({ grill: 1, gelato: 3, cuisine: 5, hatch: 0, pastry: 8, till: 10 }[kind] ?? (pub ? 6 : 9))
       if (kind === 'grill' || kind === 'hatch') {
         B(x, 1.59, Z + 0.12, w, 1.32, 0.13, metal)
         B(x, 1.58, Z + 0.221, w - 0.3, 0.9, 0.118, iron)
@@ -648,7 +705,8 @@ export function buildShops(scene, k) {
           B(x + i * 0.67, 1.303, Z + 0.31, 0.56, 0.216, 0.29, i % 2 ? metal : 0x87705a)
         for (let side of [-1, 1]) B(x + side * (w / 2 - 0.14), 1.59, z, 0.14, 1.22, 0.21, wood)
       }
-      const count = q.kind && !bar ? 0 : dos ? 3 : bar || buffet || pika ? 1 : 2
+      const count =
+        id === 'abc' ? 0 : q.mall ? 1 : q.kind && !bar ? 0 : dos ? 3 : bar || buffet || pika ? 1 : 2
       for (let j = 0; j < count; j++) {
         const a = pika ? x + 1.51 : x + ((j + 0.5) / count - 0.5) * w
         const width = pika ? 1.05 : Math.min(1.61, w / count - 0.07)

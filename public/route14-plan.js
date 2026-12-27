@@ -5,7 +5,7 @@
 // is station 0. Relative rises, NOT absolute elevations: the scene has
 // shorter blocks and fixed shop, hotel and stair landings. Measured road
 // heights at -155/-95/-35/+25/+55/+115 m: 19.64/15.27/11.05/6.79/5.04/3.33.
-import { thaniApron } from './approach-plan.js'
+import { thaniApron, approachViews } from './approach-plan.js'
 import { hotelDrive } from './drive-plan.js'
 import { roadside } from './boulevard-plan.js'
 import { bend, southAt, localSouth, arc } from './south-walk-plan.js'
@@ -333,7 +333,8 @@ export function corridor(x, z, pad = 0) {
   if (end > pad) return
   const [shift, h] = section(r, t),
     d = c * a - s * b - shift
-  const edge = Math.max(end, Math.abs(d) - r.half - 5.4)
+  const width = r === south && d < 0 && t < 98 ? (t < 89 ? 8.85 : 8.32) : 5.4
+  const edge = Math.max(end, Math.abs(d) - r.half - width)
   if (edge <= pad) return { r, d, t, h, edge }
 }
 export function roadFloor({ r, d, t, h, part, w }) {
@@ -369,6 +370,7 @@ export const streetSignals = [
   [south, 188],
   [south, 258],
 ]
+export const marquee = 160
 export const roadSeats = [146, 237, 291]
 export function roadPass(q) {
   if (q.part === 'plaza') return true
@@ -383,7 +385,7 @@ export function roadPass(q) {
     return false
   if (r === south) {
     if (Math.abs(d + 14.01) < 0.71 && roadSeats.some((z) => Math.abs(t - z) < 1.59)) return false
-    if (d < -13.21 && Math.abs(t - 132) < 1.16) return false
+    if (d < -13.82 && Math.abs(t - marquee) < 1.16) return false
     if (d < -14.15 && Math.abs(Math.abs(t - 218) - 2.23) < 0.61) return false
   } else if (
     d < -14.29 &&
@@ -513,6 +515,7 @@ export const avenueViews = [
 ]
 // Walk the whole main strip on either side. Use the existing upper stairs
 // instead of walking through the planted retaining wall beside them.
+const abcStart = southAt(-5.63,55)
 function through(sea) {
   const side = sea ? -1 : 1
   const path = []
@@ -560,6 +563,7 @@ function through(sea) {
       southAt(-3.33, 5),
       southAt(-5.6, 10),
       southAt(-5.75, 27),
+      abcStart,
       southAt(-5.63, 65),
       southAt(-5.05, 70),
       southAt(-3, 75),
@@ -624,6 +628,21 @@ avenueViews.push(
 )
 // Leave the two end-to-end pavements last for the pedestrian simulation.
 const trunk = through(true).filter(([, z]) => z < drive.path[0][1] - 1)
+// Start at the ABC canopy and share the same pavement through the elbow.
+// Split at the kerb, before the vehicles exiting the Dusit loop.
+const arcade = trunk.slice(trunk.indexOf(abcStart))
+const hotelWalk = approachViews.find(([key]) => key === 'thani-street')[7]
+for (const [key, name, path] of [
+  [
+    'r14-abc-thani',
+    'ABC 스토어 → 두짓타니 G층',
+    arcade.filter(([, z]) => z < hotelWalk[0][1] - 1).concat(hotelWalk),
+  ],
+  ['r14-abc-hyatt', 'ABC 스토어 → 하얏트 입구', arcade.concat(drive.toEntrance)],
+]) {
+  const [[x, z], [a, b]] = path
+  avenueViews.push([key, name, x, z, Math.atan2(x - a, z - b), 0.036, 0, path])
+}
 avenueViews.push([
   'r14-resort',
   '리프 → 14번 도로 → 하얏트 로비와 해변',

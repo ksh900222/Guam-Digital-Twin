@@ -457,10 +457,24 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
         slab(3.69, 0.162, 0.076, 0.22, i % 10 < 3 ? 0xb3462f : 0x9a9082)
         slab(3.33, 0.083, 0.018, 0.02, ivory)
       }
+      // Keep the joints and drain covers in the same sheared frame as the feeder.
+      if ((k < 0 || i >= 11) && x < 219) {
+        block(x, h + 0.077, z + 4.68 * k, 0.021, 0.008, 1.85, 0x887e71)
+        if (i % 6 === 3) {
+          block(x, h + 0.016, z + 3.055 * k, 0.62, 0.024, 0.357, basalt)
+          for (let j = -3; j <= 3; j++)
+            block(x + 0.073 * j, h + 0.031, z + 3.055 * k, 0.038, 0.012, 0.32, black)
+        }
+        if (i % 4 === 1) {
+          post(x, h + 0.379, z + 6 * k, 0.081, 0.68, black)
+          post(x, h + 0.71, z + 6 * k, 0.081, 0.084, ivory, pole, lamp)
+          post(x, h + 0.77, z + 6 * k, 0.096, 0.042, bronze)
+        }
+      }
       if (k > 0 && i < 38) {
         slab(0, 7.34, 0, 0.79, 0x747071, road)
       }
-      if ((k > 0 && i < 13) || x > (k<0?222:219)) continue
+      if ((k > 0 && i < 13) || x > (k < 0 ? 222 : 219)) continue
       slab(7.48, 3.69, 0.029, 1.58, 0x5d7929)
       if (i % 4 === 0 && x < 218) {
         const verge = feeder(x) + 8.47 * k
@@ -470,6 +484,31 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
       }
     }
   }
+  // The signed vehicle exit runs east; the footway is two-way.
+  for (const x of [171, 196, 215]) {
+    const a = x - 1.53,
+      b = x + 1.53,
+      h = feederHeight(x) + 0.034
+    line(a, feeder(a), b, feeder(b), h, 0.021, 0.191, ivory)
+    for (const sign of [-1, 1])
+      line(b, feeder(b), x + 0.29, feeder(x + 0.29) + sign * 0.68, h, 0.021, 0.174, ivory)
+  }
+  const signZ = feeder(202) - 6.42
+  block(202, 1.29, signZ, 0.17, 1.19, 2.43, 0x433735)
+  for (const dz of [-0.89, 0.89]) post(202, 0.36, signZ + dz, 0.071, 0.8, bronze)
+  label(
+    202.09,
+    1.29,
+    signZ,
+    2.39,
+    1.12,
+    [
+      ['Dusit Thani', 0.31, 0.34, 'Georgia'],
+      ['LOBBY   ↑', 0.74, 0.19],
+    ],
+    '#423834',
+    '#ffdfa2',
+  )
   for (let i = 0; i < 5; i++) {
     const x = 144 + 17 * i,
       z = (x < 162 ? 92 : feeder(x)) - 6,

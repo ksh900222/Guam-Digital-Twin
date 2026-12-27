@@ -595,9 +595,18 @@ try {
         if(!grounds.allowed(x,z,x,z,false,0))throw Error('Sea Grill passage blocked '+[x,z])
       }
     }
+    // The last two canopies now span open entries. Walk from the
+    // pavement into all three doors; test actual obstacles beside them.
+    for(const s of [58.57,66.76,75.4]){
+      for(let i=0;i<=60;i++){
+        const [x,z]=southAt(-5.47-.1*i,s)
+        if(!grounds.allowed(x,z,x,z,false,0))throw Error('South shop entry blocked '+[x,z])
+      }
+    }
     for(const [x,z,level] of [
       ...[grillPoint(-5.39,6.27),grillPoint(-5.39,.28),grillPoint(-6.45,7.21),[-7.77+frontageShift,7.31],[-1.84,15.9],[-1.4,48],[-1.82,1.87],
-        ...shadeRows.map(s=>[-2.67,s]),...terraces.map(([a,b,d])=>[d+frontageShift,(a+b)/2])]
+        ...shadeRows.map(s=>[-2.67,s]),...terraces.filter(([a])=>a<55).map(([a,b,d])=>[d+frontageShift,(a+b)/2]),
+        [-8.05,56.68],[-7.46,61.075],[-6.89,64.03],[-6.89,69.33],[-8.29,72.81],[-8.29,78.01]]
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[147.72,-7.06,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],

@@ -27,7 +27,7 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-coast','r14-shops','r14-hyatt','r14-resort','r14-pika','r14-terrace','r14-plaza','r14-coffee','r14-jp'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
+      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-abc-thani','r14-abc-hyatt','r14-coast','r14-shops','r14-hyatt','r14-resort','r14-pika','r14-terrace','r14-plaza','r14-coffee','r14-jp'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
         teleport(avenueStart+i)
         const [key,,,,,,,original]=avenueViews[i]
         const points=back?[...original].reverse():original
@@ -108,6 +108,7 @@ try {
     ...Array.from({ length: 148 }, (_, i) => [...outside(0.23, 1.45 + i / 10), 1]),
     ...Array.from({ length: 35 }, (_, i) => curveAt(8.6, i * 0.6 - 10)),
     ...Array.from({ length: 120 }, (_, i) => station(south, -14.32, 68.7 + i / 10)),
+    ...Array.from({ length: 100 }, (_, i) => station(south, -16.6, 81 + i / 10)),
     ...Array.from({ length: 72 }, (_, i) => [219 + i * 0.1, 102 - (13 + i * 0.1) * 0.3 - 4.51]),
   ]
   // Test the full asphalt separately from both sidewalks. At the South
@@ -123,7 +124,7 @@ try {
     [157.4, -91],
     [183.41, -24],
     ...roadSeats.map((t) => station(south, -14.01, t)),
-    station(south, -14.8, 132),
+    station(south, -14.8, 160),
     station(south, -14.67, 220.23),
   ]
   // A pole belongs on the pavement just outside the zebra crossing.
@@ -133,7 +134,7 @@ try {
       open.push(station(r, side * (r.half + 0.5), t))
     }
   }
-  for (const t of [132, 146, 218, 237, 267]) open.push(station(south, -12, t))
+  for (const t of [132, 146, 160, 218, 237, 267]) open.push(station(south, -12, t))
   assert.deepEqual(
     await p.evaluate(
       ([open, blocked]) => [
@@ -144,6 +145,27 @@ try {
     ),
     [[], []],
   )
+  // The collision plane can be clear even when the DEM covers the road.
+  // Cast against the rendered terrain at both kerbs and on the centreline.
+  const clearance = await p.evaluate(async () => {
+    const { T, scene } = window.pavement
+    const { feeder, feederHeight } = await import('./approach-plan.js')
+    const terrain = scene.getObjectByName('inland-terrain')
+    const ray = new T.Raycaster()
+    ray.ray.direction.set(0, -1, 0)
+    let min = Infinity
+    for (let x = 162; x <= 226; x += 2) {
+      for (const d of [-4.51, 0, 4.51]) {
+        ray.ray.origin.set(x, 40, feeder(x) + d)
+        const [hit] = ray.intersectObject(terrain, false)
+        if (!hit) throw Error('Missing terrain sample at ' + [x,d])
+        min = Math.min(min, 4.26 + feederHeight(x) - hit.point.y)
+      }
+    }
+    return min
+  })
+  console.log('Minimum clearance above terrain on the Dusit feeder', clearance)
+  assert(clearance > 0)
   // Navigation can pass over a missing slab. Independently ray-test the
   // actual opaque instances, including both sides of each station break.
   const counts = await p.evaluate(() => {
@@ -212,7 +234,7 @@ try {
   })
   console.log('Supported pavement samples', counts)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, avenueViews.length + 9)
+  assert.equal(results.length, avenueViews.length + 11)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 10000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)

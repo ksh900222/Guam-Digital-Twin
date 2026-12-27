@@ -165,7 +165,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : []),
+      ...(r === south ? [85, 89, 98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : []),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -178,7 +178,8 @@ function street(scene, r, k) {
     if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
       const drive = side < 0 && r === south && driveway(t)
-      const back = drive && t < 130 ? 9 : 6
+      const plaza = r === south && side < 0 && t < 98
+      const back = plaza ? (t < 89 ? 10.94 : 9) : drive && t < 130 ? 9 : 6
       band(
         side * (W + back / 2),
         a,
@@ -194,10 +195,13 @@ function street(scene, r, k) {
         band(side * (W - 0.28), a, b, 0.36, 0.012, -0.153, 0x897e70, k.plaster)
         band(side * (W + 0.19), a, b, 0.21, 0.022, 0.006, 0xcab9aa, k.plaster)
         if (side < 0 && r === north && t < -43) band(-W - 9.05, a, b, 6.22, 1.55, -0.038, 0x779553, k.plaster)
-        if (side < 0 && (r === south || t < -52) && !(r === south && Math.abs(t - 218) < 2.8)) {
+        if (!plaza && side < 0 && (r === south || t < -52) && !(r === south && Math.abs(t - 218) < 2.8)) {
           band(-W - 5.12, a, b, 1.82, 0.067, 0.027, 0x759434, k.plaster)
           band(-W - 4.18, a, b, 0.09, 0.08, 0.029, 0xac9b7e)
         }
+      }
+      if (plaza) {
+        for (const j of [1.35, 3.1, 6.63, 8.74]) band(-W - j, a, b, 0.125, 0.024, 0.008, 0xd0b189, k.plaster)
       }
       if (cross)
         band(side * (W + 4.1), a, b, 4, 0.159, 0, r === north && t > -21 ? 0xf2ebe1 : 0xe1ad77, paving)
@@ -1233,7 +1237,17 @@ function buildings(scene, k) {
     for (const z of [0.18, 2.08, 3.85]) put(pole, -10.1 + s * 2.04, 1.38, z, 0.053, 2.7, 0.053, iron)
   sign(-10.1, 2.98, 3.98, 2.76, 0.55, 'Puff Supply', '#282835')
   lot(south, -15.25, 138)
-  for (const x of [-8.32, 8.32]) B(x, 1.67, -2.6, 0.19, 3.87, 5.31, cream)
+  // Open the end bays to the walk. Low white garden walls with slatted screens.
+  for (const s of [-1, 1]) {
+    const x = s * 8.32
+    B(x, 0.23, -2.6, 0.25, 1.01, 5.31, cream)
+    B(x, 0.75, -2.6, 0.33, 0.081, 5.36, 0xe9dfcf)
+    for (const z of [-5.05, -2.55, -0.05]) B(x, 2.08, z, 0.141, 2.72, 0.141, 0xb59058)
+    for (let j = 0; j < 5; j++) B(x, 1 + j * 0.184, -2.6, 0.079, 0.1, 5.11, 0x886642)
+    for (let j = 0; j < 7; j++)
+      plant(x + s * 0.42, -0.03, -0.49 - j * 0.68, 0.78, 0.83 + 0.25 * Math.cos(j), j, 0x619334)
+    for (const z of [-4, -1.44]) B(x, 2.21, z, 0.047, 1.65, 2.24, 0xa7c9c9, 0, k.pane)
+  }
   // Three adjoining peaks over the SandCastle forecourt.
   const sail = new T.CylinderGeometry(0.045, 1, 1, 4, 1, false, pi / 4)
   for (let j = -1; j <= 1; j++) {
@@ -1413,8 +1427,8 @@ function buildings(scene, k) {
     [-103, 19],
     [-130, 20],
     [-150, 20],
-    [119, 18],
-    [166, 18],
+    [119, 19.5],
+    [169, 23],
     [228, 18],
     [240, 18],
     [295, 17],

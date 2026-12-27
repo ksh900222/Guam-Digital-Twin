@@ -221,6 +221,32 @@ function theatre(scene, k) {
   const [x, z] = station(south, -32, 138)
   frame(x, 3.83, z, south.yaw)
   B(-2, 6.68, 0, 20, 14.26, 32, 0xece5d7, 0, plaster)
+  // Break the broad blind return facing the mall into recessed service
+  // bays. Keep the upper stage enclosure opaque above the screening.
+  for (const y of [0.51, 4.32, 12.93, 13.73])
+    B(-2, y, -16.09, 20.27, 0.21, 0.29, y === 4.32 ? 0x726052 : 0xe1d1b6, 0, plaster)
+  for (let i = -2; i <= 2; i++) {
+    const a = i * 3.94 - 2
+    B(a - 1.88, 6.78, -16.08, 0.26, 13.75, 0.23, 0xd6c4a8, 0, plaster)
+    B(a, 2.13, -16.06, 3.36, 3.51, 0.16, 0x625852)
+    for (let j = 0; j < 10; j++)
+      B(a, 0.64 + j * 0.328, -16.194, 3.32, 0.162, 0.156, 0x938172, 0, k.matte, 0.25)
+    B(a, 4.09, -16.56, 3.73, 0.155, 1.21, 0x433736)
+    B(a, 3.99, -16.89, 0.84, 0.044, 0.093, 0xffdfa8, 0, lit)
+    k.trees.clump(a, -0.21, -17.93, 3.8, 1.76 + 0.27 * Math.cos(i), i + 9)
+  }
+  B(-2, 8.36, -16.16, 14.38, 3.17, 0.29, 0x443336)
+  k.label(
+    x - 2 * Math.cos(south.yaw) - 16.32 * Math.sin(south.yaw),
+    12.19,
+    z + 2 * Math.sin(south.yaw) - 16.32 * Math.cos(south.yaw),
+    south.yaw + Math.PI,
+    14.25,
+    3.02,
+    'SandCastle',
+    '#443336',
+    '#ead5a5',
+  )
   B(-4, 14.02, -2, 14.47, 1.13, 24, 0xf9f5ec, 0, plaster)
   B(-2, 4.66, 13.05, 22, 10.33, 9.12, 0x413b42, 0, plaster)
   B(6, 3.74, 1.56, 7.42, 8.34, 26.88, 0x322c32)

@@ -223,6 +223,9 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     }
     // Keep the five-metre terrain cells from cresting through the road.
     const cut = Math.max(0, 158 - x, x - 230, Math.abs(z - feeder(x)) - 10)
+    // Overlapping cuts: Route 14's outer DEM blend must never fill
+    // the hotel feeder. Protect one terrain cell beyond the pavement.
+    if (cut <= 2) return Math.min(original, 3.68 + feederHeight(x))
     const shoulder = corridor(x, z, 42)
     if (shoulder) {
       const { r, t, h, d } = shoulder
@@ -452,6 +455,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     }
   g.computeVertexNormals()
   const mesh = new T.Mesh(g, new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide }))
+  mesh.name = 'inland-terrain'
   mesh.receiveShadow = true
   scene.add(mesh)
   frame(0, 0, 0)

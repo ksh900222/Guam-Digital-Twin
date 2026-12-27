@@ -193,7 +193,7 @@ export function southWalk(scene, kit, ctx, base) {
       g.fillText(str, 0, 0, 714)
     })
   }
-  B(-5.47, -0.265, 38, 10.94, 0.53, 76.001, white, pavers)
+  B(-5.47, -0.265, 39, 10.94, 0.53, 78.001, white, pavers)
   B(9.55, -0.45, 39, 19.1, 0.58, 78.001, asphalt, ctx.road.asphalt)
   B(21.84, -0.33, 39, 5.51, 0.66, 78.001, white, ctx.road.paving)
   B(9.54, -0.136, 39, 2.58, 0.15, 78, 0x819542, ctx.road.plaster)
@@ -205,13 +205,13 @@ export function southWalk(scene, kit, ctx, base) {
   B(-18.6, 6.52, -3.09, 11.8, 4.25, 6.24, white)
   B(-17.84, -0.151, -3.12, 12.81, 0.24, 6.38, 0xae9f95, ctx.road.asphalt)
   const inset = ctx.road.display ? 3.41 : 0
-  B(-17.93 - inset / 2, 5.01, 37.2, 14.14 - inset, 10.73, 74.42, white, plaster)
+  B(-17.93 - inset / 2, 5.01, 27.43, 14.14 - inset, 10.73, 54.88, white, plaster)
   if (inset) {
-    const [x, z] = southAt(offset - 17.93 - inset / 2, 37.2)
-    ctx.road.solids.add(x, base + 5.01, z, bend, 14.14 - inset, 10.73, 74.42)
-    B(-12.49, 7.03, 37.2, 3.52, 6.72, 74.39, white, plaster)
-    B(-12.49, -0.17, 37.2, 3.51, 0.34, 74.42, white, plaster)
-    for (const s of [0, 18.38, 24, 31.8, 38.9, 54.83, 62.3, 70.8, 74.34])
+    const [x, z] = southAt(offset - 17.93 - inset / 2, 27.43)
+    ctx.road.solids.add(x, base + 5.01, z, bend, 14.14 - inset, 10.73, 54.88)
+    B(-12.49, 7.03, 27.43, 3.52, 6.72, 54.86, white, plaster)
+    B(-12.49, -0.17, 27.43, 3.51, 0.34, 54.88, white, plaster)
+    for (const s of [0, 18.38, 24, 31.8, 38.9, 54.83, 62.3, 70.8])
       B(-12.49, 1.92, s, 3.51, 3.89, 0.23, white, plaster)
     for (const [a, b, kind, n] of [
       [0.26, 5.98, 'salon', 1],
@@ -219,8 +219,6 @@ export function southWalk(scene, kit, ctx, base) {
       [12.43, 18.22, 'market', 1],
       [18.55, 23.81, 'cafe', 1],
       [39.3, 54.43, 'fashion', 3],
-      [55.31, 61.78, 'market', 1],
-      [62.63, 70.59, 'cafe', 2],
     ]) {
       const w = (b - a) / n
       for (let i = 0; i < n; i++) {
@@ -238,7 +236,8 @@ export function southWalk(scene, kit, ctx, base) {
       }
     }
   }
-  B(-17.98, 10.41, 37.2, 14.64, 0.23, 74.57, 0xddd4c5)
+  B(-17.98, 10.41, 27.43, 14.64, 0.23, 54.98, 0xddd4c5)
+  southTip({ B, C, E, put, label, grid, metal, light, plaster, matte })
   function grid(d, y, s, w, h, n, c = white) {
     const rear = inset && ((s < 18.4 && y < 3) || (y < 2 && terraces.some(([a, b]) => s > a && s < b)))
     B(d - 0.069 - (rear ? inset : 0), y, s, 0.076, h, w, 0x283447, y > 4 ? ctx.road.upper : pane)
@@ -478,7 +477,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     [36.5, 48, 0xb0aea4],
     [48, 55, yellow],
     [55, 61, 0xcf502e],
-    [61, 74, yellow],
+    [61, 70.82, yellow],
   ]) {
     const s = (a + b) / 2,
       len = b - a
@@ -492,7 +491,6 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       B(-10.561, 1.883, a + 0.24, 0.281, 3.82, 0.472, col)
       if (a === 18.4) B(-10.799, 1.82, 27.898, 0.344, 3.71, 7.79, col)
       if (a === 36.5) B(-10.79, 1.85, 37.741, 0.34, 3.76, 2.47, col)
-      if (a === 61) B(-10.79, 1.81, 72.34, 0.34, 3.71, 3.44, col)
     }
     B(-10.61, 10.21, s, 0.411, 0.22, len, col)
     if (a === 36.5)
@@ -529,8 +527,8 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     const len = b - a,
       mid = (a + b) / 2,
       depth = 10.58 + d
-    grid(-10.55, 1.89, mid, len - 0.28, 3.78, Math.round(len / 1.32), steel)
-    B(-10.42, 1.15, mid, 0.16, 0.091, len, white)
+    if (a < 55) grid(-10.55, 1.89, mid, len - 0.28, 3.78, Math.round(len / 1.32), steel)
+    if (a < 55) B(-10.42, 1.15, mid, 0.16, 0.091, len, white)
     // The domed entrance interrupts the two blue awnings.
     const roofStart = a === 62.4 ? 63.62 : a,
       roofEnd = a === 55 ? 61.12 : b
@@ -545,7 +543,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
         B(d + 0.122, 2.847, t + side * 0.631, 0.084, 0.212, 0.044, steel, metal)
         B(d - depth * 0.5, 3.304, t + side * 0.83, depth, 0.067, 0.055, 0x413f41, metal, 0, 0, -0.104)
       }
-      if (a === 39 || a === 55) B(d + 0.083, 2.547, t, 0.015, 0.584, 1.721, 0x9bb2c2, glass)
+      if (a === 39) B(d + 0.083, 2.547, t, 0.015, 0.584, 1.721, 0x9bb2c2, glass)
     }
     const blue = a === 55 ? 0x164693 : 0x175499
     B(d - depth * 0.5, 3.51, center, depth + 0.484, 0.15, span, blue, undefined, 0, 0, -0.112)
@@ -568,10 +566,8 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     if (a === 55) {
       B(-9.47, 4.14, 55.3, 2.34, 1.03, 0.24, navy)
       label(-9.48, 4.14, 55.17, 2.32, 0.94, PI, 'ABC STORES', '#fffbf0', '#11234f')
-      label(-10.24, 3.1, 58.43, 4.93, 0.66, east, 'ABC STORES', '#ffffff', '#11234f')
-      B(-10.28, 1.39, 58.57, 0.034, 2.77, 2.64, 0xabcadc, glass)
-      for (const z of [57.27, 58.56, 59.87]) B(-10.166, 1.41, z, 0.093, 2.82, 0.081, steel, metal)
-      for (const z of [58.39, 58.74]) C(-10.056, 1.23, z, 0.032, 0.591, steel, metal)
+      label(-10.11, 2.898, 58.43, 3.86, 0.41, east, 'ABC STORES', '#ffffff', '#11234f')
+      for (const s of [55.96, 60.61]) B(-10.24, 1.54, s, 0.38, 3.09, 0.69, 0x1755ab)
       B(-9.52, 0.012, 58.57, 1.13, 0.024, 2.75, 0x242123)
       // Suspended blue soffit above the sliding leaves, illuminated
       // return and a second line of track recessed behind the valance.
@@ -594,6 +590,10 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       E(x, 1.321, z - 0.24, 0.176, 0.21, 0.186, 0xffcc36, soft)
       E(x, 1.293, z - 0.415, 0.114, 0.047, 0.096, 0xe98418)
       for (const k of [-1, 1]) E(x + 0.113 * k, 1.36, z - 0.374, 0.024, 0.024, 0.024, dark)
+      continue
+    }
+    if (a === 62.4) {
+      grillTerrace(B, C, E, label, metal, light)
       continue
     }
     for (let s = a + 0.51; s < b - 0.21; s += 1.25) {
@@ -994,5 +994,116 @@ function shelters({ B, E, C, put, ball, matte, metal, trees }) {
         matte,
         0.33 + j * 0.193,
       )
+  }
+}
+
+// South wing narrows into the hotel drive. Coordinates follow the street
+// tangent, not the compass. Keep the three ground-floor units hollow.
+function southTip({ B, C, E, put, label, grid, metal, light, plaster, matte }) {
+  const east = PI / 2
+  const rim = [
+    [-25, 54.84],
+    [-10.86, 54.84],
+    [-10.86, 82.56],
+    [-11.22, 83.32],
+    [-12.06, 83.66],
+    [-13.21, 83.63],
+    [-25, 75.6],
+  ]
+  function prism(points, bottom, height, col, bevel = 0.025) {
+    const shape = new T.Shape(points.map(([u, t]) => new T.Vector2(u, -t)))
+    const slab = new T.ExtrudeGeometry(shape, {
+      depth: height,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: 3,
+    })
+    slab.rotateX(-PI / 2)
+    put(slab, 0, bottom, 0, 1, 1, 1, col, 0, plaster)
+  }
+  prism(rim, 3.63, 6.72, 0xf4d9a3)
+  prism(rim, 10.38, 0.19, white, 0.134)
+  prism(
+    [
+      [-25, 54.84],
+      [-19.36, 54.84],
+      [-19.36, 70.8],
+      [-17.49, 70.8],
+      [-17.49, 79.82],
+      [-10.86, 79.82],
+      ...rim.slice(2),
+    ],
+    -1,
+    4.61,
+    0xe9d8bd,
+  )
+  prism(rim, -1.12, 1.09, 0x9d8b74)
+  B(-10.725, 7, 76.62, 0.28, 6.78, 11.68, yellow)
+  grid(-10.55, 7.52, 76.16, 8.94, 3.16, 6, navy)
+  for (const h of [5.78, 9.16, 9.99]) put(ledge, -10.42, h, 76.63, 11.92, 0.154, 0.73, white, east, plaster)
+  const lime = 0x9ec447
+  for (const s of [71.62, 79.19]) B(-10.52, 1.8, s, 0.28, 3.62, 1.16, 0x544237)
+  B(-10.42, 3.95, 75.4, 0.51, 1.68, 9.11, 0x553e31)
+  B(-10.05, 4.46, 75.4, 0.29, 1.17, 4.47, lime)
+  label(-9.89, 4.46, 75.4, 4.32, 1.08, east, 'Dolce Frutti', '#fffbea', '#85ae35')
+  for (const s of [74.29, 76.51]) B(-10.44, 1.33, s, 0.26, 2.66, 0.24, lime)
+  B(-10.42, 2.85, 75.4, 0.28, 0.55, 2.46, lime)
+  B(-9.49, 3.43, 75.4, 2.46, 0.11, 8.94, lime, matte, 0, 0, -0.18)
+  B(-8.32, 3.13, 75.4, 0.093, 0.27, 8.91, 0xc2da79)
+  for (let j = -4; j <= 4; j++) {
+    C(-9.62, 3.24, 75.4 + j, 0.046, 0.18, dark)
+    E(-9.62, 3.13, 75.4 + j, 0.068, 0.071, 0.068, white, light)
+  }
+  for (const s of [72.81, 78.01]) {
+    C(-9.21, 0.74, s, 0.394, 0.066, white)
+    C(-9.21, 0.36, s, 0.048, 0.73, steel, metal)
+    for (const sign of [-1, 1]) {
+      const t = s + sign * 0.578
+      C(-9.21, 0.43, t, 0.217, 0.079, lime)
+      for (let j = -2; j <= 2; j++)
+        C(-9.21 + 0.101 * j, 0.645, t + sign * (0.22 - 0.029 * j * j), 0.023, 0.51, lime)
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) C(-9.21 + 0.152 * a, 0.21, t + 0.142 * b, 0.022, 0.419, lime)
+    }
+  }
+  // Rounded end return and the service elevation along the one-way lane.
+  const yaw = -Math.atan2(8.03, 11.79)
+  for (const h of [3.54, 5.67, 9.18, 10.23]) B(-19.17, h, 79.73, 14.56, 0.17, 0.63, white, plaster, yaw)
+  for (let j = -3; j <= 3; j++) {
+    const x = -19.22 + j * 1.64,
+      z = 79.77 + j * 1.117
+    B(x, 7.43, z, 1.89, 3.11, 0.09, 0x243746, metal, yaw)
+    for (const y of [6.07, 8.16]) B(x, y, z + 0.061, 1.89, 0.066, 0.11, steel, metal, yaw)
+    B(x + 0.786, 5.18, z + 0.59, 0.186, 10.26, 0.31, 0xffedcd, plaster, yaw)
+    if (j % 2 === 0) {
+      B(x, 1.37, z, 1.55, 2.74, 0.1, 0x735c49, metal, yaw)
+      for (let l = 0; l < 13; l++) B(x, 0.41 + 0.168 * l, z + 0.066, 1.44, 0.063, 0.089, 0x362f2b, metal, yaw)
+      B(x, 3.28, z + 0.13, 1.38, 0.048, 0.32, white, light, yaw)
+    }
+  }
+  B(-10.53, 1.88, 81.28, 0.79, 3.76, 2.95, 0x70472c)
+  for (let j = 0; j < 13; j++) B(-10.08, 1.85, 80 + j * 0.21, 0.12, 3.7, 0.093, 0xae8150)
+  label(-9.997, 2.2, 81.29, 2.63, 0.56, east, 'DUSIT PLACE', '#f7ddab', '#463425')
+}
+
+function grillTerrace(B, C, E, label, metal, light) {
+  B(-10.41, 4.65, 66.74, 0.51, 1.35, 8.06, 0xe0d1b6)
+  B(-10.048, 4.64, 66.74, 0.24, 0.986, 5.42, steel, metal)
+  label(-9.915, 4.64, 66.74, 5.26, 0.906, PI / 2, 'EAT STREET GRILL', '#ffad53', '#182635')
+  label(-7.571, 3.16, 66.76, 3.8, 0.42, PI / 2, 'EAT STREET GRILL', '#ffdb91', '#103764')
+  for (const s of [64.03, 69.33]) {
+    B(-7.81, 1.02, s, 0.186, 0.124, 2.77, 0x867761)
+    for (let j = 0; j < 4; j++) B(-7.81, 0.23 + 0.199 * j, s, 0.086, 0.104, 2.74, steel, metal)
+    for (const a of [-1, 0, 1]) B(-7.81, 0.505, s + 1.31 * a, 0.139, 1.01, 0.126, 0x575655)
+    B(-9.15, 0.738, s, 1.32, 0.066, 0.78, 0xb28b5f)
+    C(-9.15, 0.365, s, 0.074, 0.73, dark)
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        const x = -9.15 + 0.314 * a,
+          t = s + b * 0.69
+        B(x, 0.438, t, 0.51, 0.071, 0.44, dark)
+        B(x, 0.69, t + 0.218 * b, 0.502, 0.54, 0.059, dark, metal, 0, 0.139 * b)
+        for (const c of [-1, 1]) B(x + 0.195 * c, 0.213, t, 0.043, 0.428, 0.368, steel, metal)
+      }
   }
 }

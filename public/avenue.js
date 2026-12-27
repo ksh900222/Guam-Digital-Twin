@@ -2,7 +2,7 @@ import { cycle, green, amber, offset } from './motor-lanes.js'
 // Details along Pale San Vitores. Distances are relative to the kerb,
 // so a bend moves the pole, the suspended lantern and its footing together.
 import * as T from './three.module.min.js'
-import { north, south, streetSignals, roadSeats, section, station } from './route14-plan.js'
+import { north, south, streetSignals, roadSeats, section, station, marquee } from './route14-plan.js'
 const { PI, sin, cos } = Math
 const bronze = 0x433b37,
   cap = 0x806955,
@@ -164,7 +164,7 @@ export function roadside(scene, k) {
     [south, 243],
     [south, 294],
   ]) {
-    verge(r, t, -r.half - 11.2)
+    verge(r, t, -r.half - (r === south && t < 180 ? 17.5 : 11.2))
     rainTree(k, 0, -0.07, 0, 8.1 + sin(t) * 1.17, r === north ? 5.6 : 7.49, t)
     for (let j = -2; j <= 2; j++)
       trees.clump(2 * sin(j * 3.7), -0.65, j * 2.51, 3.95, 3.21 + cos(t + j), t + j)
@@ -239,11 +239,11 @@ export function roadside(scene, k) {
       B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
       for (let i = 0; i < 3; i++) {
         const z = (i - 1) * 1.31
-        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 148)) continue
+        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 174)) continue
         trees.clump(-0.22 + sin(t + i) * 0.35, -0.16, z, 1.69, 1.41 + 0.29 * cos(i + t), i + t)
         plant(0.8, -0.12, z, 0.95, 1.03, i + t, i % 2 ? 0x93b43e : 0x57772c)
       }
-      if (t > 118 && t < 145) {
+      if (t > 118 && t < 174) {
         B(-5.63, -0.508, 0, 9.41, 0.918, 4.43, 0x81964e, 0, k.plaster)
         trees.clump(-7.73, -0.09, 0, 2.23, 1.14, t)
       }
@@ -296,7 +296,7 @@ export function roadside(scene, k) {
   }
   contact(put, 0, 0.007, 0, 3.9, 5.7)
   // A small hipped-roof kiosk, set back from the turning path.
-  verge(south, 116, -17.9)
+  verge(south, 151, -18.29)
   put(new T.CylinderGeometry(2.07, 2.07, 2.83, 8), 0, 1.36, 0, 1, 1, 1, 0xc39856, PI / 8, k.plaster)
   B(0, -0.119, 0, 5.44, 0.268, 5.44, 0xb6a595, 0, k.plaster)
   contact(put, 0, 0.02, 0, 6.84, 6.84)
@@ -326,9 +326,9 @@ export function roadside(scene, k) {
   put(new T.ConeGeometry(3.42, 1.72, 8), 0, 3.54, 0, 1, 1, 1, 0x625f50, PI / 8, k.plaster)
   put(pole, 0, 4.435, 0, 0.086, 0.26, 0.086, bronze)
   // Arched dinner-theatre marquee, compound posts and foot lights.
-  const facing = south.yaw + Math.atan(section(south, 132)[2]) + PI - 0.46
-  const [x, z] = station(south, -14.88, 132),
-    h = section(south, 132)[1]
+  const facing = south.yaw + Math.atan(section(south, marquee)[2]) + PI - 0.46
+  const [x, z] = station(south, -15.47, marquee),
+    h = section(south, marquee)[1]
   frame(x, h, z, facing)
   for (const d of [-1.26, 1.26]) {
     B(d, 2.16, 0, 0.24, 4.42, 0.35, 0xe2bf85)

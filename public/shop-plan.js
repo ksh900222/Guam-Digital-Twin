@@ -166,6 +166,40 @@ store(
 const gallery = lotFrame(south, 17.85, 98)
 const gift = lotFrame(south, 19.4, 134)
 const rack = (x, kind, z = -3.56, depth = 5.66) => fixture(kind, x, z, 0.64, depth)
+// Dusit Place SOUTH. The unit numbers are not distances. Use the canopy
+// breaks and the ABC sliding door as anchors on the flat arcade instead.
+const southMall = (t) => lotFrame(south, -19.2, t, 0, 4.26 - section(south, t)[1])
+function arcadeRoom(id, name, t, left, right, depth, furniture) {
+  store(
+    id,
+    name,
+    southMall(t),
+    [left, right, depth, 0.03],
+    0,
+    [
+      [0, 4.19],
+      [0, 0.85],
+      [0, -1.05],
+      [0, depth + 3.05],
+    ],
+    furniture,
+    { mall: true, opening: 1.93, floor: 0.025, ceiling: 3.54 },
+  )
+}
+arcadeRoom('abc', 'ABC 스토어 · 남관', 58.57, -3.54, 3.47, -8.24, [
+  rack(-3.09, 'fashion'),
+  rack(3.02, 'goods'),
+  ...[-1, 1].map((s) => fixture('gondola', s * 1.47, -3.32, 0.74, 4.12)),
+  fixture('till', 0, -6.84, 4.86, 0.85),
+])
+arcadeRoom('eat-street', '잇 스트리트 그릴', 66.76, -3.91, 4.23, -8.18, [
+  ...[-1, 1].flatMap((s) => [-1.52, -3.91].map((z) => four(2.41 * s, z))),
+  fixture('bar', 0.16, -6.92, 6.74, 0.94),
+])
+arcadeRoom('dolce', '돌체 프루티 젤라테리아', 75.4, -4.21, 4.46, -6.69, [
+  fixture('gelato', -0.18, -5.22, 5.48, 1.11),
+  ...[-1, 1].map((s) => fixture('lounge', s * 3.11, -1.64, 1.21, 2.06)),
+])
 const round = (x, z) => fixture('round', x, z, 1.54, 1.54)
 function southShop(id, name, site, l, r, back, door, reach, fixtures, kind, opening = 2.22) {
   store(
@@ -365,6 +399,18 @@ function sample(q, x, z) {
     if (x > left - clearance && Math.abs(z) > 0.71) return null
   } else if (x < left || x > right || z < back || z > front) {
     if (z < front || x < left || x > right) return
+    if (q.mall) {
+      if (z > 3.96) return
+      if (id === 'eat-street' && z < 3.16 && gap > 1.04) return null
+      if (
+        id === 'abc' &&
+        (Math.hypot(x - 1.89, z - 1.6) < 0.76 ||
+          (Math.abs(z - 2.19) < 0.34 && (Math.abs(x - 3.525) < 0.34 || Math.abs(x + 2.505) < 0.34)))
+      )
+        return null
+      if (id === 'dolce' && z < 2.48 && gap > 1.72) return null
+      return gap > q.opening / 2 - clearance && z < 0.28 ? null : 0
+    }
     if (id === 'pika') {
       if (z > 4.17) return
       if (x > 1.1 || x < -1) return null

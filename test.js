@@ -1,3 +1,4 @@
+import { inSouthWalk, southPass } from './public/south-walk-plan.js'
 import {marataViews} from './public/marata-plan.js'
 import {shopViews,shopFloor} from './public/shop-plan.js'
 import {avenueViews,corridor,roadFloor,section,north,south,junctionHeight,drive,crest} from './public/route14-plan.js'
@@ -36,6 +37,19 @@ import {outside} from './public/street-plan.js'
 
 // Slopes meet at the box, the shopping street, the two hotel drives and
 // the parking spur. A visually flush mesh can still have a walking step.
+// The ABC and Grill entries start on the flat South arcade, before the
+// sloping Route 14 pavement. Reject gaps rather than assigning sea level.
+function streetHeight(x,z) {
+  const shop = shopFloor(x,z)
+  if (shop !== undefined) {
+    assert.notEqual(shop,null, 'blocked shop preset '+[x,z])
+    return shop
+  }
+  const surface=corridor(x,z)
+  if (surface) return roadFloor(surface)
+  assert(inSouthWalk(x,z) && southPass(x,z),'missing South pavement '+[x,z])
+  return 4.26
+}
 const joins = (a,b) => assert(Math.abs(a-b) < 1e-5, 'grade seam '+a+' / '+b)
 joins(section(north,-12)[1],junctionHeight(-12))
 joins(junctionHeight(crest),4.26 + roadside(94))
@@ -232,7 +246,7 @@ try {
     if (avenue) {
       const [key,,x,z] = avenue
       const v=await read()
-      assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
+      assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-streetHeight(x,z)) < .01,key)
       continue
     }
     const marataStart = placeCount - marataViews.length
@@ -246,7 +260,7 @@ try {
     const shopView=shopViews[i-marataStart+shopViews.length]
     if (shopView) {
       const [key,,x,z]=shopView, v=await read()
-      const h=shopFloor(x,z) ?? roadFloor(corridor(x,z))
+      const h=streetHeight(x,z)
       assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-h)<.01,key)
       continue
     }
