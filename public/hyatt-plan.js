@@ -1,3 +1,4 @@
+import { dining, restaurantPass, ballroomPass } from './hyatt-rooms.js'
 // Register to the same shoreline control as inland.js. Local u goes inland
 // along the fountain axis, v runs towards the southern guest wing.
 // The aerial roof edges constrain the wings, not the indoor survey dimensions.
@@ -172,7 +173,7 @@ export const garden = [
 ]
 export const complete = [...approach, ...garden.slice(1)]
 const turn = [at(21.75, -19), at(18, -20.3), at(15, -20.3), at(15, -26.1), at(21, -26.1), at(21, -39)]
-const event = [at(65, 23), at(45, 23), at(29, 23), at(29, 16), at(29, 6), at(27, 3)]
+const event = [at(63.7, 23), at(45, 23), at(29, 23), at(29, 16), at(29, 6), at(27, 3)]
 const hotel = complete.slice().reverse()
 function shot(key, title, path, to, pitch = 0) {
   const [x, z] = path[0]
@@ -212,6 +213,45 @@ export const hyattViews = [
     0.012,
   ),
   shot('coast', '두짓타니에서 하얏트로', [[3, 155], [3, 182], ...hotel], [7, 211], 0.04),
+]
+// Append these after the other properties so existing public links keep their IDs.
+const toHall = [
+  at(29, 6),
+  at(29, 17),
+  at(29, 22.93),
+  at(43.9, 22.93),
+  at(43.9, 28),
+  at(44.3, 30.4),
+  at(44.3, 36),
+]
+const cafe = [
+  [11.5, 7.3],
+  [11.5, 10.85],
+  [9.13, 10.85],
+  [8.3, 12.35],
+  [8.25, 16.4],
+  ...[0.5, 4.8, 10, 16.6].map((z) => dining(6.57, z)),
+].map((p) => at(...p))
+const across = [
+  [29.52, 36],
+  [40, 36],
+  [50.4, 36],
+  [51.5, 36],
+  [51.5, 30.1],
+  [53.74, 30.06],
+  [55, 29.19],
+  [57.4, 28.6],
+  [57.4, 23],
+  [29, 23],
+  [29, 16],
+  [29, 6],
+].map((p) => at(...p))
+export const insideViews = [
+  shot('kitchen', '카페 키친 입구', cafe.slice(3), at(5.1, 22.65), 0.035),
+  shot('dining', '정원 창가에서 로비로', cafe.slice().reverse(), at(...dining(3, 12)), 0.025),
+  shot('prefunction', '로비에서 연회장으로', toHall, at(29, 22), 0.061),
+  shot('ballroom', '그랜드 볼룸과 무대', toHall.slice(3), at(45, 36), 0.04),
+  shot('banquet', '연회석에서 로비로', across, at(49, 36), 0.063),
 ]
 // Follow the cross axis on the stairs but glance towards the fountain on
 // the bypass. Limit the change of direction on the approach to the desk.
@@ -255,23 +295,24 @@ export function access(x, z, coast, wade, free, objects) {
     a = Math.abs(v)
   const inBox = (X, Z, w, d) => Math.abs(u - X) < w && Math.abs(v - Z) < d
   if (u >= -14) {
+    if (v > 13.8 && u < 12 && (v >= 14.7 || (u > 4.3 && u < 10.25))) return restaurantPass(u, v, free)
     const room = inBox(16, 0, 16, 14.7)
     const annex =
       inBox(15.6, -21.74, 3.36, 5.23) ||
       inBox(21, -27, 3.2, 14) ||
-      inBox(29, 17, 2.62, 8.55) ||
-      inBox(48, 23, 21, 2.53)
+      inBox(29, 17, 2.62, 4) ||
+      ballroomPass(u, v, free)
     const porch = u >= 32 && u < 48.1 && a < 14.45
     if (free) return room || annex || porch || inBox(-7, 0, 7.2, 15)
     if (!(room || annex || porch || inBox(-7, 0, 7.1, 14.5))) return false
     if ((Math.abs(u) < 0.35 || (Math.abs(u - 32) < 0.35 && a < 20)) && a > 2) return false
     if (u < -13.4 && a > 3.65) return false
     if (v < -15 && Math.abs(u - 17.22) < 0.85 && Math.abs(v + 22) < 0.56) return false
-    if (Math.abs(v - 14.5) < 0.6 && u < 26.5) return false
+    if (Math.abs(v - 14.5) < 0.6 && (u < 26.5 || u > 31.6)) return false
     if (Math.abs(v + 14.5) < 0.6 && u < 32 && Math.abs(u - 21) > 2.8) return false
     if (inBox(22.6, 10.3, 3.54, 0.24)) return false
-    if (Math.hypot(u - 22.5, v) < 2.04 || inBox(21, 13, 4.9, 1.85)) return false
-    if (columns.some((b) => [10, 18, 26].some((q) => inBox(q, b, 0.79, 0.79)))) return false
+    if (Math.hypot(u - 22.5, v) < 2.04 || inBox(22, 13, 5.76, 1.85)) return false
+    if (columns.some((b) => (b > 0 ? [10] : [10, 18, 26]).some((q) => inBox(q, b, 0.79, 0.79)))) return false
     if (seats.some(([q, b]) => inBox(q, b, 2.55, 2.26))) return false
     return !objects.some(([q, b, w, d]) => inBox(q, b, w, d))
   }

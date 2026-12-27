@@ -112,14 +112,14 @@ export function decor(k, { line, slab, round, cushion }) {
   }
   ring(22.5, 1.074, 0, 1.72, brass)
   // A concealed desk wash, lamps and writing pads beneath the brass screen.
-  for (const x of [18, 21, 24]) {
+  for (const x of [18.2, 22, 25.8]) {
     lantern(x - 0.94, 1.145, 13, 0.186)
     slab(x + 0.7, 1.147, 12.64, 0.54, 0.014, 0.39, oak)
     slab(x + 0.74, 1.159, 12.64, 0.36, 0.011, 0.24, ivory)
-    block(x, Y + 0.96, 12.389, 2.94, 0.032, 0.035, 0xffcf87, 0, glow)
-    slab(x, 0.095, 12.383, 2.94, 0.18, 0.053, ebony)
+    block(x, Y + 0.96, 12.389, 3.11, 0.032, 0.035, 0xffcf87, 0, glow)
+    slab(x, 0.095, 12.383, 3.21, 0.18, 0.053, ebony)
   }
-  for (const x of [17.6, 26.4]) {
+  for (const x of [16.49, 27.59]) {
     put(pot, x, Y + 0.65, 13.82, 0.374, 1.3, 0.374, ebony, 0, lit)
     plant(x, Y + 1.27, 13.82, 0.8, 1.5, x)
   }
@@ -184,7 +184,7 @@ export function decor(k, { line, slab, round, cushion }) {
     plant(15.85, Y + 0.92, z, 0.54, 1.03, z)
     k.solid(15.85, z, 0.7, 0.7)
   }
-  for (const x of [35, 43, 51, 59, 67]) {
+  for (const x of [35, 43, 51, 59]) {
     lantern(x, 0.86, 21.3, 0.136)
     for (const t of [-1, 1]) {
       round(x + t * 0.364, 0.89, 21.3, 0.11, 0.035, ivory)
@@ -192,25 +192,14 @@ export function decor(k, { line, slab, round, cushion }) {
     }
     plant(x, Y + 1.05, 19, 1.06, 1.72, x)
   }
-  for (let x = 33; x < 70; x += 4) {
-    for (const t of [-1, 1]) {
-      slab(x + 1.31 * t, 1.77, 25.616, 0.114, 3.56, 0.16, ebony)
-      slab(x + 0.64 * t, 1.82, 25.641, 1.03, 2.97, 0.045, 0x92644a)
-      slab(x + 0.64 * t, 1.82, 25.609, 0.96, 2.9, 0.037, oak)
-      block(x + 1.62 * t, Y + 2.55, 25.69, 0.107, 0.81, 0.11, 0xffdfac, 0, glow)
-    }
-    slab(x, 3.49, 25.62, 2.75, 0.14, 0.15, ebony)
-    ring(x, 5.63, 23, 0.54, brass)
-    ring(x, 5.99, 23, 0.6, brass)
-    if (x < 69) slab(x + 2, 3.39, 20, 0.052, 6.8, 0.091, brass)
-  }
   for (const side of [-1, 1]) {
     for (const x of [3, 7, 11, 15, 19, 23, 27, 31])
-      if (side > 0 ? x < 15 : x < 17) {
+      if (side > 0 ? x < 2 || x === 15 : x < 17) {
         slab(x, 3.4, 14.71 * side, 3.65, 5.68, 0.074, 0xd9c3a6)
         slab(x, 3.4, 14.66 * side, 3.58, 5.59, 0.053, 0xf0e4d5)
       }
     for (const x of [2.6, 6.3, 10]) {
+      if (side > 0 && x === 6.3) continue
       const z = side * 12.96
       round(x, 0.51, z, 0.44, 1.02, ebony)
       plant(x, Y + 0.98, z, 0.89, 1.78, x)

@@ -48,8 +48,25 @@ export function hyatt(scene, u, grounds, kit) {
     origin((a + x) / 2, (b + z) / 2, atan2(x - a, z - b))
     block(11, (roof + base) / 2, 0, 17, roof - base, w + 1, 0xdbc5ad)
     if (i !== 1) {
-      block(10, 8, 0, 18, 16, w - 0.6, 0xbd9375)
-      block(0.98, 9.55, 0, 0.16, 6.2, w - 0.7, 0x4c5654, 0, glass)
+      if (i === 2) {
+        // Clear the first four window bays for the restaurant.
+        const length = pitch * 4
+        block(10, 8, length / 2, 18, 16, w - length - 0.6, 0xbd9375)
+        block(10, 3.53, (length - w) / 2, 18, 7.06, length, 0xbd9375)
+        block(10, 14.78, (length - w) / 2, 18, 2.44, length, 0xbd9375)
+      } else block(10, 8, 0, 18, 16, w - 0.6, 0xbd9375)
+      for (let j = 0; j < n; j++)
+        block(
+          0.98,
+          9.55,
+          (j + 0.5) * pitch - w / 2,
+          0.16,
+          6.2,
+          pitch - 0.06,
+          0x4c5654,
+          0,
+          i === 2 && j < 4 ? clear : glass,
+        )
       for (let j = 0; j < n; j++) {
         const p = (j + 0.5) * pitch - w / 2
         for (const d of [-1, 0, 1]) block(0.83, 9.55, p + d * pitch * 0.25, 0.13, 6.3, 0.088, timber)
@@ -130,7 +147,10 @@ export function hyatt(scene, u, grounds, kit) {
   block(15, 4.43, 0, 38, 5.6, 33, sand)
   // Looking in from Route 14 the parking decks are to the left of the
   // fork. Keep the recessed gallery at v=23 clear on the lobby level.
-  block(47, 11.7, 40, 44, 17, 26, 0xc5a68b)
+  block(47, 5.15, 40, 44, 4, 26, 0xc5a68b)
+  block(47, 17.04, 40, 44, 6.32, 26, 0xc5a68b)
+  block(47, 10.52, 48.67, 44, 6.72, 8.66, 0xc5a68b)
+  block(26.3, 10.52, 35.67, 2.6, 6.72, 17.34, 0xc5a68b)
   block(47, 20.43, 40, 45, 0.54, 27, ivory)
   const concrete = 0xdbc1ae
   // Retaining base follows the rising lawn, with the portal at the fork

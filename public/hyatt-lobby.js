@@ -1,3 +1,5 @@
+import { ballroom } from './hyatt-ballroom.js'
+import { kitchen } from './hyatt-kitchen.js'
 import { upholstery } from './hyatt-finishes.js'
 import { decor } from './hyatt-decor.js'
 import { lite } from './render-profile.js'
@@ -26,33 +28,27 @@ export function interior(scene, u, k) {
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize())
     put(pole, ...start.lerp(end, 0.5).add(new T.Vector3(0, Y, 0)), r, len, r, color, q, m)
   }
-  function sign(text, x, y, z, width, rot = 0) {
-    const map = printedMap(
-      512,
-      96,
-      (ctx, w, h) => {
-        ctx.fillStyle = '#382921'
-        ctx.fillRect(0, 0, w, h)
-        ctx.font = '500 43px Georgia,serif'
-        ctx.fillStyle = '#ffe6b8'
-        ctx.textAlign = 'center'
-        ctx.fillText(text, w / 2, 61, w - 20)
-      },
-      256,
-    )
-    map.colorSpace = T.SRGBColorSpace
-    put(
-      new T.PlaneGeometry(),
-      x,
-      Y + y,
-      z,
-      width,
-      (width * 96) / 512,
-      1,
-      0xffffff,
-      rot,
-      new T.MeshBasicMaterial({ map }),
-    )
+  const plaque = new T.PlaneGeometry()
+  const signs = new Map()
+  function sign(text, x, y, z, width, rot = 0, background = '#382921') {
+    if (!signs.has(text)) {
+      const map = printedMap(
+        512,
+        96,
+        (ctx, w, h) => {
+          ctx.fillStyle = background
+          if (background) ctx.fillRect(0, 0, w, h)
+          ctx.font = '500 43px Georgia,serif'
+          ctx.fillStyle = '#ffe6b8'
+          ctx.textAlign = 'center'
+          ctx.fillText(text, w / 2, 61, w - 20)
+        },
+        256,
+      )
+      map.colorSpace = T.SRGBColorSpace
+      signs.set(text, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+    }
+    put(plaque, x, Y + y, z, width, (width * 96) / 512, 1, 0xffffff, rot, signs.get(text))
   }
   origin()
   sign('HYATT   REGENCY', 46.57, 5.75, 0, 5.14, Math.PI / 2)
@@ -86,6 +82,7 @@ export function interior(scene, u, k) {
   }
   for (const x of [10, 18, 26])
     for (const z of columns) {
+      if (z > 0 && x > 10) continue
       slab(x, 4, z, 1.05, 8.06, 1.05)
       slab(x, 0.16, z, 1.13, 0.32, 1.13, bronze)
       for (let j = 1; j <= 6; j++) slab(x, 1.07 * j, z, 1.063, 0.014, 1.063, 0xc8b79f)
@@ -114,37 +111,95 @@ export function interior(scene, u, k) {
 
   // Check-in recessed under a bronze patterned screen. A lower ceiling
   // distinguishes the desk from the double-height waiting area.
-  slab(11, 4, 14.91, 29.97, 8, 0.35, 0xddc5aa)
-  slab(23, 2.04, 14.65, 9.8, 4.08, 0.29, oak)
-  slab(22, 4.42, 12, 12, 0.55, 6.55)
-  slab(22, 6.24, 8.84, 12, 3.24, 0.27, 0x9f7d5a)
-  for (let j = -20; j <= 20; j++) {
-    for (const side of [-1, 1])
-      block(
-        22 + j * 0.274 + side * 0.132,
-        Y + 6.24,
-        8.672,
-        0.064,
-        3.14,
-        0.059,
-        0xd6bc93,
-        0,
-        lit,
-        0,
-        side * 0.16,
+  slab(0, 4, 14.91, 7.96, 8, 0.35, 0xddc5aa)
+  slab(18.07, 4, 14.91, 14.84, 8, 0.35, 0xddc5aa)
+  slab(7.31, 6, 14.91, 6.68, 4, 0.35, 0xddc5aa)
+  // The long timber fascia spans the desk. Its supports flank the queue,
+  // rather than passing through the desks at the rear column grid.
+  slab(22, 2.04, 14.65, 12, 4.08, 0.29, 0x513327)
+  slab(22, 4.42, 11.62, 12, 0.55, 6.55)
+  slab(22, 6.24, 8.43, 11.96, 3.58, 0.24, 0xb18c65)
+  for (let i = 0; i < 10; i++)
+    for (let j = 0; j < 8; j++)
+      for (const a of [-1, 1]) {
+        const x = 16.3 + i * 1.14 + a * 0.284
+        block(
+          x + 0.57,
+          Y + 4.762 + j * 0.395,
+          8.295,
+          0.674,
+          0.373,
+          0.031,
+          [0xb88c66, 0xc0976c, 0xb78c63][(i + j) % 3],
+          0,
+          lit,
+          0,
+          a * 0.56,
+        )
+      }
+  // The mezzanine wraps the lounge side, open at the clerestory.
+  slab(17.05, 4.66, 0, 1.6, 0.48, 16.45)
+  slab(17.05, 5.22, 0, 0.39, 0.98, 16.42, 0xd0ae83)
+  slab(16.94, 5.82, 0, 0.29, 0.16, 16.42, bronze)
+  slab(16.38, 6.99, 0, 0.11, 2, 16.42, 0x765236)
+  for (let i = 0; i < 3; i++) {
+    const z = -5.38 + 5.38 * i
+    slab(16.69, 6.34, z, 0.1, 0.89, 4.9, 0x392723)
+    block(16.84, Y + 7.76, z, 0.12, 0.065, 4.76, 0xffcd8c, 0, glow)
+    for (let j = -4; j <= 4; j++) slab(17.05, 6.13, z + j * 0.509, 0.086, 0.73, 0.063, bronze)
+    slab(17.05, 6.46, z, 0.088, 0.085, 4.75, bronze)
+  }
+  for (const x of [16.14, 27.9]) {
+    for (const z of x < 18 ? [-8.08, -2.69, 2.69, 8.08] : [8.08]) {
+      slab(x, 4, z, x < 18 ? 1.07 : 0.62, 8, 0.78)
+      slab(x, 0.16, z, 0.68, 0.32, 0.82, bronze)
+      solid(x, z, 0.62, 0.78)
+      if (x < 18) {
+        slab(x + 0.579, 3, z, 0.12, 1.62, 0.26, bronze)
+        block(x + 0.639, Y + 3, z, 0.09, 1.47, 0.19, 0xffe2ae, 0, glow)
+      }
+    }
+  }
+  for (const x of [18.2, 22, 25.8]) {
+    slab(x, 0.54, 13, 3.27, 1.08, 1.13, 0x362923)
+    slab(x, 1.107, 13, 3.38, 0.064, 1.19, black)
+    for (const dx of [-1.04, 0, 1.04]) slab(x + dx, 0.579, 12.423, 0.99, 0.881, 0.042, 0xdcb78d)
+    slab(x + 0.42, 1.32, 13.2, 0.56, 0.29, 0.08, black)
+    slab(x + 0.42, 1.18, 13.2, 0.085, 0.16, 0.1, black)
+    // Warm coloured wall panels and suspended, flat oval light boxes.
+    slab(x, 2.39, 14.411, 3.25, 1.79, 0.12, 0x482b20)
+    for (let j = 0; j < 16; j++) {
+      const t = j * 0.67 + x
+      const z = 14.334 - j * 0.001
+      const y = 2.07 + 0.2 * Math.sin(t)
+      slab(
+        x - 1.48 + j * 0.196,
+        2.37,
+        z,
+        0.202,
+        1.624,
+        0.045,
+        x < 19 ? 0x854539 : x > 23 ? 0x436357 : 0xa25e3b,
       )
+      slab(
+        x - 1.48 + j * 0.196,
+        y,
+        z - 0.026,
+        0.203,
+        0.75 + 0.25 * Math.sin(0.63 * t),
+        0.041,
+        x > 23 ? 0x294a40 : 0x723423,
+      )
+    }
+    for (const a of [-1, 1]) slab(x + 0.81 * a, 3.39, 12.76, 0.017, 1.52, 0.017, bronze)
+    for (const [y, h, c, m] of [
+      [2.55, 0.065, bronze, lit],
+      [2.69, 0.215, 0xffde96, glow],
+      [2.825, 0.057, bronze, lit],
+    ])
+      put(cyl, x, Y + y, 12.76, 1.21, h, 0.384, c, 0, m)
+    spot(x, 4.115, 12.48, 0.14)
   }
-  for (const x of [18, 21, 24]) {
-    slab(x, 0.54, 13, 2.94, 1.08, 1.17, 0xa07d59)
-    slab(x, 1.095, 13, 2.98, 0.09, 1.27, black)
-    slab(x, 1.36, 13, 0.65, 0.41, 0.085, black)
-    slab(x, 1.18, 13, 0.09, 0.16, 0.1, black)
-    for (let j = -3; j <= 3; j++) slab(x + j * 0.345, 0.52, 12.39, 0.028, 1, 0.03, oak)
-    spot(x, 4.115, 12.48, 0.156)
-    slab(x, 3.38, 14.45, 1.96, 0.07, 0.22, bronze)
-    block(x, Y + 3.31, 14.42, 1.92, 0.065, 0.22, 0xffdb8b, 0, glow)
-  }
-  sign('REGENCY   •   GUAM', 22, 2.44, 14.44, 4.6, Math.PI)
   for (const x of [19.3, 21.5, 23.7, 25.9]) {
     round(x, 0.052, 10.3, 0.22, 0.09, bronze)
     round(x, 0.51, 10.3, 0.038, 0.93, bronze)
@@ -177,14 +232,23 @@ export function interior(scene, u, k) {
     }
   slab(16.73, 3.91, -21.5, 0.31, 1.43, 13)
   slab(16.69, 0.36, -15.52, 0.32, 0.72, 1.06)
-  sign('the deli', 16.9, 3.85, -19, 3.66, Math.PI / 2)
+  sign('the deli', 16.926, 3.5, -20.86, 2.48, Math.PI / 2)
+  for (const z of [-19.0, -20.6, -22.28]) slab(16.75, 3.16, z, 0.14, 0.072, 1.72, bronze)
   for (const z of [-19, -25]) {
     for (const t of [0, 2.66]) slab(16.76, 1.61, z + t, 0.08, 3.22, 0.048, bronze)
-    slab(16.76, 0.18, z + 1.33, 0.08, 0.36, 2.66, black)
+    slab(16.76, 0.047, z + 1.33, 0.08, 0.094, 2.66, black)
     slab(16.76, 3.13, z, 0.1, 0.11, 5.8, black)
     block(16.76, Y + 1.6, z + 1.38, 0.05, 3.2, 2.6, 0xc5e0e2, 0, clear)
     slab(16.79, 1.59, z, 0.06, 3.2, 0.09, black)
     solid(16.79, z + 1.38, 0.1, 2.64)
+  }
+  // A full-depth worktop, dark coffee machine and stacked cups.
+  slab(10.76, 0.48, -21.12, 1.14, 0.96, 9.34, 0x4b3932)
+  slab(10.81, 1, -21.12, 1.19, 0.08, 9.41, black)
+  for (const z of [-19.45, -22.58]) {
+    slab(11.07, 1.42, z, 0.625, 0.73, 0.865, black)
+    slab(11.412, 1.494, z, 0.102, 0.324, 0.77, 0x9a9590)
+    for (let j = -2; j <= 2; j++) round(11.11, 1.83, z + j * 0.141, 0.06, 0.108, ivory)
   }
   slab(11.74, 0.49, -21, 1.04, 0.98, 10.85, black)
   for (const z of [-18, -21, -24]) {
@@ -201,7 +265,16 @@ export function interior(scene, u, k) {
       for (const s of [-1, 1]) slab(10.46, 2.78 + j * 0.126, z + s * 0.45, 0.02, 0.032, 0.67, ivory)
     spot(12, 4.55, z, 0.15)
   }
-  slab(21, 2.36, -41, 9, 4.75, 0.23, oak)
+  slab(21, 2.36, -41, 9, 4.75, 0.23, 0xcab194)
+  // Recessed lift surrounds at the end of the runner.
+  for (const x of [19.47, 22.53]) {
+    slab(x, 1.44, -40.82, 2.22, 2.88, 0.24, black)
+    for (const side of [-1, 1]) slab(x + side * 0.465, 1.34, -40.686, 0.911, 2.66, 0.055, bronze)
+    slab(x, 2.658, -40.592, 0.42, 0.13, 0.049, black)
+    block(x, Y + 2.658, -40.561, 0.058, 0.05, 0.022, 0xffcf86, 0, glow)
+  }
+  slab(21, 1.38, -40.747, 0.184, 0.45, 0.33, bronze)
+  solid(21, -40.88, 8.8, 0.5)
   for (const z of [-16.8, -25.38]) {
     slab(10.77, 0.85, z, 1.09, 1.7, 1.08, oak)
     slab(11.19, 1.96, z, 0.262, 0.59, 0.93, black)
@@ -211,6 +284,22 @@ export function interior(scene, u, k) {
     }
     slab(11.33, 2.15, z, 0.074, 0.062, 0.94, bronze)
   }
+  // Lantern arcade from the directional sign to the Bon Voyage window.
+  // A cross beam and stepped arch return at each stone pier.
+  for (const z of [-16, -22, -28, -34, -40]) {
+    for (let i = -8; i < 8; i++) {
+      const pt = (j) => [21 + j * 0.471, 3.46 + 0.947 * (1 - (j / 8) ** 2), z]
+      line(pt(i), pt(i + 1), 0.089, black)
+    }
+    for (const a of [-1, 1]) {
+      slab(21 + a * 3.7, 3.319, z, 0.911, 0.275, 0.771, 0xa18564)
+      slab(21 + a * 3.7, 0.139, z, 1.388, 0.278, 0.712, 0x5d483b)
+    }
+    round(21, 3.83, z, 0.187, 0.57, black)
+    round(21, 3.808, z, 0.197, 0.397, 0xffe8ae, glow)
+  }
+  slab(21, 0.013, -32.12, 3.298, 0.025, 16.25, 0x352823)
+  for (const a of [-1, 1]) slab(21 + 1.546 * a, 0.031, -32.12, 0.034, 0.011, 16.25, bronze)
   for (const z of [-16, -22, -28, -34, -40]) {
     slab(21, 4.26, z, 8.6, 0.25, 0.24, bronze)
     spot(21, 4.11, z, 0.16)
@@ -239,9 +328,26 @@ export function interior(scene, u, k) {
             lit,
           )
       }
+      for (const i of [0, 1, 2, 3])
+        for (let j = -3; j <= 3; j++) {
+          const p = z + j * 0.657,
+            y = 1.06 + 0.44 * i,
+            q = x - side * 0.266
+          if ((i + j) % 2) {
+            slab(q, y + 0.142, p, 0.19, 0.282, 0.315, (i + j) % 3 ? 0xc69368 : 0x576f7b)
+            slab(q - side * 0.098, y + 0.146, p, 0.012, 0.111, 0.185, ivory)
+            for (const d of [-1, 1]) slab(q, y + 0.318, p + d * 0.072, 0.025, 0.082, 0.031, oak)
+            slab(q, y + 0.367, p, 0.025, 0.032, 0.172, oak)
+          } else
+            for (const d of [-1, 1]) {
+              round(q, y + 0.11, p + d * 0.117, 0.087, 0.206, 0x424b3a)
+              round(q, y + 0.25, p + d * 0.117, 0.039, 0.104, bronze)
+              round(q, y + 0.137, p + d * 0.117, 0.09, 0.09, ivory)
+            }
+        }
       block(x - side * 0.54, Y + 1.88, z, 0.04, 2, 5.06, 0xc1e7eb, 0, clear)
       sign(
-        side < 0 ? 'Gifts' : z === -25 ? 'Bon Voyage' : 'Boutique',
+        side < 0 ? 'Gifts' : z === -31 ? 'Bon Voyage' : 'Boutique',
         x - side * 0.59,
         3.19,
         z,
@@ -249,43 +355,10 @@ export function interior(scene, u, k) {
         (-side * Math.PI) / 2,
       )
     }
-  // Event wing. The row of doors faces the continuous glass gallery.
-  slab(29, -0.26, 17.4, 7, 0.52, 4.8, 0xe2ccae)
-  slab(48, -0.24, 23, 45, 0.48, 6.4, 0xe2ccae)
-  slab(29, 7, 18, 7, 0.42, 6)
-  slab(48, 7, 23, 45, 0.42, 6.4)
-  slab(25.82, 3.5, 19, 0.29, 7, 9)
-  slab(32, 3.5, 17.5, 0.21, 7, 5)
-  slab(48, 3.5, 26, 45, 7, 0.3)
-  slab(70, 3.5, 23, 0.29, 7, 6, oak)
-  slab(26.04, 2, 23, 0.18, 4, 3.56, 0xa5251c)
-  for (const a of [-1, 1]) slab(26.17, 1.6, 23 + a * 0.14, 0.09, 0.73, 0.06, bronze)
-  for (const x of [35, 43, 51, 59, 67]) {
-    round(x, 0.81, 21.3, 0.61, 0.085, black)
-    round(x, 0.4, 21.3, 0.085, 0.8, bronze)
-    solid(x, 21.3, 3.04, 1.52)
-    for (const side of [-1, 1]) {
-      slab(x + side * 0.89, 0.47, 21.3, 0.56, 0.13, 0.54, oak)
-      slab(x + side * 1.13, 0.8, 21.3, 0.08, 0.61, 0.55, black)
-      slab(x + side * 0.87, 0.2, 21.3, 0.19, 0.45, 0.22, black)
-    }
-    round(x, 0.53, 19, 0.75, 1.13, black)
-    broad(x, Y + 1, 19, 4.56, x)
-  }
-  for (let x = 33; x < 70; x += 4) {
-    slab(x, 3.4, 20, 0.45, 6.8, 0.49)
-    slab(x, 6.56, 23, 0.45, 0.5, 6)
-    for (const y of [0.23, 2.94, 5.27]) slab(x + 2, y, 20, 0.1 + (x < 69 ? 4 : 0), 0.062, 0.09, bronze)
-    slab(x, 1.7, 25.75, 2.57, 3.4, 0.18, oak)
-    slab(x, 1.7, 25.651, 0.036, 3.4, 0.04, black)
-    slab(x, 3.65, 25.78, 1.12, 0.22, 0.15, bronze)
-    for (const dx of [-0.12, 0.12]) slab(x + dx, 1.39, 25.6, 0.055, 0.86, 0.1, bronze)
-    round(x, 6.24, 23, 0.031, 0.9, bronze)
-    round(x, 5.78, 23, 0.54, 0.26, 0xfff3da, glow)
-    round(x, 5.93, 23, 0.57, 0.045, bronze)
-    if (x < 69) block(x + 2, Y + 3.4, 20, 4, 6.8, 0.06, 0xdeefff, 0, clear)
-  }
   flush(scene, true)
+  const fittings = { slab, round, line, sign, cushion }
+  ballroom(scene, k, fittings)
+  kitchen(scene, k, fittings)
   const firstDetail = scene.children.length
   // Table, polished plinth and the separate orchid arrangements.
   round(22.5, 0.09, 0, 1.14, 0.18, black)
@@ -309,6 +382,18 @@ export function interior(scene, u, k) {
         }
       }
     }
+  // A darker rug on the main axis, with clear paths on both sides.
+  slab(6, 0.012, 0, 11.63, 0.024, 11.38, 0x665546)
+  for (const x of [3.01, 11.68])
+    for (const a of [-1, 1]) {
+      const z = a * 5.47
+      slab(x, 3.73, z, 0.708, 7.46, 0.712)
+      slab(x, 0.149, z, 0.736, 0.298, 0.756, bronze)
+      slab(x, 3.04, z - a * 0.36, 0.262, 1.39, 0.136, bronze)
+      block(x, Y + 3.04, z - a * 0.48, 0.217, 1.29, 0.177, 0xffdfa6, 0, glow)
+      solid(x, z, 0.708, 0.712)
+    }
+  for (const a of [-1, 1]) slab(6, 0.027, a * 5.49, 11.21, 0.008, 0.048, 0xc3ab88)
   for (const [x, z] of seats) {
     slab(x, 0.015, z, 5, 0.026, 4.43, 0x4b6265)
     for (const side of [-1, 1]) {

@@ -2,7 +2,8 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { at, hyattViews } from '../public/hyatt-plan.js'
+import { doors, dining } from '../public/hyatt-rooms.js'
+import { at, hyattViews, insideViews } from '../public/hyatt-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -25,9 +26,9 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(let i=0;i<hyattViews.length;i++){
-        teleport(hyattStart+i)
-        const [key,,a,b,,,,points]=hyattViews[i]
+      for(const [views,index] of [[hyattViews,hyattStart],[insideViews,insideStart]])for(const [i,view] of views.entries()){
+        teleport(index+i)
+        const [key,,a,b,,,,points]=view
         const [X,Z]=points.at(-1)
         const start=state()
         walk(1)
@@ -43,6 +44,26 @@ try {
       }
       then=performance.now()
       return results
+    }
+    window.checkInteriors=()=>{
+      window.fastWalk=true
+      for (const [i,view] of insideViews.entries()){
+        teleport(insideStart+i)
+        keys.add('KeyW')
+        const route=view[7].slice(1).concat(view[7].slice(0,-1).reverse())
+        for(const [a,b] of route){
+          let tries=0
+          while(Math.hypot(x-a,z-b)>.035){
+            yaw=Math.atan2(x-a,z-b)
+            render(then+32)
+            if(++tries>730)throw Error('Blocked '+[view[0],x,z,level,a,b])
+            if(Math.abs(floorY-7.46)>.01)throw Error('Uneven threshold '+[view[0],floorY])
+          }
+        }
+        keys.delete('KeyW')
+      }
+      window.fastWalk=false
+      then=performance.now()
     }
     window.crossArch=()=>{
       teleport(hyattStart)
@@ -75,7 +96,7 @@ try {
   await p.click('#place')
   await p.click('#toHyatt')
   const choices = p.locator('#hyattPlaces button')
-  assert.equal(await choices.count(), hyattViews.length)
+  assert.equal(await choices.count(), hyattViews.length + insideViews.length)
   assert(
     await choices
       .first()
@@ -129,6 +150,22 @@ try {
     }),
     'grotto ledge, wall and water',
   )
+  const checks = [
+    ...doors.flatMap((x) => [25.9, 26.4, 27, 27.6, 28.2].map((z) => [x, z, true])),
+    [46, 27, false],
+    [46, 42, false],
+    [46, 36, true],
+    [64.9, 23, false],
+    [8, 15, true],
+    [5, 15, true],
+    [1, 15, false],
+    [...dining(3.48, 2.5), false],
+    [...dining(6.56, 3), true],
+    [...dining(9, 7), false],
+  ]
+  for (const [u, v, ok] of checks)
+    assert.equal(await p.evaluate((xz) => pass(...xz, false), at(u, v)), ok, 'local ' + [u, v])
+  await p.evaluate(() => window.checkInteriors())
   const results = await p.evaluate(() => window.runTours())
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {

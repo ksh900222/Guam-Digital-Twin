@@ -37,7 +37,7 @@ import {
   advanceFloor,
   hotelLook,
 } from './hotel-route.js'
-import { hyattViews, hyattLook, onSite, underArch, deck as riverDeck } from './hyatt-plan.js'
+import { insideViews, hyattViews, hyattLook, onSite, underArch, deck as riverDeck } from './hyatt-plan.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -174,7 +174,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -212,8 +212,10 @@ const isletStart = hotelStart + hotelViews.indexOf(courtShots[0])
 const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
 locations($('places'), hotelViews, hotelStart)
 const arrivalStart=avenueStart+avenueViews.length
+const insideStart=arrivalStart+arrivalViews.length
 const tours = {
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
+  ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,v[7]])),
   ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,v[7]])),
   ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,v[7]])),
   ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
@@ -712,6 +714,7 @@ function teleport(i) {
     {
       ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,72])),
       ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
+      ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
