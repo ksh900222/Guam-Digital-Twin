@@ -566,7 +566,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     if (a === 55) {
       B(-9.47, 4.14, 55.3, 2.34, 1.03, 0.24, navy)
       label(-9.48, 4.14, 55.17, 2.32, 0.94, PI, 'ABC STORES', '#fffbf0', '#11234f')
-      label(-10.11, 2.898, 58.43, 3.86, 0.41, east, 'ABC STORES', '#ffffff', '#11234f')
+      label(-10.035, 2.895, 58.43, 3.86, 0.428, east, 'ABC STORES', '#ffffff', '#11234f')
       for (const s of [55.96, 60.61]) B(-10.24, 1.54, s, 0.38, 3.09, 0.69, 0x1755ab)
       B(-9.52, 0.012, 58.57, 1.13, 0.024, 2.75, 0x242123)
       // Suspended blue soffit above the sliding leaves, illuminated
