@@ -1323,7 +1323,7 @@ export async function resorts(scene, u) {
   seed = roadSeed
   const hotels = hyatt(scene,u,grounds,{
     frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,
-    palm,umbrella,bush,fern,broad,cliff,canopy,car,
+    palm,umbrella,bush,fern,broad,cliff,canopy,car,trees,
   })
   const result = route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
   // The street is the final static batch. Release the high-water mark.

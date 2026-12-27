@@ -101,7 +101,11 @@ export const jpLevel = 12.41
 export function apronHeight(d, t) {
   const road = section(north, t)[1]
   const landing = pikaLevel + (jpLevel - pikaLevel) * Math.min(1, Math.max(0, (-t - 22) / 18))
-  return road + (landing - road) * Math.min(1, Math.max(0, (d - 15) / 3))
+  // The diagonal front steps reach the apron before d=18. Finish the
+  // incline at the preceding mesh row so a stride cannot combine the
+  // remaining pavement rise with the first 163 mm riser.
+  const width = 3 - Math.min(1, Math.max(0, (t + 16) / 3))
+  return road + (landing - road) * Math.min(1, Math.max(0, (d - 15) / width))
 }
 function forecourt(d, t) {
   if (d < 14.12 || t < -52 || t > -9.43 || d > 39) return

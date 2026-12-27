@@ -246,7 +246,7 @@ export function hyatt(scene, u, grounds, kit) {
     }
   // The round flag island and loop are part of the shared approach mesh.
   block(40, lobby - 0.17, 0, 17, 0.32, 28, 0x837974)
-  for (const z of [-12, -4, 4, 12]) {
+  for (const z of [-13, -6.95, 6.95, 13]) {
     put(pole, -12.6, 11.2, z, 0.39, 7.84, 0.39, sand)
     put(pole, -12.6, 14.98, z, 0.63, 0.46, 0.63, ivory)
     solid(-12.6, z, 0.8, 0.8)

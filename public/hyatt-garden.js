@@ -1,5 +1,6 @@
+import { buildCourt } from './hyatt-terrace.js'
 import { waterfallSpray, cascadeFilm, droplets } from './spray.js'
-import { limestone, pavilion, borders } from './hyatt-court.js'
+import { limestone, pavilion } from './hyatt-court.js'
 import { basinField, lagoonWater, poolLevel, fountainLevel } from './hyatt-optics.js'
 import { lite } from './render-profile.js'
 import * as T from './three.module.min.js'
@@ -15,7 +16,6 @@ import {
   beds,
   pools,
   terrace,
-  stairs,
   floor,
   wet,
 } from './hyatt-plan.js'
@@ -76,8 +76,24 @@ export function courtyard(scene, u, k) {
       vec2 g=P*vec2(1.12,1.57)+.07*n;
       g.x+=.5*mod(floor(g.y),2.);
       vec2 w=min(fract(g),1.-fract(g));
-      diffuseColor.rgb*=(.68+.45*n+.08*sin(dot(floor(g),vec2(71.2,4.2))))*
-        (.75+.25*smoothstep(.0,.018+length(fwidth(g)),min(w.x,w.y)));`,
+      float joint=min(w.x,w.y);
+      float tint=sin(dot(floor(g),vec2(71.2,4.2)));
+      if(P.x>61.){
+        // Broken flagstone, with fine mortar seams. Use the distance
+        // between the nearest two cells, not a painted square grid.
+        vec2 uv=P*1.43+.064*vec2(n,texture2D(grain,P*.53).r);
+        float d1=10.,nextD=10.;
+        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+          vec2 cell=floor(uv)+vec2(float(i),float(j));
+          vec2 seed=fract(sin(vec2(dot(cell,vec2(12.31,94.21)),dot(cell,vec2(47.57,68.13))))*4371.3);
+          vec2 d=cell+.14+.72*seed-uv;
+          float ds=dot(d,d);
+          if(ds<d1){nextD=d1;d1=ds;tint=seed.x*2.-1.;}
+          else nextD=min(nextD,ds);
+        }
+        joint=.5*(sqrt(nextD)-sqrt(d1));
+      }
+      diffuseColor.rgb*=(.68+.45*n+.08*tint)*(.54+.46*smoothstep(.0,.019+length(fwidth(g)),joint));`,
         )
         .replace(
           '#include <opaque_fragment>',
@@ -88,7 +104,7 @@ export function courtyard(scene, u, k) {
       float path=exp(-.097*dot(row,row))*(1.-smoothstep(65.,88.,P.x));
       float basin=exp(-.008*dot(fountain,fountain));
       outgoingLight+=dimming*diffuseColor.rgb*(.017+vec3(1.,.56,.28)*.295*path+vec3(.08,.14,.21)*basin);
-      float ambient=exp(-.07*pow(min(distance(P,vec2(51.,240.)),distance(P,vec2(63.,199.))),2.));
+      float ambient=exp(-.07*pow(min(distance(P,vec2(51.,240.)),distance(P,vec2(86.,231.))),2.));
       float wet=texture2D(distanceMap,(P-vec2(16.,164.))/96.).r;
       float shore=1.-smoothstep(.04,.32,wet);
       float grain2=texture2D(grain,P*.95).r;
@@ -272,66 +288,12 @@ export function courtyard(scene, u, k) {
     put(new T.TubeGeometry(curve, 24, 0.038, 9, false), 0, 0, 0, 1, 1, 1, 0xa7b2b8, 0, rail)
     put(pole, 42.26, deck + 0.024, z, 0.105, 0.051, 0.105, 0xacb5bc, 0, rail)
   }
-  // Fountain basin, four low wings and a central plume, tour 11:55.
-  origin()
-  for (const [w, d] of [
-    [12, 16],
-    [16, 8],
-  ]) {
-    block(-35, deck + 0.27, 0, w, 0.55, d, ivory)
-
-    for (const side of [-1, 1]) {
-      if (w === 16) block(-35 + (side * w) / 2, deck + 0.56, 0, 0.46, 0.22, d + 0.32, ivory)
-      else for (const q of [-1, 1]) block(-35 + (side * w) / 2, deck + 0.56, q * 6, 0.46, 0.22, 4.27, ivory)
-      if (w === 12) block(-35, deck + 0.56, (side * d) / 2, w + 0.41, 0.22, 0.48, ivory)
-      else for (const q of [-1, 1]) block(-35 + q * 7, deck + 0.56, (side * d) / 2, 2.43, 0.22, 0.46, ivory)
-    }
-  }
-  const rim = [
-    [-6, -8],
-    [6, -8],
-    [6, -4],
-    [8, -4],
-    [8, 4],
-    [6, 4],
-    [6, 8],
-    [-6, 8],
-    [-6, 4],
-    [-8, 4],
-    [-8, -4],
-    [-6, -4],
-  ]
-  surface(
-    rim.map(([x, z]) => at(x - 35, z)),
-    [],
-    blue,
-    fountainLevel,
-    scene,
-  ).layers.set(2)
-  for (let j = 0; j < stairs; j++) {
-    const y = deck + ((lobby - deck) * (j + 1)) / stairs
-    block(-24 + ((j + 0.5) * 10) / stairs, (deck + y) / 2, 0, 10 / stairs + 0.008, y - deck, 8.5, cap)
-  }
-  for (const sign of [-1, 1]) {
-    const z = sign * 4.1
-    for (let i = 0; i <= 10; i++) put(pole, -24 + i, deck + 0.5 + i * 0.384, z, 0.044, 1, 0.044, bronze)
-    beam(new T.Vector3(-24, deck + 1, z), new T.Vector3(-14, lobby + 1, z), 0.055, bronze)
-    block(-18, 5.46, z * 2.3, 8.05, 3.66, 10.3, cap)
-    for (const q of [-42, -28, -22]) {
-      const vz = sign * (q === -22 ? 8 : 9.18)
-      block(q, deck + 0.31, vz, 1.28, 0.64, 1.28, cap)
-      block(q, deck + 0.68, vz, 1.48, 0.135, 1.48, ivory)
-      solid(q, vz, 1.48, 1.48)
-      put(pole, q, deck + 0.91, vz, 0.175, 0.42, 0.175, 0xffdb84, 0, glow)
-    }
-    block(-18, 7.32, z * 2.3, 8.26, 0.17, 10.45, ivory)
-  }
-
+  buildCourt(scene, k, stone, blue, surface)
   flush(scene, true)
   // Water jets use the shared scene clock, with a bounded point count.
   const jets = new T.BufferGeometry(),
     data = []
-  for (let i = 0; i < 1460; i++) data.push(((i * 1171) % 1460) / 1460, ((i * 71) % 509) / 509, i * 2.39996)
+  for (let i = 0; i < 2800; i++) data.push(((i * 1171) % 2800) / 2800, ((i * 71) % 509) / 509, i * 1.3821)
   for (let i = 0; i < 12; i++)
     for (let j = 0; j < 84; j++) data.push(j / 84, 1.5 + (j % 7) * 0.003, (i * PI) / 6)
   jets.setAttribute('position', new T.Float32BufferAttribute(data, 3))
@@ -344,25 +306,25 @@ export function courtyard(scene, u, k) {
       vertexShader: `uniform float t,h; varying float alpha;
     void main(){
       float a=fract(position.x+t*(.39+.09*position.y));
-      float r=.09+.24*a*a+position.y*.28;
-      float y=4.*a*(1.-a)*(3.3+1.38*position.y);
+      float r=.047+(.21+.67*position.y)*a*(.52+position.y);
+      float y=4.*a*(1.-a)*(4.9-1.23*position.y*position.y);
       if(position.y>1.){
         a=fract(position.x+t*.94);
-        r=.65+2.2*a;
-        y=4.*a*(1.-a)*(.91+position.y-1.5);
+        r=3.21-1.85*a;
+        y=4.*a*(1.-a)*(.63+position.y-1.5);
       }
       vec4 v=modelViewMatrix*vec4(r*cos(position.z),y,r*sin(position.z),1.);
       gl_Position=projectionMatrix*v;
-      gl_PointSize=clamp(.064*h*projectionMatrix[1][1]/max(.1,-v.z),1.,31.);
-      alpha=.7-.35*a;
+      gl_PointSize=clamp((position.y>1.?.021:.036)*h*projectionMatrix[1][1]/max(.1,-v.z),1.,31.);
+      alpha=position.y>1.?.31:.57-.31*a;
     }`,
       fragmentShader: `uniform float night;varying float alpha;
     void main(){float f=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(.97,1.,1.),vec3(.31,.78,.95),night),alpha*(1.-smoothstep(.21,.5,f)));}`,
     }),
   )
   const [fx, fz] = at(-35, 0)
-  spray.position.set(fx, deck + 0.59, fz)
-  jets.boundingSphere = new T.Sphere(new T.Vector3(0, 2, 0), 3.1)
+  spray.position.set(fx, fountainLevel, fz)
+  jets.boundingSphere = new T.Sphere(new T.Vector3(0, 2, 0), 5.1)
   spray.onBeforeRender = (r) => {
     spray.material.uniforms.h.value = r.getRenderTarget()?.height || r.domElement.height
   }
@@ -373,7 +335,6 @@ export function courtyard(scene, u, k) {
   for (const [x, z, r, h] of [
     [25, 251, 12, 5],
     [51, 240, 6.3, 2.2],
-    [63, 199, 5, 2],
   ]) {
     put(tent, x, deck + 3 + h / 2, z, r, h, r, z === 251 ? 0xfffbef : 0x527164, PI / 4)
     for (const a of [-1, 1])
@@ -569,9 +530,9 @@ export function courtyard(scene, u, k) {
     [23, 232],
     [48, 173],
     [54.31, 195.6],
-    [66, 202],
+    [65, 194],
     [72, 181],
-    [76, 210],
+    [76, 215],
     [83, 237],
     [75, 247],
     [93, 237],
@@ -606,7 +567,7 @@ export function courtyard(scene, u, k) {
   }
   for (const [i, [x, z]] of clumps.entries()) {
     const [q, v] = local(x, z)
-    if (wet(x, z)) continue
+    if (wet(x, z) || (q > -56 && Math.abs(v) < 20.3) || (q > -68 && Math.abs(v) < 6.6)) continue
     const y = q > 0 ? lobby + 0.25 : deck
     palm(x, z, 8 + 3.7 * (1 + sin(i * 3.83)), 0.98, false, y - 0.16, false, 0.97, false, 1, 1, 0.63)
     solid(q, v, 1.68, 1.68)
@@ -623,10 +584,10 @@ export function courtyard(scene, u, k) {
   }
   for (const [x, z] of [
     [36, 203],
-    [58, 205],
-    [61, 213],
+    [55.14, 204],
+    [62, 197],
     [38, 215],
-    [81.7, 214],
+    [80, 217.6],
     [75, 227],
     [27, 203],
     [32, 213],
@@ -638,33 +599,6 @@ export function courtyard(scene, u, k) {
     put(pole, x, deck + 1.06, z, 0.142, 0.08, 0.142, dark)
     solid(...local(x, z), 0.2, 0.2)
   }
-  for (const sign of [-1, 1]) {
-    const [x, z] = at(-18, 9.5 * sign)
-    palm(x, z, 10.8, 1, false, lobby - 0.3)
-    for (const q of [-24, -31, -38, -45]) {
-      // The bypass runs at v=10.5–11. Reserve the full eye-height
-      // width of that path, including the spread of the border plants.
-      const [a, b] = at(q, sign * 15.35)
-      solid(q, sign * 15.35, 6.7, 4.8)
-      palm(a, b, 10.9 + 2.84 * sin(q), 1, false, deck - 0.26)
-      for (let n = 0; n < 8; n++) {
-        const [c, d] = at(q + sin(n * 2.4) * 2.5, sign * (15.35 + cos(n * 2.4) * 1.1))
-        plant(c, deck, d, 1.7, 2.1 + sin(n) * 0.63, n, 0x426421)
-        if (n % 2) broad(c, deck, d, 5.3, n)
-      }
-    }
-    solid(-35.2, sign * 8.92, 17.8, 1.03)
-    for (const q of [-23.46, -42.4]) {
-      const [p, r] = at(q, sign * 6.77)
-      broad(p, deck - 0.04, r, 4.45, q)
-      solid(q, sign * 6.77, 1.48, 1.48)
-    }
-    for (let j = 0; j < 19; j++) {
-      const [x, z] = at(-14.6 - 1.65 * (j % 5), sign * (5.52 + Math.floor(j / 5) * 2.27))
-      fern(x, lobby - 0.19, z, 5.4, j)
-    }
-  }
-  borders(k)
   flush(scene, true)
 }
 

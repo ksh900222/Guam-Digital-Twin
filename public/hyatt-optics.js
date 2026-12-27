@@ -1,9 +1,10 @@
+import { court } from './hyatt-walk.js'
 import * as T from './three.module.min.js'
 import { reflectPlane } from './plane-mirror.js'
 import { at, local, deck, lobby, pools, flume } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 
-export const fountainLevel = deck + 0.5875,
+export const fountainLevel = court + 0.382,
   poolLevel = deck - 0.115
 const [fx, fz] = at(-35, 0)
 
@@ -34,13 +35,26 @@ export function reflections(u, grounds) {
     // Fade to the material response at the two transitions. A mirror
     // from another elevation would displace the entire horizon.
     const lobbyMargin = Math.min(a + 14.5, 43 - Math.abs(b))
+    const spillMargin = Math.min(-a - 4.5, 7.7 - Math.abs(b), lobbyMargin)
     const fountainMargin = 18 - Math.hypot(x - fx, z - fz)
-    const height = lobbyMargin > 0 ? lobby : fountainMargin > 0 ? fountainLevel : poolLevel
+    const height =
+      spillMargin > 0
+        ? lobby + 0.143
+        : lobbyMargin > 0
+          ? lobby
+          : fountainMargin > 0
+            ? fountainLevel
+            : poolLevel
     if (y < height + 0.02) {
       planeY.value = 0
       return
     }
-    const edge = lobbyMargin > 0 ? lobbyMargin : Math.min(-lobbyMargin, Math.abs(fountainMargin))
+    const edge =
+      spillMargin > 0
+        ? spillMargin
+        : lobbyMargin > 0
+          ? Math.min(lobbyMargin, -spillMargin)
+          : Math.min(-lobbyMargin, Math.abs(fountainMargin))
     const weight = T.MathUtils.smoothstep(edge, 0, 2.5) * (1 - T.MathUtils.smoothstep(y, 36, 51))
     const now = performance.now()
     if (
@@ -179,7 +193,7 @@ export function lagoonWater(u, optics, field) {
       vec2 q=p-vec2(${fx},${fz});
       float r=length(q);
       float rad=floor(atan(q.y,q.x)*1.90986+.5)*.523599;
-      vec2 v=q-vec2(cos(rad),sin(rad))*2.85;
+      vec2 v=q-vec2(cos(rad),sin(rad))*2.2;
       float d=length(v);
       swell+=q/max(.01,r)*sin(31.*r-9.*tide)*exp(-.65*r)*1.6+
          v/max(.01,d)*sin(43.*d-11.*tide)*exp(-1.6*d);

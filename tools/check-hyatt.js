@@ -3,7 +3,7 @@
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { doors, dining } from '../public/hyatt-rooms.js'
-import { at, hyattViews, insideViews } from '../public/hyatt-plan.js'
+import { at, hyattViews, insideViews, gardenViews } from '../public/hyatt-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -24,9 +24,9 @@ try {
         '  if(window.fastWalk)return\n  sky.advance(elapsed,',
       ) +
       `
-    window.runTours=()=>{
+    window.runTours=(gardenOnly=false)=>{
       const results=[]
-      for(const [views,index] of [[hyattViews,hyattStart],[insideViews,insideStart]])for(const [i,view] of views.entries()){
+      for(const [views,index] of (gardenOnly ? [[gardenViews,gardenStart]] : [[hyattViews,hyattStart],[insideViews,insideStart],[gardenViews,gardenStart]]))for(const [i,view] of views.entries()){
         teleport(index+i)
         const [key,,a,b,,,,points]=view
         const [X,Z]=points.at(-1)
@@ -47,17 +47,19 @@ try {
     }
     window.checkInteriors=()=>{
       window.fastWalk=true
-      for (const [i,view] of insideViews.entries()){
-        teleport(insideStart+i)
+      for (const [views,index] of [[insideViews,insideStart],[gardenViews,gardenStart]]) for (const [i,view] of views.entries()){
+        teleport(index+i)
         keys.add('KeyW')
         const route=view[7].slice(1).concat(view[7].slice(0,-1).reverse())
         for(const [a,b] of route){
           let tries=0
           while(Math.hypot(x-a,z-b)>.035){
             yaw=Math.atan2(x-a,z-b)
+            const prev=floorY
             render(then+32)
+            if(Math.abs(floorY-prev)>.2)throw Error('Height jump '+[view[0],x,z,prev,floorY])
             if(++tries>730)throw Error('Blocked '+[view[0],x,z,level,a,b])
-            if(Math.abs(floorY-7.46)>.01)throw Error('Uneven threshold '+[view[0],floorY])
+            if(index===insideStart && Math.abs(floorY-7.46)>.01)throw Error('Uneven threshold '+[view[0],floorY])
           }
         }
         keys.delete('KeyW')
@@ -86,6 +88,18 @@ try {
       then=performance.now()
       return samples
     }
+    window.stride=(shift,barrier)=>{
+      teleport(barrier ? gardenStart+1 : gardenStart)
+      const start=state()
+      window.fastWalk=true
+      keys.add('KeyW')
+      if(shift)keys.add('ShiftLeft')
+      for(let i=0;i<(barrier?15:1);i++)render(then+50)
+      keys.clear()
+      window.fastWalk=false
+      then=performance.now()
+      return Math.hypot(start.x-x,start.z-z)
+    }
     window.read=state
     window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
     `
@@ -96,7 +110,7 @@ try {
   await p.click('#place')
   await p.click('#toHyatt')
   const choices = p.locator('#hyattPlaces button')
-  assert.equal(await choices.count(), hyattViews.length + insideViews.length)
+  assert.equal(await choices.count(), hyattViews.length + insideViews.length + gardenViews.length)
   assert(
     await choices
       .first()
@@ -150,7 +164,21 @@ try {
     }),
     'grotto ledge, wall and water',
   )
+  // Both upper flights must work. The water, rail and the two retaining
+  // walls must remain solid even where the projection looks like a path.
   const checks = [
+    [-12.6, 0, false],
+    [-19, 0, false],
+    [-35, 0, false],
+    [-47, 0, false],
+    [-47, 1.5, true],
+    ...[-1, 1].flatMap((s) => [
+      [-18, 9.6 * s, true],
+      [-24, 9.6 * s, true],
+      [-35, 10.6 * s, true],
+      [-35, 13 * s, true],
+      [-31, 12 * s, false],
+    ]),
     ...doors.flatMap((x) => [25.9, 26.4, 27, 27.6, 28.2].map((z) => [x, z, true])),
     [46, 27, false],
     [46, 42, false],
@@ -171,6 +199,37 @@ try {
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 3600 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
   }
+  for (const speed of [1, 2, 4, 8]) {
+    assert.equal(await p.locator('#pace b').textContent(), speed + '×')
+    for (const shift of [false, true]) {
+      const actual = await p.evaluate((shift) => stride(shift, false), shift)
+      assert(
+        Math.abs(actual - 1.66 * 0.05 * Math.min(8, speed * (shift ? 3 : 1))) < 1e-6,
+        'Stride ' + [speed, shift, actual],
+      )
+    }
+    if (speed > 1) {
+      const timed = await p.evaluate(() => runTours(true))
+      for (const [name, n, , delta] of timed) {
+        const normal = results.find((t) => t[0] === name)[1]
+        assert(
+          delta < 0.01 && Math.abs((n * speed) / normal - 1) < 0.09,
+          'Fast tour ' + [name, speed, n, normal, delta],
+        )
+      }
+      console.log(
+        speed + '×',
+        timed.map((t) => t[1]),
+      )
+    }
+    if (speed === 8) {
+      const barrier = await p.evaluate(() => stride(false, true))
+      assert(barrier > 2.5 && barrier < 2.96, 'Upper basin ' + barrier)
+    }
+    if (speed === 1 || speed === 4) await p.click('#pace')
+    else await p.keyboard.press('r')
+  }
+  assert.equal(await p.evaluate(() => read().pace), 1)
   assert.deepEqual(errors, [])
   console.log(wk ? 'WebKit phone' : 'Chrome', 'Hyatt entry, walking, water, aerial view passed')
 } finally {

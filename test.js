@@ -1,5 +1,5 @@
 import {avenueViews,corridor,roadFloor,section,north,south,junctionHeight,drive,crest} from './public/route14-plan.js'
-import {hyattViews, floor as hyattFloor} from './public/hyatt-plan.js'
+import {hyattViews, insideViews, gardenViews, floor as hyattFloor} from './public/hyatt-plan.js'
 import {railViews,railEyes} from './public/rail-plan.js'
 import {boutiqueViews} from './public/boutique-plan.js'
 import {spaHallViews,spaHeight} from './public/spa-plan.js'
@@ -112,7 +112,7 @@ try {
   await p.mouse.move(195, 220, { steps: 4 })
   await p.mouse.up()
   assert((await read()).yaw > start.yaw + 0.5)
-  await p.keyboard.press('r')
+  await p.keyboard.press('Home')
   await p.click('#auto')
   await p.waitForTimeout(700)
   assert((await read()).z < start.z - 0.35)
@@ -163,6 +163,11 @@ try {
     window.readSwim = (await import('./main.js')).state
   })
   const hyattStart = Number(await p.locator('#hyattPlaces button').first().getAttribute('data-place'))
+  const hyattIds = await p.locator('#hyattPlaces button').evaluateAll(buttons =>
+    buttons.map(b => Number(b.dataset.place)).sort((a,b) => a-b))
+  const allHyatt = [...hyattViews,...insideViews,...gardenViews]
+  assert.equal(hyattIds.length, allHyatt.length)
+  const resortViews = new Map(hyattIds.map((id,i) => [id,allHyatt[i]]))
   const placeCount = await p.locator('[data-place]').count()
   const swimFinish = {
     45: [47.41, 53.37],
@@ -203,7 +208,7 @@ try {
   assert(placeCount >= railStart+railViews.length)
   for (let i = 6; i < placeCount; i++) {
     if (process.env.FAST_VIEWS) {
-      // Still visit and check every destination without encoding 668 individual JPEGs.
+      // Still visit and check every destination without encoding hundreds of individual JPEGs.
       await p.evaluate(async (id) => {
         document.querySelector('#place').click()
         document.querySelector('[data-place="' + id + '"]').click()
@@ -228,7 +233,7 @@ try {
       assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-roadFloor(corridor(x,z))) < .01,key)
       continue
     }
-    const resortView = hyattViews[i - hyattStart]
+    const resortView = resortViews.get(i)
     if (resortView) {
       const [key, , x, z] = resortView
       const v = await read()
@@ -365,7 +370,7 @@ try {
   const lower = await read()
   assert(!lower.free && lower.height < 5 && lower.x < edge.x)
   await p.keyboard.press('f')
-  await p.keyboard.press('r')
+  await p.keyboard.press('Home')
   assert(!(await read()).free)
   console.log('Terrace edge, free movement and return to walking passed')
   const beforeTurn = await read()

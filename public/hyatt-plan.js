@@ -1,10 +1,10 @@
+import { deck, lobby, courtPass, courtyardHeight, stairAxis } from './hyatt-walk.js'
+export { deck, lobby }
 import { dining, restaurantPass, ballroomPass } from './hyatt-rooms.js'
 // Register to the same shoreline control as inland.js. Local u goes inland
 // along the fountain axis, v runs towards the southern guest wing.
 // The aerial roof edges constrain the wings, not the indoor survey dimensions.
-export const angle = -0.42,
-  deck = 3.62,
-  lobby = 7.46
+export const angle = -0.42
 const c = Math.cos(angle),
   s = Math.sin(angle)
 // Keep the garden fountain registered to the pool when aligning the
@@ -57,9 +57,14 @@ export const pools = [
     [48, 190],
     [52, 199],
     [50, 207],
-    [51, 218],
-    [62, 218],
-    [69, 224],
+    [51, 217],
+    [58, 213],
+    [61.8, 207],
+    [67.5, 203.2],
+    [72.1, 202.85],
+    [74, 208.7],
+    [73.5, 214.2],
+    [71, 223],
     [65, 234],
     [69, 241],
     [64, 246],
@@ -84,14 +89,20 @@ export const pools = [
     [51, 179],
   ]),
   lagoon([
-    [82, 186],
-    [87, 181],
-    [93, 184],
-    [91, 189],
-    [95, 195],
-    [90, 200],
-    [83, 198],
-    [85, 192],
+    ...[
+      [-54, -19],
+      [-51, -23],
+      [-46, -23.5],
+      [-42, -21.7],
+      [-34, -24.7],
+      [-30.1, -22.4],
+      [-31.42, -20.78],
+      [-36, -20.1],
+      [-41.3, -17],
+      [-47, -14.23],
+      [-50, -12.6],
+      [-53, -14],
+    ].map((p) => at(...p)),
   ]),
 ]
 function inside(x, z, p) {
@@ -112,7 +123,7 @@ export const archHeight = (x) => deck + 1.62 * Math.sin((Math.PI * (x - 40)) / 1
 export const underArch = (x, z) => x >= 45.35 && x <= 49.15 && Math.abs(z - 209) < 2.16
 export const onBridge = (x, z) => x >= 40 && x <= 54 && Math.abs(z - 209) < 1.43
 export const wet = (x, z) =>
-  x > 31 && x < 97 && z > 169 && z < 248 && !onBridge(x, z) && pools.some((p) => inside(x, z, p))
+  x > 31 && x < 115 && z > 169 && z < 248 && !onBridge(x, z) && pools.some((p) => inside(x, z, p))
 export const beds = [
   [26, 191],
   [30, 194],
@@ -127,10 +138,11 @@ export const beds = [
   [52, 243],
   [54, 214],
   [75, 232],
-  [77, 224],
-  [76, 197],
-  [78, 189],
-  [99, 192],
+  [78, 226],
+  [76, 195.8],
+  [76.8, 189],
+  at(-37.88, -16.33),
+  at(-31.74, -17.47),
 ]
 export const columns = [-12, -6, 6, 12]
 export const seats = [
@@ -140,8 +152,8 @@ export const seats = [
   [15, 9],
   [27, -10],
 ]
-export const stairs = 22
-export const approach = [
+const walkLine = (p) => p.map((point) => at(...point))
+const receptionPath = walkLine([
   [44, 0],
   [39, 0],
   [32, 0],
@@ -152,18 +164,45 @@ export const approach = [
   [14, 0],
   [7, 0],
   [0, 0],
-  [-14, 0],
-  [-24, 0],
-  [-25, 0],
-  [-25, 10.5],
-  [-35, 11],
-  [-44, 10.5],
-].map((p) => at(...p))
+])
+// Facing the sea, negative v is on the right. The 02:46 walk takes this
+// branch. The opposite branch links the resort centre and the side gate.
+function rimPath(side) {
+  return walkLine([
+    [-6, 0],
+    [-8.2, side * 0.82],
+    [-9, side * 4],
+    [-9.8, side * 7.44],
+    [-11.24, side * stairAxis],
+    [-14.4, side * stairAxis],
+    [-18.63, side * stairAxis],
+    [-23.95, side * stairAxis],
+    [-27.5, side * 9.34],
+    [-31, side * 10.27],
+    [-35, side * 10.66],
+    [-39, side * 10.34],
+    [-42.35, side * 9.26],
+    [-44, side * 7.6],
+    [-44.77, side * 4.02],
+    [-45.1, side * 1.56],
+  ])
+}
+const right = rimPath(-1),
+  left = rimPath(1)
+export const approach = [...receptionPath, ...right]
+const lower = walkLine([
+  [-49.95, -1.56],
+  [-51.46, -1.53],
+  [-52.88, -2.16],
+  [-55.65, -2.51],
+])
 export const garden = [
   approach.at(-1),
-  [78, 217.4],
-  [71, 214],
-  [60, 209],
+  ...lower,
+  [70, 199.65],
+  [63, 200.65],
+  [59.5, 204.3],
+  [57.62, 208.5],
   [54, 209],
   [47, 209],
   [40, 209],
@@ -172,6 +211,18 @@ export const garden = [
   [4, 209],
 ]
 export const complete = [...approach, ...garden.slice(1)]
+const poolWalk = [
+  ...complete.slice(7, approach.length),
+  ...walkLine([
+    [-49.95, -1.56],
+    [-51.56, -1.26],
+    [-52.74, 0.02],
+    [-54.25, 0.54],
+    [-55.6, 0.55],
+  ]),
+]
+const towels = [...receptionPath.slice(8), ...left.slice(0, 11), at(-35, 15.68), at(-35, 18.08)]
+const sidePool = [...right.slice(7, 11), at(-35, -15.66), at(-35.19, -18.12)]
 const turn = [at(21.75, -19), at(18, -20.3), at(15, -20.3), at(15, -26.1), at(21, -26.1), at(21, -39)]
 const event = [at(63.7, 23), at(45, 23), at(29, 23), at(29, 16), at(29, 6), at(27, 3)]
 const hotel = complete.slice().reverse()
@@ -187,7 +238,7 @@ export const hyattViews = [
   shot('deli', '델리와 상점가', turn, at(12, -20)),
   shot('foyer', '연회장 앞 유리 회랑', event, at(30, 23)),
   shot('garden', '라운지에서 정원으로', complete.slice(9), at(-34, 0), -0.16),
-  shot('fountain', '중앙 분수와 객실동', [at(-51, 0), at(-46, 10.5), ...hotel.slice(9)], at(0, 0), 0.185),
+  shot('fountain', '중앙 분수와 객실동', approach.slice().reverse(), at(0, 0), 0.185),
   shot('bridge', '리버풀 아치교와 돌폭포', hotel.slice(4), [47.3, 198], -0.21),
   shot(
     'pool',
@@ -207,7 +258,7 @@ export const hyattViews = [
       [57.34, 201.56],
       [56.16, 206.75],
       [56, 209],
-      ...garden.slice(4),
+      ...garden.slice(-6),
     ],
     [flume.x, flume.z],
     0.012,
@@ -253,13 +304,29 @@ export const insideViews = [
   shot('ballroom', '그랜드 볼룸과 무대', toHall.slice(3), at(45, 36), 0.04),
   shot('banquet', '연회석에서 로비로', across, at(49, 36), 0.063),
 ]
-// Follow the cross axis on the stairs but glance towards the fountain on
-// the bypass. Limit the change of direction on the approach to the desk.
+export const gardenViews = [
+  shot('pool-walk', '로비에서 메인 풀까지', poolWalk, at(0, 0), 0.02),
+  shot('cascade', '테라스 수조와 정원 계단', [at(-7.78, 0), ...poolWalk.slice(4)], at(-33, 0), -0.13),
+  shot('towels', '왼편 계단과 수건 카운터', towels, at(-8, 0), -0.035),
+  shot('quiet', '분수 옆 작은 풀', sidePool, at(-33, -7), -0.07),
+  shot('return', '풀에서 로비로', poolWalk.slice().reverse(), at(-42, 0), 0.07),
+]
+// Follow the tangent around the water rather than turning towards the
+// middle of the basin. Tip down at the crest of each flight.
 export function hyattLook(x, z, dx, dz) {
   const [u, v] = local(x, z)
-  const du = dx * c - dz * s
-  if (u > -24.5 && u < -10 && Math.abs(v) < 4) return [...at(u + Math.sign(du) * 9, 0), du < 0 ? -0.32 : 0.21]
-  if (u > -44 && u < -27 && v > 9 && v < 12) return [...at(u + Math.sign(du) * 8, 6.3), -0.07]
+  const du = dx * c - dz * s,
+    dv = dx * s + dz * c
+  const a = Math.abs(v)
+  if (u < -2 && u > -51.5 && a < 16.2) {
+    const up = du > 0
+    if (u > -11 && a < 2 && !up) return [...at(-33, v * 3), -0.129]
+    if (u > -24 && u < -12 && a > 8.34) return [...at(u + (up ? 8 : -8), v), up ? 0.12 : -0.28]
+    if (u > -43 && u < -27 && a > 8 && a < 11.2 && Math.abs(du) > Math.abs(dv))
+      return [...at(u + (up ? 7 : -7), v * 0.78), -0.083]
+    if (u < -45.4 && a < 4 && Math.abs(du) > Math.abs(dv))
+      return [...at(u + (up ? 8 : -8), v * 0.7), up ? 0.12 : -0.19]
+  }
   if (u > 19 && u < 26 && v > 1 && v < 4 && du < 0) return [...at(17, 8), 0.044]
 }
 export function siteGrade(x, z, original) {
@@ -282,10 +349,7 @@ export function floor(x, z, sand) {
   if (x < 22) return sand + (deck - sand) * Math.min(1, (x - 13) / 9)
   if (onBridge(x, z)) return archHeight(x)
   const [u, v] = local(x, z)
-  if (u >= -14) return lobby
-  if (u > -24 && Math.abs(v) < 4)
-    return deck + ((lobby - deck) * Math.ceil(((u + 24) * stairs) / 10)) / stairs
-  return deck
+  return courtyardHeight(u, v)
 }
 // Solid fixtures are recorded by the builder in the same frame as the geometry.
 export function access(x, z, coast, wade, free, objects) {
@@ -306,7 +370,7 @@ export function access(x, z, coast, wade, free, objects) {
     if (free) return room || annex || porch || inBox(-7, 0, 7.2, 15)
     if (!(room || annex || porch || inBox(-7, 0, 7.1, 14.5))) return false
     if ((Math.abs(u) < 0.35 || (Math.abs(u - 32) < 0.35 && a < 20)) && a > 2) return false
-    if (u < -13.4 && a > 3.65) return false
+    if (u < -10 && !courtPass(u, v)) return false
     if (v < -15 && Math.abs(u - 17.22) < 0.85 && Math.abs(v + 22) < 0.56) return false
     if (Math.abs(v - 14.5) < 0.6 && (u < 26.5 || u > 31.6)) return false
     if (Math.abs(v + 14.5) < 0.6 && u < 32 && Math.abs(u - 21) > 2.8) return false
@@ -316,7 +380,8 @@ export function access(x, z, coast, wade, free, objects) {
     if (seats.some(([q, b]) => inBox(q, b, 2.55, 2.26))) return false
     return !objects.some(([q, b, w, d]) => inBox(q, b, w, d))
   }
-  if (u > -24) return a < 3.65
+  if (u > -23.4) return free ? a < 14.48 : courtPass(u, v)
+  if (!free && u >= -50.2 && !courtPass(u, v)) return false
   if (x < 22) return free || Math.abs(z - 209) < 2.12
   if (x > 22.01 && !inside(x, z, terrace)) return false
   // Exclude the inward-facing ground floor beneath both balcony wings.
@@ -338,6 +403,5 @@ export function access(x, z, coast, wade, free, objects) {
   }
   if (wet(x, z)) return wade
   if (beds.some(([a, b]) => Math.abs(a - x) < 1.8 && Math.abs(b - z) < 1.85)) return false
-  if (inBox(-35, 0, 6.45, 8.45) || inBox(-35, 0, 8.45, 4.45)) return false
   return !objects.some(([q, b, w, d]) => inBox(q, b, w, d))
 }

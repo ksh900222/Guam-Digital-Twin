@@ -43,7 +43,11 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 [정문에서 해변까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-arrival&time=13:00&auto=1&speed=0) · [로비](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-lobby&time=13:00&speed=0) · [분수에서 본 객실동](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-fountain&time=13:00&speed=0) · [두짓타니 해변에서 걸어가기](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-coast&time=13:00&auto=1&speed=0)
 
-위치 이동에서 **하얏트**를 선택하면 13개 시점으로 갈 수 있다. 정문과 로비, 라운지, 단차가 있는 정원, 분수 옆 보도, 리버풀 다리, 해변 계단이 이어진다. [물놀이 풀](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-slide&time=13:00&speed=0)에선 [영상 속 낮은 슬라이드](https://www.youtube.com/watch?v=1fd2MkDkezM&t=371s)와 돌 화단을 볼 수 있다. 작은 풀과 슬라이드의 정확한 위치는 추정했으며 탑승 기능은 없다. 델리와 연회장 앞 회랑은 로비 양쪽으로 나뉜다. 실내 탐색 범위는 로비가 있는 진입층의 공용부이며 상층 객실과 연회장 안쪽은 포함하지 않는다.
+위치 이동에서 **하얏트**를 선택하면 23개 시점으로 갈 수 있다. 정문과 로비, 라운지, 단차가 있는 정원, 분수 옆 보도, 리버풀 다리, 해변 계단이 이어진다. [물놀이 풀](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-slide&time=13:00&speed=0)에선 [영상 속 낮은 슬라이드](https://www.youtube.com/watch?v=1fd2MkDkezM&t=371s)와 돌 화단을 볼 수 있다. 작은 풀과 슬라이드의 정확한 위치는 추정했으며 탑승 기능은 없다. 델리와 연회장 앞 회랑은 로비 양쪽으로 나뉜다. 실내 탐색 범위는 로비가 있는 진입층의 공용부이며 카페 키친과 연회장까지 갈 수 있다. 상층 객실은 포함하지 않는다.
+
+[로비에서 메인 풀까지](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-pool-walk&time=13:00&speed=0&auto=1) · [왼쪽 수건 카운터](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-towels&time=13:00&speed=0&auto=1) · [작은 풀](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-quiet&time=13:00&speed=0&auto=1) · [풀에서 로비로](https://ksh900222.github.io/Guam-Digital-Twin/?place=hyatt-return&time=13:00&speed=0&auto=1)
+
+[라운지 앞 수조](https://youtu.be/1fd2MkDkezM?t=637)를 기준으로 [정원 계단과 분수 옆 보도](https://youtu.be/1fd2MkDkezM?t=166), [풀에서 돌아본 계단과 옆문](https://youtu.be/sElcFOyUqQ0?t=710)을 연결했다. 좌우 계단과 분수 광장, 풀 데크 사이의 높이 차와 수건 카운터 위치는 영상과 숙박 사진으로 추정했다.
 
 [현장 영상의 로비와 상점가](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=115s), [수영장과 정원](https://www.youtube.com/watch?v=sElcFOyUqQ0&t=535s), [호텔 연회장 도면](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/home/GUAMHFloorPlan.pdf), [시설 소개](https://www.hyatt.com/content/dam/hotel/propertysites/assets/regency/guamh/documents/en_us/archive/HyattRegencyGuamFactSheetEN05152018.pdf), [Esri 위성영상](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)을 대조했다. 연회장 도면은 건물 전체 평면을 보여 주지 않는다. 영상의 컷 사이 거리와 연결 방향, 외벽 길이, 계단 수, 수면 경계와 조명은 추정했다. 기존 두짓타니와 예배당 공간을 보존하려고 인접 객실동과 수로의 북쪽 끝을 조정했다.
 
@@ -71,11 +75,12 @@ Explore Tumon Bay, Guam, on foot, in the water or from above. This unofficial We
 
 ## 조작법
 
-- WASD로 이동하고 Shift를 함께 누르면 빨리 걷는다. 방향키 또는 드래그로 시선을 돌리고 스크롤로 시야각을 조절한다. 터치 화면에서는 이동 패드와 드래그를 쓴다.
+- 하단 **속도** 또는 R 키로 1배 → 2배 → 4배 → 8배를 순환한다. 걷기, 수영, 자유 이동과 자동 산책에 적용하며 괌 시계는 따로 설정한다. Home 키로 시작 해변에 돌아간다.
+- WASD로 이동하고 Shift를 누르는 동안 선택 속도의 3배로 가속한다(최대 8배). 방향키 또는 드래그로 시선을 돌리고 스크롤로 시야각을 조절한다. 터치 화면에서는 이동 패드와 드래그를 쓴다.
 - 자동 산책 중 방향키로 주변을 볼 수 있다. 이동키나 Esc로 멈춘다. 해변에서는 바라보는 방향을 기준으로 해안선을 따라 걷는다.
-- R은 처음 위치로 돌아가고 H는 화면 안내를 켜고 끈다. 위치 메뉴에서 627개 시점을 선택할 수 있다.
+- H는 화면 안내를 켜고 끈다.
 - 오른쪽 위 항공뷰 버튼을 누르면 현재 해안 위치 주변을 내려다볼 수 있다. 돌아가기 또는 Esc로 원래 시선과 시야각을 복원한다. 이동하면 지상 산책으로 전환한다.
-- **F** 또는 환경 설정의 **자유 이동**으로 난간, 가구, 단차를 넘어간다. 걸음이 막혔을 때 나타나는 버튼도 같은 기능이다. 다시 끄면 마지막으로 지나온 보행 또는 물속 이동 가능 지점에 선다. R로 처음 위치로 돌아가면 일반 보행으로 바뀐다. 자유 이동 중에도 자동 산책에는 기존 경로 제한이 적용된다.
+- **F** 또는 환경 설정의 **자유 이동**으로 난간, 가구, 단차를 넘어간다. 걸음이 막혔을 때 나타나는 버튼도 같은 기능이다. 다시 끄면 마지막으로 지나온 보행 또는 물속 이동 가능 지점에 선다. Home 키로 처음 위치로 돌아가면 일반 보행으로 바뀐다. 자유 이동 중에도 자동 산책에는 기존 경로 제한이 적용된다.
 - 설정에서 수중 광선추적, 화질, 시야각과 걸음 흔들림을 조정한다. 파도 소리는 Web Audio 합성이며 기본값은 꺼짐이다.
 
 ## 내 컴퓨터에서 실행

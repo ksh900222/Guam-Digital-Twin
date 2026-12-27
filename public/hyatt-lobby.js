@@ -52,7 +52,7 @@ export function interior(scene, u, k) {
   }
   origin()
   sign('HYATT   REGENCY', 46.57, 5.75, 0, 5.14, Math.PI / 2)
-  slab(9, -0.28, 0, 47, 0.56, 31, 0xe1cdb5)
+  slab(16.25, -0.28, 0, 32.5, 0.56, 31, 0xe1cdb5)
   slab(16, 8.22, 0, 32, 0.34, 31)
   slab(29, 7.4, 15, 7, 1.49, 0.42)
   slab(21, 6.31, -15, 6.22, 3.56, 0.42)

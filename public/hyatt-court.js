@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { deck, lobby, at } from './hyatt-plan.js'
+import { deck } from './hyatt-plan.js'
 import { lite } from './render-profile.js'
 const { sin, cos, PI } = Math
 
@@ -139,52 +139,4 @@ export function pavilion(k, x, z, r) {
     }
   }
   for (const j of [-1, 1]) put(pole, x + j * r * 0.346, top + 0.42, z, 0.045, 0.84, 0.045, 0xb99251)
-}
-
-// Low planting rows below the open terrace and narrow flanking beds.
-// Avoid the two bypasses beside the fountain.
-export function borders(k) {
-  const { plant, bloom, put, block, pole, glow, origin, frame, bush, solid } = k
-  for (const side of [-1, 1]) {
-    origin()
-    for (const x of [-11.8, -6.6, -2.1]) {
-      const z = 5.3 * side
-      put(pole, x, lobby + 0.35, z, 0.52, 0.7, 0.52, 0x5e4b40)
-      put(pole, x, lobby + 0.7, z, 0.57, 0.09, 0.57, 0xb4956f)
-      plant(x, lobby + 0.72, z, 1.15, 1.38, x)
-      solid(x, z, 1.1, 1.1)
-    }
-    for (let j = 0; j < 19; j++) {
-      const z = side * (5.25 + j * 0.46)
-      plant(-21.68, lobby - 0.08, z, 1.1, 1.2 + 0.45 * sin(j), j, j % 3 ? 0x507629 : 0x87a035)
-      plant(-22.61, deck, z, 0.89, 1.8 + 0.56 * sin(j), j, 0x415e2c)
-    }
-    for (let j = 0; j < 9; j++) {
-      const z = side * (5.5 + j)
-      block(-22.09, deck + 1.92, z, 0.19, 3.57, 0.91, 0xbca286)
-      block(-22.24, deck + 2.16, z, 0.16, 0.55, 0.072, 0xffde99, 0, glow)
-    }
-    frame(0, 0, 0)
-    for (let j = 0; j < 16; j++) {
-      const [x, z] = at(-45 + j * 1.48, side * (13.8 + 0.29 * cos(j)))
-      bush(x, deck - 0.1, z, 10.5, j)
-      plant(x, deck, z, 1.26, 1.16 + 0.42 * cos(j), j, 0x62862b)
-    }
-    for (let j = 0; j < 31; j++) {
-      const [x, z] = at(-43.6 + j * 0.56, side * 8.92)
-      const h = 0.89 + 0.14 * cos(j * 2.42)
-      plant(x, deck, z, 0.74, h, j, [0x628528, 0x638632, 0x3c671d][j % 3])
-      for (let a = 0; a < 3; a++) {
-        const t = j * 8 + a * PI * 0.66
-        bloom(
-          x + 0.27 * sin(t),
-          deck + h * 0.81 + 0.095 * sin(5 * t),
-          z + 0.28 * cos(t),
-          0.104,
-          t,
-          j % 5 ? 0xd9311a : 0xffaf2a,
-        )
-      }
-    }
-  }
 }

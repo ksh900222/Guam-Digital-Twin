@@ -37,7 +37,7 @@ import {
   advanceFloor,
   hotelLook,
 } from './hotel-route.js'
-import { insideViews, hyattViews, hyattLook, onSite, underArch, deck as riverDeck } from './hyatt-plan.js'
+import { insideViews, gardenViews, hyattViews, hyattLook, onSite, underArch, deck as riverDeck } from './hyatt-plan.js'
 import { gardenLights } from './light.js'
 import { lightThroughClouds } from './daylight.js'
 import * as site from './layout.js'
@@ -174,7 +174,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews)
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -213,9 +213,11 @@ const gateStart = hotelStart + hotelViews.indexOf(gateViews[0])
 locations($('places'), hotelViews, hotelStart)
 const arrivalStart=avenueStart+avenueViews.length
 const insideStart=arrivalStart+arrivalViews.length
+const gardenStart=insideStart+insideViews.length
 const tours = {
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
   ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,v[7]])),
+  ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,v[7]])),
   ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,v[7]])),
   ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,v[7]])),
   ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,v[7]])),
@@ -715,6 +717,7 @@ function teleport(i) {
       ...Object.fromEntries(approachViews.map((v,i)=>[approachStart+i,72])),
       ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
+      ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
       ...Object.fromEntries(hyattViews.map((v,i)=>[hyattStart+i,72])),
       3: 85,
@@ -944,6 +947,14 @@ $('audio').onclick = async () => {
   $('audio').ariaLabel = on ? '파도 소리 끄기' : '파도 소리 켜기'
   $('noise').setAttribute('d', on ? 'M15 8q4 4 0 8m3-11q7 7 0 14' : 'm16 10 5 5m0-5-5 5')
 }
+let paceFactor = 1
+const paceButton = $('pace')
+paceButton.onclick = () => {
+  paceFactor = paceFactor === 8 ? 1 : paceFactor * 2
+  paceButton.lastElementChild.textContent = paceFactor + '×'
+  paceButton.classList.toggle('fast', paceFactor > 1)
+  paceButton.setAttribute('aria-label', '이동 속도 ' + paceFactor + '배')
+}
 window.onkeydown = (e) => {
   if ((e.target === $('findPlace') || e.target === $('subArea')) && (e.code !== 'Escape' || e.isComposing)) return
   if (e.metaKey || e.ctrlKey || e.altKey || (e.target.type === 'range' && e.code.startsWith('Arrow'))) return
@@ -954,7 +965,9 @@ window.onkeydown = (e) => {
   }
   if (e.code === 'KeyH' && !e.repeat) $('hide').click()
   if (e.code === 'KeyF' && !e.repeat) toggleFree(!free.checked)
-  if (e.code === 'KeyR') {
+  if (e.code === 'KeyR' && !e.repeat && !e.isComposing && !e.target.matches?.('input,select,textarea')) paceButton.click()
+  if (e.code === 'Home' && !e.repeat && !e.target.matches?.('input,select,textarea')) {
+    e.preventDefault()
     free.checked = false
     teleport(0)
   }
@@ -1037,6 +1050,7 @@ export function state() {
     pitch,
     auto,
     ...sky.state(),
+    pace: paceFactor,
     ray: u.rt.value,
     overhead: !!overhead,
     footIndex,
@@ -1070,90 +1084,97 @@ function render(now) {
   let f = forward + keys.has('KeyW') - keys.has('KeyS'),
     r = sideways + keys.has('KeyD') - keys.has('KeyA')
   if (f || r) aerial(false)
-  let v = key('ShiftLeft', 'ShiftRight') ? 4.2 : 1.66,
-    step = (dt * v) / Math.max(1, Math.hypot(f, r))
-  let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
-    dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
-  // If switched off while in a pool, let the walker reach the bank.
-  const wading = $('wade').checked || belowArch || grounds.inPool(x, z)
+  const oldX = x, oldZ = z
+  const factor = Math.min(8, paceFactor * (key('ShiftLeft', 'ShiftRight') ? 3 : 1))
   const bypass = free.checked && !auto
-  // Only enter the lower passage from water. A deck walker cannot
-  // fall through the bridge or emerge through a balustrade.
-  const pass = (a, b) => {
-    if (belowArch) return underArch(a,b) || (Math.abs(b-209)>=2.16 && grounds.inPool(a,b))
-    if (underArch(a,b) && grounds.inPool(x,z)) return true
-    return bypass ? grounds.explorable(a,b,level,x,z) : grounds.allowed(a,b,x,z,wading,level)
-  }
-  if (auto && route.length) {
-    const [a, b] = route[0],
-      d = Math.hypot(a - x, b - z)
-    const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
-    const move = Math.min(1, (pace * dt) / Math.max(0.00001, d))
-    dx = (a - x) * move
-    dz = (b - z) * move
-    if (guide) {
-      const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
-      const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
-      yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.5)
-      pitch +=
-        ((look
-          ? look[2]
-          : flights.some(([a, b]) => Math.abs(x - a) < 1.4 && z >= b && z <= b + 9) &&
-              Math.abs(dz) > Math.abs(dx)
-            ? Math.sign(dz) * 0.26
-            : x > 52.4 && z > 46 && z < 54 && dz > 0
-              ? -0.47
-              : x < 16 && dx > 0 && z < 130
-                ? 0.18
-                : x < 20 && dx < 0
-                  ? -0.265
-                  : -0.088) -
-          pitch) *
-        Math.min(1, dt * 2)
+  // Advance the route controller too, including intermediate destinations and
+  // level changes. Sky time, drag sensitivity and key rotation stay in real time.
+  const ticks = Math.max(1, Math.ceil(dt * factor / .05))
+  let requested = 0
+  for (let tick = 0; tick < ticks; tick++) {
+    const seconds = dt * factor / ticks
+    const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
+    let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
+      dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
+    // If switched off while in a pool, let the walker reach the bank.
+    const wading = $('wade').checked || belowArch || grounds.inPool(x, z)
+    // Only enter the lower passage from water. A deck walker cannot
+    // fall through the bridge or emerge through a balustrade.
+    const pass = (a, b) => {
+      if (belowArch) return underArch(a,b) || (Math.abs(b-209)>=2.16 && grounds.inPool(a,b))
+      if (underArch(a,b) && grounds.inPool(x,z)) return true
+      return bypass ? grounds.explorable(a,b,level,x,z) : grounds.allowed(a,b,x,z,wading,level)
     }
-    if (move === 1) {
-      route.shift()
-      if (!route.length) walk(0)
+    if (auto && route.length) {
+      const [a, b] = route[0],
+        d = Math.hypot(a - x, b - z)
+      const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
+      const move = Math.min(1, (pace * seconds) / Math.max(0.00001, d))
+      dx = (a - x) * move
+      dz = (b - z) * move
+      if (guide) {
+        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+        const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
+        yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
+        pitch +=
+          ((look
+            ? look[2]
+            : flights.some(([a, b]) => Math.abs(x - a) < 1.4 && z >= b && z <= b + 9) &&
+                Math.abs(dz) > Math.abs(dx)
+              ? Math.sign(dz) * 0.26
+              : x > 52.4 && z > 46 && z < 54 && dz > 0
+                ? -0.47
+                : x < 16 && dx > 0 && z < 130
+                  ? 0.18
+                  : x < 20 && dx < 0
+                    ? -0.265
+                    : -0.088) -
+            pitch) *
+          Math.min(1, seconds * 2)
+      }
+      if (move === 1) {
+        route.shift()
+        if (!route.length) walk(0)
+      }
+      if (!pass(x + dx, z + dz)) {
+        walk(0)
+        dx = dz = 0
+      }
+    } else if (auto && x > coast(z) + 7.7) {
+      dx = -seconds * 1.55 * Math.sin(yaw)
+      dz = -seconds * 1.55 * Math.cos(yaw)
+      if (!pass(x + dx, z + dz)) {
+        walk(0)
+        dx = dz = 0
+      }
+    } else if (auto) {
+      dz = seconds * auto * 1.55
+      dx = coast(z + dz) - coast(z) + clamp(coast(z) + 2.35 - x, -1, 1) * seconds
+      if (z + dz > 264 || z + dz < -140) walk(0)
     }
-    if (!pass(x + dx, z + dz)) {
-      walk(0)
-      dx = dz = 0
+    // Check a diagonal as a single motion before resolving a slide along
+    // either axis. Substeps keep low frame rates from skipping thin obstacles.
+    const steps = Math.ceil(Math.hypot(dx, dz) / 0.085)
+    for (let i = 0; i < steps; i++) {
+      const lastX = x,
+        lastZ = z
+      const a = dx / steps,
+        b = dz / steps
+      if (pass(x + a, z + b)) {
+        x += a
+        z += b
+      } else {
+        const next = !bypass && grounds.slideBridge(x, z, a, b)
+        if (next && pass(...next)) {
+          ;[x, z] = next
+        } else if (b && pass(x, z + b)) z += b
+        else if (a && pass(x + a, z)) x += a
+        else break
+      }
+      belowArch = underArch(x,z) && (belowArch || grounds.inPool(lastX,lastZ))
+      level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
     }
-  } else if (auto && x > coast(z) + 7.7) {
-    dx = -dt * 1.55 * Math.sin(yaw)
-    dz = -dt * 1.55 * Math.cos(yaw)
-    if (!pass(x + dx, z + dz)) {
-      walk(0)
-      dx = dz = 0
-    }
-  } else if (auto) {
-    dz = dt * auto * 1.55
-    dx = coast(z + dz) - coast(z) + clamp(coast(z) + 2.35 - x, -1, 1) * dt
-    if (z + dz > 264 || z + dz < -140) walk(0)
-  }
-  const oldX = x,
-    oldZ = z
-  // Check a diagonal as a single motion before resolving a slide along
-  // either axis. Substeps keep low frame rates from skipping thin obstacles.
-  const steps = Math.ceil(Math.hypot(dx, dz) / 0.085)
-  for (let i = 0; i < steps; i++) {
-    const lastX = x,
-      lastZ = z
-    const a = dx / steps,
-      b = dz / steps
-    if (pass(x + a, z + b)) {
-      x += a
-      z += b
-    } else {
-      const next = !bypass && grounds.slideBridge(x, z, a, b)
-      if (next && pass(...next)) {
-        ;[x, z] = next
-      } else if (b && pass(x, z + b)) z += b
-      else if (a && pass(x + a, z)) x += a
-      else break
-    }
-    belowArch = underArch(x,z) && (belowArch || grounds.inPool(lastX,lastZ))
-    level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
+    requested += Math.hypot(dx, dz)
   }
   const stride = Math.hypot(x - oldX, z - oldZ)
   if (stride > 0.0001) {
@@ -1165,7 +1186,7 @@ function render(now) {
     }
   }
   if (!free.checked) {
-    blockedTime = (f || r) && stride < 0.9 * Math.hypot(dx, dz) ? blockedTime + dt : 0
+    blockedTime = (f || r) && stride < 0.9 * requested ? blockedTime + dt : 0
     if (blockedTime > 0.58) hintUntil = time + 3.5
     if (passage.hidden !== time >= hintUntil) updatePassage()
   }

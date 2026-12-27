@@ -152,6 +152,15 @@ i {
   width: 1px;
   background: #ffffff45;
 }
+#pace b {
+  color: #98ffe5;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.4em;
+}
+#pace.fast { background: #389b894d; }
+@media (max-width: 365px) {
+  nav #auto svg, nav #place svg { display: none; }
+}
 #auto svg {
   width: 17px;
   color: #8cffe6;
