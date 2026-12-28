@@ -63,6 +63,7 @@ try {
             yaw=Math.atan2(x-a,z-b)
             const prev=floorY
             render(then+32)
+            if(view[0]==='hyatt-cascade' && state().inWater)throw Error('Flooded stairs '+[x,z])
             if(Math.abs(floorY-prev)>.2)throw Error('Height jump '+[view[0],x,z,prev,floorY])
             if(++tries>730)throw Error('Blocked '+[view[0],x,z,level,a,b])
             if(index===insideStart && Math.abs(floorY-7.46)>.01)throw Error('Uneven threshold '+[view[0],floorY])
@@ -179,6 +180,9 @@ try {
     [-47, 0, false],
     [-47, 1.5, true],
     ...[-1, 1].flatMap((s) => [
+      [-14, 3.78 * s, true],
+      [-19, 3.78 * s, true],
+      [-19, 4.94 * s, false],
       [-18, 9.6 * s, true],
       [-24, 9.6 * s, true],
       [-35, 10.6 * s, true],

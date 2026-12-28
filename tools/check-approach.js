@@ -3,7 +3,7 @@
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { hotelPass, hotelHeight } from '../public/hotel-route.js'
-import { approachViews, sharedView, parkingAxis } from '../public/approach-plan.js'
+import { approachViews, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 // The straight auto walk can miss an exposed side edge of the incline.
 // Sample across both directions of travel, including the merge at the foot.
@@ -107,12 +107,19 @@ try {
   assert.equal(results.at(-1)[0], sharedView[0])
   // G swings out on the garden side while the parking lane stays
   // inland. Both sides of the load-bearing pier must be traversable.
-  for (const [x,z] of [[94,40],[112,40],[103,28.5],[103,56],[116.43,42]])
+  for (const [x,z] of [[94,40],[112,40],[103,28.5],[103,56],[103,49.7],[108,56.7],[108,63],[116.43,42]])
     assert(hotelPass(x,z,0), 'Open driveway '+[x,z])
-  for (const [x,z] of [[103,35.3],[103,49.7],[109,51.8],[116.43,38.2]])
+  for (const [x,z] of [[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[116.43,38.2]])
     assert(!hotelPass(x,z,0), 'Solid court object '+[x,z])
-  // The parking spur diverges beyond the two parked cars.
-  for (let x = 117; x < 133.6; x += .1)
+  // At the elephant, keep the statue on the garden side. The next
+  // opening used by the tour must pass left of the STOP pier.
+  const route = sharedView[7]
+  const fork = route.findIndex(([x,z]) => x<96 && Math.abs(z-parkingAxis(100))<2)
+  const turn = route.findIndex(([x,z]) => x>=stopPier[0] && z>54 && z<58.5)
+  assert(fork>0 && turn>fork && route[fork][0]>monument[0] && route[fork][1]<monument[1])
+  assert(route.some(([x,z]) => x<69 && z>103 && z<106), 'Pass van on palm side')
+  // Trace the independent first turn from the garden side.
+  for (let x = 99; x < 133.6; x += .1)
     assert(hotelPass(x, parkingAxis(x), 0), 'Parking approach ' + x)
   assert(await p.evaluate(() => window.traceCourt()) < .037)
   assert.deepEqual(await p.evaluate(() => [

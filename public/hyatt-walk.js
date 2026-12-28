@@ -1,5 +1,5 @@
 // Distances are model metres in the lobby frame. The aerial view fixes the axis
-// and the two rounded bays. The two runs on either side of the spillway and
+// and the two rounded bays. The dry flights flanking the head fountain and
 // the lower fan share the existing total rise; individual risers are inferred.
 export const deck = 3.62,
   lobby = 7.46,
@@ -14,19 +14,16 @@ export const halfFan = 4.36,
   lowerRise = (court - deck) / 7
 export const sideGate = -35
 export const sideWidth = 1.68
+export const innerRail = 4.94
 export const upperPool = [
-  [-14.44, -6.48],
-  [-13.33, -6.48],
-  [-12.99, -6.25],
-  [-12.84, -5.91],
+  [-14.3, -2.68],
+  [-12.84, -2.68],
   ...Array.from({ length: 25 }, (_, i) => [
     -12.84 + 1.9 * Math.sin((i * Math.PI) / 24),
     -2.32 * Math.cos((i * Math.PI) / 24),
   ]),
-  [-12.84, 5.91],
-  [-12.99, 6.25],
-  [-13.33, 6.48],
-  [-14.44, 6.48],
+  [-12.84, 2.68],
+  [-14.3, 2.68],
 ]
 // A pair of semicircles joins the stepped north/south ends of the basin.
 const lobe = Array.from({ length: 25 }, (_, i) => [
@@ -84,10 +81,11 @@ export function courtPass(u, v) {
   const a = Math.abs(v),
     side = Math.abs(u - sideGate)
   if (u >= -14.5) {
+    if (a > 3.13 && a < innerRail - .33) return true
     if (u < -12.6 && Math.abs(a - stairAxis) > 1.0) return false
     return a > 6.85 || u > -12.54 + 2.05 * Math.sqrt(Math.max(0, 1 - (a / 2.67) ** 2))
   }
-  if (u > -23.75) return Math.abs(a - stairAxis) < upperWidth / 2 - 0.22
+  if (u > -23.75) return (a > .32 && a < innerRail - .33 && (u < -14.93 || a > 3.13)) || Math.abs(a - stairAxis) < upperWidth / 2 - 0.22
   if (u < -50.2) return true
   if (a >= 11.56) {
     if (a > 15.33) return true

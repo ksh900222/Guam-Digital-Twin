@@ -1,7 +1,7 @@
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { courtRows, gardenRows, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { stopPier, cones, courtRows, gardenRows, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -43,14 +43,15 @@ function pavement(u) {
   // than the tiled hotel apron. Preserve the world-space saw cuts.
   if (road.y < 84.2 && road.x < 121.) {
     float grain = dot(diffuseColor.rgb,vec3(.3,.6,.1));
-    diffuseColor.rgb = vec3(.54,.327,.277)*(.58+.53*grain+.043*sin(road.x*2.+sin(road.y)));
+    float grey = smoothstep(43.,54.,road.y);
+    diffuseColor.rgb = mix(vec3(.64,.447,.377),vec3(.63,.61,.56),grey)*(.58+.53*grain+.043*sin(road.x*2.+sin(road.y)));
   }
   vec2 dist=abs(fract((road-vec2(104.,92.6))/4.+.5)-.5);
   float band=min(dist.x,dist.y);
   float joint=road.y<84.2 && road.x<121. ? .003 : .014;
   diffuseColor.rgb*=mix(.76,1.24,smoothstep(joint,joint+.009,band));
   vec2 a=vec2(abs(road.x-104.),abs(abs(road.y-92.6)-3.9));
-  vec2 b=vec2(road.x-128.,road.y-105.5);
+  vec2 b=road-vec2(92.,59.);
   float light=exp(-.11*dot(a,a))+exp(-.14*dot(b,b));
   // Recessed soffit lamps over the bend and the G pickup pavement.
   vec2 c=road-vec2(100.23,clamp(round((road.y-89.5)/4.),0.,2.)*4.+89.5);
@@ -286,6 +287,14 @@ export function thaniRoad(scene, u, kit) {
 
   streetEnd(kit, { line, post, lamp, road: tar, label })
   upperDrive(kit, { lamp, surface: tar, u })
+  // The south road retains its planted median.
+  block(117.09,-.14,105.5,15.82,.54,10,0xac9985)
+  block(117.09,.06,105.5,15.82,.19,9.64,0x79844b)
+  post(125,-.14,105.5,5,.54,0xac9985,round)
+  post(125,.06,105.5,4.82,.19,0x79844b,round)
+  for(let j=0;j<9;j++) bush(125+3.7*sin(j*pi/8),.15,105.5+3.7*cos(j*pi/8),6,j)
+  for(const z of [101.63,109.37])
+    for(let j=1;j<=15;j++) bush(125-j,.16,z,6,j)
   elephantGarden(u, kit, { label, round, lamp, y0 })
   flush(scene, true)
   frame(0, 0, 0)
@@ -715,8 +724,8 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
   edge(courtRows,1,-11.2,31.5)
   edge(gardenRows,1,31.5,84.2)
   edge(courtRows,2,-7.2,31.5)
-  edge(gardenRows,2,31.5,54)
-  edge(gardenRows,2,57,84.2)
+  edge(gardenRows,2,31.5,46)
+  edge(gardenRows,2,54,84.2)
   edge(parkingRows,2,31.5,44)
   edge(parkingRows,1,31.5,50)
 
@@ -733,14 +742,14 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     bush(84.7+.55*sin(j),0,z+.36,7.9,j)
   }
   for (const [x,z,h] of [[86,27,6.3],[87,30,5.4],[85.1,34,7.3],[87.82,33.27,5.3],[85.8,47,5.1],
-    [88,49,6.9],[92,55,6.6],[94,57,5],[98.3,65,5.6],[90,69,7.2],
+    [86.9,49,6.9],[87.3,55,6.6],[87,65,5.6],[89,69,7.2],
     [117,18,6.4],[120.8,32,6.1],[117.9,55,7.3]]) {
     palm(x,z,h,.73,false,-.38,true,1,false,1,1,.2)
     for(let j=0;j<4;j++) broad(x+.6*cos(j*2),0,z+.71*sin(j*2),1.59,j)
   }
   // Low planting and dark mullions along the road-facing side of the
   // actual walk. No second detached screen running beside the first one.
-  for(const [a,b] of [[34,49],[62,75]]) {
+  for(const [a,b] of [[34,44],[66,75]]) {
     for(let j=0;j<b-a;j++) bush(101.72+.22*sin(j),.01,a+j,5.4,j)
     for(let i=0;i<3;i++){
       const z=a+1+(b-a-2)*i/2
@@ -749,17 +758,20 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     }
   }
   for(let i=0;i<8;i++) bush(96.6+i*.88,0,65+i*1.1,7.3,i)
-  // Garden wall bends back from the loading entrance to the columns.
-  // Its sloping coping and landing sit below the screened upper walkway.
-  line(104.77,33.47,107.21,39.31,2,4.07,.31,0xede9df)
-  block(104.77,1.96,40.7,.36,4.08,14.5,0xe5ded0)
-  line(104.77,47.92,109.5,50.6,1.95,4.1,.33,ivory)
-  for(let i=0;i<28;i++){
-    const t=(i+.5)/28
-    block(104.1,.13+t*1.01,37+10*t,1.15,.26+2.02*t,.364,0xf3ede3)
+  // Exterior flight below the projecting tan return, seen past the taxis.
+  block(104.77,1.96,38.64,.36,4.08,10.38,0xe5ded0)
+  block(102.18,1.95,39.04,.33,4.06,10.18,0xb5916a)
+  for(let i=0;i<24;i++){
+    const y=(i+1)*.16, z=34.8+i*.37
+    block(101.27,y/2,z,1.5,y,.372,0xd9c7ae)
+    if(i%3===0)post(100.56,y+.44,z,.027,.93,black)
   }
-  block(103.49,1.168,42,.16,.18,10.23,0xfaf6ef,0,undefined,-.199)
-  for(let j=0;j<8;j++) broad(102.94,.07,39+j,1.35,j)
+  block(100.55,2.82,39.05,.061,.068,9.61,bronze,0,undefined,-.408)
+  block(100.55,1.82,39.05,.21,.42,9.66,ivory,0,undefined,-.408)
+  for(const z of cones){
+    block(96.8,.031,z,.37,.062,.37,0x493832)
+    for(let j=0;j<6;j++)post(96.8,.104+.098*j,z,.144-j*.021,.101,j===2||j===4?ivory:0xed5619)
+  }
   // Stepped white roofline beyond the slatted bridge. Group the high
   // windows in pairs, leaving a bare return at the projecting corner.
   block(111.86,9.57,41.1,13.37,4.28,27.5,0xf6f3eb)
@@ -801,15 +813,64 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     block(105.02,12.4,z,.48,.51,1.27,0x98938a)
     for(let j=0;j<4;j++)block(104.77,12.25+j*.092,z,.095,.046,1.18,black)
   }
-  // Enclose the former false straight road, preserving the two separate
-  // openings for the parking spur and G. The upper walk stays in place.
-  block(109.32,1.99,51.8,8.55,4.1,.4,0xf3eee7)
-  line(107.2,39.31,113.44,51.8,2,4.1,.32,0xede9df)
-  for(let i=0;i<4;i++) {
-    const z=39.7+i*2.76
-    block(107.9+1.385*i,2,z,.21,4,.29,0x514844)
-    block(108.02+1.385*i,2.3,z,.1,.42,.14,0xffdc94,0,lamp)
+  // First turn. Follow the parking axis through the front screen to
+  // the bend, leaving the garden drive open along the planter's red nose.
+  const z0=parkingAxis(100), z1=parkingAxis(116)
+  line(100,z0,116,z1,-.098,.218,5.8,0x696663,paving)
+  for(const k of [-1,1]){
+    const z=z0+k*3.12, Z=z1+k*3.12
+    line(100,z,116,Z,.24,.5,.26,0xdbcaab)
+    line(100,z,116,Z,.514,.075,.32,ivory)
+    line(100,z-.16*k,116,Z-.16*k,.055,.105,.19,0xf2bb39)
+    line(102,z-.72*k,115,Z-.72*k,.015,.008,.073,0xe5cf87)
   }
+  for(let i=0;i<14;i++){
+    const z=47.12+i*.39
+    block(101.28+.38*(z-49.7),.038,z,.26,.063,.361,i%4<2?0xf5bb3f:0x35322e,.363)
+  }
+  block(101.05,3.21,49.75,.16,.72,4.6,black)
+  label(100.95,3.21,49.75,4.53,.64,[['P    PARKING    ↗',.51,.55]],'#3b3937','#ffe7bd',-pi/2)
+  for(const z of [48.21,51.29])post(101.05,3.77,z,.028,.54,bronze)
+  for(let j=0;j<17;j++){
+    const x=100.46+j*.9
+    bush(x,.18,53.16-.12*j,3.8+.77*sin(j),j)
+  }
+  block(108.1,.13,53.68,16.3,.26,.31,0xab3c2a)
+  for(let j=0;j<16;j++){
+    const x=100.5+j, z=parkingAxis(x)+3.27
+    block(x,.061,(z+53.62)/2,1,.13,53.62-z,0x73634c)
+    if(j>3)broad(x,.18,z+.83,1.24,j)
+  }
+  // The white lift core rises behind the animals. The gallery turns
+  // above the second fork; its shadow leaves two distinct openings.
+  block(94.37,15.1,75,11.5,30.4,7.8,0xf4f0e8)
+  for(let j=0;j<9;j++){
+    const y=5.6+j*2.87
+    block(94.37,y-1.2,71.06,11.5,.041,.11,0xc2b9af)
+    block(90.27,y,71.01,2.32,1.92,.22,0x574e44)
+    for(let k=0;k<4;k++)block(90.27,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
+    if(j<2)for(const x of [95.46,97.62])block(x,y,71.01,.87,.74,.14,0x5b6266)
+  }
+  block(109.44,3.875,61,18.34,.2,13.87,0x836f5a)
+  block(112.1,6.17,61,13.2,4.04,13.83,0xf4ebd8)
+  for(let j=0;j<15;j++)block(101.35,4.16+j*.226,60.65,.117,.082,12.6,0x653f2b)
+  for(let j=0;j<13;j++)block(101.43,5.74,54.49+j*1.04,.116,3.33,.072,bronze)
+  for(const z of [55.2,58.8,62.4,66]){
+    block(109.45,3.71,z,18.34,.31,.31,0xd0bda4)
+    for(const x of [103,111,115])block(x,3.77,z+1.06,1.23,.075,.146,0xffe7bb,0,lamp)
+  }
+  const [sx,sz]=stopPier
+  block(sx+.91,1.95,sz,2.37,3.95,1.44,0xe9d8b2)
+  block(sx+.68,.087,sz,2.99,.174,1.63,0xbaa085)
+  const octagon=new T.CircleGeometry(1,8,pi/8)
+  put(octagon,sx-.31,2.08,sz,.55,.55,1,0xfff3df,-pi/2)
+  put(octagon,sx-.32,2.08,sz,.515,.515,1,0xb52a23,-pi/2)
+  label(sx-.34,2.08,sz,.78,.35,[['STOP',.5,.81]],null,'#fffaf1',-pi/2)
+  block(sx-.94,.91,sz,.121,1.52,1.41,black)
+  label(sx-1.01,.91,sz,1.36,1.46,[['→   Bus Parking',.2,.108],['Guest Parking',.5,.103],['Exit to',.7,.084],['San Vitores Road',.82,.09]],'#493b2e','#fff3d6',-pi/2)
+  label(sx-.3,2.98,sz-2.78,3.63,.52,[['←    LOADING AND UNLOADING ONLY',.5,.33]],'#554632','#fff3d6',-pi/2)
+  block(sx-.23,2.98,sz-2.78,.116,.57,3.69,black)
+  for(const z of [55.63,57.92])post(sx-.23,3.53,z,.022,.59,black)
   block(112.41,5.8,51.8,14.64,4.2,.4,0xf3eee7)
   for(const z of [30.5,36,46.7,53.45])block(109.56,7.41,z,9,.41,.35,ivory)
   block(112.6,7.28,41,14.94,.41,27.59,0xeae7e2)
@@ -836,11 +897,7 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
   for(const h of [.14,1.17])block(85.51,h,37.6,.12,.101,3.32,0xa4a398)
   for(const z of [35.94,37.59,39.24])block(85.51,.64,z,.098,1.24,.098,0x999891)
   block(86.51,.006,37.6,2.11,.034,3.17,0xbca48a)
-  for(let j=0;j<15;j++){
-    const z=53.9+1.23*j
-    bush(90+.45*(z-54),.04,z,8.9,j)
-    if(j%2===0)broad(90.4+.45*(z-54),.05,z,1.82,j)
-  }
+  for(let j=0;j<12;j++) bush(87.45+.32*cos(j),.04,53.9+.91*j,7,j)
   // Continuous service wing on the inland side, recessed windows and a
   // timber screen turning with the bridge above the south end.
   for (const [a,b,x,X] of [[8.82,29,112.7,122.5],[29,44,122.5,121.9],[44,77.2,121.9,116.7]]) {
@@ -866,6 +923,21 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
       for(let j=0;j<12;j++) line(x-2.32,a,X-2.32,b,4.33+j*.174,.075,.11,0x79503c)
       for(let j=0;j<42;j++) block(x-2.32+(X-x)*j/42,5.31,a+(b-a)*j/42,.093,2.31,.078,bronze)
     }
+  }
+  // Glazing and screened service recess on the outside of the turn.
+  // Leave a narrow buffer between the raised edge and the turning lane.
+  line(116.96,54.2,115.24,67,.065,.14,.24,0x9b4531)
+  for(let i=0;i<7;i++){
+    const z=55.35+i*1.94, x=118.88-i*.304
+    block(x,1.7,z,.31,3.48,1.96,0x283136,-.155)
+    block(x-.18,1.73,z,.042,3.5,.076,0x191b1c,-.155)
+    block(x-.19,2.92,z,.048,.066,1.98,0x191b1c,-.155)
+    if(i>2)for(let j=0;j<10;j++)block(x-.16,.24+.255*j,z,.11,.112,1.96,0x524b44,-.155)
+    if(i%2===0)bush(x-1.06,.11,z,5,i)
+  }
+  for(let j=0;j<6;j++) {
+    const x=115.55-.013*j*j
+    block(x,.013,57.1+1.02*j,.088,.013,.52,0xe2d5ab,-.03*j)
   }
   // Recess the parking throat under the screen. Offset the paving
   // along z at each end, flush with the open vehicle court.

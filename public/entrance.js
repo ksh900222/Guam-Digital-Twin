@@ -1185,7 +1185,11 @@ export async function entrance(scene, u, kit) {
     if (z - 2.39 > well.head + 0.12 || z - 2.39 < well.foot - 0.15)
       box(103, second + 0.005, z - 2.39, 2.87, 0.012, 0.132, bronze)
     else box(104.77, second + 0.005, z - 2.39, 2.33, 0.012, 0.11, bronze)
-    if (j % 3 === 0 && z > well.head) wall(103, z, 2.4, 1.24, 0x867463, -5.9, 10)
+    if (j % 3 === 0 && z > well.head) {
+      // Offset only the supports below the gallery to clear both turns.
+      const pier = z > 48 && z < 51 ? 45.3 : z > 63 && z < 65 ? 66.5 : z
+      wall(103, pier, 2.4, 1.24, 0x867463, -5.9, 10)
+    }
   }
   flush(scene, false)
   if (lite) await nextStage()

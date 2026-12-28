@@ -330,7 +330,11 @@ export const insideViews = [
 ]
 export const gardenViews = [
   shot('pool-walk', '로비에서 메인 풀까지', poolWalk, at(0, 0), 0.02),
-  shot('cascade', '테라스 수조와 정원 계단', [at(-7.78, 0), ...formal.slice(4)], at(-33, 0), -0.13),
+  shot('cascade', '테라스와 중앙 돌계단', [
+    ...walkLine([[-7.78,0],[-9,-2.85],[-11,-3.78],[-14.45,-3.78],[-18.7,-3.78],
+      [-23.86,-3.78],[-25.3,-4.1],[-25.45,-7],[-27.5,-9.34]]),
+    ...right.slice(9), ...formal.slice(-5),
+  ], at(-33, 0), -0.13),
   shot('towels', '왼편 계단과 수건 카운터', towels, at(-8, 0), -0.035),
   shot('quiet', '분수 옆 작은 풀', sidePool, at(-33, -7), -0.07),
   shot('return', '풀에서 로비로', poolWalk.slice().reverse(), at(-42, 0), 0.07),
@@ -352,7 +356,7 @@ export function hyattLook(x, z, dx, dz) {
   if (u < -2 && u > -51.5 && a < 16.2) {
     const up = du > 0
     if (u > -11 && a < 2 && !up && Math.abs(dv) < 0.01) return [...at(-33, v * 3), -0.129]
-    if (u > -24 && u < -12 && a > 8.34) return [...at(u + (up ? 8 : -8), v), up ? 0.12 : -0.28]
+    if (u > -24 && u < -12 && (a > 8.34 || a < 4.65)) return [...at(u + (up ? 8 : -8), v), up ? 0.12 : -0.28]
     if (u > -43 && u < -27 && a > 8 && a < 11.2 && Math.abs(du) > Math.abs(dv))
       return [...at(u + (up ? 7 : -7), v * 0.78), -0.083]
     if (u < -45.4 && a < 4 && Math.abs(du) > Math.abs(dv))

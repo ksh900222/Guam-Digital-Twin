@@ -227,6 +227,7 @@ export function buildCrossing(halls){
   // Raised planting strip and palms with bare stems below the crowns.
   box(far-.531,.16,90.91,1.074,.32,8.94,0x857668,stone)
   box(far-.528,.328,90.91,.955,.022,8.91,0x372d1f)
+  box(far-1.073,.115,90.91,.026,.218,8.94,0xa43b25)
   for(let i=0;i<6;i++){
     const X=far-.59+.072*sin(i*4), Z=87.43+i*1.397, h=2.72+.54*cos(2*i)
     rod(X,.33+h*.5,Z,.103,h,0x4e4832,wood)

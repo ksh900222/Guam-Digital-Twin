@@ -109,7 +109,7 @@ export const crossing = {
   // frame the narrower opening into the slatted passage (11:04–12).
   radius:1.15, jambL:96.13, jambR:98.24, insidePot:[79.32,95.98],
   pots:[[83.19,95.94],[89.13,95.975],[89.12,98.005]],
-  van:[84.93,89.93], parkedZ:80.59, greenZ:77.14,
+  van:[84.93,91.6], parkedZ:80.59, greenZ:77.14,
   caution:[103.56,86.62]
 }
 // A push from inside needs less lead than approaching the sweep from
@@ -1968,10 +1968,13 @@ export const hotelViews = [
 export function hotelLook(x, z, level, dx, dz, destination) {
   if (!level && destination===gLanding) {
     // Keep the drop-off and then the actual door in view before turning.
+    if(x<97 && z>38 && z<55) return [94+13*ratio(z,47,55),62-5*ratio(z,47,55),.04]
     if(z<81) return null
     if(x>105 && x<114 && z<87.5) return [101,89.6,.02]
     if(x>98 && x<105 && z<95) return [99.44,Math.max(91.4,z+3.4),-.035]
     if(x>89 && x<99 && z>=95) return [Math.max(84,x-5),Math.min(107.4,z+3),-.025]
+    if(z>102.9 && z<104.7 && x<=89 && x>68) return [Math.max(66.8,x-6),103.6,.015]
+    if(z>103 && z<107.4 && x<71.5) return [74.2-2.68*ratio(z,105.2,107.4),106.26+4*ratio(z,104.35,107.4),.015]
     if(x<=89 && x>71.5 && z<109) return [Math.max(71.1,x-8),108.12+.99*ratio(75-x,0,3),0]
     if(z<111.6 && x<=71.5) return [71.5-3.6*ratio(z,108.7,111.6),113.1,.015]
     if(x<=71.5 && z>=111.6 && z<114.3) return [67.24,113.75+4*ratio(69.4-x,0,2),.01]

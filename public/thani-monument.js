@@ -175,7 +175,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
   #include <opaque_fragment>`,
       )
   }
-  frame(X, y0, Z, PI / 2)
+  frame(X, y0, Z, PI)
   // Rounded nose of the median. The stone face and gold lettering stand
   // behind the animals rather than crossing their feet.
   for (const [r, h, c] of [
@@ -183,7 +183,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
     [4.82, 0.165, 0x758236],
   ]) {
     put(round, 0, h - 0.77, 0, r, 1.54, r, c)
-    block(0, h - 0.8, -7.91, 2 * r, 1.6, 15.82, c)
+    block(0, h - 0.8, -3.8, 2 * r, 1.6, 7.6, c)
   }
   const stone = new T.MeshStandardMaterial({ roughness: 0.79 })
   stone.onBeforeCompile = (s) => {
@@ -194,7 +194,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
         '#include <opaque_fragment>',
         `
     vec3 P=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
-    vec2 delta=vec2(abs(P.z-105.5)-.73,P.y-4.61);
+    vec2 delta=vec2(abs(P.x-${X.toFixed(2)})-.73,P.y-4.61);
     float pool=exp(-dot(delta*vec2(2.,.44),delta*vec2(2.,.44)));
     outgoingLight+=diffuseColor.rgb*vec3(1.,.54,.19)*dusk*(.29+pool*1.31);
     #include <opaque_fragment>`,
@@ -257,7 +257,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
     put(pole, x, 0.212, z, 0.073, 0.105, 0.073, 0x4c443a)
     put(pole, x, 0.27, z, 0.057, 0.02, 0.057, 0xffdd99, 0, lamp)
   }
-  for (let i = 0; i < 24; i++)
+  for (let i = 0; i < 12; i++)
     bush((i % 2 ? 1 : -1) * 3.87, 0.17, -0.28 - i * 0.609, 6 + 1.8 * sin(i), i * 1.87)
   frame(0, y0, 0)
 }

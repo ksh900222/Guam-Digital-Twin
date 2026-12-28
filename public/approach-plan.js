@@ -1,7 +1,9 @@
 // Metres relative to the G landing. The overhead link, not the canopy
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
-export const monument = [125, 105.5]
+const island = [125, 105.5]
+export const monument = [92, 64]
+export const stopPier = [108, 59.6]
 // Garden return behind the two bays. The turn is inferred between the
 // street photograph and the view from the link, not a surveyed bus lane.
 export const gardenEdge = 98.12
@@ -17,23 +19,22 @@ export const courtRows = [
   [29.5,94,119.3],[31.5,91.4,119.6],
 ]
 export const gardenRows = [
-  [31.5,91.4,101.2],[32,90.9,101.2],[34,89.6,100.9],
-  [37,88.8,100.3],[41,88.9,99.9],[45,89.7,100.2],
-  [49,91.9,100.9],[51,93.4,103],[54,96.2,110.2],
-  [57,99.5,114.3],[60,102.5,115.4],[63,104.6,115.4],
-  [68,105,114.36],[77,105,114.16],[84.2,105,114.16],
+  [31.5,91.4,101.2],[34,89,100.7],[39,88.6,100.4],[44,88,100.3],
+  [46,88,100.3],[52,88,100.3],[53.6,88.4,100.3],[54,88.5,115.4],
+  [56,89,116.5],[58,91,116.5],[59,93,116.5],[60,96,116.5],
+  [62,98,116.4],[65,102.2,116],[68,104.6,115],[74,105,114.3],
+  [77,105,114.16],[84.2,105,114.16],
 ]
-// The second arm is the short parking access, not a second parallel
-// street. Its turn is separated from the G lane by a planted island.
+// The two parked cars occupy a side bay. The signed parking throat is
+// visible from the garden lane before turning at the elephant (05:12–14).
 export const parkingRows = [
-  [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[44,108.6,118.7],
-  [47,111.4,118.4],[50,115.1,118.3],[51.5,118.1,118.2],
+  [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[41,108.6,118.7],
 ]
-export const courtCars = [[116.91,32,0xf1eeea],[116.43,38.2,0x645e56]]
+export const courtCars = [[116.91,32,0xf1eeea],[116.43,38.2,0x645e56],[98.55,37.5,0xfaf8f4]]
+export const cones = [36,38.6,41.4,44]
 // OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
-// The parking spur breaks off inland before the hotel. Its visible length
-// is fitted to the arcade, not a reconstruction of the garage interior.
-export const parkingAxis = x => 47.6 + .58*(x-122)
+// The bend inside the covered section is interpolated.
+export const parkingAxis = x => 44.12 + (x-116)*(x<116 ? -.38 : .58)
 export const parkingEnd = 134
 function onRibbon(x,z,rows) {
   if (z<rows[0][0] || z>rows.at(-1)[0]) return false
@@ -48,7 +49,10 @@ function onRibbon(x,z,rows) {
 export function inSharedCourt(x, z) {
   if (x < 88 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
-  if (x>116 && x<parkingEnd-.35 && Math.abs(z-parkingAxis(x))<2.78) return true
+  if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
+  if (Math.abs(z-stopPier[1])<1.13 && x>stopPier[0]-1.43 && x<stopPier[0]+2.53) return false
+  if (Math.abs(x-96.8)<.5 && cones.some(b=>Math.abs(z-b)<.5)) return false
+  if (x>99 && x<parkingEnd-.35 && Math.abs(z-parkingAxis(x))<2.58) return true
   return z<=courtRows.at(-1)[0] ? onRibbon(x,z,courtRows) :
     onRibbon(x,z,gardenRows) || onRibbon(x,z,parkingRows)
 }
@@ -65,8 +69,8 @@ export function approachPass(x, z) {
   if (x < 105.32 && z < 85.83) return false
   if (x >= 102.28 && x < 106.72 && Math.abs(z - splitter[1]) < 1.07) return false
   if (x < 109 && x > 102.27 && z > 99.83) return false
-  if (x >= 109 && z > 100.1 && x < monument[0]) return false
-  if (x >= monument[0] && Math.hypot(x - monument[0], z - monument[1]) < 5.4) return false
+  if (x >= 109 && z > 100.1 && x < island[0]) return false
+  if (x >= island[0] && Math.hypot(x - island[0], z - island[1]) < 5.4) return false
   if (x >= 131 && z > Math.max(x > 147 ? 101.84 : 98.14, 105.31 - (x - 136.5) * 0.98)) return false
   if (x >= 130 && z < 86.7) return false
   return true
@@ -104,15 +108,6 @@ const around = [
 ]
 export const approachViews = [
   ['thani-gate', '두짓타니 · 연결동 남쪽 → G층 입구', ...viaGate[0], 1.652, 0.102, 0, viaGate],
-  [
-    'thani-sign',
-    '두짓타니 · 코끼리 조형물',
-    ...around.at(-1),
-    1.72,
-    0.036,
-    0,
-    [...around].reverse().concat([[107.55, 94.4]], back.slice(5)),
-  ],
   ['thani-road', '두짓타니 · 갈림길 → G층 정문', ...back[0], 1.52, -0.045, 0, back],
   ['thani-out', 'G층 · 정문에서 외부길로', ...outward[0], 0, -0.065, 0, outward],
   ['thani-link', '두짓타니 · 연결로 아래', ...around[0], -1.52, 0.035, 0, around],
@@ -209,15 +204,28 @@ const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
   [120,-12.72], [112,-12.72], [109,-12.55], [106.5,-11.73], [105,-10.4], [104.6,-7.4],
   [104.8,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
-  [103,28.45], [98.5,31.2], [95.7,33.6], [94.2,36.6], [93.9,40],
-  [94.6,44.3], [96.2,48.3], [99.3,52.2], [103,55.8], [106.6,59],
-  [108.7,62.4], [109.3,65.4], [109,68], [109,80], [108.6,84.1], [107.1,85.23],
+  [103,28.45],[98.5,31.2],[95.7,33.6],[93.4,36.6],[93,41],[93,46],
+  [94,49],[94.7,52],[96,54],[99,56.25],[103,56.86],[110,56.7],
+  [112.4,57.2],[113.7,59.5],[113.5,64],[112,69],[109,76],[109,80], [108.6,84.1], [107.1,85.23],
+]
+// Walk past the parked van on the palm side. The reverse angle at the
+// drop-off puts the door on the right (05:17); the turn is pedestrian.
+const pickupWalk = [
+  [105.82,86.75],[104.13,89.03],[102.16,89.6],[100.61,91.16],
+  [100.12,94.09],[99.42,96.2],[99.42,97.67],[94.36,98.21],
+  [91.5,102.58],[89,103.46],[84,103.48],[78,103.37],[70.2,103.28],
+  [68.13,103.52],[67.11,104.13],[66.89,104.79],[67.46,105.34],
+  [68.92,105.71],[70.35,106.27],[71.43,107.27],[71.5,108.68],
 ]
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
-  through.concat([[105.82,86.75],[104.13,89.03],[102.16,89.6],
-    [100.61,91.16],[100.12,94.09],[99.42,96.2]], back.slice(6)),
+  through.concat(pickupWalk, back.slice(outward.length-1)),
 ]
+const signStart = through.findIndex(([x,z]) => x===94 && z===49)
+approachViews.splice(1, 0, [
+  'thani-sign', '두짓타니 · 코끼리 조형물', ...through[signStart], 3.01, .036, 0,
+  sharedView[7].slice(signStart),
+])
 approachViews.push([
   'thani-street',
   '두짓타니 · 대로 쪽 인도 → G층 입구',

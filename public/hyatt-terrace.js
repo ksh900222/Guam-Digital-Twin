@@ -16,6 +16,7 @@ import {
   sideWidth,
   stairAxis,
   stairHeight,
+  innerRail,
   tread,
   upperPool,
   upperRise,
@@ -331,39 +332,8 @@ export function buildCourt(scene, k, stone, blue, surface) {
         block(lip - 1.52, deck + 1.31, z, 3.24, 0.12, 0.44, ivory, 0, undefined, 0, 0.36)
       }
     }
-    // Two flights separated by a landing, between the cascade and the hedge.
     const z = side * stairAxis
-    for (const start of flights) {
-      for (let j = 0; j < 8; j++) {
-        const x = start - (j + 0.5) * tread
-        const y = stairHeight(x)
-        block(x, (y + deck) / 2, z, tread + 0.002, y - deck, upperWidth, trim, 0, stone)
-        block(x - 0.185, y + 0.002, z, 0.048, 0.01, upperWidth, 0x907958)
-      }
-    }
-    for (const [x, w, h] of [
-      [-18.705, 1.69, lobby - 8 * upperRise],
-      [-23.13, 0.445, court],
-    ]) {
-      block(x, (h + deck) / 2, z, w, h - deck, upperWidth, trim, 0, stone)
-    }
-    for (const q of [z - 1.14, z + 1.14]) {
-      const bars = [
-        [-14, lobby],
-        [-14.36, lobby],
-        [-16.04, lobby - 4 * upperRise],
-        [-17.72, lobby - 8 * upperRise],
-        [-19.4, lobby - 8 * upperRise],
-        [-21.08, court + 4 * upperRise],
-        [-22.76, court],
-        [-23.4, court],
-      ]
-      for (let j = 0; j < bars.length; j++) {
-        const [x, h] = bars[j]
-        post(x, h - 0.2, q, 0.033, 1.13, bronze)
-        if (j) rail(x, h + 0.93, q, bars[j - 1][0], bars[j - 1][1] + 0.93, q)
-      }
-    }
+    staircase(z, upperWidth, [z - 1.14, z + 1.14])
     for (const sign of [-1, 1]) {
       const v = z + sign * 2.43
       for (let j = 0; j < 12; j++) {
@@ -381,9 +351,41 @@ export function buildCourt(scene, k, stone, blue, surface) {
       post(q, y + 0.82, z + side * 1.51, 0.15, 0.046, green)
     }
   }
-  // The raised, shallow reflecting pool has a round nose and spills
-  // towards the large fountain. The landing is open on both sides.
-  function pool(points, base, water, width, spill = false) {
+  // Treads and landing heights are shared with the outer garden flights.
+  function staircase(z, width, rails) {
+    for (const start of flights) {
+      for (let j = 0; j < 8; j++) {
+        const x = start - (j + 0.5) * tread
+        const y = stairHeight(x)
+        block(x, (y + deck) / 2, z, tread + 0.002, y - deck, width, 0xe4d3b6, 0, stone)
+        block(x - 0.185, y + 0.002, z, 0.048, 0.01, width, 0x795f44)
+      }
+    }
+    for (const [x, w, h] of [
+      [-18.705, 1.69, lobby - 8 * upperRise],
+      [-23.13, 0.445, court],
+    ]) {
+      block(x, (h + deck) / 2, z, w, h - deck, width, 0xe4d3b6, 0, stone)
+    }
+    for (const q of rails) {
+      const bars = [
+        [-14, lobby],
+        [-14.36, lobby],
+        [-16.04, lobby - 4 * upperRise],
+        [-17.72, lobby - 8 * upperRise],
+        [-19.4, lobby - 8 * upperRise],
+        [-21.08, court + 4 * upperRise],
+        [-22.76, court],
+        [-23.4, court],
+      ]
+      for (let j = 0; j < bars.length; j++) {
+        const [x, h] = bars[j]
+        post(x, h - 0.2, q, 0.033, 1.13, bronze)
+        if (j) rail(x, h + 0.93, q, bars[j - 1][0], bars[j - 1][1] + 0.93, q)
+      }
+    }
+  }
+  function pool(points, base, water, width) {
     rock.slab(points, base - 0.04, water - 0.035)
     surface(
       points.map((p) => at(...p)),
@@ -394,49 +396,26 @@ export function buildCourt(scene, k, stone, blue, surface) {
     ).layers.set(2)
     points.forEach(([x, z], i) => {
       const [a, b] = points[(i + 1) % points.length]
-      if (spill && i === points.length - 1) return
       line(x, z, a, b, (base + water) / 2, width * 0.83, water - base, wall)
       line(x, z, a, b, water + 0.021, width, 0.115, ivory)
       line(x, z, a, b, water - 0.069, width * 0.95, 0.057, 0x87babe)
     })
-    if (spill)
-      for (const side of [-1, 1]) {
-        cap(-14.23, side * 2.36, base, 0.48)
-        line(-14.43, side * 2.3, -14.43, side * 6.48, water + 0.021, width, 0.115, ivory)
-      }
   }
-  pool(upperPool, lobby, lobby + 0.143, 0.33, true)
+  pool(upperPool, lobby, lobby + 0.143, 0.33)
+  for (const side of [-1,1]) cap(-14.1, side * 2.36, lobby, 0.4)
   // Small bronze fitting at the centre of the round projecting lip.
   post(-10.87, lobby, 0.02, 0.145, 0.19, bronze)
   const arc = new T.TorusGeometry(0.101, 0.036, 7, 18, PI)
   put(arc, -10.88, lobby + 0.2, 0, 1, 1, 1, 0x99734c)
   pool(basin, court, fountainLevel, 0.38)
-  // Water drops over several successive tile-faced lips below the lounge.
-  block(-13.81, (lobby + deck) / 2, 0, 1.31, lobby - deck, 30.92, wall)
-  for (let j = 0; j < 4; j++) {
-    const h = lobby + 0.14 - 0.68 * (j + 1),
-      x = -15.47 - j * 2.07,
-      d = 4.65 + j * 1.52
-    block(x, (h + deck) / 2, 0, 2.09, h - deck, d, 0x679995)
-    block(x + 1.023, h + 0.304, 0, 0.046, 0.644, j ? d - 1.5 : 4.17, 0x60a19b)
-    surface(
-      [
-        [x + 1, -d / 2],
-        [x - 1.04, -d / 2],
-        [x - 1.04, d / 2],
-        [x + 1, d / 2],
-      ].map((p) => at(...p)),
-      [],
-      blue,
-      h + 0.018,
-      scene,
-    ).layers.set(2)
-    for (const side of [-1, 1]) {
-      const v = side * (d / 2 + 0.02)
-      block(x, h + 0.05, v, 2.09, 0.14, 0.26, ivory)
-      block(x + 1.03, h + 0.049, side * (d / 2 - 0.37), 0.23, 0.15, 0.87, ivory)
-      block(x, (deck + h + 0.34) / 2, side * (d / 2 + 0.56), 2.07, h + 0.34 - deck, 1, wall)
-      block(x, h + 0.38, side * (d / 2 + 0.56), 2.12, 0.115, 1.15, trim)
+  // Keep the upper fountain enclosed. No water meshes over the route.
+  block(-13.81, (lobby + deck) / 2, 0, 1.38, lobby - deck, 30.92, wall)
+  staircase(0, 2 * innerRail + .16, [-innerRail, 0, innerRail])
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const x = -14.86 - .74 * j, y = stairHeight(x)
+      block(x, (y + deck) / 2, 5.54 * side, .75, y - deck + .36, 1, wall)
+      block(x, y + .2, 5.54 * side, .75, .08, 1.04, ivory)
     }
   }
   // Low island beds wrap the two rounded sides, clear of all three exits.
@@ -464,7 +443,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
         plant(x + 0.58 * sin(i * 2.4), court, z + cos(i * 2.4) * 0.68, 0.7, 0.87, i, 0x597932)
       solid(x, z, 1.36, 1.41)
     }
-    for (const j of [0, 1, 2, 3, 8]) {
+    for (const j of [1, 2, 3, 8]) {
       const z = side * (4.32 + j * 0.86)
       plant(-14.55, lobby - 0.15, z, 0.91, 0.84 + 0.28 * sin(j), j)
     }
@@ -494,7 +473,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
       for (const v of [7.01, 12.05]) {
         clump(x, stairHeight(x) - 0.11, s * v, 1.53, 1.7 + 0.51 * sin(i * 4 + v), i)
         if (i % 2 === 0)
-          clump(x, stairHeight(x) - 0.6, s * (v === 7.01 ? 5.82 : 13.23), 2, 3.46 + 0.51 * cos(i * 4), i)
+          clump(x, stairHeight(x) - 0.6, s * (v === 7.01 ? 6.35 : 13.23), v === 7.01 ? 1.12 : 2, 3.46 + 0.51 * cos(i * 4), i)
       }
     }
     for (const x of s < 0 ? [-40.25] : [-40.25, -29.6])
