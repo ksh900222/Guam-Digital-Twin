@@ -7,22 +7,19 @@ const chalk = 0xf9f6ec,
   charcoal = 0x262626,
   grey = 0x959492,
   bronze = 0x48342a
-// The street is viewed over a closed gate. The open drive and the bent
-// louvres are an exterior elevation, not a second playable hotel entrance.
+// The gate stays closed on the pool side. Behind it, the through lane
+// now shares its paving and kerbs with the drive from the elephant.
 function drive({ kit, D, grit, timber, clump, world, round }) {
   const { block, put, frame, streetPalm } = kit
   frame(0, D, 0)
-  block(63.57, -0.23, 89.15, 7.42, 0.54, 19.94, 0x777471, 0, grit)
-  block(73.02, -0.29, 83.82, 11.54, 0.66, 8.07, 0xc29585, 0, grit)
+  block(64.73,-.37,83.42,10.26,.77,8.58,0x728442,0,grit)
+  block(74.5,-.37,84.9,10.0,.76,6,0x708347,0,grit)
   block(58.57, 0.037, 89.91, 2.64, 0.06, 12.11, 0x98aa5a, 0, grit)
   for (let j = -5; j <= 5; j++) {
     block(57.58, 0.059, 90 + j * 1.226, 1.67, 0.07, 1.219, 0xdac9ab, 0, grit)
     block(59.93, 0.081, 90 + j * 1.226, 0.22, 0.11, 1.22, 0xc7c6be)
   }
-  for (const z of [79.98, 87.72]) {
-    block(72.75, 0.115, z, 11.24, 0.18, 0.3, 0xab3425)
-    block(67.28, 0.114, z + (z < 83 ? -1 : 1) * 3.56, 0.31, 0.18, 7.31, 0xab3425)
-  }
+  block(67.58,.08,92.93,.31,.18,10.2,0xab3425)
   // White mechanical wing beyond the recessed ground floor.
   block(74.09, 4.98, 92.47, 9.41, 10.18, 9.4, chalk, 0, grit)
   block(76, 6.73, 88.14, 6.36, 6.29, 3.92, chalk)
@@ -40,7 +37,7 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
     block(72.75, y, 88.36, 0.67, 0.41, 0.84, 0x97928d)
     block(72.39, y - 0.145, 88.36, 0.03, 0.066, 0.77, charcoal)
   }
-  // Two spans meet above the red curb, with the outer pickets returning at the corner.
+  // Timber screen follows the recessed wing behind the curb.
   function span(x, z, a, length) {
     frame(x, D, z, a)
     block(0, 3.98, 0, length, 0.38, 2.31, 0x453b37)
@@ -62,21 +59,30 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
     }
     for (const t of [-1, 1]) block(t * (length / 2 - 1.36), 1.91, 0, 0.43, 3.88, 0.58, 0x403739)
   }
-  span(69.78, 92.38, -PI / 2, 17.59)
-  span(72.86, 77.58, PI / 2, 12.17)
-  span(71.31, 83.58, 0, 5.35)
+  span(69.78, 94.55, -PI / 2, 12)
   frame(0, D, 0)
   for (let j = 0; j < 6; j++) {
     block(67.96, 0.224, 88.3 + j * 0.97, 1.08, 0.29, 0.975, 0x968c7e, 0, grit)
   }
-  // Parked car in the forecourt leaves the through lane and kerb visible.
-  frame(69.77, D, 82.26, 0.16)
-  kit.car(0,0,.01,0,-PI/2,0x465264)
+  // The stone return and broad eave frame the left turn into G.
+  block(68.43,3.65,99.27,.31,7.44,3.45,0x90897e,Math.atan2(1.5,2.9),grit)
+  block(64.37,7.48,94.77,10.06,.29,12.84,0x473324,0,timber)
+  block(64.37,7.66,94.77,10.23,.12,13.03,0xe5d9bf)
+  for(let j=0;j<13;j++) block(64.37,7.308,88.55+j,10.06,.09,.078,bronze)
+  for(const x of [59.87,68.81]){
+    block(x,3.65,92.48,.54,7.44,.68,0xd5cabb,0,grit)
+    block(x,.18,92.48,.67,.39,.79,0xa39b89)
+  }
+  // Shaded glazed recess on the right, with a curb clear of the gate.
+  block(59.88,3.71,97.24,.36,7.47,6.82,0xad9d88,0,grit)
+  block(60.076,1.69,97.08,.035,3.3,3.11,0x263942)
+  for(const z of [95.52,96.56,97.6,98.64])block(60.112,1.69,z,.094,3.34,.081,bronze)
+  block(60.11,2.73,97.08,.1,.078,3.16,bronze)
   world()
   for (const [x, z, h] of [
     [60.11, 80.76, 6.86],
     [66.96, 78.58, 5.47],
-    [69.46, 80.45, 6.28],
+    [63.1, 82.7, 6.28],
   ])
     streetPalm(x, z, h, 0.78, true, D, true)
   for (let i = 0; i < 8; i++) clump(67.98, D + 0.17, 88.34 + i * 0.69, 0.684, 0.65 + 0.16 * cos(i))

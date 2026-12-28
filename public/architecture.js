@@ -280,15 +280,23 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
   }
   function podium(width, stories, h, offset, step, finish, opening, rearNotch) {
     const tot = stories * h + 2.15
-    // In the service wing, the back corner of the podium and both
-    // roof courses stop at the planted end of the drop-off lane.
+    // The service facade follows the diagonal G driveway. Cut the solid
+    // and both roof courses on the same plane, preserving the pool side.
     function course(x,y,z,w,H,d,c){
       if(!rearNotch)return slab(x,y,z,w,H,d,c)
-      const [cutX,cutZ]=rearNotch
       const left=x-w/2, right=x+w/2, back=z-d/2, front=z+d/2
-      if(right<=cutX || back>=cutZ)return slab(x,y,z,w,H,d,c)
-      slab((left+cutX)/2,y,z,cutX-left,H,d,c)
-      slab((cutX+right)/2,y,(cutZ+front)/2,right-cutX,H,front-cutZ,c)
+      const edge=t=>rearNotch[0]+t*rearNotch[1]
+      const bevel=new T.Shape()
+      bevel.moveTo(left,Math.max(back,edge(left)))
+      if (edge(left)<back && edge(right)>back)
+        bevel.lineTo((back-rearNotch[0])/rearNotch[1],back)
+      bevel.lineTo(right,Math.max(back,edge(right)))
+      bevel.lineTo(right,front)
+      bevel.lineTo(left,front)
+      bevel.closePath()
+      const cut=new T.ExtrudeGeometry(bevel,{depth:H,bevelEnabled:false})
+      cut.rotateX(PI/2)
+      put(cut,0,y+H/2,0,1,1,1,c,0,stucco)
     }
     // Leave an open bay for the walkable interior, retaining the roof and end bays.
     function band(y, z, w, height, depth, color) {
@@ -676,7 +684,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     pose(-17.6)
     podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1])
     pose(26)
-    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [7.61,-16.43])
+    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [-8.05,.73])
     pose()
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)

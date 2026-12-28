@@ -2777,7 +2777,7 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
   const modelBox = (x, z, w, h, c) => rect(X(z + h), Y(x), X(z)-X(z+h), 5.13 * w, c, 4)
   modelBox(57.35, 109, 25.65, 37, floor)
   modelBox(60.1,100.8,21.4,8.2,'#e6eef0')
-  for(const [x,z] of [[72.93,105.62],[63.97,106.28],[63.97,103.46]])modelBox(x-2.28,z-.93,4.56,1.86,'#8396a2')
+  modelBox(74.6-2.28,105.62-.93,4.56,1.86,'#8396a2')
   modelBox(70.42,108.82,2.16,.65,wood)
   modelBox(78.5,95.5,3,13.5,sky)
   modelBox(81.5,95.5,22.95,3,sky)

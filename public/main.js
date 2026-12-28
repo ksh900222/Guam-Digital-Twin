@@ -4,7 +4,7 @@ import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
-import { approachArea, approachViews, rampHeight, sharedView, inSharedCourt } from './approach-plan.js'
+import { inPickup, approachArea, approachViews, rampHeight, sharedView, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -522,7 +522,8 @@ function aerial(enable) {
     yaw = fork ? Math.PI : south ? bend : boulevard || court ? 0 : plaza ? cornerYaw : Math.PI / 2
     pitch = fork ? -1.06 : porch || span || strand || canal || lane || sunDeck || ochre || house ? -1.565 : beachPool || south ? -1.39 : boulevard || court || street ? -1.36 : -1.13
     if (!level && inSharedCourt(x,z)) {
-      overhead.position.set(111, Math.max(86, 10+77/camera.aspect), 39)
+      if (inPickup(x,z)) overhead.position.set(82, Math.max(78,12+60/camera.aspect),79)
+      else overhead.position.set(111, Math.max(86, 10+77/camera.aspect), 39)
       yaw=Math.PI/2
       pitch=-1.56
     } else if (!level && (approachArea(x,z) || rampHeight(x,z)!==undefined)) {

@@ -109,7 +109,7 @@ export const crossing = {
   // frame the narrower opening into the slatted passage (11:04–12).
   radius:1.15, jambL:96.13, jambR:98.24, insidePot:[79.32,95.98],
   pots:[[83.19,95.94],[89.13,95.975],[89.12,98.005]],
-  van:[84.93,91.6], parkedZ:80.59, greenZ:77.14,
+  van:[84.93,91.6],
   caution:[103.56,86.62]
 }
 // A push from inside needs less lead than approaching the sweep from
@@ -665,8 +665,9 @@ export function advanceFloor(x, z, level, px, pz) {
   if (z < 27 && x <= 59.55) return 0
   return level
 }
+const pickupSector = (x,z) => x>59.5 && x<=76 && z>=58 && z<=100.8
 export const indoor = (x, z, level=0) =>
-  inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
+  (!level && pickupSector(x,z)) || inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
   (level===2 && z>108.6) ||
   // The same broad phase must select both the slab height and the
   // railing collisions, even one step beyond the two window returns.
@@ -759,6 +760,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   const rect = (a, b, c, d) => between(x, a, b) && between(z, c, d)
   const near = (a, b, w, d) => Math.abs(x - a) < w && Math.abs(z - b) < d
   if (!level && inSharedCourt(x,z)) return true
+  if (!level && pickupSector(x,z)) return false
   const arriving=arrivalPass(x,z,level,px,pz)
   if(arriving!==undefined)return arriving
   if(inSouthWalk(x,z))return !level && southPass(x,z)
@@ -771,13 +773,13 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   if(!level && approachArea(x,z))return approachPass(x,z)
   if(!level && rect(60.05,81.6,100.8,109.4)){
     if(z>108.68)return between(x,70.69,72.32)
+    if(x>60.78 && x<68.47 && z<=101.26)return true
     if(!rect(60.78,81.08,101.26,108.69)||rect(67.16,70.47,108.01,108.7))return false
     const [s,t]=driveLocal(x,z)
     if(near(68.16,106.99,.32,.32)||near(73.25,106.99,.32,.32)||
        near(69.11,108.78,.35,.36)||near(73.85,108.78,.35,.36)||
-       near(...drivePoint(...c.van),2.71,1.39)||near(...drivePoint(85.65-1.38,c.parkedZ),2.71,1.36)||
-      near(...drivePoint(85.65+1.44,c.parkedZ),2.71,1.36))return false
-    return !(s>88.34&&t>86.08 || Math.abs(t-82.89)<.58&&(s<82.67||s>88.61))
+       near(...drivePoint(...c.van),2.71,1.39))return false
+    return !(s>89.25&&t>86.08 || Math.abs(t-82.89)<.58&&s<82.67)
   }
   if(level===1 && z>85 && z<111.88 && x>76){
     if(z>=98.04 && x<82){
@@ -1967,15 +1969,15 @@ export const hotelViews = [
 // arrow keys releases the guide without changing the route.
 export function hotelLook(x, z, level, dx, dz, destination) {
   if (!level && destination===gLanding) {
-    // Keep the drop-off and then the actual door in view before turning.
-    if(x<97 && z>38 && z<55) return [94+13*ratio(z,47,55),62-5*ratio(z,47,55),.04]
-    if(z<81) return null
-    if(x>105 && x<114 && z<87.5) return [101,89.6,.02]
-    if(x>98 && x<105 && z<95) return [99.44,Math.max(91.4,z+3.4),-.035]
-    if(x>89 && x<99 && z>=95) return [Math.max(84,x-5),Math.min(107.4,z+3),-.025]
-    if(z>102.9 && z<104.7 && x<=89 && x>68) return [Math.max(66.8,x-6),103.6,.015]
-    if(z>103 && z<107.4 && x<71.5) return [74.2-2.68*ratio(z,105.2,107.4),106.26+4*ratio(z,104.35,107.4),.015]
-    if(x<=89 && x>71.5 && z<109) return [Math.max(71.1,x-8),108.12+.99*ratio(75-x,0,3),0]
+    // Look through the curve, then hold the bridge ahead until alighting.
+    if (x<97 && z>38 && z<57) return [93.4-6*ratio(z,45,57),z+14,.01]
+    if (z<88 || x>89) return null
+    if (x<69 && z<103.4 && z>91) {
+      const t=ratio(z,95,102)
+      return [x+1+11*t,z+9-8*t,.012]
+    }
+    if (x<=71.5 && z<108.7 && dx>=0) return [78.5-7*ratio(x,69,71.5),104+6*ratio(x,69,71.5),.01]
+    if (x>71.5 && z<109) return [Math.max(71.1,x-8),108.12+.99*ratio(75-x,0,3),0]
     if(z<111.6 && x<=71.5) return [71.5-3.6*ratio(z,108.7,111.6),113.1,.015]
     if(x<=71.5 && z>=111.6 && z<114.3) return [67.24,113.75+4*ratio(69.4-x,0,2),.01]
     if(x<=71.5 && z>=114.3) return [upLane,lobbyEsc.foot+2,.04+.17*ratio(z,116.5,119.65)]

@@ -2,7 +2,7 @@
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
 const island = [125, 105.5]
-export const monument = [92, 64]
+export const monument = [93.5, 64]
 export const stopPier = [108, 59.6]
 // Garden return behind the two bays. The turn is inferred between the
 // street photograph and the view from the link, not a surveyed bus lane.
@@ -20,11 +20,22 @@ export const courtRows = [
 ]
 export const gardenRows = [
   [31.5,91.4,101.2],[34,89,100.7],[39,88.6,100.4],[44,88,100.3],
-  [46,88,100.3],[52,88,100.3],[53.6,88.4,100.3],[54,88.5,115.4],
-  [56,89,116.5],[58,91,116.5],[59,93,116.5],[60,96,116.5],
-  [62,98,116.4],[65,102.2,116],[68,104.6,115],[74,105,114.3],
-  [77,105,114.16],[84.2,105,114.16],
+  [46,88,100.3],[52,85.1,100.3],[53.6,84.56,100.3],[54,84.5,115.4],
+  [56,84.45,116.5],[58,84.4,116.5],[58.05,93.5,116.5],[59,96.7,116.5],
+  [60,97.7,116.5],[62,99,116.4],[65,102.2,116],[68,104.6,115],
+  [74,105,114.3],[77,105,114.16],[84.2,105,114.16],
 ]
+// Relax Guam TV idfv0b7lGV0, 09:53–10:13. The drop-off drive passes
+// seaward of the elephant island. Distances are fitted to the existing
+// podium and G doorway. The inner fork still serves the STOP pier.
+export const pickupRows = [
+  [58,84.4,93.5],[59,83.85,90.3],[60,83.12,89.3],[62,81.66,88.1],
+  [65,79.47,86.6],[70,75.82,83.1],[75,72.17,79.1],[80,68.52,75.2],
+  [82,66.72,73.55],[84,64.25,71.28],[86,62.45,69.12],[88,61.07,67.28],
+  [90,60.3,67.28],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
+  [99,60.2,67.7],[100.8,60.2,68.8],
+]
+export const inPickup = (x,z) => x>=60.2 && x<=93.5 && onRibbon(x,z,pickupRows)
 // The two parked cars occupy a side bay. The signed parking throat is
 // visible from the garden lane before turning at the elephant (05:12–14).
 export const parkingRows = [
@@ -47,7 +58,8 @@ function onRibbon(x,z,rows) {
   return false
 }
 export function inSharedCourt(x, z) {
-  if (x < 88 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
+  if (inPickup(x,z)) return true
+  if (x < 84 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
   if (Math.abs(z-stopPier[1])<1.13 && x>stopPier[0]-1.43 && x<stopPier[0]+2.53) return false
@@ -204,26 +216,24 @@ const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
   [120,-12.72], [112,-12.72], [109,-12.55], [106.5,-11.73], [105,-10.4], [104.6,-7.4],
   [104.8,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
-  [103,28.45],[98.5,31.2],[95.7,33.6],[93.4,36.6],[93,41],[93,46],
-  [94,49],[94.7,52],[96,54],[99,56.25],[103,56.86],[110,56.7],
-  [112.4,57.2],[113.7,59.5],[113.5,64],[112,69],[109,76],[109,80], [108.6,84.1], [107.1,85.23],
+  [103,28.45],[98.5,31.2],[95.7,33.6],[93.4,36.6],[93,41],
 ]
-// Walk past the parked van on the palm side. The reverse angle at the
-// drop-off puts the door on the right (05:17); the turn is pedestrian.
+// Exit on foot from the moving lane toward the G door, without a
+// reverse turn in front of the shuttle or a second pass under the link.
 const pickupWalk = [
-  [105.82,86.75],[104.13,89.03],[102.16,89.6],[100.61,91.16],
-  [100.12,94.09],[99.42,96.2],[99.42,97.67],[94.36,98.21],
-  [91.5,102.58],[89,103.46],[84,103.48],[78,103.37],[70.2,103.28],
-  [68.13,103.52],[67.11,104.13],[66.89,104.79],[67.46,105.34],
-  [68.92,105.71],[70.35,106.27],[71.43,107.27],[71.5,108.68],
+  [92.9,45],[92.24,48],[90.9,51],[89.2,54],[87.6,57],[86.2,60],
+  [84.2,63],[81.9,66],[78.65,70],[75.9,74],[73,78],[69.85,81.8],
+  [66.7,84.96],[64.38,87.82],[63.55,90.5],[63.31,93.5],[63.36,96],
+  [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],
+  [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),
 ]
-const signStart = through.findIndex(([x,z]) => x===94 && z===49)
+const signStart = through.length + 1
 approachViews.splice(1, 0, [
-  'thani-sign', '두짓타니 · 코끼리 조형물', ...through[signStart], 3.01, .036, 0,
+  'thani-sign', '두짓타니 · 코끼리 조형물', ...sharedView[7][signStart], 2.93, .036, 0,
   sharedView[7].slice(signStart),
 ])
 approachViews.push([

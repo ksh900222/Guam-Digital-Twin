@@ -111,13 +111,28 @@ try {
     assert(hotelPass(x,z,0), 'Open driveway '+[x,z])
   for (const [x,z] of [[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[116.43,38.2]])
     assert(!hotelPass(x,z,0), 'Solid court object '+[x,z])
-  // At the elephant, keep the statue on the garden side. The next
-  // opening used by the tour must pass left of the STOP pier.
+  // Pass seaward of the elephant and enter G with the bridge ahead.
   const route = sharedView[7]
   const fork = route.findIndex(([x,z]) => x<96 && Math.abs(z-parkingAxis(100))<2)
-  const turn = route.findIndex(([x,z]) => x>=stopPier[0] && z>54 && z<58.5)
-  assert(fork>0 && turn>fork && route[fork][0]>monument[0] && route[fork][1]<monument[1])
-  assert(route.some(([x,z]) => x<69 && z>103 && z<106), 'Pass van on palm side')
+  const turn = route.findIndex(([x,z]) => z>=monument[1] && x<monument[0]-5)
+  const bay = route.findIndex(([x,z]) => x<66 && z>100)
+  assert(fork>0 && turn>fork && bay>turn)
+  assert(route.every(([x,z]) => Math.hypot(x-stopPier[0],z-stopPier[1])>12))
+  const door = route.findIndex(([x,z]) => z>=108.68 && Math.abs(x-71.5)<.1)
+  assert(door>bay && route.slice(bay,door).every(([x],i) => route[bay+i+1][0]>=x))
+  assert(hotelPass(64,103.49,0) && hotelPass(64,106.28,0))
+  // Check both shoulders through the turn. The final approach to the
+  // glass door is a pedestrian path and does not need a vehicle envelope.
+  for (let i=fork; i<door && route[i+1][1]<104; i++) {
+    const [x,z]=route[i], dx=route[i+1][0]-x, dz=route[i+1][1]-z
+    const length=Math.hypot(dx,dz)
+    for(const side of [-1.48,1.48]){
+      for(let j=0; j<=Math.ceil(length*10); j++){
+        const t=j/Math.ceil(length*10)
+        assert(hotelPass(x+t*dx+side*dz/length,z+t*dz-side*dx/length,0), 'G driveway clearance '+[i,side,t])
+      }
+    }
+  }
   // Trace the independent first turn from the garden side.
   for (let x = 99; x < 133.6; x += .1)
     assert(hotelPass(x, parkingAxis(x), 0), 'Parking approach ' + x)

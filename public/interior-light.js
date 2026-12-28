@@ -364,10 +364,8 @@ export function interiorFinish(u, type, floor, rise) {
         float skim=smoothstep(1.5,5.7,p.y-4.26)*abs(n.z);
         float daylight=dayLight*(.315+max(0.,n.y*.79-n.x*.56)+.21*skim)*(3.15*axial+1.55*exp(-.8*fromExit));
         float dropOff=length(max(vec2(0.),abs(drive-vec2(${crossing.van}))-vec2(.92,2.18)));
-        float parked=length(max(vec2(0.),vec2(abs(abs(drive.x-85.68)-1.39)-.91,abs(drive.y-${crossing.parkedZ})-2.21)));
-        float shade=exp(-min(parked,dropOff)*3.)*(1.-smoothstep(4.3,4.7,p.y));
-        float plants=exp(-abs(drive.x-89.25)*1.7)*(1.-smoothstep(4.45,5.,p.y));
-        light=(vec3(.177,.17,.163)+vec3(.79,.887,1.)*daylight+spot*vec3(.45,.32,.21))*(1.-.78*shade)*(1.-.54*plants);
+        float shade=exp(-dropOff*3.)*(1.-smoothstep(4.3,4.7,p.y));
+        light=(vec3(.177,.17,.163)+vec3(.79,.887,1.)*daylight+spot*vec3(.45,.32,.21))*(1.-.78*shade);
       }
       if(bridge)light+=vec3(.56,.41,.25)*exp(-abs(p.x-103.))*.7;
       if(span){

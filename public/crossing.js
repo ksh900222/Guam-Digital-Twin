@@ -128,19 +128,19 @@ function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,u}){
 export function buildCrossing(halls){
   const {box,rod,part,pole,wall,planter,slab,rail,stone,windscreen,metal,
     plaster,wood,cushion,second,u,glow,leaves,blade}=halls
-  const {door,axis,nearEdge,backEdge,far,pots,caution,jambL,jambR,van,parkedZ,greenZ}=crossing
+  const {door,axis,nearEdge,backEdge,far,pots,caution,jambL,jambR,van}=crossing
   const mid=(door+far)*.5,w=far-door
   const drive=0x78746d
   // Station increases from the lobby to the garden. The G facade
   // and its actual entrance at z=109 are supplied by arrivalHall.
   halls.frame(...driveFrame)
   wall(mid,90.86,w,27.54,drive,-1.38,1.37,stone)
-  wall(far+.146,89.19,.29,12.62,drive,-1.55,9.18,stone)
-  for(let j=0;j<15;j++)for(let i=0;i<13;i++){
+  wall(far+.146,90.75,.29,9.5,drive,-1.55,9.18,stone)
+  for(let j=0;j<15;j++)for(let i=3;i<13;i++){
     box(far-.01,.247+j*.491,83.376+i*.969,.025,.486,.964,
       [0x8a8783,0x85827e,0x797874,0x828180][(i*13+j*7+i*j)%4],stone)
   }
-  for(let i=0;i<4;i++){
+  for(let i=1;i<4;i++){
     const z=84.45+3.07*i
     box(far-.041,2.16,z,.063,.412,.148,0xffda9b,glow)
     const [X,Z]=drivePoint(far-.2,z)
@@ -170,21 +170,14 @@ export function buildCrossing(halls){
   box(mid,7.52,89.27,w+.32,.23,12.51,oak,wood)
   for(let i=0;i<6;i++)box(mid,7.394,83.31+i*2.174,w,.031,.029,bronze)
   for(let i=0;i<5;i++)box(mid,7.374,84.01+i*2.52,.07,.036,.07,ink)
-  for(const k of [-1,1])wall(mid+k*3.87,82.89,.47,.52,cream,0,7.68)
+  wall(mid-3.87,82.89,.47,.52,cream,0,7.68)
   box(mid,7.49,80.24,w+.44,.19,5.96,oak,wood)
   for(let i=0;i<18;i++)box(mid,.001,77.64+i*1.118,w,.008,.012,0x544e48,stone)
   for(let i=-3;i<=3;i++)box(mid+i*1.112,.001,87,.015,.008,18.71,0x615c53,stone)
-  // The green backdrop screens the street behind the parked pair.
-  wall(mid,greenZ,8.59,.23,0x314d31,-.25,4.48)
-  for(let j=0;j<20;j++){
-    const X=mid-3.62+j*.38
-    box(X,2.09,greenZ+.15,.39,4.27,.26,0x476936)
-    for(let k=0;k<26;k++){
-      const a=k*2.39+3*j+.83*sin(k*j)
-      part(blade,X+.18*cos(a),.13+k*.163+.091*sin(3*a),greenZ+.36,.29,.69,.57,
-        [0x1a442c,0x4c713a,0x1b402d,0x30552d][(j+3*k)%4],leaves,a,2.23+.52*sin(a))
-    }
-  }
+  // The open end faces the drive. Greenery stands back along the
+  // outside of the turn, not across it. Continue the timber canopy.
+  wall(mid,77.14,8.59,.23,0x9b907e,-.25,7.71,stone)
+  for(let i=0;i<6;i++)box(mid,7.36,77.64+i*.92,w,.06,.064,bronze)
   // Reuse one bent, pinnate frond. The leaflets hang progressively
   // lower towards the tip, leaving the stems and vehicle lane visible.
   const frond=new T.BufferGeometry()
@@ -219,17 +212,16 @@ export function buildCrossing(halls){
         i*2.4+phase,.53-i*.148,.22*cos(i*4+phase))
     }
   }
-  wall(mid+4.248,81.04,.29,3.71,drive,0,7.44,stone)
-  for(const x of [door+.17,far-.17]){
-    box(x,3.56,79.72,.39,7.63,.45,cream)
-    box(x,3.56,82.76,.44,7.63,.51,cream)
-  }
-  // Raised planting strip and palms with bare stems below the crowns.
-  box(far-.531,.16,90.91,1.074,.32,8.94,0x857668,stone)
-  box(far-.528,.328,90.91,.955,.022,8.91,0x372d1f)
-  box(far-1.073,.115,90.91,.026,.218,8.94,0xa43b25)
-  for(let i=0;i<6;i++){
-    const X=far-.59+.072*sin(i*4), Z=87.43+i*1.397, h=2.72+.54*cos(2*i)
+  box(door+.17,3.56,79.72,.39,7.63,.45,cream)
+  box(door+.17,3.56,82.76,.44,7.63,.51,cream)
+  // Keep the long stone face exposed as in the front camera at 10:09.
+  // The reverse view shows planting. Group it at the recessed turn.
+  box(far-.052,.19,90.77,.12,.38,9.48,0x958e83,stone)
+  box(far-.062,.39,90.77,.14,.04,9.48,0xb1a899,stone)
+  box(94.76,.18,85.28,3.14,.36,1.28,0x928678,stone)
+  box(94.76,.365,85.28,3.01,.032,1.18,0x372d1f)
+  for(let i=0;i<2;i++){
+    const X=94.03+1.44*i, Z=85.24, h=2.72+.54*cos(2*i)
     rod(X,.33+h*.5,Z,.103,h,0x4e4832,wood)
     for(let k=1;k<=9;k++)rod(X,.325+h*k/10,Z,.107,.019,0x8c7758,wood)
     crown(X,h+.33,Z,1.18+.09*sin(i),i*2.48)
@@ -258,8 +250,6 @@ export function buildCrossing(halls){
   }
   halls.frame(...driveFrame)
   car(...van,0xaaa9a8,true)
-  car(mid-1.38,parkedZ,0x615955)
-  car(mid+1.44,parkedZ,0xb0afb1)
 
   // Same shuttle family at the sheltered curb, plus a car close to
   // the facade on the upper loop, clear of the through lane.
@@ -269,6 +259,7 @@ export function buildCrossing(halls){
   car(0,0,0xf7f3ed)
   halls.frame(...driveFrame)
   slab(door,far,nearEdge,backEdge,second,false)
+  for(let i=0;i<5;i++)box(mid,second-.29+.109*i,nearEdge-.07,w,.099,.126,walnut,wood)
   rail(door,nearEdge+.06,far,nearEdge+.06,second)
   box(mid,second+1.074,nearEdge+.06,w,.028,.053,0x968575,metal)
   box(mid,second+.068,nearEdge+.06,w,.129,.091,0xc7c4bb,metal)
@@ -360,7 +351,7 @@ export function buildCrossing(halls){
     const z=92.04+.46*i
     planter(96.76+.24*cos(i*4.3),z,.93+.31*sin(i*5.74),0,1,true)
   }
-  for(let i=0;i<12;i++)planter(80.52+i*.97,greenZ-1.56+.48*cos(i),2.07+sin(i*3.43)*.82,0,1)
+
   const [cx,cz]=caution
   for(const k of [-1,1])box(cx,second+.321,cz+.105*k,.326,.664,.028,0xeeb41e,plaster,0,-.322*k)
   box(cx,second+.633,cz,.31,.063,.121,0xffc22e)
