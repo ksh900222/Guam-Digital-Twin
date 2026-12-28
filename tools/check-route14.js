@@ -27,7 +27,7 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-abc-thani','r14-abc-hyatt','r14-coast','r14-shops','r14-hyatt','r14-resort','r14-pika','r14-terrace','r14-plaza','r14-coffee','r14-jp'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
+      for(const [i,back] of avenueViews.flatMap(([id],i)=>['r14-thani','r14-abc-thani','r14-abc-hyatt','r14-coast','r14-shops','r14-hyatt','r14-resort','r14-pika','r14-terrace','r14-plaza','r14-coffee','r14-jp'].includes(id)?[[i,false],[i,true]]:[[i,false]])){
         teleport(avenueStart+i)
         const [key,,,,,,,original]=avenueViews[i]
         const points=back?[...original].reverse():original
@@ -38,12 +38,20 @@ try {
         walk(1)
         if(back)route=points.slice(1)
         window.fastWalk=true
-        let n=0,step=0,prev=start.height
+        let n=0,step=0,prev=start.height,passedBay=false,passedDoor=false
+        const toG=key==='r14-thani'||key==='r14-abc-thani'
         while(auto && ++n<10000){
           render(then+65)
+          if(toG){
+            if(level!==0 || x>226.1 || floorY>4.4) throw Error(key+' left ground approach')
+            if(Math.abs(x-103.5)<.2 && z>86 && z<91.5) passedBay=true
+            if(Math.abs(z-109)<.2 && Math.abs(x-71.5)<.86) passedDoor=true
+          }
           step=Math.max(step,Math.abs(floorY-prev))
           prev=floorY
         }
+        if(toG && !(passedBay && passedDoor)) throw Error(key+' missed G entry')
+        if(toG && !back && Math.hypot(x-lobbyEsc.x-.72,z-119.65)>.02) throw Error(key+' missed up escalator')
         results.push([key+(back?'-back':''),n,step,Math.hypot(x-X,z-Z),Math.hypot(a-start.x,b-start.z)])
         window.fastWalk=false
       }
@@ -234,7 +242,7 @@ try {
   })
   console.log('Supported pavement samples', counts)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, avenueViews.length + 11)
+  assert.equal(results.length, avenueViews.length + 12)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 10000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)

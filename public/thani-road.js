@@ -1,7 +1,7 @@
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { ascent, splitter, feeder, feederHeight } from './approach-plan.js'
+import { ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -41,11 +41,15 @@ function pavement(u) {
   #include <map_fragment>
   vec2 dist=abs(fract((road-vec2(104.,92.6))/4.+.5)-.5);
   float band=min(dist.x,dist.y);
-  diffuseColor.rgb*=mix(.56,1.17,smoothstep(.014,.023,band));
+  diffuseColor.rgb*=mix(.76,1.24,smoothstep(.014,.023,band));
   vec2 a=vec2(abs(road.x-104.),abs(abs(road.y-92.6)-3.9));
   vec2 b=vec2(road.x-128.,road.y-105.5);
   float light=exp(-.11*dot(a,a))+exp(-.14*dot(b,b));
-  totalEmissiveRadiance+=dusk*diffuseColor.rgb*vec3(1.,.64,.33)*(.75*light+.065);`,
+  // Recessed soffit lamps over the bend and the G pickup pavement.
+  vec2 c=road-vec2(100.23,clamp(round((road.y-89.5)/4.),0.,2.)*4.+89.5);
+  vec2 e=road-vec2(clamp(84.+round((road.x-84.)/3.)*3.,84.,96.),107.4);
+  light+=.74*exp(-.17*dot(c,c))+.62*exp(-.19*dot(e,e));
+  totalEmissiveRadiance+=dusk*diffuseColor.rgb*vec3(1.,.66,.4)*(.84*light+.09);`,
       )
   }
   return mat
@@ -56,9 +60,11 @@ export function thaniRoad(scene, u, kit) {
   frame(0, y0, 0)
   const paving = pavement(u),
     tar = asphalt(u)
-  const pad = (x, z, w, d, c = 0xd6a192) => block(x, -0.33, z, w, 0.66, d, c, 0, paving)
+  const pad = (x, z, w, d, c = 0xdcb3a9) => block(x, -0.33, z, w, 0.66, d, c, 0, paving)
   pad(94.9, 104.9, 14.8, 8.2)
   pad(95.1, 98.15, 14.4, 5.3)
+  // Fill the blind strip between the garden return and the centre pier.
+  pad((gardenEdge+102.3)/2,91.25,102.3-gardenEdge,8.5)
   pad(107.35, 92.5, 10.1, 16.6)
   pad(121.2, 92.5, 17.6, 16.6)
   block(146, -0.65, 96, 32, 1.3, 19.8, 0x88817a, 0, tar)
@@ -95,6 +101,27 @@ export function thaniRoad(scene, u, kit) {
     put(plane, x, y, z, w, h, 1, 0xffffff, angle, mat)
   }
   const plane = new T.PlaneGeometry()
+  // The two portals share the same ground-level court. The upper driveway
+  // branches off before this point. Lettering is simulator wayfinding.
+  for (const z of [89.5,93.5,97.5]) {
+    block(100.23,3.89,z,.34,.061,.34,bronze)
+    block(100.23,3.854,z,.26,.018,.26,0xffe6bc,0,lamp)
+  }
+  block(100.23,3.98,93.5,4.2,.16,13.96,0x896647)
+  for(const x of [93,96]) {
+    block(x,4.005,104.88,3,.083,8.24,0x825335)
+    for(const z of [102.4,107.4]) post(x,3.954,z,.091,.037,0xffdead,pole,lamp)
+  }
+  // Two-sided blade at the final bend and a directory on the centre pier.
+  block(98.5,3.16,97.68,.14,.64,3.53,black)
+  for(const z of [96.44,98.92]) post(98.5,3.77,z,.019,.58,black)
+  label(98.58,3.16,97.68,3.5,.61,[['←   G   HOTEL ENTRANCE',.51,.35]],'#382f2b','#ffe5b4')
+  for(const x of [99.5,101.18]) post(x,3.69,95.2,.019,.44,black)
+  label(100.34,3.16,95.15,2.58,.6,[['G   ENTRANCE   →',.5,.36]],'#382f2b','#ffe5b4',pi)
+  block(100.34,3.16,95.2,2.62,.64,.065,black)
+  label(104.45,1.85,92.6,.695,1.57,[
+    ['G',.2,.2,'Georgia'],['HOTEL',.43,.072],['ENTRANCE',.535,.066],['←',.78,.164]
+  ],'#584439','#ffedcf')
   // G entrance recess. Keep the overhead walk and the existing two-sided
   // screen intact. This weather screen wraps the outer beam at the bend.
   block(86.22, 2.02, 109.16, 6.8, 4.06, 0.32, ivory)
@@ -504,7 +531,7 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
     1.12,
     [
       ['Dusit Thani', 0.31, 0.34, 'Georgia'],
-      ['LOBBY   ↑', 0.74, 0.19],
+      ['G  ENTRANCE   ↑', 0.74, 0.18],
     ],
     '#423834',
     '#ffdfa2',
@@ -542,8 +569,8 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
     2.43,
     1.1,
     [
-      ['←   HOTEL LOBBY', 0.28, 0.206],
-      ['BUS ENTRANCE   ↑', 0.71, 0.184],
+      ['←   LOBBY   /   2F', 0.28, 0.2],
+      ['G   /   PICK-UP   ↑', 0.71, 0.2],
     ],
     '#403831',
     '#ecd3a1',

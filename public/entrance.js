@@ -1382,7 +1382,9 @@ export async function entrance(scene, u, kit) {
     for (let j = 0; j < 13; j++)
       box(x + (j - 6) * 0.12, 2.12, 126.28, 0.077, 0.87 + 0.34 * cos(j + i), 0.062, oak, wood)
   }
-  for (const x of [72.37, 81.74]) planter(x, 110.29, 1.24)
+  // The inner fronds used to cross the sliding door and the centre of its mat.
+  planter(73.17, 110.29, .91, 0, 1)
+  planter(81.74, 110.29, 1.24)
   seat(81.97, 112.92, -pi / 2, 0, 0xa6845a, 1.47)
   // Yellow and rose ceiling coves and stone piers.
   for (const y of [0, second]) {

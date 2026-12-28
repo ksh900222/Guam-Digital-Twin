@@ -2,6 +2,10 @@
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
 export const monument = [125, 105.5]
+// Garden return behind the two bays. The turn is inferred between the
+// street photograph and the view from the link, not a surveyed bus lane.
+export const gardenEdge = 98.12
+export const gLanding = [68.82, 119.65]
 export const approachArea = (x, z) => x >= 81 && x <= 228 && z >= 82 && z < 109.4
 export function approachPass(x, z) {
   if (Math.abs(x - 119.7) < 2.79 && Math.abs(z - 87.09) < 1.34) return false
@@ -9,9 +13,10 @@ export function approachPass(x, z) {
   if (x < 87.9) return z > 101.26 && z < 108.68
   if (x >= 162) return x <= 226 && Math.abs(z - feeder(x)) < 5.37
   if (z < 84.78 || z > 108.57) return false
-  if (x < 101.92 && z < 95.82) return false
+  if (x < 88.75 && z < 101.13) return false
+  if (x < 102.3 && z < 95.82 && (x < gardenEdge + .32 || z < 87.32)) return false
   if (x < 105.32 && z < 85.83) return false
-  if (x >= 101.92 && x < 106.72 && Math.abs(z - splitter[1]) < 1.07) return false
+  if (x >= 102.28 && x < 106.72 && Math.abs(z - splitter[1]) < 1.07) return false
   if (x < 109 && x > 102.27 && z > 99.83) return false
   if (x >= 109 && z > 100.1 && x < monument[0]) return false
   if (x >= monument[0] && Math.hypot(x - monument[0], z - monument[1]) < 5.4) return false
@@ -35,7 +40,12 @@ const outward = [
   [140, 97],
   [159, 97],
 ]
-const back = outward.slice().reverse()
+// Pass the luggage carts, clear the stone pier on its seaward side and
+// arrive in the up lane. Stay on G so both tours can be retraced on foot.
+const back = outward.slice().reverse().concat([
+  [71.36, 112.15], [70.64, 112.66], [68.11, 112.86],
+  [67.38, 113.74], [67.38, 117.8], [68.46, 119.12], gLanding,
+])
 const viaGate = [[116.5, 94.81], [111, 96.3], ...back.slice(5)]
 const around = [
   [107, 89.6],
@@ -46,7 +56,7 @@ const around = [
   [136.45, 104.14],
 ]
 export const approachViews = [
-  ['thani-gate', '두짓타니 · 버스 진입로', ...viaGate[0], 1.652, 0.102, 0, viaGate],
+  ['thani-gate', '두짓타니 · 버스 진입로 → G층 입구', ...viaGate[0], 1.652, 0.102, 0, viaGate],
   [
     'thani-sign',
     '두짓타니 · 코끼리 조형물',
@@ -56,7 +66,7 @@ export const approachViews = [
     0,
     [...around].reverse().concat([[107.55, 94.4]], back.slice(5)),
   ],
-  ['thani-road', '두짓타니 · 차로에서 정문으로', ...back[0], 1.52, -0.045, 0, back],
+  ['thani-road', '두짓타니 · 갈림길 → G층 정문', ...back[0], 1.52, -0.045, 0, back],
   ['thani-out', 'G층 · 정문에서 외부길로', ...outward[0], 0, -0.065, 0, outward],
   ['thani-link', '두짓타니 · 연결로 아래', ...around[0], -1.52, 0.035, 0, around],
 ]
@@ -130,7 +140,7 @@ for (let i = 1; i < ascent.length; i++) {
 const loop = ascent.map((section) => section(0).slice(0, 2))
 approachViews.push([
   'thani-canopy',
-  '두짓타니 · 승하차장 순환로',
+  '두짓타니 · 상층 승하차장 순환로',
   ...loop[24],
   1.81,
   0.026,
@@ -148,18 +158,18 @@ export const feederHeight = (x) => (thaniApron - 4.26 - 0.073) * Math.min(1, Mat
 const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, feeder(x) - 4.51])
 approachViews.push([
   'thani-street',
-  '두짓타니 · 대로 쪽 인도',
+  '두짓타니 · 대로 쪽 인도 → G층 입구',
   ...sidewalk[0],
   1.9,
   -0.03,
   0,
   sidewalk.concat(
     [
-      [154, 91.4],
-      [145, 91],
-      [137, 91.5],
-      [128, 93],
+      [159, 90.41], [148, 90.1], [144, 87.97], [133, 87.97],
+      [130.14, 87.46], [129.27, 86.93], [127.65, 85.36], [107.1, 85.23],
+      [105.82, 86.75], [104.13, 89.03], [102.16, 89.6],
+      [100.61, 91.16], [100.12, 94.09], [99.42, 96.2],
     ],
-    viaGate,
+    back.slice(6),
   ),
 ])

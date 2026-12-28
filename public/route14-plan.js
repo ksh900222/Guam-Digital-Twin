@@ -409,6 +409,11 @@ function view(id, name, r, points, aim, pitch) {
     [a, b] = station(r, ...aim)
   return ['r14-' + id, name, x, z, Math.atan2(x - a, z - b), pitch, 0, path]
 }
+// Both starts stay on the hotel pavement. The vehicle arrows point out
+// toward Route 14, but the pedestrian route continues in to the G doors.
+const hotelWalk = approachViews.find(([key]) => key === 'thani-street')[7]
+const cornerToG = [[223.54,90.28], [223.48,91.2], [222.67,92.18], [221.47,92.85], ...hotelWalk.slice(1)]
+const toGround = [station(south, -12.5, 89), station(south, -12.5, 93), ...cornerToG]
 export const avenueViews = [
   view(
     'dos',
@@ -459,20 +464,15 @@ export const avenueViews = [
     [26, -37],
     0.005,
   ),
-  view(
-    'thani',
-    '두짓타니 진입로 · 큰길',
-    south,
-    [
-      [-12.5, 89],
-      [-12.5, 93],
-      [12.5, 93],
-      [12.5, 137],
-      [12.5, 188],
-    ],
-    [21, 105],
-    0.035,
-  ),
+  [
+    'r14-thani',
+    '두짓타니 진입로 · 큰길 → G층 입구와 에스컬레이터',
+    ...toGround[0],
+    Math.atan2(toGround[0][0] - toGround[1][0], toGround[0][1] - toGround[1][1]),
+    -0.035,
+    0,
+    toGround,
+  ],
   [
     'r14-hyatt',
     '하얏트 진입로 · 정문에서 수영장까지',
@@ -631,12 +631,11 @@ const trunk = through(true).filter(([, z]) => z < drive.path[0][1] - 1)
 // Start at the ABC canopy and share the same pavement through the elbow.
 // Split at the kerb, before the vehicles exiting the Dusit loop.
 const arcade = trunk.slice(trunk.indexOf(abcStart))
-const hotelWalk = approachViews.find(([key]) => key === 'thani-street')[7]
 for (const [key, name, path] of [
   [
     'r14-abc-thani',
     'ABC 스토어 → 두짓타니 G층',
-    arcade.filter(([, z]) => z < hotelWalk[0][1] - 1).concat(hotelWalk),
+    arcade.filter(([, z]) => z < cornerToG[0][1] - 1).concat(cornerToG),
   ],
   ['r14-abc-hyatt', 'ABC 스토어 → 하얏트 입구', arcade.concat(drive.toEntrance)],
 ]) {

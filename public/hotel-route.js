@@ -1,4 +1,4 @@
-import { approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder } from './approach-plan.js'
+import { approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
 import {ocean,oceanPass,oceanViews,oceanLook,seaView} from './ocean-plan.js'
 import {overlook,besideRug,stairLounge,balcony,railViews,railLook,galleryBlocked,stairLoungeBlocked} from './rail-plan.js'
 export {ocean,overlook,balcony,railViews,stairLounge,besideRug}
@@ -221,7 +221,7 @@ export const bendNodes = [[103,85.874],[106.13,81.058],[103,71.426]]
 // C3. First corner and the two clear runs on either side of the cut.
 export const screens={
   corner:101.52, firstPier:95.82, secondPier:90.684, end:bendNodes[0][1],
-  returns:[99.92,93.52,95.31], lane:[91.54,101.56,88.28,91.51],
+  returns:[gardenEdge-.14,93.52,95.31], lane:[91.54,gardenEdge,88.28,91.51],
 }
 export function bendX(z){
   const [a,b,c]=bendNodes
@@ -685,6 +685,12 @@ export function hotelHeight(x, z, level, D) {
   if (!level && x>=96 && z>=99) {
     const ramp = rampHeight(x,z)
     if (ramp !== undefined) return D+.09+ramp
+  }
+  if (!level && approachArea(x,z)) {
+    // Pavement changes width twice between the feeder and the covered walk.
+    if (x>=146.48 && z>88.55 && z<91.32) return D+.09+.097
+    if (x>=130 && z>=86.12 && z<=88.84) return D+.09+.075
+    if (x>=105.41 && x<130 && z>=84.3 && z<=85.98) return D+.09+.096
   }
   if(inBoulevard(x,z))return D+.09+promenadeY(x,z)
   if (z < 27) {
@@ -1163,7 +1169,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       const dx=Math.abs(a-x), dz=Math.abs(b-z)
       return Math.hypot(dx,dz)<.73 || Math.hypot(Math.max(dx,dz)-gourmet.chairOffset, Math.min(dx,dz))<.565
     }) ||
-    rect(72.3, 76.21, 109, 110.1) ||
+    rect(72.3, 76.21, 109, 110.1) || near(73.17,110.29,.57,.57) ||
     rect(73.89, 80.89, 109.1, 109.43) || near(81.74,110.29,.61,.61)
   )
     return false
@@ -1957,6 +1963,16 @@ export const hotelViews = [
 // A guide may glance away from the direction of travel. Dragging or using
 // arrow keys releases the guide without changing the route.
 export function hotelLook(x, z, level, dx, dz, destination) {
+  if (!level && destination===gLanding) {
+    // Keep the drop-off and then the actual door in view before turning.
+    if(x>105 && x<114 && z<87.5) return [101,89.6,.02]
+    if(x>98 && x<105 && z<95) return [99.44,Math.max(91.4,z+3.4),-.035]
+    if(x>89 && x<99 && z>=95) return [Math.max(84,x-5),Math.min(107.4,z+3),-.025]
+    if(x<=89 && x>71.5 && z<109) return [Math.max(71.1,x-8),108.12+.99*ratio(75-x,0,3),0]
+    if(z<111.6 && x<=71.5) return [71.5-3.6*ratio(z,108.7,111.6),113.1,.015]
+    if(x<=71.5 && z>=111.6 && z<114.3) return [67.24,113.75+4*ratio(69.4-x,0,2),.01]
+    if(x<=71.5 && z>=114.3) return [upLane,lobbyEsc.foot+2,.04+.17*ratio(z,116.5,119.65)]
+  }
   if(destination===shopfrontWalk.at(-1)){
     // Track the shop corner on approach, then look past the column at
     // reception. Use the same aim on the short walk from the top step.
