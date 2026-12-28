@@ -232,7 +232,9 @@ export function pickup(ctx) {
   for (const x of [133.31, 135.13]) box(x, -0.068, -18.24, 0.11, 0.134, 8.62, 0xe1caac, stone)
   for (const x of [136.83, 137.95, 139.08, 140.2, 141.33, 142.45, 143.57])
     box(x, -0.106, -11.18, 0.59, 0.013, 0.136, 0xe2caad)
-  box(109.44, 1.876, -11.18, 41.47, 3.79, 0.23, 0xc6b299, soft)
+  // Break the shopfront across the vehicle turning throat only.
+  box(93.72, 1.876, -11.18, 10.04, 3.79, .23, 0xc6b299, soft)
+  box(121.15, 1.876, -11.18, 18.04, 3.79, .23, 0xc6b299, soft)
   for (const z of [-21.32, -14.59]) {
     for (const x of [112.57, 117.62, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
   }
@@ -256,6 +258,7 @@ export function pickup(ctx) {
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
   for (let i = 0; i < 11; i++) {
+    if (i >= 2 && i <= 6) continue
     const x = 91.06 + 3.51 * i
     box(x, 1.7, -11.339, 3.34, 2.85, 0.099, i % 3 === 2 ? walnut : 0x4e5554, metal)
     for (let side of [-1, 1]) {
@@ -290,14 +293,14 @@ export function pickup(ctx) {
       box(x, 1.58, -14.09, 0.134, 0.54, 0.099, ivory, light)
     }
   }
-  for (const x of [101.4, 105.27, 108.9]) {
+  for (const x of [101.4]) {
     box(x, 1.79, -13.91, 0.45, 3.89, 0.44, ivory, soft)
     box(x, 0.51, -13.91, 0.52, 1.12, 0.55, 0xc7b99d, stone)
     box(x, 1.09, -13.91, 0.53, 0.054, 0.56, bronze, metal)
     for (const k of [-1, 1]) box(x + k * 0.232, 1.763, -13.91, 0.057, 0.471, 0.116, ivory, light)
   }
   box(102.9, 2.08, -20.12, 9.31, 4.67, 0.66, 0xbca177, stone)
-  box(108.08, 2.081, -19.56, 0.961, 4.63, 7.2, 0xcaad91, stone)
+  box(108.08, 2.081, -20.98, 0.961, 4.63, 4.36, 0xcaad91, stone)
   for (let i = 0; i < 9; i++)
     trees.clump(100.98 + i * 0.767, 0.018, -19.34 - 0.06 * cos(i), 1.46, 1.07, 39 + i)
   sign(ctx, 100.92, 2.224, -12.79, 2.45, 0.445, PI / 2, 'DUSIT BEACH', 'LOBBY   ↑')

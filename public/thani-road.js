@@ -1,7 +1,7 @@
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { courtRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -39,9 +39,16 @@ function pavement(u) {
         '#include <map_fragment>',
         `
   #include <map_fragment>
+  // The inner court is poured coral concrete, with a finer aggregate
+  // than the tiled hotel apron. Preserve the world-space saw cuts.
+  if (road.y < 84.2 && road.x < 121.) {
+    float grain = dot(diffuseColor.rgb,vec3(.3,.6,.1));
+    diffuseColor.rgb = vec3(.55,.31,.244)*(.66+.44*grain);
+  }
   vec2 dist=abs(fract((road-vec2(104.,92.6))/4.+.5)-.5);
   float band=min(dist.x,dist.y);
-  diffuseColor.rgb*=mix(.76,1.24,smoothstep(.014,.023,band));
+  float joint=road.y<84.2 && road.x<121. ? .003 : .014;
+  diffuseColor.rgb*=mix(.76,1.24,smoothstep(joint,joint+.009,band));
   vec2 a=vec2(abs(road.x-104.),abs(abs(road.y-92.6)-3.9));
   vec2 b=vec2(road.x-128.,road.y-105.5);
   float light=exp(-.11*dot(a,a))+exp(-.14*dot(b,b));
@@ -101,6 +108,9 @@ export function thaniRoad(scene, u, kit) {
     put(plane, x, y, z, w, h, 1, 0xffffff, angle, mat)
   }
   const plane = new T.PlaneGeometry()
+  // North approach from the aquarium. The lane and verges use the same
+  // sections as pedestrian collision, including the undercroft at each end.
+  sharedDrive({ block, put, line, post, label, paving, lamp, palm: kit.palm, bush, broad })
   // The two portals share the same ground-level court. The upper driveway
   // branches off before this point. Lettering is simulator wayfinding.
   for (const z of [89.5,93.5,97.5]) {
@@ -171,21 +181,6 @@ export function thaniRoad(scene, u, kit) {
   for (let j = 0; j <= 4; j++) block(108.75, 5.66, 101.95 + j, 0.12, 7, 0.069, black)
   for (let j = 0; j < 4; j++) block(108.75, 2.16 + 2.32 * j, 103.94, 0.116, 0.061, 4, black)
   block(108.7, 6.08, 101.11, 0.23, 12.16, 1.38, ivory)
-  label(
-    108.825,
-    2.55,
-    101.11,
-    1.14,
-    1.12,
-    [
-      ['DUSIT THANI', 0.22, 0.128],
-      ['BUS', 0.403, 0.197],
-      ['ENTRANCE', 0.61, 0.141],
-      ['➜', 0.823, 0.26],
-    ],
-    '#ebd099',
-    '#32251b',
-  )
   block(99.65, 8.72, 102.06, 6.9, 1.93, 3.73, 0x34444a, 0, metal)
   block(99.62, 9.81, 102, 8.48, 0.28, 5.32, ivory)
   for (let j = 0; j < 6; j++) block(96.51 + 1.27 * j, 8.68, 100.19, 0.071, 2.03, 0.1, bronze)
@@ -239,10 +234,10 @@ export function thaniRoad(scene, u, kit) {
   for(let j=0;j<6;j++) block(127.81,6.44,83.65+j*.53,.125,4.39,.106,bronze)
   for(let j=0;j<16;j++) block(127.77,4.51+j*.258,85.01,.124,j<3?.23:.071,2.95,0x8a5537)
   // Covered edge and low stone walk opposite the entrance wall.
-  block(114.35, 2.01, 83.18, 18.3, 4.03, 2.17, 0x936649)
+  block(118.99, 2.01, 83.18, 9.02, 4.03, 2.17, 0x936649)
   block(114.42, 4.18, 83.55, 19.14, 0.38, 5.25, ivory)
   block(114.42, 3.973, 83.55, 19.13, 0.049, 5.18, bronze)
-  for (let j = 0; j < 5; j++) {
+  for (let j = 2; j < 5; j++) {
     const x = 106.01 + j * 4.19
     block(x, 2, 84.07, 0.49, 4, 0.59, ivory)
     block(x, 1.84, 84.39, 0.132, 0.531, 0.089, 0xffe0ab, 0, lamp)
@@ -252,14 +247,15 @@ export function thaniRoad(scene, u, kit) {
       block(x + 2.1, 2.79, 84.35, 3.71, 0.072, 0.09, bronze)
     }
   }
-  for (let j = 0; j < 21; j++) block(106 + j * 1.185, 0.048, 85.08, 1.177, 0.096, 1.55, 0xcab9a7)
-  for (const z of [85.91, 100.17]) block(116.8, 0.041, z, 23.1, 0.09, 0.145, 0xb14638)
+  for (let j = 8; j < 21; j++) block(106 + j * 1.185, 0.048, 85.08, 1.177, 0.096, 1.55, 0xcab9a7)
+  block(121.49,.041,85.91,13.72,.09,.145,0xb14638)
+  block(116.8, 0.041, 100.17, 23.1, 0.09, 0.145, 0xb14638)
   for (let j = 0; j < 52; j++) block(111, 0.007, 86.17 + j * 0.269, 0.257, 0.015, 0.19, basalt)
   for (let j = 0; j < 9; j++) block(111, 0.012, 86.7 + j * 1.524, 0.259, 0.02, 0.04, 0x766859)
-  // striped marker lines lead into each opening
-  for (const z of [88.66, 96.53]) {
+  // North bay approaches the hotel, south bay releases to the feeder.
+  for (const [z,dir] of [[89.86,-1],[96.53,1]]) {
     block(116, 0.012, z, 2.1, 0.024, 0.121, ivory)
-    for (const k of [-1, 1]) line(114.89, z, 115.63, z + k * 0.384, 0.012, 0.025, 0.133, ivory)
+    for (const k of [-1, 1]) line(116+dir*1.11, z, 116+dir*.37, z + k * 0.384, 0.012, 0.025, 0.133, ivory)
   }
   flags(kit)
   const { plant } = plants(u, put)
@@ -553,12 +549,12 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
     if (i > 7) line(x - 1, 95, x + 0.37, 95, 0.022, 0.021, 0.088, 0xedc678)
   }
   for (let j = 0; j < 9; j++) block(132.63, 0.017, 89.43 + j * 1.23, 2.19, 0.021, 0.513, 0xe1dbca)
-  for (const [x, z] of [
-    [144, 98.59],
-    [141, 92.5],
+  for (const [x, z, dir] of [
+    [144, 98.59, 1],
+    [141, 92.5, -1],
   ]) {
     block(x, 0.013, z, 2.8, 0.021, 0.174, ivory)
-    for (const k of [-1, 1]) line(x - 1.4, z, x - 0.49, z + k * 0.556, 0.014, 0.021, 0.135, ivory)
+    for (const k of [-1, 1]) line(x + dir*1.4, z, x + dir*.49, z + k * 0.556, 0.014, 0.021, 0.135, ivory)
   }
   block(154.27, 0.046, 89.94, 15.58, 0.101, 2.754, 0xb9ac99)
   for (let i = 0; i < 10; i++) block(147.35 + i * 1.49, 0.102, 89.93, 0.016, 0.012, 2.663, basalt)
@@ -679,4 +675,142 @@ function flags({ put, pole }) {
   geo.setIndex(idx)
   geo.computeVertexNormals()
   put(geo, 0, 0, 0, 1, 1, 1, 0xffffff, 0, mat)
+}
+
+// Two short spans frame the open, pool-facing apron. Use a continuous
+// ribbon so that a bend never leaves a wedge of terrain between slabs.
+function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, broad }) {
+  const geometry = new T.BufferGeometry(), points = [], uv = [], indices = []
+  for (const [z,l,r] of courtRows) {
+    const i = points.length/3
+    points.push(l-109,0,z-36, r-109,0,z-36)
+    uv.push(0,z,1,z)
+    if (i) indices.push(i-2,i,i-1, i-1,i,i+1)
+  }
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points,3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  put(geometry,109,0,36,1,1,1,0xd8a99a,0,paving)
+  for (let i=1; i<courtRows.length; i++) {
+    const [a,l,r]=courtRows[i-1], [b,L,R]=courtRows[i]
+    line(l,a,L,b,-.53,1.32,.21,ivory)
+    if (a!==44) line(r,a,R,b,-.53,1.32,.21,ivory)
+    line(l,a,L,b,.13,.073,.221,0xb84936)
+    line(r-.22,a,R-.22,b,.006,.012,.17,basalt)
+    // Pale walking margin, flush across both turns.
+    line(l+.93,a,L+.93,b,.003,.006,1.57,0xd2bd9e)
+    if(a>=8.9 && b<=77) {
+      line(l-.83,a,L-.83,b,-.68,1.41,1.56,0x554633)
+      if (a!==44) line(r+.92,a,R+.92,b,-.68,1.41,1.74,0x554633)
+      for(let j=0;j<(b-a)/2.3;j++) {
+        const t=(j+.5)/Math.ceil((b-a)/2.3), z=a+t*(b-a)
+        if(z>21) bush(l+(L-l)*t-.84,.01,z,5.3,2*i+j)
+        if (a!==44) bush(r+(R-r)*t+.84,.01,z,5.7,i+j)
+      }
+    }
+  }
+  // Contain each raised bed against its return, including the space
+  // between the pale edging and the base of the window wall.
+  block(118.91,-.65,44,6.71,1.23,67,0x7f745e)
+  block(100.39,-.67,51,8.81,1.21,55,0x746855)
+  for (let j=0;j<13;j++) {
+    const z=25+3.88*j
+    const x=101.54+Math.max(0,z-39)*.063
+    broad(x,.12,z,2.18,j)
+    bush(x+.18,.01,z+.65,9.6,4*j)
+  }
+  // The high palms stand on the landward side, clear of the gallery.
+  for(const [x,z,h] of [[116.9,18,7],[120.7,32,6.2],[117.6,54,7.7],[116,69,6.8]]) {
+    palm(x,z,h,.81,false,-.38,true,1,false,1,1,.2)
+    for(let j=0;j<3;j++) broad(x+.22*cos(j*2),.1,z+.7*sin(j*2),1.28,j)
+  }
+  // Continuous service wing on the inland side, recessed windows and a
+  // timber screen turning with the bridge above the south end.
+  for (const [a,b,x,X] of [[8.82,29,112.7,122.5],[29,44,122.5,121.9],[44,77.2,121.9,116.7]]) {
+    if(a===44){
+      const near=x+(X-x)*7.3/(b-a)
+      line(near,51.3,X,b,4.95,10.4,.44,0xf0e6d2)
+      line(x,a,near,51.3,7.05,6.2,.44,0xf0e6d2)
+    }else line(x,a,X,b,4.95,10.4,.44,0xf0e6d2)
+    line(x-.29,a,X-.29,b,4.36,.21,.81,ivory)
+    line(x-.29,a,X-.29,b,10,.27,.82,ivory)
+    const n=Math.round((b-a)/4.2)
+    for(let j=0;j<n;j++) {
+      const t=(j+.5)/n, u=x+(X-x)*t, z=a+(b-a)*t
+      block(u-.37,7.63,z,.18,1.53,1.62,0x354654,Math.atan2(X-x,b-a))
+      block(u-.48,7.63,z,.14,1.56,.064,bronze)
+      if(a>=44 && z>51.5) {
+        block(u-1.1,2,z,.23,4,.24,black)
+        block(u-1.2,3.9,z,.12,.09,.46,0xffe3ac,0,lamp)
+      }
+    }
+    if(a>=44){
+      line(x-1.15,a,X-1.15,b,4.12,.27,2.4,bronze)
+      for(let j=0;j<12;j++) line(x-2.32,a,X-2.32,b,4.33+j*.174,.075,.11,0x79503c)
+      for(let j=0;j<42;j++) block(x-2.32+(X-x)*j/42,5.31,a+(b-a)*j/42,.093,2.31,.078,bronze)
+    }
+  }
+  // Recess the parking throat under the screen. Offset the paving
+  // along z at each end, flush with the open vehicle court.
+  const entry=116, end=parkingEnd
+  const spur = new T.PlaneGeometry(1,1)
+  spur.rotateX(-pi/2)
+  const vertices = spur.attributes.position
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i)<0 ? entry : end
+    vertices.setXYZ(i,x-125,0,parkingAxis(x)-50+vertices.getZ(i)*7.55)
+  }
+  put(spur,125,-.004,50,1,1,1,0x9d9388,0,paving)
+  block(121.76,1.97,43.89,.67,4.12,.84,ivory)
+  block(120.82,1.97,50.77,.76,4.12,1.48,ivory)
+  for(const k of [-1,1]){
+    const a=k<0?121.91:120.77
+    line(a,parkingAxis(a)+k*3.32,end,parkingAxis(end)+k*3.32,1.91,4.26,.31,ivory)
+    line(118,parkingAxis(118)+k*3.15,end,parkingAxis(end)+k*3.15,.054,.123,.17,0xb34430)
+  }
+  block(127.68,4.22,51,13.18,.56,14.95,ivory)
+  for(const x of [123,127,131]) block(x,3.88,parkingAxis(x),.12,.06,2.33,0xffe2ad,0,lamp)
+  block(end,1.97,parkingAxis(end),.17,4.04,6.56,black)
+  for(let i=0;i<24;i++)block(end-.09,i*.154+.089,parkingAxis(end),.054,.132,6.31,0x46403c)
+  label(119.32,3.31,46.27,3.78,.64,[['P    THE PLAZA    ↗',.5,.41]],'#26383e','#f4ead3',-pi/2)
+  block(119.4,3.31,46.27,.13,.71,3.86,black)
+  for(const z of [45,47.54]) post(119.4,3.88,z,.026,.48,black)
+  for (const z of [22,56,73]){
+    line(110,z-1.1,110,z+1.1,.012,.018,.145,ivory)
+    for(const k of [-1,1]) line(110,z+1.1,110+k*.49,z+.26,.012,.018,.132,ivory)
+  }
+  // Return face visible from the Beach side of the link. Carry the
+  // louvres and the high service windows around the same wing.
+  for(let i=0;i<6;i++){
+    const x=106.66+i*3.32
+    block(x,10.84,77.09,1.36,1.53,.16,0x354654)
+    block(x,10.84,76.99,.063,1.54,.071,bronze)
+    block(x,10.84,76.99,1.36,.063,.071,bronze)
+  }
+  for(let i=0;i<38;i++) block(105.15+i*.545,5.94,77.04,.102,3.88,.16,bronze)
+  for(let j=0;j<16;j++) block(115.24,4.19+j*.24,76.95,20.28,.079,.116,0x8c573d)
+  block(115.24,4.09,77,20.56,.22,.31,bronze)
+  block(115.24,7.94,77,20.56,.16,.31,bronze)
+  // Short, lighted soffits, open in the middle. The destination blade is
+  // simulator guidance, distinct from the bus sign at the aquarium.
+  block(104,3.92,-8.38,10.98,.24,5.62,ivory)
+  block(108.82,1.92,1.6,.13,3.84,14.44,ivory)
+  for(let i=0;i<5;i++){
+    const z=i*2.86-4.11
+    block(108.74,1.83,z,.05,3.66,.047,sand)
+    block(108.66,2.64,z,.14,.38,.18,bronze)
+    block(108.58,2.64,z,.04,.32,.148,0xffdc91,0,lamp)
+  }
+  label(108.82,3.13,-11.42,2.7,.46,[['G   DUSIT THANI    ←',.5,.39]],'#342a21','#ffe4b0',pi)
+  block(108.82,3.13,-11.35,2.76,.52,.115,black)
+  for(const x of [107.7,109.94]) post(x,3.62,-11.35,.023,.52,black)
+  for (const z of [-9,-5,-1,3,7,79,82]) {
+    const x=z<10?104:109.6
+    block(x,3.75,z,9.44,.07,.135,bronze)
+    for(const k of [-1,1]) post(x+k*2.42,3.7,z,.157,.053,0xffe0af,undefined,lamp)
+  }
+  block(109.62,3.23,81,3.59,.59,.09,black)
+  for(const x of [108.42,110.82]) post(x,3.74,81,.026,.51,black)
+  label(109.62,3.23,80.94,3.54,.54,[['DUSIT THANI    G    ↗',.52,.49]],'#302622','#ffe4b0',pi)
 }

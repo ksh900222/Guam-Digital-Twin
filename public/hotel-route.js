@@ -1,4 +1,4 @@
-import { approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
+import { inSharedCourt, approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
 import {ocean,oceanPass,oceanViews,oceanLook,seaView} from './ocean-plan.js'
 import {overlook,besideRug,stairLounge,balcony,railViews,railLook,galleryBlocked,stairLoungeBlocked} from './rail-plan.js'
 export {ocean,overlook,balcony,railViews,stairLounge,besideRug}
@@ -613,6 +613,8 @@ const onTurn = (x, z, level) =>
   between(x, turn.lower - turn.half, turn.upper + turn.half) && between(z, turnStart(x), turn.end)
 const onLobbyEsc = (x, z) => between(z, lobbyEsc.foot, lobbyEsc.head) && Math.abs(x - lobbyEsc.x) < 1.45
 export function advanceFloor(x, z, level, px, pz) {
+  // The outdoor G court passes directly below the upper gallery.
+  if (!level && inSharedCourt(x,z)) return 0
   const arrival=arrivalFloor(x,z,level,px,pz)
   if(arrival!==undefined)return arrival
   if(inSouthWalk(x,z))return level
@@ -690,7 +692,7 @@ export function hotelHeight(x, z, level, D) {
     // Pavement changes width twice between the feeder and the covered walk.
     if (x>=146.48 && z>88.55 && z<91.32) return D+.09+.097
     if (x>=130 && z>=86.12 && z<=88.84) return D+.09+.075
-    if (x>=105.41 && x<130 && z>=84.3 && z<=85.98) return D+.09+.096
+    if (x>=114.85 && x<130 && z>=84.3 && z<=85.98) return D+.09+.096
   }
   if(inBoulevard(x,z))return D+.09+promenadeY(x,z)
   if (z < 27) {
@@ -756,6 +758,7 @@ function northPass(x,z,level,px,pz){
 export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   const rect = (a, b, c, d) => between(x, a, b) && between(z, c, d)
   const near = (a, b, w, d) => Math.abs(x - a) < w && Math.abs(z - b) < d
+  if (!level && inSharedCourt(x,z)) return true
   const arriving=arrivalPass(x,z,level,px,pz)
   if(arriving!==undefined)return arriving
   if(inSouthWalk(x,z))return !level && southPass(x,z)
@@ -1965,6 +1968,7 @@ export const hotelViews = [
 export function hotelLook(x, z, level, dx, dz, destination) {
   if (!level && destination===gLanding) {
     // Keep the drop-off and then the actual door in view before turning.
+    if(z<81) return null
     if(x>105 && x<114 && z<87.5) return [101,89.6,.02]
     if(x>98 && x<105 && z<95) return [99.44,Math.max(91.4,z+3.4),-.035]
     if(x>89 && x<99 && z>=95) return [Math.max(84,x-5),Math.min(107.4,z+3),-.025]

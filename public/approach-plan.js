@@ -6,12 +6,50 @@ export const monument = [125, 105.5]
 // street photograph and the view from the link, not a surveyed bus lane.
 export const gardenEdge = 98.12
 export const gLanding = [68.82, 119.65]
+// Cross sections [station z, pool edge x, shopping wing edge x]. The
+// exposed pink court widens beyond the stair, then narrows under the link.
+// Roof-covered sections are fitted to the two existing ground landings.
+export const courtRows = [
+  [-11.2, 99.1, 111.8],
+  [-9.5, 99.1, 109.9],
+  [-7.2, 99.2, 108.86],
+  [3, 99.6, 108.86],
+  [8.9, 101.4, 108.86],
+  [10.2, 103.7, 110.9],
+  [13, 104.1, 113.7],
+  [21, 104.2, 117.2],
+  [29, 103.6, 119.3],
+  [36, 103.2, 119.8],
+  [44, 103.6, 118.7],
+  [55, 104.5, 116.2],
+  [68, 105, 114.36],
+  [77, 105, 114.16],
+  [84.2, 105, 114.16],
+]
+export const courtCars = [[116.91,32,0xf1eeea],[116.43,41,0x645e56]]
+// OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
+// The parking spur breaks off inland before the hotel. Its visible length
+// is fitted to the arcade, not a reconstruction of the garage interior.
+export const parkingAxis = x => 47.6 + .58*(x-122)
+export const parkingEnd = 134
+export function inSharedCourt(x, z) {
+  if (z>42 && z<58 && x>116 && x<parkingEnd-.35 && Math.abs(z-parkingAxis(x))<2.78) return true
+  if (x < 99 || x > 120 || z < courtRows[0][0] || z > courtRows.at(-1)[0]) return false
+  if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
+  for (let i = 1; i < courtRows.length; i++) {
+    const [b, left, right] = courtRows[i]
+    if (z > b) continue
+    const [a, l, r] = courtRows[i-1], t = (z-a)/(b-a)
+    return x > l + t*(left-l) + .33 && x < r + t*(right-r) - .33
+  }
+}
 export const approachArea = (x, z) => x >= 81 && x <= 228 && z >= 82 && z < 109.4
 export function approachPass(x, z) {
   if (Math.abs(x - 119.7) < 2.79 && Math.abs(z - 87.09) < 1.34) return false
   if (Math.abs(x - 147.15) < 0.36 && Math.abs(z - 86.1) < 1.55) return false
   if (x < 87.9) return z > 101.26 && z < 108.68
   if (x >= 162) return x <= 226 && Math.abs(z - feeder(x)) < 5.37
+  if (z >= 84.2 && z < 84.78 && x > 105.33 && x < 113.83) return true
   if (z < 84.78 || z > 108.57) return false
   if (x < 88.75 && z < 101.13) return false
   if (x < 102.3 && z < 95.82 && (x < gardenEdge + .32 || z < 87.32)) return false
@@ -56,7 +94,7 @@ const around = [
   [136.45, 104.14],
 ]
 export const approachViews = [
-  ['thani-gate', '두짓타니 · 버스 진입로 → G층 입구', ...viaGate[0], 1.652, 0.102, 0, viaGate],
+  ['thani-gate', '두짓타니 · 연결동 남쪽 → G층 입구', ...viaGate[0], 1.652, 0.102, 0, viaGate],
   [
     'thani-sign',
     '두짓타니 · 코끼리 조형물',
@@ -156,6 +194,19 @@ export const feeder = (x) => (x < 206 ? 96 + ((x - 162) * 6) / 44 : 102 - (x - 2
 export const thaniApron = 3.96
 export const feederHeight = (x) => (thaniApron - 4.26 - 0.073) * Math.min(1, Math.max(0, (x - 202) / 24))
 const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, feeder(x) - 4.51])
+// One walkable G-level connection. Keep the turn to the lobby road and
+// the south feeder separate. This is not a claim about signed traffic flow.
+const through = [
+  [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
+  [112,-12.72], [108,-12.61], [106,-11.94], [105,-10.4], [104.6,-7.4],
+  [105,2], [106.9,9.5], [108,13], [109,21], [110,32], [110,45],
+  [109,68], [109,80], [108.6,84.1], [107.1,85.23],
+]
+export const sharedView = [
+  'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
+  through.concat([[105.82,86.75],[104.13,89.03],[102.16,89.6],
+    [100.61,91.16],[100.12,94.09],[99.42,96.2]], back.slice(6)),
+]
 approachViews.push([
   'thani-street',
   '두짓타니 · 대로 쪽 인도 → G층 입구',

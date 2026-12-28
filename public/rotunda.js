@@ -1,4 +1,5 @@
 import {arrivalDoors,streetHall,pickup,gallery} from './beach-arrival.js'
+import { courtCars } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 import {southWalk} from './south-walk.js'
 import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
@@ -324,19 +325,24 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   box(130.8, 1.877, -17.72, 1.47, 3.78, 1.36, pearl)
   box(131.568, 1.72, -17.69, 0.067, 3.37, 1.09, 0x284d60)
   cyl(131.22, 0.05, -17.73, 0.98, 0.317, 0x978874)
+  cyl(131.22,.215,-17.73,.877,.055,0x483629)
+  for(let j=0;j<22;j++){
+    const a=j*2.4,r=.47+.27*sin(7*j)
+    put(ball,131.22+r*cos(a),.34+.08*cos(j),-17.73+r*sin(a),
+      .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
+  }
   for (const x of [111, 115, 119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
     box(x, 1.93, -17.91, 0.65, 4.17, 0.81, white)
   }
+  for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.
   for (const [x, z, a, c] of [
     [151.16, -17.13, -0.227, 0xeae7e3],
-    [142.02, -16.18, -0.055, 0xf4f2e8],
     [127.63, -21.47, -0.067, 0x20232a],
     [121.54, -21.27, 0.08, 0xc8c4b9],
-    [118.65, -15.36, 0.02, 0xaea393],
   ]) {
     car(x>140?1:0,x,-.088,z,a+PI/2,c)
   }
@@ -396,7 +402,18 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   box(132.77, 8.72, -11.611, 4.32, 1.624, 0.13, 0xa58b62)
   for (let j = -5; j <= 5; j++) box(132.77 + 0.407 * j, 8.72, -11.753, 0.061, 1.779, 0.18, gold)
   for (let j = -2; j <= 2; j++) box(132.77, 8.72 + 0.384 * j, -11.77, 4.32, 0.055, 0.19, gold)
-  box(130.71, 2.093, -11.67, 1.103, 0.546, 0.18, gold)
+  box(130.71, 2.093, -11.67, 1.147, .83, .18, gold)
+  panel(130.71,2.093,-11.77,1.12,.8,PI,(c)=>{
+    c.fillStyle='#efce89'
+    c.fillRect(0,0,768,768)
+    c.fillStyle='#35291e'
+    c.textAlign='center'
+    c.font='bold 99px sans-serif'
+    c.fillText('DUSIT THANI',384,190)
+    c.fillText('BUS ENTRANCE',384,383,732)
+    c.font='bold 294px sans-serif'
+    c.fillText('↗',384,669)
+  })
   panel(132.99, 1.7, -11.733, 2.14, 2.966, PI, (c) => {
     const fill = c.createLinearGradient(0, 0, 0, 768)
     fill.addColorStop(0, '#173552')

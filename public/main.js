@@ -4,7 +4,7 @@ import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
-import { approachArea, approachViews, rampHeight } from './approach-plan.js'
+import { approachArea, approachViews, rampHeight, sharedView, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -178,7 +178,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews,marataViews)
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews,marataViews,[sharedView])
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -220,7 +220,9 @@ const insideStart=arrivalStart+arrivalViews.length
 const gardenStart=insideStart+insideViews.length
 const roadShopStart=gardenStart+gardenViews.length
 const marataStart=roadShopStart+shopViews.length
+const sharedStart=hotelStart+hotelViews.indexOf(sharedView)
 const tours = {
+  [sharedStart]: sharedView[7],
   ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,v[7]])),
   ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,v[7]])),
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
@@ -519,7 +521,11 @@ function aerial(enable) {
     overhead = { yaw, pitch, specialFov, fov: $('fov').value, position: new T.Vector3(ax, fork ? Math.max(21,9+13/camera.aspect) : porch ? Math.max(26,7+22/camera.aspect) : span ? Math.max(29,7+20/camera.aspect) : strand ? Math.max(42,12+36/camera.aspect) : canal ? Math.max(33,10+17/camera.aspect) : lane ? Math.max(46,10+24/camera.aspect) : sunDeck ? Math.max(40,9+21/camera.aspect) : ochre ? Math.max(30,10+19/camera.aspect) : house ? Math.max(38, (camera.aspect<.95?47:63)/camera.aspect) : play ? (camera.aspect<.95?43:26) : islet ? (camera.aspect<.95?42:30) : beachPool ? (camera.aspect<.95?55:44) : south ? (camera.aspect < .95 ? 87 : 109) : boulevard ? Math.max(60,plazaHeight) : court ? Math.max(43,plazaHeight) : plaza ? plazaHeight : 68, az) }
     yaw = fork ? Math.PI : south ? bend : boulevard || court ? 0 : plaza ? cornerYaw : Math.PI / 2
     pitch = fork ? -1.06 : porch || span || strand || canal || lane || sunDeck || ochre || house ? -1.565 : beachPool || south ? -1.39 : boulevard || court || street ? -1.36 : -1.13
-    if (!level && (approachArea(x,z) || rampHeight(x,z)!==undefined)) {
+    if (!level && inSharedCourt(x,z)) {
+      overhead.position.set(111, Math.max(86, 10+77/camera.aspect), 39)
+      yaw=Math.PI/2
+      pitch=-1.56
+    } else if (!level && (approachArea(x,z) || rampHeight(x,z)!==undefined)) {
       overhead.position.set(Math.max(122,x-18), Math.max(87, 18+54/camera.aspect), 118)
       yaw=0
       pitch=-1.47
@@ -726,6 +732,7 @@ function teleport(i) {
       ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,70])),
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
+      [sharedStart]: 72,
       ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,68])),
       ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,69])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),

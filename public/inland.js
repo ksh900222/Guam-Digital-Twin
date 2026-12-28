@@ -182,6 +182,8 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     const y = T.MathUtils.lerp(2.45, Math.max(2.35, elev), weight)
     // Grade under the two new lower landings, feather beyond the foundations.
     const edge = Math.min(
+      Math.max(Math.abs(x - 127) - 12, Math.abs(z - 51) - 11),
+      Math.max(Math.abs(x - 110) - 15, Math.abs(z - 37) - 51),
       Math.max(Math.abs(x - 95) - 12, Math.abs(z + 4) - 10),
       Math.max(Math.abs(x - 103) - 4, Math.abs(z - 15) - 8),
     )
@@ -497,6 +499,8 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
   const approachClearing = (x, z) =>
     marataFloor(x,z,10) != null ||
     corridor(x, z, 19) ||
+    (x >= 128 && x < 144 && z > 37 && z < 64) ||
+    (x > 104 && x < 128 && z > 9 && z <= 78) ||
     (x > 107 && x < 171 && z > 78 && z < 151) ||
     (x >= 171 && x < 235 && Math.abs(z - feeder(x)) < 13)
   // The road cut exposes the second row of trees above the planted verge.

@@ -3,7 +3,7 @@
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { hotelPass, hotelHeight } from '../public/hotel-route.js'
-import { approachViews } from '../public/approach-plan.js'
+import { approachViews, sharedView, parkingAxis } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 // The straight auto walk can miss an exposed side edge of the incline.
 // Sample across both directions of travel, including the merge at the foot.
@@ -41,9 +41,9 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(let i=0;i<approachViews.length;i++){
-        teleport(approachStart+i)
-        const [key,,a,b,,,,points]=approachViews[i]
+      for(const [i,view] of [...approachViews,sharedView].entries()){
+        teleport(view===sharedView?sharedStart:approachStart+i)
+        const [key,,a,b,,,,points]=view
         const [X,Z]=points.at(-1)
         const start=state()
         walk(1)
@@ -59,6 +59,24 @@ try {
       }
       then=performance.now()
       return results
+    }
+    window.traceCourt=()=>{
+      teleport(sharedStart)
+      window.fastWalk=true
+      const points=sharedView[7]
+      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
+      for(const [a,b] of points.slice(1).concat(points.slice(0,-1).reverse())){
+        let tries=0
+        while(Math.hypot(x-a,z-b)>.036){
+          yaw=Math.atan2(x-a,z-b)
+          render(then+34)
+          if(level || ++tries>700)throw Error('Ground crossing blocked '+[x,z,level,a,b])
+        }
+      }
+      window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+      window.fastWalk=false
+      then=performance.now()
+      return Math.hypot(x-points[0][0], z-points[0][1])
     }
     window.read=state
     window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
@@ -85,7 +103,16 @@ try {
   )
   assert.equal(await p.locator('button').filter({ hasText: '코끼리 조형물' }).count(), 1)
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, approachViews.length)
+  assert.equal(results.length, approachViews.length + 1)
+  assert.equal(results.at(-1)[0], sharedView[0])
+  // The parking spur diverges beyond the two parked cars.
+  for (let x = 117; x < 133.6; x += .1)
+    assert(hotelPass(x, parkingAxis(x), 0), 'Parking approach ' + x)
+  assert(await p.evaluate(() => window.traceCourt()) < .037)
+  assert.deepEqual(await p.evaluate(() => [
+    pass(104, -4, false), pass(109, 24, false), pass(109, 83, false),
+    pass(116.91, 32, false), pass(106, 16, false), pass(114.4, 84, false),
+  ]), [true,true,true,false,true,false])
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 3600 && rise < 0.21 && delta < 0.01 && start < 0.01, name)

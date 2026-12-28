@@ -148,7 +148,15 @@ export function buildCrossing(halls){
   }
   // Stone spandrel and service strip above the glass. Keep the
   // full-height grid open behind the sculpture at the foot of the escalator.
-  wall(door-.128,86.87,.23,13.31,drive,6.57,1.02,stone)
+  // The tall lobby window stays at the garden end. Over the pickup
+  // portal the exterior reads as a continuous stone spandrel from C1.
+  wall(door+.018,89.06,.29,12.91,drive,2.98,4.62,stone)
+  for(let j=0;j<9;j++) for(let i=0;i<13;i++){
+    box(door+.18,3.245+j*.51,83.1+i*.99,.036,.504,.984,
+      [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
+  }
+  wall(door+.016,93.21,.32,4.37,drive,0,3,stone)
+  wall(door+.016,84.27,.32,3.38,drive,0,3,stone)
   box(door+.027,3.12,88.48,.476,.159,4.86,bronze,metal)
   for(const z of [86.11,90.85]){
     box(door+.095,1.66,z,.228,3.31,.174,drive,stone)

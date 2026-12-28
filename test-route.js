@@ -610,7 +610,7 @@ try {
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[147.72,-7.06,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],
-      ...[...pillars,...pots,[135.9,-26.5],[142,-16],[139,-4.91],[149,-16],[142.04,-4.8]].map(p=>[...p,0]),
+      ...[...pillars,...pots,[135.9,-26.5],[116.91,32],[116.43,41],[134,54.56],[139,-4.91],[149,-16],[142.04,-4.8]].map(p=>[...p,0]),
       ...[[1.6,0],[3.08,3.77],blocks.bin,...blocks.tables.map(s=>[s,9.31]),[-16.34,4.6],[-.63,14.36]].map(a=>[...outside(...a),1]),
       [...upperCourt.lounge,2], [...upperCourt.heart,2], [99.12,-27.25,2], [100.61,-24.59,2],
       ...upperCourt.tables.map(x=>[x,upperCourt.tableZ,2]),
@@ -629,7 +629,7 @@ try {
       if (grounds.allowed(x,z,x-.03,z,false,level)) throw Error('Walked through fixture or void '+[x,z,level])
     }
     // The old window, former window seat and old bar are now clear floor.
-    for(const [x,z,level] of [[40.5,140.13,2],[42.18,140.13,2],[44.3,148.54,1],[39,150.52,1]]){
+    for(const [x,z,level] of [[142,-16,0],[123,48.18,0],[40.5,140.13,2],[42.18,140.13,2],[44.3,148.54,1],[39,150.52,1]]){
       if(!grounds.allowed(x,z,x-.03,z,false,level))throw Error('Closed aisle '+[x,z,level])
     }
     // Connect the beach auto-walk endpoint to the north stair and continue

@@ -45,8 +45,10 @@ export function southWing(h){
   wall(m.lobby,-8.26,.18,5.48,sand,-3,7.31,stone)
   wall(94.515,-3.45,7.93,15.1,sand,-2.9,6.94,stone)
   wall((l.outer+l.end)/2,(-11+l.stairStart)/2,l.outer-l.end,11+l.stairStart,sand,-2.9,6.94,stone)
-  wall(99.77,6.4,18.41,4.81,sand,-2.9,6.94,stone)
-  wall(103.74,-.79,10.52,9.58,sand,-2.9,6.94,stone)
+  // Leave G open beneath the shopping gallery. Retain its west pier,
+  // stair enclosure and soffit rather than filling the whole plinth.
+  wall(94.515,6.4,7.93,4.81,sand,-2.9,6.94,stone)
+  wall(103.74,1.61,10.52,14.4,sand,y-.46,.28,stone)
   wall(109,1.61,.16,14.4,slate,-3,y+2.79)
   // G: open only the return beyond the aquarium. Keep the agency upstairs.
   wall(end,-7.28,.16,7.04,chalk,-3,11.51)
