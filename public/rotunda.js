@@ -247,9 +247,9 @@ export function beachCourt(scene, kit, panel, u) {
   for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
   for (const [x, z, y] of [
 
-    [106.73, -16.29, 5.247],
-    [108.73, -21.97, 6.64],
-    [109.71, -20.33, 4.56],
+    [105.27, -18.21, 5.247],
+    [108.73, -19.12, 6.64],
+    [113.71, -18.63, 4.56],
   ]) {
     kit.streetPalm(x, z, y, 0.71, true, base - 0.126, true, 1, true)
   }
@@ -324,6 +324,17 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   for (let i = 0; i < 16; i++) box(130.53, 4.04 + 0.282 * i, -17.565, 1.94, 0.087, 0.124, 0x926951)
   box(130.8, 1.877, -17.72, 1.47, 3.78, 1.36, pearl)
   box(131.568, 1.72, -17.69, 0.067, 3.37, 1.09, 0x284d60)
+  // Blue directory on the pier, against the two open bays.
+  panel(131.611,1.91,-17.69,.85,2.82,PI/2,(c)=>{
+    c.fillStyle='#214050'
+    c.fillRect(0,0,768,768)
+    c.textAlign='center'
+    for(const [j,t] of ['DUSIT','BEACH','•','DUSIT','THANI','↗'].entries()){
+      c.fillStyle=j===5?'#f2d68c':'#f1ece5'
+      c.font='bold 94px sans-serif'
+      c.fillText(t,384,116+104*j)
+    }
+  })
   cyl(131.22, 0.05, -17.73, 0.98, 0.317, 0x978874)
   cyl(131.22,.215,-17.73,.877,.055,0x483629)
   for(let j=0;j<22;j++){
@@ -331,11 +342,15 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     put(ball,131.22+r*cos(a),.34+.08*cos(j),-17.73+r*sin(a),
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
-  for (const x of [111, 115, 119, 123]) {
+  for (const x of [119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
     box(x, 1.93, -17.91, 0.65, 4.17, 0.81, white)
   }
+  // Daylight and planting beyond the short double portal. Keep the
+  // pedestrian strip continuous through the opening to the lobby.
+  box(109.2,-.05,-18.67,12.86,.25,2.75,pearl)
+  box(109.2,.078,-18.67,12.56,.055,2.51,0x594f32)
   for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.

@@ -109,7 +109,7 @@ export const crossing = {
   // frame the narrower opening into the slatted passage (11:04–12).
   radius:1.15, jambL:96.13, jambR:98.24, insidePot:[79.32,95.98],
   pots:[[83.19,95.94],[89.13,95.975],[89.12,98.005]],
-  van:[84.93,89.93], parkedZ:80.97, greenZ:77.14,
+  van:[84.93,89.93], parkedZ:80.59, greenZ:77.14,
   caution:[103.56,86.62]
 }
 // A push from inside needs less lead than approaching the sweep from

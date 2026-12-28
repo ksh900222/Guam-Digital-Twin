@@ -2886,19 +2886,12 @@ export async function gardens(scene, u, kit) {
   if (lite) await nextStage()
   // Staggered roadside palms below the gallery, clear of the bridge glazing.
   world()
-  for (const [z, h] of [
-    [12, 9],
-    [26.8, 7],
-    [32, 8],
-    [43, 9],
-    [59, 7],
-    [65, 8.2],
-    [73, 9.4],
-    [84, 7.2],
-    [91, 8],
+  for (const [x, z, h] of [
+    [86.36,12,9], [91.4,26.8,7], [87.36,32,8], [87.29,44.7,9],
+    [95.86,59,7], [99.31,65,8.2], [99.31,73,9.4],
+    [100.34,84,7.2], [92.78,93.17,8],
   ]) {
-    // Keep the crown outside the return leg of the upper walkway.
-    palm(z === 12 ? 86.36 : z === 91 ? 92.78 : z === 84 ? 100.34 : 99.31, z === 91 ? 93.17 : z, h, 0.64, true, 2.34, true)
+    palm(x, z, h, 0.64, true, 2.34, true)
   }
   // Viewed first along, then across the lane through the timber screens.
   // Keep the outside planting independent of the pool's random stream.

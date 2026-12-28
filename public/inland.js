@@ -388,11 +388,12 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
       building(x + Math.cos(yaw)*cut/2, z - Math.sin(yaw)*cut/2, w-cut, d, h, yaw)
     } else building(x, z, w, d, h, yaw)
   }
-  // Hotel service court and access loop on the narrow strip behind the podium.
-  // C4 sees the row of vehicles from above the open stair. Preserve the
-  // west edge of the low service block and set its eastern fascia back.
-  building(89.2, 33, 9.4, 36, 3.42, 0)
-  building(94, 63, 10, 16, 3.33, -0.08)
+  // Reserve the garden and the G turn beside the screened walk. Do not
+  // fill the two open spaces with generic service buildings.
+  for (const bounds of [[89.2,33,9.4,36,0],[94,63,10,16,-.08]]) {
+    footprints.push(bounds)
+    for(let i=0;i<9;i++) rand()
+  }
   for (let i = 0; i < 62; i++) {
     const x = 300 + rand() * 469,
       z = rand() * 1060 - 590

@@ -6,42 +6,51 @@ export const monument = [125, 105.5]
 // street photograph and the view from the link, not a surveyed bus lane.
 export const gardenEdge = 98.12
 export const gLanding = [68.82, 119.65]
-// Cross sections [station z, pool edge x, shopping wing edge x]. The
-// exposed pink court widens beyond the stair, then narrows under the link.
-// Roof-covered sections are fitted to the two existing ground landings.
+// G runs on the *pool* side of the screened upper walk (04:30 and
+// 11:16–11:30). The van bay below the stair and the three existing
+// supports fix the available spans. The two crossings are interpolated.
+// [station z, garden edge x, building edge x].
 export const courtRows = [
-  [-11.2, 99.1, 111.8],
-  [-9.5, 99.1, 109.9],
-  [-7.2, 99.2, 108.86],
-  [3, 99.6, 108.86],
-  [8.9, 101.4, 108.86],
-  [10.2, 103.7, 110.9],
-  [13, 104.1, 113.7],
-  [21, 104.2, 117.2],
-  [29, 103.6, 119.3],
-  [36, 103.2, 119.8],
-  [44, 103.6, 118.7],
-  [55, 104.5, 116.2],
-  [68, 105, 114.36],
-  [77, 105, 114.16],
-  [84.2, 105, 114.16],
+  [-11.2,99.1,111.8],[-7.2,99.88,108.86],[6,99.88,108.86],
+  [8.9,100.8,108.86],[10.2,103.7,110.9],[13,104.1,113.7],
+  [20.9,104.2,117.2],[23,102.8,118.1],[26,99.7,118.7],
+  [29.5,94,119.3],[31.5,91.4,119.6],
 ]
-export const courtCars = [[116.91,32,0xf1eeea],[116.43,41,0x645e56]]
+export const gardenRows = [
+  [31.5,91.4,101.2],[32,90.9,101.2],[34,89.6,100.9],
+  [37,88.8,100.3],[41,88.9,99.9],[45,89.7,100.2],
+  [49,91.9,100.9],[51,93.4,103],[54,96.2,110.2],
+  [57,99.5,114.3],[60,102.5,115.4],[63,104.6,115.4],
+  [68,105,114.36],[77,105,114.16],[84.2,105,114.16],
+]
+// The second arm is the short parking access, not a second parallel
+// street. Its turn is separated from the G lane by a planted island.
+export const parkingRows = [
+  [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[44,108.6,118.7],
+  [47,111.4,118.4],[50,115.1,118.3],[51.5,118.1,118.2],
+]
+export const courtCars = [[116.91,32,0xf1eeea],[116.43,38.2,0x645e56]]
 // OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
 // The parking spur breaks off inland before the hotel. Its visible length
 // is fitted to the arcade, not a reconstruction of the garage interior.
 export const parkingAxis = x => 47.6 + .58*(x-122)
 export const parkingEnd = 134
-export function inSharedCourt(x, z) {
-  if (z>42 && z<58 && x>116 && x<parkingEnd-.35 && Math.abs(z-parkingAxis(x))<2.78) return true
-  if (x < 99 || x > 120 || z < courtRows[0][0] || z > courtRows.at(-1)[0]) return false
-  if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
-  for (let i = 1; i < courtRows.length; i++) {
-    const [b, left, right] = courtRows[i]
-    if (z > b) continue
-    const [a, l, r] = courtRows[i-1], t = (z-a)/(b-a)
-    return x > l + t*(left-l) + .33 && x < r + t*(right-r) - .33
+function onRibbon(x,z,rows) {
+  if (z<rows[0][0] || z>rows.at(-1)[0]) return false
+  for (let i=1;i<rows.length;i++) {
+    const [b,L,R]=rows[i]
+    if (z>b) continue
+    const [a,l,r]=rows[i-1], t=(z-a)/(b-a)
+    return x>l+t*(L-l)+.33 && x<r+t*(R-r)-.33
   }
+  return false
+}
+export function inSharedCourt(x, z) {
+  if (x < 88 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
+  if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
+  if (x>116 && x<parkingEnd-.35 && Math.abs(z-parkingAxis(x))<2.78) return true
+  return z<=courtRows.at(-1)[0] ? onRibbon(x,z,courtRows) :
+    onRibbon(x,z,gardenRows) || onRibbon(x,z,parkingRows)
 }
 export const approachArea = (x, z) => x >= 81 && x <= 228 && z >= 82 && z < 109.4
 export function approachPass(x, z) {
@@ -198,9 +207,11 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
-  [112,-12.72], [108,-12.61], [106,-11.94], [105,-10.4], [104.6,-7.4],
-  [105,2], [106.9,9.5], [108,13], [109,21], [110,32], [110,45],
-  [109,68], [109,80], [108.6,84.1], [107.1,85.23],
+  [120,-12.72], [112,-12.72], [109,-12.55], [106.5,-11.73], [105,-10.4], [104.6,-7.4],
+  [104.8,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
+  [103,28.45], [98.5,31.2], [95.7,33.6], [94.2,36.6], [93.9,40],
+  [94.6,44.3], [96.2,48.3], [99.3,52.2], [103,55.8], [106.6,59],
+  [108.7,62.4], [109.3,65.4], [109,68], [109,80], [108.6,84.1], [107.1,85.23],
 ]
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,

@@ -175,13 +175,13 @@ export function buildCrossing(halls){
   for(let i=0;i<18;i++)box(mid,.001,77.64+i*1.118,w,.008,.012,0x544e48,stone)
   for(let i=-3;i<=3;i++)box(mid+i*1.112,.001,87,.015,.008,18.71,0x615c53,stone)
   // The green backdrop screens the street behind the parked pair.
-  wall(mid,greenZ,8.59,.23,0x314d31,-.25,6.25)
+  wall(mid,greenZ,8.59,.23,0x314d31,-.25,4.48)
   for(let j=0;j<20;j++){
     const X=mid-3.62+j*.38
-    box(X,2.985,greenZ+.15,.39,6.0,.26,0x476936)
+    box(X,2.09,greenZ+.15,.39,4.27,.26,0x476936)
     for(let k=0;k<26;k++){
       const a=k*2.39+3*j+.83*sin(k*j)
-      part(blade,X+.18*cos(a),.19+k*.226+.091*sin(3*a),greenZ+.36,.29,.69,.57,
+      part(blade,X+.18*cos(a),.13+k*.163+.091*sin(3*a),greenZ+.36,.29,.69,.57,
         [0x1a442c,0x4c713a,0x1b402d,0x30552d][(j+3*k)%4],leaves,a,2.23+.52*sin(a))
     }
   }
@@ -219,7 +219,11 @@ export function buildCrossing(halls){
         i*2.4+phase,.53-i*.148,.22*cos(i*4+phase))
     }
   }
-  wall(mid+4.248,81.04,.29,3.71,drive,0,6.43,stone)
+  wall(mid+4.248,81.04,.29,3.71,drive,0,7.44,stone)
+  for(const x of [door+.17,far-.17]){
+    box(x,3.56,79.72,.39,7.63,.45,cream)
+    box(x,3.56,82.76,.44,7.63,.51,cream)
+  }
   // Raised planting strip and palms with bare stems below the crowns.
   box(far-.531,.16,90.91,1.074,.32,8.94,0x857668,stone)
   box(far-.528,.328,90.91,.955,.022,8.91,0x372d1f)
@@ -228,6 +232,8 @@ export function buildCrossing(halls){
     rod(X,.33+h*.5,Z,.103,h,0x4e4832,wood)
     for(let k=1;k<=9;k++)rod(X,.325+h*k/10,Z,.107,.019,0x8c7758,wood)
     crown(X,h+.33,Z,1.18+.09*sin(i),i*2.48)
+    crown(X-.12,h*.75,Z+.28,.93+.14*sin(i),i*1.87)
+    crown(X-.16,1.16,Z-.26,.79,i*2.36)
   }
   function car(x, z, c, shuttle=false) {
     halls.vehicle(shuttle?2:0,x,z,c)

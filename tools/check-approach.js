@@ -105,6 +105,12 @@ try {
   const results = await p.evaluate(() => window.runTours())
   assert.equal(results.length, approachViews.length + 1)
   assert.equal(results.at(-1)[0], sharedView[0])
+  // G swings out on the garden side while the parking lane stays
+  // inland. Both sides of the load-bearing pier must be traversable.
+  for (const [x,z] of [[94,40],[112,40],[103,28.5],[103,56],[116.43,42]])
+    assert(hotelPass(x,z,0), 'Open driveway '+[x,z])
+  for (const [x,z] of [[103,35.3],[103,49.7],[109,51.8],[116.43,38.2]])
+    assert(!hotelPass(x,z,0), 'Solid court object '+[x,z])
   // The parking spur diverges beyond the two parked cars.
   for (let x = 117; x < 133.6; x += .1)
     assert(hotelPass(x, parkingAxis(x), 0), 'Parking approach ' + x)

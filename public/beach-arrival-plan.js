@@ -51,7 +51,8 @@ export function arrivalPass(x, z, level, px, pz) {
     if (rect(148.27, 154.03, -18.85, -15.29))
       return false
     if (Math.hypot(x - 131.22, z + 17.73) < 1.33) return false
-    return ![111, 115, 119, 123, 127].some((a) => Math.abs(x - a) < 0.67 && Math.abs(z + 17.91) < 0.79)
+    if(x<115.95 && z < -16.98) return false
+    return ![119, 123, 127].some((a) => Math.abs(x - a) < 0.67 && Math.abs(z + 17.91) < 0.79)
   }
   if (x < 133.1 && z < -18.6) return false
   if (x < 136.33) {

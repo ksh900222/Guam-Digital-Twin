@@ -234,11 +234,11 @@ export function pickup(ctx) {
     box(x, -0.106, -11.18, 0.59, 0.013, 0.136, 0xe2caad)
   // Break the shopfront across the vehicle turning throat only.
   box(93.72, 1.876, -11.18, 10.04, 3.79, .23, 0xc6b299, soft)
-  box(121.15, 1.876, -11.18, 18.04, 3.79, .23, 0xc6b299, soft)
+  box(124.1, 1.876, -11.18, 12.14, 3.79, .23, 0xc6b299, soft)
   for (const z of [-21.32, -14.59]) {
-    for (const x of [112.57, 117.62, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
+    for (const x of [118.84, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
   }
-  for (const x of [111, 115, 119, 123, 127]) {
+  for (const x of [119, 123, 127]) {
     box(x, 0.24, -17.91, 0.764, 0.788, 0.903, 0xb5ad91, stone)
     box(x, 0.647, -17.91, 0.78, 0.047, 0.91, bronze, metal)
     box(x, 1.689, -17.45, 0.115, 0.592, 0.074, 0xffdfa7, light)
@@ -258,7 +258,7 @@ export function pickup(ctx) {
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
   for (let i = 0; i < 11; i++) {
-    if (i >= 2 && i <= 6) continue
+    if (i >= 2 && i <= 8) continue
     const x = 91.06 + 3.51 * i
     box(x, 1.7, -11.339, 3.34, 2.85, 0.099, i % 3 === 2 ? walnut : 0x4e5554, metal)
     for (let side of [-1, 1]) {
@@ -306,7 +306,6 @@ export function pickup(ctx) {
   sign(ctx, 100.92, 2.224, -12.79, 2.45, 0.445, PI / 2, 'DUSIT BEACH', 'LOBBY   ↑')
   sign(ctx, 81.928, 2.287, -11.78, 2.47, 0.379, PI / 2, 'Lobby   ↗', 'FRONT DESK')
   sign(ctx, 86.87, 2.361, -11.16, 1.97, 0.31, PI, 'Café', 'LOBBY  2F')
-  sign(ctx, 131.77, 2.964, -12.78, 2.22, 0.41, PI / 2, '↑   Lobby', 'DROP-OFF')
   for (const [x, y] of [
     [131.77, 3.15],
     [100.92, 2.42],
