@@ -2,6 +2,7 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { ramp } from '../public/hyatt-walk.js'
 import { doors, dining } from '../public/hyatt-rooms.js'
 import { at, hyattViews, insideViews, gardenViews } from '../public/hyatt-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
@@ -45,12 +46,17 @@ try {
       then=performance.now()
       return results
     }
-    window.checkInteriors=()=>{
+    window.checkInteriors=async()=>{
       window.fastWalk=true
       for (const [views,index] of [[insideViews,insideStart],[gardenViews,gardenStart]]) for (const [i,view] of views.entries()){
         teleport(index+i)
         keys.add('KeyW')
-        const route=view[7].slice(1).concat(view[7].slice(0,-1).reverse())
+        const points=view[7].slice()
+        if(view[0]==='hyatt-quiet'){
+          const {at}=await import('./hyatt-plan.js')
+          points.push(at(-35.2,-16.32),at(-40.28,-16.32))
+        }
+        const route=points.slice(1).concat(points.slice(0,-1).reverse())
         for(const [a,b] of route){
           let tries=0
           while(Math.hypot(x-a,z-b)>.035){
@@ -177,8 +183,24 @@ try {
       [-24, 9.6 * s, true],
       [-35, 10.6 * s, true],
       [-35, 13 * s, true],
-      [-31, 12 * s, false],
+      [-31, 12 * s, s < 0], // garden landing opens only on the north side
+      [-28, 12 * s, false],
     ]),
+    [-39, -16.32, true],
+    [-39, -17.35, false],
+    [-40.62, -16.32, false],
+    [-7, -14.5, true],
+    [-8.2, -14.5, false],
+    [-30, -16.76, false],
+    [-27.45, -13.33, false],
+    ...ramp
+      .slice(1, -1)
+      .filter((_, i) => i % 4 === 0)
+      .flatMap(([x, z, , nx, nz]) => [
+        [x, z, true],
+        [x + nx, z + nz, false],
+        [x - nx, z - nz, false],
+      ]),
     ...doors.flatMap((x) => [25.9, 26.4, 27, 27.6, 28.2].map((z) => [x, z, true])),
     [46, 27, false],
     [46, 42, false],

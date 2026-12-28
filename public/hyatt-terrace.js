@@ -2,6 +2,9 @@ import * as T from './three.module.min.js'
 import { at } from './hyatt-plan.js'
 import {
   basin,
+  ramp,
+  rampAt,
+  rampHalf,
   court,
   deck,
   fan,
@@ -153,6 +156,124 @@ export function buildCourt(scene, k, stone, blue, surface) {
   }
   origin()
   block(-7.25, lobby - 0.28, 0, 14.5, 0.56, 31, 0xe1cdb5, 0, stone)
+  // Walkway sections share cross edges, including on the inside of a turn.
+  // Keep the top flush with the terrace and court, and close both fascias.
+  const strip = []
+  function vertex(i, offset, y = ramp[i][2]) {
+    const [x, z, , nx, nz] = ramp[i]
+    const [a, b] = at(x + nx * offset, z + nz * offset)
+    return [a, y, b]
+  }
+  function quad(a, b, c, d) {
+    strip.push(...a, ...b, ...c, ...a, ...c, ...d)
+  }
+  const silver = 0xcad0cf
+  for (let i = 0; i < ramp.length; i++) {
+    const [u, v, y, nx, nz] = ramp[i]
+    if (i) quad(vertex(i - 1, -rampHalf), vertex(i - 1, rampHalf), vertex(i, rampHalf), vertex(i, -rampHalf))
+    for (const side of [-1, 1]) {
+      const e = side * rampHalf
+      const x = u + nx * e,
+        z = v + nz * e
+      if (i) {
+        const a = vertex(i - 1, e),
+          b = vertex(i, e),
+          c = vertex(i, e, deck - 0.1),
+          d = vertex(i - 1, e, deck - 0.1)
+        if (side > 0) quad(a, d, c, b)
+        else quad(a, b, c, d)
+        const [q, r, h, dx, dz] = ramp[i - 1]
+        beam(new T.Vector3(q + e * dx, h + 0.91, r + e * dz), new T.Vector3(x, y + 0.91, z), 0.029, silver)
+      }
+      if (i % 2 === 0) {
+        post(x, y - 0.04, z, 0.021, 0.95, silver)
+        post(x, y, z, 0.064, 0.03, bronze)
+      }
+      if (i === 0 || i === ramp.length - 1) continue
+      const j = i + side * 47
+      const w = (1.78 + 0.12 * sin(j)) * side
+      const a = u + w * nx,
+        b = v + w * nz
+      const near = rampAt(a, b)
+      if (near && near.distance < 1.33) continue
+      const base = Math.min(y - 0.09, near?.height ?? y)
+      block(a, (deck + base) / 2 - 0.12, b, 1.24, base - deck + 0.24, 1.23, 0x564935, Math.atan2(nx, nz))
+      plant(a, base - 0.08, b, 0.77, 0.56 + 0.22 * cos(j), j, j % 4 ? 0x487331 : 0x923a35)
+      if (i % 2) {
+        const red = i % 5 === 1
+        plant(
+          a + side * nx * 0.47,
+          base - 0.1,
+          b + side * nz * 0.47,
+          0.91,
+          1.37 + 0.51 * sin(j * 4),
+          j + 0.3,
+          red ? 0x943c2c : 0x547528,
+        )
+        if (red)
+          for (let n = 0; n < 5; n++)
+            bloom(
+              a + 0.31 * sin(n * 4),
+              base + 0.67 + 0.13 * cos(n),
+              b + 0.26 * cos(n * 4),
+              0.075,
+              j + n,
+              0xec5236,
+            )
+      }
+      if (i % 8 === 4) {
+        post(a, base, b, 0.045, 0.69, green)
+        put(pole, a, base + 0.76, b, 0.108, 0.16, 0.108, 0xffecc8, 0, glow)
+        post(a, base + 0.84, b, 0.132, 0.043, green)
+      }
+    }
+  }
+  const pathMesh = new T.BufferGeometry()
+  pathMesh.setAttribute('position', new T.Float32BufferAttribute(strip, 3))
+  pathMesh.computeVertexNormals()
+  const path = new T.Mesh(pathMesh, stone)
+  path.castShadow = path.receiveShadow = true
+  scene.add(path)
+  for (let i = 0; i < 16; i++) {
+    const q = -37.5 - 0.41 * i
+    for (const a of [-1, 1]) {
+      const v = -10.64 + 0.031 * (q + 35) ** 2 + a * 1.24
+      plant(q, court - 0.16, v, 0.57, 0.56 + 0.16 * cos(i), i, 0x3b742c)
+      if (i % 2 === 0)
+        plant(q, court, v + 0.26 * a, 0.57, 1.16 + 0.44 * cos(i), i, i % 6 ? 0x446334 : 0x8b3437)
+    }
+  }
+  // The terrace overlooks the planted bank on both sides of the entrance.
+  for (const [a, b] of [
+    [-14.45, -7 - rampHalf],
+    [-7 + rampHalf, 0],
+  ]) {
+    beam(new T.Vector3(a, lobby + 0.91, -15.5), new T.Vector3(b, lobby + 0.91, -15.5), 0.029, silver)
+    for (let i = 0; i < 5; i++) post(a + ((b - a) * i) / 5, lobby, -15.5, 0.024, 0.91, silver)
+  }
+  rock.slab(
+    [
+      [-27, -12],
+      [-27, -16.85],
+      [-32.4, -16.85],
+      [-32.4, -12],
+    ],
+    deck - 0.04,
+    court,
+  )
+  for (const [a, b, c, d] of [
+    [-27, -16.85, -32.4, -16.85],
+    [-32.4, -16.85, -32.4, -12],
+  ]) {
+    line(a, b, c, d, court + 0.065, 0.16, 0.13, trim)
+    for (let i = 0; i < 5; i++) post(a + ((c - a) * i) / 4, court, b + ((d - b) * i) / 4, 0.024, 0.91, silver)
+    beam(new T.Vector3(a, court + 0.91, b), new T.Vector3(c, court + 0.91, d), 0.029, silver)
+  }
+  for (let i = 0; i < 16; i++) {
+    const q = -27.77 + 0.71 * sin(i * 2.4),
+      v = -12.5 + 0.44 * cos(i * 2.4)
+    plant(q, court, v, 0.5, 0.63 + 0.17 * sin(i), i, i % 3 ? 0x558633 : 0xa0b544)
+  }
   // Fan of low steps beneath the main pool axis. There is a central
   // handrail and a separate side opening at each rounded end.
   const edge = (d) =>
@@ -194,7 +315,14 @@ export function buildCourt(scene, k, stone, blue, surface) {
       const x = sideGate + sideWidth * sign
       cap(x, 12 * side, court, 0.28)
       block(x, deck + 0.68, side * 13.4, 0.23, 1.36, 2.89, wall, 0, undefined, 0.38 * side)
-      const limit = sign === 1 ? -23.32 : lip
+      const cut = sign === 1 && side === -1
+      const limit = cut ? -32.4 : sign === 1 ? -23.32 : lip
+      if (cut) {
+        const start = -29.4,
+          w = -23.32 - start
+        block(start + w / 2, court + 0.29, -11.97, w, 0.58, 0.44, wall)
+        block(start + w / 2, court + 0.61, -11.97, w, 0.11, 0.5, ivory)
+      }
       block((x + limit) / 2, court + 0.29, side * 11.97, abs(x - limit), 0.58, 0.44, wall)
       block((x + limit) / 2, court + 0.61, side * 11.97, abs(x - limit), 0.11, 0.5, ivory)
       const z = side * halfFan
@@ -342,7 +470,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
     }
     for (let j = 0; j < 25; j++) {
       const x = -44.87 + j * 0.84
-      if (abs(x - sideGate) < 2.6) continue
+      if (abs(x - sideGate) < 2.6 || (side < 0 && x > -33.2)) continue
       const z = side * 12.67
       plant(x, deck, z, 1.03, 1.7 + 0.55 * sin(j), j, 0x447431)
     }
@@ -357,7 +485,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
     }
     for (let i = 0; i < 22; i++) {
       const x = -45.2 + i * 1.01
-      if (abs(x - sideGate) < 2.65) continue
+      if (abs(x - sideGate) < 2.65 || (s < 0 && x > -33.2)) continue
       clump(x, court - 0.22, s * 12.11, 1.37, 1.27 + 0.35 * sin(i), i)
       clump(x, deck - 0.08, s * 13.46, 1.77, 2.81 + 0.85 * sin(i * 3.73), i)
     }
@@ -369,7 +497,8 @@ export function buildCourt(scene, k, stone, blue, surface) {
           clump(x, stairHeight(x) - 0.6, s * (v === 7.01 ? 5.82 : 13.23), 2, 3.46 + 0.51 * cos(i * 4), i)
       }
     }
-    for (const x of [-40.25, -29.6]) clump(x, deck, s * (s === 1 ? 18.8 : 15.95), 2.18, 4.6, s * x)
+    for (const x of s < 0 ? [-40.25] : [-40.25, -29.6])
+      clump(x, deck, s * (s === 1 ? 18.8 : 15.95), 2.18, 4.6, s * x)
     for (const x of [-43, -36, -30]) clump(x, deck, s * 27.82, 3.3, 6.5, s * x)
     for (let i = 0; i < 9; i++)
       clump(-31 - 2.61 * i, deck - 0.13, s * (26.5 + sin(i)), 2.82, 4.9 + 1.2 * cos(i * 3.4), i)
@@ -380,10 +509,10 @@ export function buildCourt(scene, k, stone, blue, surface) {
   resortCentre(k)
   // Entry marker, lifebuoy and the small assembly-point blades seen
   // from the northern path in the visitor walk at 02:48–02:54.
-  for (const x of [-27.02, -29.1]) {
-    const z = x === -27.02 ? -8.37 : -11.49
+  for (const x of [-28.43, -36.91]) {
+    const z = x === -28.43 ? -13.4 : -11.49
     post(x, court, z, 0.066, 1.85, bronze)
-    if (x === -27.02) {
+    if (x === -28.43) {
       block(x, court + 0.98, z, 0.108, 1.51, 1.03, 0x523632)
       lettering(k, 'POOL  GUIDELINES', x + 0.059, court + 1.59, z, 0.97, PI / 2, '#5a3829', '#fff4cf')
       for (let i = 0; i < 22; i++)
@@ -405,7 +534,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
   }
   const ring = new T.TorusGeometry(0.363, 0.088, 8, 36)
   for (const [x, y, z] of [
-    [-28.45, court, -11.46],
+    [-27.45, court, -13.33],
     [-52.29, deck, 4.78],
   ]) {
     post(x, y, z, 0.057, 1.34, bronze)
@@ -418,6 +547,24 @@ export function buildCourt(scene, k, stone, blue, surface) {
   frame(0, 0, 0)
   // The tree builders use world coordinates. Keep their root heights on
   // the correct side of each change of level.
+  // Screen the open grade between the ramp and the guest wing.
+  for (let j = 0; j < 17; j++) {
+    const q = -9 - j * 1.02,
+      v = -22.3 - j * 0.21 - 0.36 * sin(j * 2.46)
+    const [x, z] = at(q, v)
+    const y = deck + Math.max(0, 3.45 - j * 0.19)
+    if (j % 3 === 0) palm(x, z, 8.4 + 1.56 * cos(j), 0.85, false, y - 0.84, false, 0.94, false, 1, 1, 0.4)
+    clump(x, y - 0.25, z, 3.25, 4 + sin(j), j)
+    broad(x, y - 0.15, z, 4.31, j)
+  }
+  for (const i of [4, 9, 15, 20, 25, 31, 36, 42]) {
+    const [u, v, h, nx, nz] = ramp[i]
+    const side = i % 3 === 0 ? -1 : 1
+    const [x, z] = at(u + 2.25 * side * nx, v + 2.25 * side * nz)
+    palm(x, z, 7.25 + 1.7 * sin(i), 0.88, false, h - 0.64, false, 0.91, false, 1, 1, 0.32)
+    broad(x, h - 0.16, z, 3.7 + 0.8 * sin(i), i)
+    bush(x, h - 0.25, z, 4.2, i)
+  }
   for (const sign of [-1, 1]) {
     for (const [x, v, h, y] of [
       [-15, 6.37, 9.62, lobby],
@@ -443,6 +590,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
       [-38, 28.3, 9.1, deck],
       [-48, 26, 7.4, deck],
     ]) {
+      if (sign < 0 && u === -30.26) continue
       const [x, z] = at(u, sign * v)
       palm(x, z, h + 0.39 * sign, 0.8, false, y - 0.1, false, 1, true, 1, 1, 0.32)
       solid(u, sign * v, 0.61, 0.61)
@@ -458,7 +606,7 @@ export function buildCourt(scene, k, stone, blue, surface) {
     }
     for (let i = 0; i < 14; i++) {
       const [x, z] = at(-44 + i * 1.44, sign * (13.62 + 0.32 * sin(i)))
-      if (i > 3 && i < 9) continue
+      if ((i > 3 && i < 9) || (sign < 0 && i >= 8)) continue
       bush(x, deck - 0.02, z, 8.4, i)
       if (i % 2) broad(x, deck, z, 3.92, i)
     }

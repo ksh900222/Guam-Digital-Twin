@@ -1,3 +1,4 @@
+import { lookout } from './hyatt-walk.js'
 import { buildCourt } from './hyatt-terrace.js'
 import { waterfallSpray, cascadeFilm, droplets } from './spray.js'
 import { limestone, pavilion } from './hyatt-court.js'
@@ -289,6 +290,50 @@ export function courtyard(scene, u, k) {
     put(pole, 42.26, deck + 0.024, z, 0.105, 0.051, 0.105, 0xacb5bc, 0, rail)
   }
   buildCourt(scene, k, stone, blue, surface)
+  // The fork in the visitor walk (09:15) has an uphill flight beside
+  // the shaded opening. Keep the lagoon open below the rock lintel.
+  const st = lookout
+  k.origin()
+  for (let i = 0; i <= st.steps; i++) {
+    const start = st.start - i * st.tread,
+      end = i === st.steps ? st.end : start - st.tread
+    const rise = st.rise * Math.min(st.steps, i + 1)
+    block((start + end) / 2, deck + rise / 2, st.v, start - end, rise, st.half * 2, 0xb59d88, 0, stone)
+    if (i < st.steps) block(start - 0.036, deck + rise + 0.005, st.v, 0.058, 0.01, st.half * 2, 0xdabfa4)
+  }
+  const h = deck + st.rise * st.steps,
+    top = st.start - st.tread * st.steps
+  const bar = (a, b) => k.beam(new T.Vector3(...a), new T.Vector3(...b), 0.032, 0xc4c2b6)
+  for (const sign of [-1, 1]) {
+    const v = st.v + st.half * sign
+    for (const [x, y] of [
+      [st.start, deck],
+      [top, h],
+      [st.end, h],
+    ])
+      bar([x, y, v], [x, y + 0.94, v])
+    bar([st.start, deck + 0.94, v], [top, h + 0.94, v])
+    bar([top, h + 0.94, v], [st.end, h + 0.94, v])
+  }
+  bar([st.end, h + 0.94, st.v - st.half], [st.end, h + 0.94, st.v + st.half])
+  for (let j = 0; j < 13; j++) {
+    const v = -16.45 - j * 0.56
+    const y = deck + 2.53 + 0.19 * sin(j * 0.64)
+    put(rock, -41.4, y, v, 1.29, 0.56, 0.95, 0x746150, j, weathered)
+    plant(-41.6, y + 0.35, v, 0.96, 1.17 + 0.62 * sin(j * 1.9), j, 0x537833)
+    if (j < 2 || j > 10) {
+      put(rock, -41.86, deck + 0.85, v, 1.15, 1.89, 1.18, 0x87725e, j, weathered)
+      solid(-41.86, v, 1.76, 1.5)
+    }
+  }
+  frame(0, 0, 0)
+  // The return from the small lagoon is screened by a limestone shoulder.
+  for (let i = 0; i < 14; i++) {
+    const q = -36.98 - i * 0.42,
+      v = -13.12 + 0.42 * sin(i * 2.3)
+    const [x, z] = at(q, v)
+    put(rock, x, deck + 0.73, z, 1.06, 1.33 + 0.4 * cos(i * 2.3), 0.92, 0x96816a, i, weathered, 0.31 * sin(i))
+  }
   flush(scene, true)
   // Water jets use the shared scene clock, with a bounded point count.
   const jets = new T.BufferGeometry(),
@@ -567,7 +612,13 @@ export function courtyard(scene, u, k) {
   }
   for (const [i, [x, z]] of clumps.entries()) {
     const [q, v] = local(x, z)
-    if (wet(x, z) || (q > -56 && Math.abs(v) < 20.3) || (q > -68 && Math.abs(v) < 6.6)) continue
+    if (
+      (q > -30 && q < -5 && v > -26 && v < -15) ||
+      wet(x, z) ||
+      (q > -56 && Math.abs(v) < 20.3) ||
+      (q > -68 && Math.abs(v) < 6.6)
+    )
+      continue
     const y = q > 0 ? lobby + 0.25 : deck
     palm(x, z, 8 + 3.7 * (1 + sin(i * 3.83)), 0.98, false, y - 0.16, false, 0.97, false, 1, 1, 0.63)
     solid(q, v, 1.68, 1.68)

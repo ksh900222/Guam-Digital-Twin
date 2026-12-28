@@ -56,7 +56,17 @@ export function stairHeight(u) {
   for (const start of flights) n += Math.max(0, Math.min(8, Math.floor((start - u) / tread) + 1))
   return lobby - upperRise * n
 }
+// Pocket landing next to the parasols. Keep the elevated edge separate
+// from the lower sun deck, including when the visitor approaches from below.
+export function landing(u, v) {
+  return u <= -27 && u >= -32.4 && v <= -11.5 && v >= -16.85
+}
 export function courtyardHeight(u, v) {
+  const h = lookoutHeight(u, v)
+  if (h !== undefined) return h
+  if (landing(u, v)) return court
+  const path = rampAt(u, v)
+  if (path) return path.height
   const a = Math.abs(v)
   if (u >= -14.5) return lobby
   if (u > -23.4) return stairHeight(u)
@@ -93,4 +103,85 @@ export function courtPass(u, v) {
   if ((x < 8.02 && a < 2.83) || (x < 6.1 && a < 5.78)) return false
   if (x < 8.15 && a < 9.7 - 0.057 * x * x) return false
   return true
+}
+
+// Visitor walks _SLoj5Pu-Dg 08:28 and j_HrdQs1rKQ 04:37 show the
+// double handrail, planted bends and the exit beside the small pool.
+// Control points fit between the wing and the fountain, not surveyed.
+const bends = [
+  [
+    [-7, -15.5],
+    [-7, -19],
+    [-10, -21],
+    [-13.5, -19.15],
+  ],
+  [
+    [-13.5, -19.15],
+    [-17, -17.3],
+    [-18.5, -16.9],
+    [-20.5, -20.5],
+  ],
+  [
+    [-20.5, -20.5],
+    [-23.5, -24.1],
+    [-25, -22.3],
+    [-24, -18.8],
+  ],
+  [
+    [-24, -18.8],
+    [-23, -15.3],
+    [-25, -15.4],
+    [-27, -15.4],
+  ],
+]
+export const rampHalf = 1.09
+export const ramp = bends.flatMap(([a, b, c, d], i) =>
+  Array.from({ length: i === bends.length - 1 ? 13 : 12 }, (_, j) => {
+    const t = j / 12,
+      s = 1 - t
+    return a.map((x, k) => x * s ** 3 + 3 * b[k] * t * s * s + 3 * c[k] * t * t * s + d[k] * t ** 3)
+  }),
+)
+let length = 0
+for (const [i, p] of ramp.entries()) {
+  const prev = ramp[Math.max(0, i - 1)],
+    next = ramp[Math.min(i + 1, ramp.length - 1)]
+  length += Math.hypot(p[0] - prev[0], p[1] - prev[1])
+  const yaw =
+    i === 0
+      ? -Math.PI / 2
+      : i === ramp.length - 1
+        ? Math.PI
+        : Math.atan2(next[1] - prev[1], next[0] - prev[0])
+  p.push(length, -Math.sin(yaw), Math.cos(yaw))
+}
+for (const p of ramp) p[2] = lobby + ((court - lobby) * p[2]) / length
+
+// One interpolant for collision, feet, paving and both handrails.
+export function rampAt(u, v) {
+  if ((u > -10 && v > -15.5) || u < -27 || u > -5.5 || v > -12 || v < -24) return
+  let best = 1.45 ** 2,
+    hit
+  for (let i = 1; i < ramp.length; i++) {
+    const [a, b, y] = ramp[i - 1],
+      [x, z, h] = ramp[i]
+    const dx = x - a,
+      dz = z - b
+    const t = Math.max(0, Math.min(1, ((u - a) * dx + (v - b) * dz) / (dx * dx + dz * dz)))
+    const d = (u - a - t * dx) ** 2 + (v - b - t * dz) ** 2
+    if (d < best) {
+      best = d
+      hit = { distance: Math.sqrt(d), height: y + t * (h - y), i }
+    }
+  }
+  return hit
+}
+
+// The stair to the right of the green assembly sign is a side branch.
+// Limit the reconstructed walk to the visible landing above the rocks.
+export const lookout = { start: -36.8, v: -16.32, tread: 0.32, rise: 0.169, steps: 9, end: -40.72, half: 1.1 }
+export function lookoutHeight(u, v) {
+  const s = lookout
+  if (u > s.start || u < s.end || Math.abs(v - s.v) > s.half) return
+  return deck + s.rise * Math.min(s.steps, 1 + Math.floor((s.start - u) / s.tread))
 }
