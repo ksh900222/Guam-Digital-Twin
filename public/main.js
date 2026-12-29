@@ -5,7 +5,7 @@ import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
-import { inPickup, approachArea, approachViews, rampHeight, sharedView, inSharedCourt } from './approach-plan.js'
+import { inPickup, approachArea, approachViews, rampHeight, vehicleView, sharedView, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -179,7 +179,7 @@ const swims = {
   71: site.channelSwim,
   72: site.channelSwim,
 }
-const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews,marataViews,[sharedView])
+const hotelViews = existingViews.concat(hyattViews,avenueViews,arrivalViews,insideViews,gardenViews,shopViews,marataViews,[sharedView,vehicleView])
 const hotelStart = 73
 const hyattStart = hotelStart + existingViews.length
 const avenueStart=hyattStart+hyattViews.length
@@ -221,9 +221,11 @@ const insideStart=arrivalStart+arrivalViews.length
 const gardenStart=insideStart+insideViews.length
 const roadShopStart=gardenStart+gardenViews.length
 const marataStart=roadShopStart+shopViews.length
+const driveStart=hotelStart+hotelViews.indexOf(vehicleView)
 const sharedStart=hotelStart+hotelViews.indexOf(sharedView)
 const tours = {
   [sharedStart]: sharedView[7],
+  [driveStart]: vehicleView[7],
   ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,v[7]])),
   ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,v[7]])),
   ...Object.fromEntries(arrivalViews.map((v,i)=>[arrivalStart+i,v[7]])),
@@ -562,8 +564,28 @@ function aerial(enable) {
   resize()
 }
 $('aerial').onclick = () => aerial(!overhead)
+// Keep the driver looking down the next bend, even across the site-grid seam.
+function driveYaw() {
+  const [X,Z] = survey(x,z)
+  let a=X, b=Z, ahead=6
+  for (const point of route) {
+    const [c,d]=survey(...point)
+    const distance=Math.hypot(c-a,d-b)
+    if (distance>ahead) {
+      a+=(c-a)*ahead/distance
+      b+=(d-b)*ahead/distance
+      break
+    }
+    ahead-=distance
+    a=c
+    b=d
+  }
+  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)
+}
+let driving = false
 function walk(a) {
   if (a) aerial(false)
+  driving = !!a && preset===driveStart
   guide = !!a
   if (a) {
     route = []
@@ -734,7 +756,7 @@ function teleport(i) {
   grounds.detail.visible = i === 49
   if (swims[i]) $('wade').checked = true
 
-  eyeHeight = swims[i] ? 0.46 : i === 36 ? 0.52 : i === 65 ? 1.36 : i===seaPlace ? seaView[8] : railEyes[i-railStart] ?? 1.64
+  eyeHeight = i===driveStart ? 1.33 : swims[i] ? 0.46 : i === 36 ? 0.52 : i === 65 ? 1.36 : i===seaPlace ? seaView[8] : railEyes[i-railStart] ?? 1.64
   if (!specialFov) normalFov = +$('fov').value
   specialFov =
     {
@@ -743,6 +765,7 @@ function teleport(i) {
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
       [sharedStart]: 72,
+      [driveStart]: 61,
       ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,68])),
       ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,69])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),
@@ -1158,11 +1181,14 @@ function render(now) {
     if (auto && route.length) {
       const [a, b] = route[0],
         d = planDistance(x,z,a,b)
-      const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
+      const pace = driving ? 4.2 : (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
       const move = Math.min(1, (pace * seconds) / Math.max(0.00001, d))
       dx = (a - x) * move
       dz = (b - z) * move
-      if (guide) {
+      if (guide && driving) {
+        const turn=driveYaw()-yaw
+        yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,seconds*5)
+      } else if (guide) {
         const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
         const turn = (look ? bearing(x,z,look[0]-x,look[1]-z) : bearing(x,z,dx,dz)) - yaw
         yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
@@ -1257,13 +1283,13 @@ function render(now) {
   const swimming = belowArch || grounds.inPool(x, z)
   if (preset !== 36 && preset !== 65) {
     const waterEye = z>166 ? .52 : inSplash(x, z) ? 1.37 : entryEye(x, z)
-    eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
+    eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : driving || preset===driveStart ? 1.33 : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
   }
   const floor = belowArch ? riverDeck : grounds.height(x, z, level)
   floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
     x,
-    floorY + eyeHeight + (!swimming && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),
+    floorY + eyeHeight + (!swimming && !driving && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),
     z,
   )
   toWorld(camera.position)

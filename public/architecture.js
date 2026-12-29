@@ -282,18 +282,27 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     const tot = stories * h + 2.15
     // The service facade follows the diagonal G driveway. Cut the solid
     // and both roof courses on the same plane, preserving the pool side.
+    const edge=t=>rearNotch ? rearNotch[0]+t*rearNotch[1] : -Infinity
     function course(x,y,z,w,H,d,c){
       if(!rearNotch)return slab(x,y,z,w,H,d,c)
-      const left=x-w/2, right=x+w/2, back=z-d/2, front=z+d/2
-      const edge=t=>rearNotch[0]+t*rearNotch[1]
-      const bevel=new T.Shape()
-      bevel.moveTo(left,Math.max(back,edge(left)))
+      const left=x-w/2, back=z-d/2, front=z+d/2
+      let right=x+w/2
+      // A shallow rear wing can end where the driveway plane leaves its front.
+      if(edge(left)>=front)return
+      if(edge(right)>front)right=(front-rearNotch[0])/rearNotch[1]
+      const corners=[[left,Math.max(back,edge(left))]]
       if (edge(left)<back && edge(right)>back)
-        bevel.lineTo((back-rearNotch[0])/rearNotch[1],back)
-      bevel.lineTo(right,Math.max(back,edge(right)))
-      bevel.lineTo(right,front)
-      bevel.lineTo(left,front)
-      bevel.closePath()
+        corners.push([(back-rearNotch[0])/rearNotch[1],back])
+      corners.push([right,Math.max(back,edge(right))])
+      if(front-Math.max(back,edge(right))>1e-6)corners.push([right,front])
+      corners.push([left,front])
+      // Cut geometry is placed vertex by vertex. Short sides follow the
+      // survey seams like the split boxes of the hall it adjoins.
+      const outline=corners.flatMap(([a,b],i)=>{
+        const [c,e]=corners[(i+1)%corners.length], n=Math.max(1,Math.ceil(Math.hypot(c-a,e-b)/2))
+        return Array.from({length:n},(_,j)=>new T.Vector2(a+(c-a)*j/n,b+(e-b)*j/n))
+      })
+      const bevel=new T.Shape(outline)
       const cut=new T.ExtrudeGeometry(bevel,{depth:H,bevelEnabled:false})
       cut.rotateX(PI/2)
       put(cut,0,y+H/2,0,1,1,1,c,0,stucco)
@@ -305,7 +314,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
         [-w / 2, opening[0]],
         [opening[1], w / 2],
       ])
-        if (hi > lo) slab((lo + hi) / 2, y, z, hi - lo, height, depth, color)
+        if (hi > lo) course((lo + hi) / 2, y, z, hi - lo, height, depth, color)
     }
     const hall = stories === 2 && offset === 1
     // Terrace view 03:28. Keep the pool glazing on its datum, but step
@@ -358,13 +367,20 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       for (let j = 0; j < 7; j++) {
         const x = (j - 3) * 8.7
         if (x-4.28 < start+gap) continue
+        // Keep roof planting and plant units behind the angled G facade.
+        if (edge(x+4.28) > -8.84) continue
+        const unit=Math.max(-10.11,edge(x+3.95)+1.8)
         slab(x, tot + 0.506, -5.71, 8.56, 0.046, 6.25, 0x607343)
         for (const k of [-1, 1]) {
-          block(x + 2.08 * k, tot + 0.89, -10.11, 3.73, 0.78, 3.16, 0xd1cfc2)
-          put(pole, x + 2.08 * k, tot + 1.29, -10.11, 1.26, 0.05, 1.26, 0x626563)
+          block(x + 2.08 * k, tot + 0.89, unit, 3.73, 0.78, 3.16, 0xd1cfc2)
+          put(pole, x + 2.08 * k, tot + 1.29, unit,1.26, 0.05, 1.26, 0x626563)
         }
       }
-      for (const z of [-12.05, -8.39]) block(gap / 2, tot + 0.62, z, width + 0.2 - gap, 0.23, 0.28, 0xd2cdc1)
+      for (const z of [-12.05, -8.39]) {
+        const left=gap/2-(width+.2-gap)/2
+        const right=Math.min(left+width+.2-gap,rearNotch ? (z-.2-rearNotch[0])/rearNotch[1] : Infinity)
+        block((left+right)/2, tot + 0.62, z, right-left, 0.23, 0.28, 0xd2cdc1)
+      }
     }
     if (!arcade) rail(gap / 2, tot + 0.5, offset + 1, width - gap, 0, Math.ceil(width / 1.54), 1.2)
     for (let i = -width * 0.5 + 2 + gap; i < width * 0.5 - 1; i += 4.4) {
@@ -693,9 +709,12 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     const pose = face(65, 43, -PI / 2)
     // One-storey service wing steps down behind the water garden.
     pose(-17.6)
-    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1])
-    pose(26)
-    podium(21.2, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [-8.05,.73])
+    // The rear face starts at the existing corner of the walkable hall and
+    // draws away from the straight right-hand kerb of the G drive. Lawn
+    // widens from 1 to 4 m between them (09:56–10:00, setback estimated).
+    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1], [-19.35,.45])
+    pose(24.2)
+    podium(17.6, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [-2.25,.256])
     pose()
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)

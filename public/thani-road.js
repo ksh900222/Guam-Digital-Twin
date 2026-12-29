@@ -2,7 +2,7 @@ import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { stopPier, cones, courtRows, gardenRows, pickupRows, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { stopPier, cones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -742,10 +742,11 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     }
   }
   edge(courtRows,1,-11.2,31.5)
-  edge(gardenRows,1,31.5,58)
-  edge(gardenRows,1,58.05,84.2)
-  edge(pickupRows,1,58,100.8)
-  edge(pickupRows,2,58,100.8)
+  // The two fork rows are 5 cm apart. Start each island kerb after them.
+  edge(gardenRows,1,31.5,40)
+  edge(gardenRows,1,40.05,84.2)
+  edge(pickupRows,1,40,100.8)
+  edge(pickupRows,2,40,100.8)
   edge(courtRows,2,-7.2,31.5)
   edge(gardenRows,2,31.5,46)
   edge(gardenRows,2,54,84.2)
@@ -758,21 +759,27 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   block(111.6,-.42,20,18.9,.75,23,0x7e7946)
   block(120.87,-.51,41.1,5.53,.92,36,0x6d753f)
   for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-19.52+.17*sin(j),5,j)
-  for (let j=0;j<21;j++) {
-    const z=22+2.58*j
-    if((z>35 && z<40) || z>45)continue
-    broad(84.37+.72*cos(j),0,z,1.48+.59*sin(j),j)
-    bush(84.7+.55*sin(j),0,z+.36,7.9,j)
+  // 09:56–10:00. The right side of the G drive is open lawn with separate
+  // trees. The lawn fills the strip released by the hotel service wing.
+  block(74,-.375,54,20,.62,54,0x759249)
+  // Clear width from the kerb to the angled hotel wall in architecture.js.
+  const lawn=z=>Math.min(3.5,1.5+.1*(z-30))
+  for (let j=0;j<19;j++) {
+    const z=28+2.6*j, x=gardenKerb(z)
+    if(z>42 && j%3!==1)broad(x-1.6+.2*cos(j),0,z,.92+.2*sin(j),j)
+    plant(x-.72,.02,z,.5,.34+.08*sin(j),j,0x76952a)
   }
-  for (const [x,z,h] of [[84.2,42,4.65],
+  for (const [x,z,h] of [
+    ...[[43,5.6],[57,6.4],[69,5.9]].map(([z,h])=>[gardenKerb(z)-lawn(z)*.45,z,h]),
     [90.7,68,7.2],[87.45,74,6.5],[84.4,79,5.3],
     [117,18,6.4],[120.8,32,6.1],[117.9,55,7.3]]) {
     palm(x,z,h,.73,false,-.38,true,1,false,1,1,.2)
     for(let j=0;j<4;j++) broad(x+.6*cos(j*2),0,z+.71*sin(j*2),1.59,j)
   }
   // ENrdGG_cBxw 03:26–03:32. Low lawn outside the bend, an
-  // inset footpath and clipped planting, then a taller boundary.
-  for(const [a,b,x,X] of [[13,21,89,85.7],[21,31,85.7,85.26],[31,45,85.26,86.38]]){
+  // inset footpath and clipped planting. The path stops where the hotel
+  // corner meets the verge; it must not run into the straight G drive.
+  for(const [a,b,x,X] of [[13,21,89.6,84.9]]){
     line(x,a,X,b,-.04,.085,1.04,0xbeb497)
     for(let i=0;i<b-a;i++){
       const z=a+i, u=x+(X-x)*i/(b-a)
@@ -798,39 +805,20 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     block(99.44,1.98,z,.38,4.14,.43,0x493936)
     block(99.44,.21,z,.49,.42,.56,0xb29b83)
   }
-  // Low border, dense foliage spilling over the pool wall.
-  for(let i=0;i<33;i++){
-    const z=22+.89*i
-    plant(84.82,.04,z,1.03,1.62+.32*sin(i),i,0x587929)
-    plant(84.66,2.17,z,1.17,1.27+.42*cos(i),i*.61,i%2?0x587533:0x3f692b)
-    if(i%3===0)bush(84.32,2.41,z,7.8,i)
-    if(i%2===0) {
-      plant(82.73,2.39,z,1.85,1.7+.4*sin(i),i,0x466324)
-      bush(82.54,2.43,z,9.1,i)
-    }
-  }
-  // The canopy above the garden wall is layered, lower along the
-  // sightline to the sign, tall on the pool side of the path.
-  for(let i=0;i<11;i++){
-    const z=23+i*2.44, h=3.3+.61*sin(i*2)
-    post(83.72,h/2,z,.084,h,bronze)
-    for(let j=0;j<3;j++){
-      const x=83.78+cos(j*2.1)*.72
-      broad(x,h-.31,z+.72*sin(j*2.1),2.04,j)
-      bush(x,h-.21,z,7.5,j)
-    }
+  // Foundation planting against the angled hotel wall, behind the lawn.
+  for(let i=0;i<34;i++){
+    const z=28+.89*i, x=gardenKerb(z)-lawn(z)+.4
+    plant(x,.02,z,.72,.95+.22*sin(i),i,i%2?0x587929:0x3f692b)
+    if(i%4===0)bush(x-.1,.02,z,4.2,i)
   }
   // The outer flank of the island is visible from the pool gate as
   // well as the drop-off lane. Keep the lawn clear of the turning line.
   block(81.8,-.36,78.55,17.5,.62,18.12,0x708544)
-  for (const [z,,x] of pickupRows.slice(4,11)) {
+  // Start behind the narrow nose so that no leaf overhangs either lane.
+  for (const [z,,x] of pickupRows) {
+    if(z<52 || z>80)continue
     for(let k=0;k<3;k++) broad(x+1.21+k*.84,0,z+.31*sin(k),1.03+.4*k,k)
     bush(x+1.06,0,z+.35,4.1,z)
-  }
-  // Follow the new kerb rather than the former straight hedge line.
-  for(const [z,x] of pickupRows.slice(3,9)){
-    bush(x-.76,0,z,2.4,z)
-    broad(x-.83,0,z-.25,.8,z)
   }
   // Low planting and dark mullions along the road-facing side of the
   // actual walk. No second detached screen running beside the first one.
@@ -976,19 +964,6 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     bush(94.51,.21,z,2.5,j)
     if(j%3===1)broad(94.49,.21,z,.81,j)
   }
-  // Pool enclosure and the narrow opening in the tan return seen at
-  // 04:30. Keep the clearance between fence and kerb as a grass verge.
-  block(86.25,-.11,37,5.5,.19,32,0x658041)
-  for (const [a,b] of [[25,35.7],[39.5,47]]) {
-    line(85.45,a,85.45,b,1.28,2.89,.34,0xb19369)
-    line(85.45,a,85.45,b,2.73,.12,.46,0xddc79b)
-    for(let j=0;j<(b-a)/.9;j++)bush(85.77,0,a+j*.9,7.5,j)
-  }
-  for(const z of [35.7,39.5])block(85.45,1.42,z,.68,3,.67,0xb2946c)
-  for(let j=0;j<=18;j++)post(85.51,.62,35.99+j*.18,.025,1.24,0x9c9e95)
-  for(const h of [.14,1.17])block(85.51,h,37.6,.12,.101,3.32,0xa4a398)
-  for(const z of [35.94,37.59,39.24])block(85.51,.64,z,.098,1.24,.098,0x999891)
-  block(86.51,.006,37.6,2.11,.034,3.17,0xbca48a)
   // Continuous service wing on the inland side, recessed windows and a
   // timber screen turning with the bridge above the south end.
   for (const [a,b,x,X] of [[8.82,29,112.7,122.5],[29,44,122.5,121.9],[44,77.2,121.9,116.7]]) {

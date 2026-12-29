@@ -32,7 +32,7 @@ console.log('Screenshots', dir)
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import {survey} from './public/site-grid.js'
-import {feederHeight, sharedView, pickupRows} from './public/approach-plan.js'
+import {feederHeight, sharedView, vehicleView, pickupRows} from './public/approach-plan.js'
 import {roadside} from './public/boulevard-plan.js'
 import {outside} from './public/street-plan.js'
 
@@ -263,8 +263,13 @@ try {
       assert(!v.inWater && Math.hypot(v.x-x,v.z-z,v.height-streetHeight(x,z)) < .01,key)
       continue
     }
-    const marataStart = placeCount - 1 - marataViews.length
+    const marataStart = placeCount - 2 - marataViews.length
     if (i === placeCount - 1) {
+      const v = await read()
+      assert(!v.inWater && Math.hypot(v.x-vehicleView[2], v.z-vehicleView[3]) < .01, vehicleView[0])
+      continue
+    }
+    if (i === placeCount - 2) {
       const v = await read()
       assert(Math.hypot(v.x-sharedView[2], v.z-sharedView[3], v.height-4.26) < .01, sharedView[0])
       continue

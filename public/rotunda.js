@@ -390,7 +390,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   // inset wheels preserve the sightline under the link from the kerb.
   for (const [x, z, a, c] of [
     [151.16, -17.13, -0.227, 0xeae7e3],
-    [127.63, -21.47, -0.067, 0x20232a],
+    [127.63, -21.47, -0.067, 0xe2ac32],
     [121.54, -21.27, 0.08, 0xc8c4b9],
   ]) {
     car(x>140?1:0,x,-.088,z,a+PI/2,c)

@@ -665,7 +665,8 @@ export function advanceFloor(x, z, level, px, pz) {
   if (z < 27 && x <= 59.55) return 0
   return level
 }
-const pickupSector = (x,z) => x>59.5 && x<=76 && z>=58 && z<=100.8
+// The straight G drive crosses x=76 at z=52, before the canopy sector.
+const pickupSector = (x,z) => x<=76 && (x>59.5 && z>=58 && z<=100.8 || x>72 && z>=50 && z<58)
 export const indoor = (x, z, level=0) =>
   (!level && pickupSector(x,z)) || inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
   (level===2 && z>108.6) ||
@@ -1969,8 +1970,7 @@ export const hotelViews = [
 // arrow keys releases the guide without changing the route.
 export function hotelLook(x, z, level, dx, dz, destination) {
   if (!level && destination===gLanding) {
-    // Look through the curve, then hold the bridge ahead until alighting.
-    if (x<97 && z>38 && z<57) return [93.4-6*ratio(z,45,57),z+14,.01]
+    // Look along the straight drive, then through the turn at the canopy.
     if (z<88 || x>89) return null
     if (x<69 && z<103.4 && z>91) {
       const t=ratio(z,95,102)

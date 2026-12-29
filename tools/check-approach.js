@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 import { rotunda } from '../public/rotunda-plan.js'
 import { offset, localOffset, survey, planDistance } from '../public/site-grid.js'
 import { hotelPass, hotelHeight, crossing, drivePoint, well } from '../public/hotel-route.js'
-import { approachViews, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
+import { approachViews, vehicleView, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 // Compare like landmarks. Way 831548022 ends on the upper landing.
 // The G door below it and the indoor escalator are distinct endpoints.
 const hub = [rotunda.x,rotunda.z]
-const corner = sharedView[7][10]
+// Use the exit from the covered bend, not a waypoint index.
+const corner = sharedView[7].find(([,z]) => z >= -3.4)
 const landing = drivePoint(crossing.door,crossing.axis)
 for(const [a,b,observed] of [[hub,corner,45.35],[corner,landing,63.09],[hub,landing,93.61]]){
   assert(Math.abs(planDistance(...a,...b)-observed)<3, 'Hotel registration '+[a,b])
@@ -64,8 +65,8 @@ try {
       `
     window.runTours=()=>{
       const results=[]
-      for(const [i,view] of [...approachViews,sharedView].entries()){
-        teleport(view===sharedView?sharedStart:approachStart+i)
+      for(const [i,view] of [...approachViews,vehicleView,sharedView].entries()){
+        teleport(view===vehicleView ? driveStart : view===sharedView ? sharedStart : approachStart+i)
         const [key,,a,b,,,,points]=view
         const [X,Z]=points.at(-1)
         const start=state()
@@ -82,6 +83,25 @@ try {
       }
       then=performance.now()
       return results
+    }
+    // Offset the camera path in world metres. A local x shift alone can
+    // miss the edge of the lane where the two hotel grids merge.
+    window.driveClearance=()=>{
+      const path=vehicleView[7]
+      for(let i=1;i<path.length;i++){
+        const [a,b]=path[i-1], [c,d]=path[i]
+        const [A,B]=survey(a,b), [C,D]=survey(c,d)
+        const length=Math.hypot(C-A,D-B)
+        const n=Math.ceil(length*10)
+        for(let j=0;j<=n;j++){
+          const [X,Z]=survey(a+(c-a)*j/n,b+(d-b)*j/n)
+          for(const side of [-1.05,0,1.05]){
+            const u=X+side*(D-B)/length,v=Z-side*(C-A)/length
+            const t=localOffset(u,v),x=u-deltaX*t,z=v-deltaZ*t
+            if(!grounds.allowed(x,z,x,z,false,0))throw Error('Vehicle blocked '+[i,x,z,side])
+          }
+        }
+      }
     }
     window.traceCourt=()=>{
       teleport(sharedStart)
@@ -125,8 +145,10 @@ try {
     [true, false, true, true, false, true, true, false],
   )
   assert.equal(await p.locator('button').filter({ hasText: '코끼리 조형물' }).count(), 1)
+  await p.evaluate(() => window.driveClearance())
   const results = await p.evaluate(() => window.runTours())
-  assert.equal(results.length, approachViews.length + 1)
+  assert.equal(results.length, approachViews.length + 2)
+  assert.equal(results.at(-2)[0], vehicleView[0])
   assert.equal(results.at(-1)[0], sharedView[0])
   // G swings out on the garden side while the parking lane stays
   // inland. Both sides of the load-bearing pier must be traversable.

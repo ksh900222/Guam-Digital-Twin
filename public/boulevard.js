@@ -249,7 +249,7 @@ export function boulevard(ctx) {
   ]) {
     const l = roadside(a),
       r = roadside(b)
-    slope(162.5, 181.6, a, b, l - 0.16, r - 0.16, 0x585656, ctx.road.asphalt)
+    slope(a === 7 ? 162.44 : 162.5, 181.6, a, b, l - 0.16, r - 0.16, 0x585656, ctx.road.asphalt)
     slope(162.5, 181.6, a, b, l - 0.43, r - 0.43, 0x75635a, matte, 1.28)
     slope(157.54, 162.49, a, b, l - 0.277, r - 0.277, 0x615046, matte, 1.6)
     slope(181.6, 187.4, a, b, l, r, white, ctx.road.paving)

@@ -15,39 +15,55 @@ export const gLanding = [68.82, 119.65]
 // [station z, garden edge x, building edge x].
 export const courtRows = [
   [-11.2,95.1,114.8],[-7.2,95.1,114.8],[-5.7,95.1,108.86],[5,95.1,108.86],
-  [7,95.1,108.86],[8.9,94.47,108.86],[9.6,93.9,110.1],
-  [12,90.72,113.5],[16,88.51,115.76],[20,87.37,117.2],
-  [24,86.88,118.3],[28,86.81,119.1],[31.5,86.91,119.6],
+  [7,95.1,108.86],[8.9,94.47,108.86],[9.6,94.1,110.1],
+  [12,92.93,113.5],[16,90.28,115.76],[20,87.25,117.2],
+  [24,85.85,118.3],[28,84.46,119.1],[31.5,83.25,119.6],
 ]
+// The left kerb leaves the G drive at fork and turns back around the
+// front of the elephant island. Before it, both drives share one apron.
+const fork = 40, nose = 88.1
 export const gardenRows = [
-  [31.5,86.91,101.2],[34,87.05,100.7],[39,87.52,100.4],[44,88,100.3],
-  [46,88,100.3],[52,85.1,100.3],[53.6,84.56,100.3],[54,84.5,115.4],
-  [56,84.45,116.5],[58,84.4,116.5],[58.05,monument[0],116.5],[59,98.6,116.5],
+  [31.5,83.25,101.2],[34,82.38,100.7],[37,81.33,100.5],[fork,80.28,100.4],
+  [fork+.05,nose,100.4],[44,88.3,100.3],[46,88.5,100.3],[50,89.3,100.3],
+  [52,90.3,100.3],[53.6,91.4,100.3],[54,91.8,115.4],
+  [56,93.6,116.5],[58,95.1,116.5],[59,98.6,116.5],
   [60,99.6,116.5],[62,100.7,116.4],[65,102.2,116],[68,104.6,115],
   [74,105,114.3],[77,105,114.16],[84.2,105,114.16],
 ]
-// Relax Guam TV idfv0b7lGV0, 09:53–10:13. The drop-off drive passes
-// seaward of the elephant island. Distances are fitted to the existing
-// podium and G doorway. The inner fork still serves the STOP pier.
+// Relax Guam TV idfv0b7lGV0, 09:53–10:13. From the link the drop-off
+// drive runs straight past the seaward side of the elephant, then bends
+// left under the canopy. In world metres its right kerb is one line from
+// (88,53.3) to (60.6,90), with the left kerb about 7 m away. The bearing
+// follows the OSM way; the offset is fitted to the existing G doorway.
+// The inner fork still serves the STOP pier.
 export const pickupRows = [
   // Cross sections are oblique after site placement. Check the perpendicular
   // distance on the finished mesh, not the local difference between x values.
-  [58,84.4,monument[0]],[59,82.2,92.2],[60,81.1,91.1],[62,79.5,90],
-  [65,77.3,89.5],[70,73.6,87],[75,70,84],[80,65.96,80],
-  [82,63.52,78.1],[84,61.83,75.9],[86,60.94,72.1],[88,60.46,68.3],
+  [fork,80.28,nose],[44,78.89,86.6],[48,77.49,85.2],[52,76.1,83.8],
+  [56,74.7,82.4],[60,73.31,81],[64,71.91,79.6],[68,70.52,78.2],
+  [72,69.12,76.8],[75,68.05,75.7],[77.4,66.9,74.9],[80,65.2,73.9],
+  [82,63.3,73.2],[84,61.7,71.6],[86,60.94,70.2],[88,60.46,67.9],
   [90,60.3,67.28],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
   [99,60.2,67.7],[100.8,60.2,68.8],
 ]
+// Right-hand kerb at a station, for planting and walls set back from it.
+export function gardenKerb(z) {
+  const rows = z<gardenRows[0][0] ? courtRows : z<fork ? gardenRows : pickupRows
+  const i = Math.max(1, rows.findIndex(row => row[0]>=z))
+  const [a,l] = rows[i-1], [b,L] = rows[i]
+  return l+(L-l)*(z-a)/(b-a)
+}
 export const inPickup = (x,z) => x>=60.2 && x<=monument[0] && onRibbon(x,z,pickupRows)
 // The two parked cars occupy a side bay. The signed parking throat is
 // visible from the garden lane before turning at the elephant (05:12–14).
 export const parkingRows = [
   [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[41,108.6,118.7],
 ]
-// One taxi under the return. Two cars separated by five plan units
-// overlapped once this wing was registered to the satellite image.
-const taxi = [99.87,22.73]
-export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56],[...taxi,0xe2ac32]]
+// One car under the return. Two cars separated by five plan units
+// overlapped once this wing was registered to the satellite image. The
+// yellow taxi waits on the right below the link (09:44–09:51), not here.
+const waiting = [99.87,22.73]
+export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56],[...waiting,0xb9bdc0]]
 // Vehicles stay rigid even where the two paving grids meet.
 export const shuttle = [119.7,88.21]
 function parked(x,z,[a,b],w,d) {
@@ -71,7 +87,7 @@ function onRibbon(x,z,rows) {
 }
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
-  if (x < 84 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
+  if (x < 80 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   // Stair stringers and the planted return.
   if (z>=10.86 && z<=20.8 && x>=101.67 && x<=105.3) return false
@@ -231,17 +247,16 @@ const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
   [120,-15.18], [115,-14.75], [111,-13.92], [107.5,-11.95], [104.9,-9.55], [102.72,-6.69],
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
-  // outside the screened link. The taxi recess stays on the left.
-  [100.8,-3.4],[99.1,.4],[97.86,4.25],[97.12,8],[96.37,10.1],
-  [95.25,12.54],[93.82,15.58],[92.49,18.67],[91.55,21.8],[91.08,26],
-  [90.84,30],[90.76,34],[90.52,38],[90.56,42],
+  // outside the screened link. These points are straight in world metres;
+  // the bends between them belong to the change of survey offset.
+  [100.8,-3.4],[98.99,1.92],[96.68,9],[94.58,13.86],[92.73,17.01],
+  [89.43,22.25],[84.65,36.49],
 ]
-// Exit on foot from the moving lane toward the G door, without a
-// reverse turn in front of the shuttle or a second pass under the link.
+// One left bend remains, under the canopy. Exit on foot from the moving
+// lane toward the G door without a reverse turn in front of the shuttle.
 const pickupWalk = [
-  [90.36,45],[89.8,48],[88.56,51],[87.48,54],[86.62,57],[85.62,60],
-  [84.2,63],[82.15,66],[79.25,70],[76.3,74],[73.35,78],[70.2,81.8],
-  [66.7,84.96],[64.38,87.82],[63.55,90.5],[63.31,93.5],[63.36,96],
+  [80.04,50.07],[76.22,61.77],[73.4,70.27],[70.79,77.47],
+  [67.99,84.54],[65.6,87.7],[64.2,90],[63.55,92.5],[63.31,94.5],[63.36,96],
   [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],
   [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
@@ -249,9 +264,22 @@ export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),
 ]
-const signStart = through.length + 1
+// Driver's view, 09:34–10:08. South-west along Route 14 with the rotunda
+// on the right, right turn between it and the grill, under the link and
+// on to the G canopy. The Route 14 lane position is estimated.
+const canopy = pickupWalk.findIndex(([,z]) => z>103)
+const driveIn = [
+  [166.7,-62],[166.6,-48],[166.4,-36],[166,-28],[164.9,-22.5],[162.6,-18.2],
+  [159,-15.4],[154.5,-14],[148,-13.6],[141,-14.8],[134.2,-15.55],[127,-15.4],
+  ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
+]
+export const vehicleView = [
+  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 3.13, .02, 0, driveIn,
+]
+// Start where the elephant is about 23 m ahead, left of the open lawn.
+const signStart = through.length - 3
 approachViews.splice(1, 0, [
-  'thani-sign', '두짓타니 · 코끼리 조형물', ...sharedView[7][signStart], 2.93, .036, 0,
+  'thani-sign', '두짓타니 · 코끼리 조형물', ...sharedView[7][signStart], 3.39, .036, 0,
   sharedView[7].slice(signStart),
 ])
 approachViews.push([

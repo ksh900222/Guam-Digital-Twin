@@ -81,8 +81,9 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   world()
   for (const [x, z, h] of [
     [60.11, 80.76, 6.86],
-    [66.96, 78.58, 5.47],
-    [63.1, 82.7, 6.28],
+    // Both trunks stay on the lawn, clear of the straight G drive.
+    [64.45, 78.58, 5.47],
+    [61.4, 82.4, 6.28],
   ])
     streetPalm(x, z, h, 0.78, true, D, true)
   for (let i = 0; i < 8; i++) clump(67.98, D + 0.17, 88.34 + i * 0.69, 0.684, 0.65 + 0.16 * cos(i))
