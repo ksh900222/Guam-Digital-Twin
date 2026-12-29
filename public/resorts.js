@@ -1,3 +1,4 @@
+import { placePart } from './site-placement.js'
 import { loadExteriors } from './exteriors.js'
 import {traffic} from './traffic.js'
 import { route14 } from './route14.js'
@@ -102,19 +103,24 @@ function readPart(id, out) {
 function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, roll = 0, grade) {
   if (skipVerge) return
   const q = angle instanceof T.Quaternion ? angle : rotation.setFromEuler(angles.set(tilt, angle, roll, 'YXZ'))
-  let a = batches.get(geo)
-  if (!a) batches.set(geo, (a = new Map()))
-  if (!a.has(mat)) a.set(mat, [])
   const matrix = placement.compose(origin.set(x, y, z), q, extent.set(w, h, d))
   // Sloping road slabs share vertical end planes even on changing grades.
   if(grade) {
     matrix.elements[8] += grade[0]
     matrix.elements[9] += grade[1]
   }
+  matrix.premultiply(parent)
+  placePart(geo,matrix,mat,(shape,part)=>stage(shape,part,mat,color),towerShift)
+}
+let towerShift
+function stage(geo,matrix,mat,color) {
+  let a = batches.get(geo)
+  if (!a) batches.set(geo, (a = new Map()))
+  if (!a.has(mat)) a.set(mat, [])
   const id = used++
   if (id === pages.length * pageSize) pages.push(new Float64Array(pageSize * stride))
   const data = page(id), start = offset(id)
-  matrix.premultiply(parent).toArray(data, start)
+  matrix.toArray(data, start)
   tint.setRGB(1, 1, 1).set(color).toArray(data, start + 16)
   a.get(mat).push(id)
 }
@@ -1093,7 +1099,7 @@ export async function resorts(scene, u) {
   ])
 
   await inland(scene, { block, put, frame, flush, cliff, trees })
-  architecture({ put, block, box, pole, ball, frame, matte, flush }, scene, u)
+  architecture({ tower: t => {towerShift=t}, put, block, box, pole, ball, frame, matte, flush }, scene, u)
   const vegetationSeed = seed
   // The two white wings turn towards the play court in the aerial
   // reference. Preserve the coastal setbacks, vary the frontage angle.

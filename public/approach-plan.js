@@ -1,3 +1,4 @@
+import { offset, deltaX, deltaZ } from './site-grid.js'
 // Metres relative to the G landing. The overhead link, not the canopy
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
@@ -41,7 +42,13 @@ export const inPickup = (x,z) => x>=60.2 && x<=93.5 && onRibbon(x,z,pickupRows)
 export const parkingRows = [
   [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[41,108.6,118.7],
 ]
-export const courtCars = [[116.91,32,0xf1eeea],[116.43,38.2,0x645e56],[98.55,37.5,0xfaf8f4]]
+export const courtCars = [[113.1,34.5,0xf1eeea],[116.65,35.5,0x645e56],[98.86,40.21,0xfaf8f4]]
+// Vehicles stay rigid even where the two paving grids meet.
+export const shuttle = [119.7,88.21]
+function parked(x,z,[a,b],w,d) {
+  const t=offset(x,z)-offset(a,b)
+  return Math.abs(x-a+t*deltaX)<w && Math.abs(z-b+t*deltaZ)<d
+}
 export const cones = [36,38.6,41.4,44]
 // OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
 // The bend inside the covered section is interpolated.
@@ -60,7 +67,7 @@ function onRibbon(x,z,rows) {
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 84 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
-  if (courtCars.some(([a,b]) => Math.abs(x-a)<1.39 && Math.abs(z-b)<2.85)) return false
+  if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
   if (Math.abs(z-stopPier[1])<1.13 && x>stopPier[0]-1.43 && x<stopPier[0]+2.53) return false
   if (Math.abs(x-96.8)<.5 && cones.some(b=>Math.abs(z-b)<.5)) return false
@@ -70,7 +77,7 @@ export function inSharedCourt(x, z) {
 }
 export const approachArea = (x, z) => x >= 81 && x <= 228 && z >= 82 && z < 109.4
 export function approachPass(x, z) {
-  if (Math.abs(x - 119.7) < 2.79 && Math.abs(z - 87.09) < 1.34) return false
+  if (parked(x,z,shuttle,2.79,1.24)) return false
   if (Math.abs(x - 147.15) < 0.36 && Math.abs(z - 86.1) < 1.55) return false
   if (x < 87.9) return z > 101.26 && z < 108.68
   if (x >= 162) return x <= 226 && Math.abs(z - feeder(x)) < 5.37
@@ -113,7 +120,7 @@ const viaGate = [[116.5, 94.81], [111, 96.3], ...back.slice(5)]
 const around = [
   [107, 89.6],
   [112, 88.2],
-  [119, 89.12],
+  [116, 91.46], [119, 91.82],
   [129, 94.21],
   [134, 100.24],
   [136.45, 104.14],
@@ -214,8 +221,8 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
-  [120,-12.72], [112,-12.72], [109,-12.55], [106.5,-11.73], [105,-10.4], [104.6,-7.4],
-  [104.8,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
+  [120,-12.72], [112,-12.72], [106,-12.72], [103.45,-12.36], [102.3,-11.82], [101.58,-10.64],
+  [101.55,-7.4], [103.7,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
   [103,28.45],[98.5,31.2],[95.7,33.6],[93.4,36.6],[93,41],
 ]
 // Exit on foot from the moving lane toward the G door, without a
@@ -246,7 +253,7 @@ approachViews.push([
   sidewalk.concat(
     [
       [159, 90.41], [148, 90.1], [144, 87.97], [133, 87.97],
-      [130.14, 87.46], [129.27, 86.93], [127.65, 85.36], [107.1, 85.23],
+      [130.14, 87.46], [129.27, 86.93], [127.65, 85.36], [123.4, 84.98], [116.1, 84.98], [107.1, 85.23],
       [105.82, 86.75], [104.13, 89.03], [102.16, 89.6],
       [100.61, 91.16], [100.12, 94.09], [99.42, 96.2],
     ],

@@ -1,3 +1,4 @@
+import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
 import { RoomBatch } from './room-batch.js'
 import { mobileDetail } from './mobile-detail.js'
 import { indexInstances, instancePass } from './instance-visibility.js'
@@ -217,7 +218,7 @@ export function regions(scene, renderer, u, grounds) {
     fullBuffers = renderer.shadowMap.enabled !== false && (renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion)
     shadowVersion = u.shadowVersion
     const p = camera.position,
-      { x, y, z } = p
+      y=p.y, t=localOffset(p.x,p.z), x=p.x-t*deltaX, z=p.z-t*deltaZ
     camera.updateMatrixWorld()
     camera.getWorldDirection(front)
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
@@ -225,7 +226,8 @@ export function regions(scene, renderer, u, grounds) {
     // Follow the route polyline, including the turn after the next waypoint.
     aim.copy(p)
     let budget = 19
-    for (const [X, Z] of route) {
+    for (const [a,b] of route) {
+      const [X,Z]=survey(a,b)
       const d = Math.hypot(X - aim.x, Z - aim.z)
       aim.lerp(probe.set(X, y, Z), Math.min(1, budget / Math.max(0.001, d)))
       budget -= d
@@ -301,7 +303,7 @@ export function regions(scene, renderer, u, grounds) {
       // roof are never responsible for the outside silhouette.
       const limit = r.room ? (r.tiny ? 44 : 96) : mesh.userData.span < 0.28 ? 72 : r.tiny ? 113 : Infinity
       r.sleep = d > limit + (r.sleep ? 0 : 9)
-      const cross = r.room && ((thani && box.max.z < 90) || (beach && box.min.z > 45))
+      const cross = r.room && ((thani && box.max.z < 58) || (beach && box.min.z > 66))
       const screened = hyattGarden && box.max.z < 146 && box.max.y < 15 &&
         box.min.x > 8 && (d > 67 || r.room)
       mesh.visible = !r.sleep && !cross && !screened
@@ -370,7 +372,7 @@ export function regions(scene, renderer, u, grounds) {
         blocked =
           z + (box.max.z - z) * t < 108.2 || z + (box.min.z - z) * t > 146.8 || y + (box.max.y - y) * t < 3.9
       }
-      if (!blocked && thani && box.min.x > 57.5 && box.max.z < 95 && box.max.x < 99 && z > 115) blocked = true
+      if (!blocked && thani && box.min.x > 57.5 && box.max.z < 64 && box.max.x < 99 && z > 115) blocked = true
       if (!blocked && gallery && box.max.x < 101 && box.max.y < 8 && z > 27 && z < 71) {
         const t = (x - 101.5) / (x - box.max.x)
         blocked = y + (box.max.y - y) * t < 9.1

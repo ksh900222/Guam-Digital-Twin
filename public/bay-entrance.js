@@ -1,3 +1,4 @@
+import { toWorld } from './site-grid.js'
 import * as T from './three.module.min.js'
 import {southLink as g, baySwing, mall, checkin} from './hotel-route.js'
 
@@ -63,7 +64,7 @@ function doorPair({box,rod,second:y,wood,metal,glass},scene,flush){
     flush(leaf,false)
     leaf.userData.bayLeaf=k
     scene.add(leaf)
-    leaves.push([leaf,k,new T.Vector3(x+k*r,0,z)])
+    leaves.push([leaf,k,toWorld(new T.Vector3(x+k*r,0,z))])
   }
   return ({x,y,z})=>{
     for(const [leaf,k,pivot] of leaves){

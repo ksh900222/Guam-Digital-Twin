@@ -1,3 +1,4 @@
+import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
 import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
@@ -563,7 +564,7 @@ function walk(a) {
       if ((path === site.wallLane) === grounds.detail.visible)
         for (let i = 0; i < path.length - 1; i++) {
           let [a, b] = path[i],
-            d = Math.hypot(a - x, b - z)
+            d = planDistance(x,z,a,b)
           if (d < best) {
             route = path.slice(i + 1)
             best = d
@@ -818,12 +819,13 @@ function teleport(i) {
   $('fov').value = specialFov || normalFov
   resize()
   x = i < 6 ? coast(z) + d : d
+  yaw = bearing(x,z,-Math.sin(yaw),-Math.cos(yaw))
   safeX = x
   safeZ = z
   floorY = grounds.height(x, z, level)
   blockedTime = hintUntil = 0
   updatePassage()
-  sky.advance(0, z, true,x)
+  sky.advance(0, survey(x,z)[1], true,survey(x,z)[0])
 }
 const landmarks = {
   ...Object.fromEntries(hotelViews.map(([key], i) => [key, hotelStart + i])),
@@ -1079,6 +1081,7 @@ export function state() {
   return {
     x,
     z,
+    site: survey(x,z),
     yaw,
     pitch,
     auto,
@@ -1129,6 +1132,12 @@ function render(now) {
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
+    if (!auto && (dx || dz)) {
+      const t=offset(x,z)
+      const diff=t-localOffset(x+deltaX*t+dx,z+deltaZ*t+dz)
+      dx+=deltaX*diff
+      dz+=deltaZ*diff
+    }
     // If switched off while in a pool, let the walker reach the bank.
     const wading = $('wade').checked || belowArch || grounds.inPool(x, z)
     // Only enter the lower passage from water. A deck walker cannot
@@ -1140,14 +1149,14 @@ function render(now) {
     }
     if (auto && route.length) {
       const [a, b] = route[0],
-        d = Math.hypot(a - x, b - z)
+        d = planDistance(x,z,a,b)
       const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
       const move = Math.min(1, (pace * seconds) / Math.max(0.00001, d))
       dx = (a - x) * move
       dz = (b - z) * move
       if (guide) {
         const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
-        const turn = (look ? Math.atan2(x - look[0], z - look[1]) : Math.atan2(-dx, -dz)) - yaw
+        const turn = (look ? bearing(x,z,look[0]-x,look[1]-z) : bearing(x,z,dx,dz)) - yaw
         yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
         pitch +=
           ((look
@@ -1207,9 +1216,9 @@ function render(now) {
       belowArch = underArch(x,z) && (belowArch || grounds.inPool(lastX,lastZ))
       level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
     }
-    requested += Math.hypot(dx, dz)
+    requested += planDistance(x,z,x-dx,z-dz)
   }
-  const stride = Math.hypot(x - oldX, z - oldZ)
+  const stride = planDistance(oldX,oldZ,x,z)
   if (stride > 0.0001) {
     leaveView()
     if (free.checked && grounds.allowed(x, z, x, z, true, level)) {
@@ -1249,6 +1258,7 @@ function render(now) {
     floorY + eyeHeight + (!swimming && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),
     z,
   )
+  toWorld(camera.position)
   if (preset === 38 || preset === 39) camera.position.set(59, 68, 120)
   if (preset === 41) camera.position.set(53, 83, 136)
   if (preset === 56) camera.position.set(67.76, 65.61, 101.31)
@@ -1257,7 +1267,7 @@ function render(now) {
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
-  sky.advance(elapsed, z, false, camera.position.x)
+  sky.advance(elapsed, camera.position.z, false, camera.position.x)
   if (sound)
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *

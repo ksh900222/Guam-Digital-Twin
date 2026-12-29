@@ -153,7 +153,7 @@ function surfaces(u) {
   return { stucco, door: pane('door'), bay: pane('bay'), lobby: pane('lobby') }
 }
 
-export function architecture({ put, block, pole, ball, frame, matte, flush }, scene, u) {
+export function architecture({ tower, put, block, pole, ball, frame, matte, flush }, scene, u) {
   const { stucco, door, bay, lobby } = surfaces(u)
   const fixture = new T.MeshBasicMaterial()
   fixture.onBeforeCompile = (s) => {
@@ -406,6 +406,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     slab(38.3,11.51,13,12.4,.61,22,light)
     // Join the skew podium to the orthogonal public wings. Keep the
     // exterior cap separate from the indoor ceiling and its light field.
+    tower(null)
     frame(0,0,0)
     slab(63.9,8.73,-27.93,36.2,5.46,11.04,sand)
     slab(63.9,11.49,-19.23,36.38,1.01,28.64,edge)
@@ -424,6 +425,7 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     slab(107.54,15.75,-30.58,.18,.46,20.68,light)
     for(const z of [-40.90,-20.28])slab(104.3,15.75,z,6.5,.46,.17,light)
     // End wall turned toward the bay.
+    tower([9,6])
     pose(-43, 0, -PI / 2)
     const end = [
       [-2.51, 0],
@@ -689,7 +691,11 @@ export function architecture({ put, block, pole, ball, frame, matte, flush }, sc
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)
   }
+  // North-up roof traces put the high-rise centres about 170 m apart.
+  // Register the two high-rises independently of their low entrance wings.
+  tower([9,6])
   beach()
+  tower(null)
   thani()
   terrace()
   glazedWing()

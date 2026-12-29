@@ -958,11 +958,11 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
   // Recess the parking throat under the screen. Offset the paving
   // along z at each end, flush with the open vehicle court.
   const entry=116, end=parkingEnd
-  const spur = new T.PlaneGeometry(1,1)
+  const spur = new T.PlaneGeometry(1,1,24,8)
   spur.rotateX(-pi/2)
   const vertices = spur.attributes.position
   for(let i=0;i<vertices.count;i++){
-    const x=vertices.getX(i)<0 ? entry : end
+    const x=entry+(end-entry)*(vertices.getX(i)+.5)
     vertices.setXYZ(i,x-125,0,parkingAxis(x)-50+vertices.getZ(i)*7.55)
   }
   put(spur,125,-.004,50,1,1,1,0x9d9388,0,paving)

@@ -1,3 +1,4 @@
+import { roomGrid, localOffset, deltaX, deltaZ } from './site-grid.js'
 import { lite, safe } from './render-profile.js'
 import { roomTiles, readRoomTile } from './room-tiles.js'
 import {ocean,loungeFootprints} from './ocean-plan.js'
@@ -93,6 +94,7 @@ export function interiorFinish(u, type, floor, rise) {
     s.fragmentShader =
       vary +
       `
+      ${roomGrid}
       uniform float dusk; uniform highp sampler3D emitters;
       ${lite ? readRoomTile : ''}
       #ifdef PAVING
@@ -109,7 +111,7 @@ export function interiorFinish(u, type, floor, rise) {
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      vec3 n=normalize(roomN), p=roomPos;
+      vec3 n=normalize(roomN), p=roomPos; p.xz=roomGrid(p.xz);
       float h=p.y-${floor.toFixed(3)};
       float level=step(${(rise - 0.08).toFixed(3)},h)+step(${(rise * 2 - 0.08).toFixed(3)},h);
       h-=level*${rise.toFixed(3)};
@@ -145,7 +147,7 @@ export function interiorFinish(u, type, floor, rise) {
       if(layer==2.||layer==1.)at+=vec3(46.,0.,-40.);
       vec4 flux=${lite ? 'fluxAt(at)' : '(texture(emitters,(at+.5)/vec3(176.,42.,352.))*255.-vec4(128.,128.,128.,0.))/60.'};
       float spot=max(0.,dot(n,flux.xyz))+.22*flux.w;
-      vec3 R=reflect(normalize(p-cameraPosition),n);
+      vec3 R=reflect(normalize(roomPos-cameraPosition),n);
       float dayLight=1.-dusk;
       // Extents of the actual sea-facing bays, pond doors and vehicle court.
       float terraceX=mix(${fan.hinge},${fan.turnX},clamp((p.z-${fan.side})/(${fan.returnEnd}-${fan.side}),0.,1.));
@@ -827,7 +829,7 @@ export function interiorFinish(u, type, floor, rise) {
           // bays. Bars and jambs remain tied to the wall as the viewer turns.
           if(p.y>8.62 && p.y<11.81 && p.x>101.24 && p.x<106.02 && p.z>-.06 && p.z<2.25){
             vec3 front=normalize(vec3(p.x-106.,0.,p.z-6.2));
-            vec3 ray=reflect(normalize(p-cameraPosition),front);
+            vec3 ray=reflect(normalize(roomPos-cameraPosition),front);
             vec3 hit=p+ray*((-5.58-p.z)/min(-.002,ray.z));
             float dx=min(abs(hit.x-100.22),abs(hit.x-104.26));
             float dh=hit.y-8.59;
@@ -835,7 +837,7 @@ export function interiorFinish(u, type, floor, rise) {
             float pane=smoothstep(.0,.05,min(1.216-dx,min(dh-.35,3.04-dh)))
                       *smoothstep(.018,.05,abs(dx-.46))*smoothstep(.018,.048,bar)
                       *smoothstep(.08,.3,-ray.z);
-            float sheen=pow(1.-abs(dot(front,normalize(p-cameraPosition))),3.);
+            float sheen=pow(1.-abs(dot(front,normalize(roomPos-cameraPosition))),3.);
             outgoingLight=vec3(.023,.054,.064)+vec3(.89,1.36,1.85)*dayLight*pane
                           +spot*.21*vec3(.98,.88,.67);
             diffuseColor.a=.187+.34*sheen+.17*dayLight*pane;
@@ -1098,7 +1100,7 @@ export function interiorFinish(u, type, floor, rise) {
           outgoingLight*=mix(vec3(1.),vec3(.82,.62,.53),shadow*dayLight);
         }
         if(abs(floorPlane-p.y)<.06 && n.y>.98){
-          vec4 q=floorVP*vec4(p,1.);
+          vec4 q=floorVP*vec4(roomPos,1.);
           vec2 st=.5+.5*q.xy/max(.01,q.w);
           float blur=spaWood?3.04:hall?2.02:beach?.29:level>1.5?1.72:.72;
           if(oceanRoom)blur=.21+.28*marble(p.xz*1.83);
@@ -1300,8 +1302,9 @@ function floorShadows(objects, base, rise) {
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m)
       bounds.copy(o.geometry.boundingBox).applyMatrix4(m)
-      const x = m.elements[12],
-        z = m.elements[14]
+      const t = localOffset(m.elements[12], m.elements[14])
+      const x = m.elements[12] - t*deltaX,
+        z = m.elements[14] - t*deltaZ
       const west = z < 27
       const n = west ? 3 : Math.round((bounds.min.y - base) / rise)
       if (n < 0 || n > 3 || (!west && n === 3)) continue
@@ -1358,7 +1361,8 @@ export function floorReflections(scene, objects, floor, base, rise, u) {
   let last = -1,
     lastSun
   return (renderer, camera) => {
-    const { x, y, z } = camera.position
+    const { x:X, y, z:Z } = camera.position
+    const shift=localOffset(X,Z), x=X-deltaX*shift, z=Z-deltaZ*shift
     height.value = -100
     if (
       (x < (z<= -4.95?45.8:z<12?52.45:56.86) && !(x>31.9&&z>134.4&&z<157.6&&y>8.55)) ||

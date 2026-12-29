@@ -854,11 +854,33 @@ try {
     })
     const ray = new T.Raycaster()
     ray.layers.enableAll()
-    function distance(from, to) {
-      const v = to.clone().sub(from)
-      ray.far = v.length()
-      ray.set(from, v.normalize())
-      return ray.intersectObjects(solids, false)[0]?.distance ?? Infinity
+    const {toWorld,localOffset,deltaX,deltaZ} = await import('./site-grid.js')
+    // Cast against the built scene, then measure the hit in the same
+    // local floor plan as the dimension and clearance assertions.
+    function cast(ray,from,to){
+      const origin=toWorld(from.clone()),v=toWorld(to.clone()).sub(origin)
+      ray.far=v.length()
+      ray.set(origin,v.normalize())
+    }
+    function planPoint(hit){
+      const {x,y,z}=hit.point, t=localOffset(x,z)
+      return new T.Vector3(x-t*deltaX,y,z-t*deltaZ)
+    }
+    function distance(from,to){
+      cast(ray,from,to)
+      const hit=ray.intersectObjects(solids,false)[0]
+      return hit ? from.distanceTo(planPoint(hit)) : Infinity
+    }
+    // A walk follows the floor-plan polyline through each change of
+    // survey slope. Sightline checks above/below still use straight rays.
+    function walkBlocked(start,end){
+      const a=toWorld(start.clone()),b=toWorld(end.clone())
+      for(const t of [.25,.5,.75]){
+        const sample=start.clone().lerp(end,t)
+        if(toWorld(sample.clone()).distanceTo(a.clone().lerp(b,t))>.01)
+          return walkBlocked(start,sample) || walkBlocked(sample,end)
+      }
+      return isFinite(distance(start,end))
     }
     const {spaPlan:hall,spaDeck:lift}=await import('./spa-plan.js')
     const baseY=grounds.height(hall.x,136.65,0)
@@ -1005,7 +1027,7 @@ try {
         const k=leaf.userData.linkLeaf,angle=-k*leaf.rotation.y
         if(Math.abs(angle-(k<0?left:right))>.015)throw Error('Door opening '+[key,k,angle])
         const [px,pz]=drivePoint(spanDoor.door,spanDoor.axis+k*spanDoor.radius)
-        const pivot=new T.Vector3(px,floor,pz)
+        const pivot=toWorld(new T.Vector3(px,floor,pz))
         if(pivot.clone().applyMatrix4(leaf.matrixWorld).distanceTo(pivot)>.001)
           throw Error('Door hinge drift '+key)
       }
@@ -1069,7 +1091,7 @@ try {
       await selectLobby(key)
       for(const leaf of bayLeaves){
         const k=leaf.userData.bayLeaf,angle=-k*leaf.rotation.y
-        const pivot=new T.Vector3(southLink.door+k*southLink.radius,floor,southLink.wall)
+        const pivot=toWorld(new T.Vector3(southLink.door+k*southLink.radius,floor,southLink.wall))
         if(Math.abs(angle-(k<0?left:right))>.02||pivot.clone().applyMatrix4(leaf.matrixWorld).distanceTo(pivot)>.001)
           throw Error('South entrance hinge '+[key,k,angle])
       }
@@ -1113,7 +1135,8 @@ try {
       const panes=new Set()
       const side=x<94?1:-1
       const p=atEye(x+.24*side,z),q=atEye(x-.24*side,z)
-      const ray=new T.Raycaster(p,q.clone().sub(p).normalize(),0,.48)
+      const ray=new T.Raycaster()
+      cast(ray,p,q)
       ray.layers.enableAll()
       window.testScene.traverseVisible(o=>{
         if(!o.isInstancedMesh||!o.material.transparent)return
@@ -1140,7 +1163,8 @@ try {
         const a=t0+(i+.5)*(Math.PI/2-t0)/6
         const dir=new T.Vector3(Math.cos(a),0,Math.sin(a))
         const origin=atEye(cx,cz).addScaledVector(dir,-radius-.11)
-        const ray=new T.Raycaster(origin,dir,0,.22)
+        const ray=new T.Raycaster()
+        cast(ray,origin,origin.clone().addScaledVector(dir,.22))
         ray.layers.enableAll()
         const faces=new Set(ray.intersectObjects(panes,false).map(q=>q.object.id+'/'+q.instanceId))
         if(faces.size!==1)throw Error('Display depth '+[i,faces.size])
@@ -1265,7 +1289,7 @@ try {
           const [x,z]=path[j]
           return new T.Vector3(x,grounds.height(x,z,levels[j])+h,z)
         }
-        if(isFinite(distance(point(i-1),point(i))))throw Error('Gallery or reception obstruction '+[key,i,h])
+        if(walkBlocked(point(i-1),point(i)))throw Error('Gallery or reception obstruction '+[key,i,h])
       }
     }
     // 15:32. At eye height the belt lane looks straight at the curved
@@ -1375,8 +1399,7 @@ try {
     for(const [y,v,expected] of [[9.13,-.39,true],[9.13,-2.1,false],[9.97,.6,true],[9.97,-.6,false]]){
       const pt=u=>{const [x,z]=proaPoint(u,v);return new T.Vector3(x,y,z)}
       const start=pt(1.8)
-      ray.set(start,pt(-1.8).sub(start).normalize())
-      ray.far=3.6
+      cast(ray,start,pt(-1.8))
       const screen=ray.intersectObjects(solids,false)
       if(screen.length!==Number(expected) || screen.some(h=>!h.object.material.transparent||h.object.material.opacity>.7))
         throw Error('Sail orientation or opacity '+[y,v,screen.length])
@@ -1526,11 +1549,10 @@ try {
       const z = bay.piers[2]+bay.pierWidth/2+span*(i+.5)/bay.counts[2]
       // Count instances, not triangles. A second glazing plane behind
       // the mullions is invisible to the opaque obstacle test below.
-      ray.set(lobbyEye(60.68,z),new T.Vector3(-1,0,0))
-      ray.far = 6
+      cast(ray,lobbyEye(60.68,z),lobbyEye(54.68,z))
       const hits = ray.intersectObjects(glazing,false)
       const panes = new Set(hits.map(h=>h.object.id+'-'+h.instanceId))
-      if(panes.size !== 1 || Math.abs(hits[0].point.x-bay.x)>.02)
+      if(panes.size !== 1 || Math.abs(planPoint(hits[0]).x-bay.x)>.02)
         throw Error('Expected one lobby window at '+z+', got '+panes.size)
       for (const d of [-.54,0,.54])
         if(isFinite(through(z+d)))throw Error('Unexpected lobby mullion '+(z+d))

@@ -3,6 +3,7 @@
 import { hotelLoop } from './hotel-loop.js'
 import { motorLanes } from './motor-lanes.js'
 import { textureRoot, lite } from './render-profile.js'
+import { toWorld, bearing } from './site-grid.js'
 import * as T from './three.module.min.js'
 export async function traffic(u, put) {
   const loader = new T.TextureLoader()
@@ -192,13 +193,13 @@ function movingFleet(u, fleet, shadow, shade) {
     for (const l of lanes) {
       if (dt > 0) l.step(dt, now, p)
       for (const a of l.cars) {
-        sphere.center.set(a.x, a.y + 0.87, a.z)
+        toWorld(sphere.center.set(a.x, a.y + 0.87, a.z))
         const distance = p.distanceTo(sphere.center)
         if (distance > range || !frustum.intersectsSphere(sphere)) continue
         const { mesh, scale, state } = cars[a.kind]
         const j = mesh.count++
-        dummy.position.set(a.x, a.y, a.z)
-        dummy.rotation.set(a.pitch, a.yaw, 0, 'YXZ')
+        dummy.position.set(sphere.center.x, a.y, sphere.center.z)
+        dummy.rotation.set(a.pitch, bearing(a.x,a.z,-Math.sin(a.yaw),-Math.cos(a.yaw)), 0, 'YXZ')
         dummy.scale.copy(scale)
         dummy.updateMatrix()
         mesh.setMatrixAt(j, dummy.matrix)

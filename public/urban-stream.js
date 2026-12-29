@@ -1,3 +1,4 @@
+import { toWorld, offset, deltaX, deltaZ } from './site-grid.js'
 // Resident street envelopes own the collision and distant silhouette. This
 // layer only adds detail. A cell is an admission/eviction unit, never a wall.
 import * as T from './three.module.min.js'
@@ -272,7 +273,11 @@ export function streetWorld(scene, u, grounds, stats) {
     }
     return groups.get(id)
   }
-  for (const bay of u.bays) cell(bay.x, bay.z).list.push(bay)
+  for (const bay of u.bays) {
+    const c = cell(bay.x, bay.z)
+    c.list.push(bay)
+    c.bound.expandByPoint(toWorld(probe.set(bay.x, bay.y, bay.z)))
+  }
   // Partition both sidewalks, including the long stretches without shops.
   for (const view of avenueViews.slice(-2)) for (const [x, z] of view[7]) cell(x, z)
   for (const [i, r] of roads.entries()) {
@@ -340,6 +345,21 @@ export function streetWorld(scene, u, grounds, stats) {
     }
     b.stamp = now
     dummy.updateMatrix()
+    const {x,z}=dummy.position
+    // Glass, merchandise and backing share the static facade's basis.
+    // Moving shoppers keep their proportions.
+    const m=dummy.matrix.elements
+    if(x<170 && z<90 && key!=='pack' && key!=='hat' && key!=='shade'){
+      for(const i of [0,8]){
+        const dx=m[i]/2, dz=m[i+2]/2
+        const dt=offset(x+dx,z+dz)-offset(x-dx,z-dz)
+        m[i]+=deltaX*dt
+        m[i+2]+=deltaZ*dt
+      }
+    }
+    const dt=offset(x,z)
+    m[12]+=deltaX*dt
+    m[14]+=deltaZ*dt
     const i = b.m.count++
     b.m.setMatrixAt(i, dummy.matrix)
     if (key !== 'glass' && key !== 'shade') b.m.setColorAt(i, pigment)
@@ -376,7 +396,7 @@ export function streetWorld(scene, u, grounds, stats) {
       log.active++
       const inFrame = frustum.intersectsBox(c.bound)
       for (const b of c.list) {
-        probe.set(b.x, b.y + b.height * 0.5, b.z)
+        toWorld(probe.set(b.x, b.y + b.height * 0.5, b.z))
         const dist = p.distanceTo(probe),
           ahead = aim.distanceTo(probe)
         if (dist > 105) continue
@@ -386,7 +406,7 @@ export function streetWorld(scene, u, grounds, stats) {
         // behind that façade before touching its per-pixel shader.
         if (
           !inFrame ||
-          (p.x - b.x) * Math.sin(b.yaw) + (p.z - b.z) * Math.cos(b.yaw) < -0.04 ||
+          (p.x - probe.x) * Math.sin(b.yaw) + (p.z - probe.z) * Math.cos(b.yaw) < -0.04 ||
           !frustum.intersectsBox(box.set(probe, probe).expandByScalar(b.width * 0.5 + 2))
         ) {
           log.culled++
@@ -401,7 +421,7 @@ export function streetWorld(scene, u, grounds, stats) {
       const station = (a.s + a.speed * now + (a.back ? length : 0)) % (2 * length)
       const s = station < length ? station : 2 * length - station
       a.road.at(s, station >= length, a)
-      probe.set(a.x, a.y + 1, a.z)
+      toWorld(probe.set(a.x, a.y + 1, a.z))
       if (aim.distanceToSquared(probe) < 78 ** 2) use(a.style)
       if (
         p.distanceToSquared(probe) > 62 ** 2 ||

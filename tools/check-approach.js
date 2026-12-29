@@ -2,9 +2,22 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { hotelPass, hotelHeight } from '../public/hotel-route.js'
+import { rotunda } from '../public/rotunda-plan.js'
+import { offset, localOffset, survey, planDistance } from '../public/site-grid.js'
+import { hotelPass, hotelHeight, crossing, drivePoint } from '../public/hotel-route.js'
 import { approachViews, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
+// Compare like landmarks. Way 831548022 ends on the upper landing.
+// The G door below it and the indoor escalator are distinct endpoints.
+const hub = [rotunda.x,rotunda.z]
+const corner = sharedView[7][10]
+const landing = drivePoint(crossing.door,crossing.axis)
+for(const [a,b,observed] of [[hub,corner,45.35],[corner,landing,63.09],[hub,landing,93.61]]){
+  assert(Math.abs(planDistance(...a,...b)-observed)<3, 'Hotel registration '+[a,b])
+}
+for(let z=-117;z<=111;z+=.7) for(let x=48;x<=166;x+=.7){
+  assert(Math.abs(localOffset(...survey(x,z))-offset(x,z))<1e-9, 'Site inverse '+[x,z])
+}
 // The straight auto walk can miss an exposed side edge of the incline.
 // Sample across both directions of travel, including the merge at the foot.
 for (let x = 96; x < 162; x += 0.1) {
@@ -67,8 +80,8 @@ try {
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
       for(const [a,b] of points.slice(1).concat(points.slice(0,-1).reverse())){
         let tries=0
-        while(Math.hypot(x-a,z-b)>.036){
-          yaw=Math.atan2(x-a,z-b)
+        while(planDistance(x,z,a,b)>.036){
+          yaw=bearing(x,z,a-x,b-z)
           render(then+34)
           if(level || ++tries>700)throw Error('Ground crossing blocked '+[x,z,level,a,b])
         }
@@ -76,7 +89,7 @@ try {
       window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
       window.fastWalk=false
       then=performance.now()
-      return Math.hypot(x-points[0][0], z-points[0][1])
+      return planDistance(x,z,...points[0])
     }
     window.read=state
     window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)

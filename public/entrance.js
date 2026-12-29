@@ -1,3 +1,4 @@
+import { localOffset, deltaX, deltaZ } from './site-grid.js'
 import { printedMap, nextStage } from './mobile-detail.js'
 import { lite } from './render-profile.js'
 import {oceanLounge} from './ocean-lounge.js'
@@ -1497,9 +1498,14 @@ export async function entrance(scene, u, kit) {
   const polish = floorReflections(scene, scene.children.slice(first), floor, base, rise, u)
   const updateStreet=street(scene,kit,panel,u)
   const updateCourt=beachCourt(scene,kit,panel,u)
+  const visitor = new T.Vector3()
   return (renderer, camera) => {
-    updateStreet(camera.position)
-    updateCourt(camera.position)
+    const t=localOffset(camera.position.x,camera.position.z)
+    visitor.copy(camera.position)
+    visitor.x-=deltaX*t
+    visitor.z-=deltaZ*t
+    updateStreet(visitor)
+    updateCourt(visitor)
     const { x, y, z } = camera.position
     // Pivot outside, with approach clearance for the complete swing.
     // Use distance to the clear opening rather than its centre. Off-axis
@@ -1512,9 +1518,9 @@ export async function entrance(scene, u, kit) {
       leaf.rotation.y = side * angle
       leaf.position.copy(hinge).applyQuaternion(leaf.quaternion).negate().add(hinge)
     }
-    updateTerrace(camera.position)
-    updateLinkDoor(camera.position)
-    updateBay(camera.position)
+    updateTerrace(visitor)
+    updateLinkDoor(visitor)
+    updateBay(visitor)
     reflectShell(renderer,camera)
     polish(renderer, camera)
   }

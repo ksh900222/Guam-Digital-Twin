@@ -1,3 +1,4 @@
+import { shuttle } from './approach-plan.js'
 import { travelPrint } from './travel-print.js'
 import * as T from './three.module.min.js'
 import { driveFrame,drivePoint,gallery, well, crossing, screens, bendX, bendNodes, southLink } from './hotel-route.js'
@@ -253,7 +254,7 @@ export function buildCrossing(halls){
 
   // Same shuttle family at the sheltered curb, plus a car close to
   // the facade on the upper loop, clear of the through lane.
-  halls.frame(119.7,0,87.09,-pi/2)
+  halls.frame(shuttle[0],0,shuttle[1],-pi/2)
   car(0,0,0xf5f3e7,true)
   halls.frame(99.21,second,130.44,-.371)
   car(0,0,0xf7f3ed)
