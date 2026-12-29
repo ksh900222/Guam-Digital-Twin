@@ -89,6 +89,7 @@ export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 80 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
+  if (x>110.74 && x<118 && z< -8.94) return false // exterior stair behind the kerb
   // Stair stringers and the planted return.
   if (z>=10.86 && z<=20.8 && x>=101.67 && x<=105.3) return false
   if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false
@@ -270,8 +271,8 @@ export const sharedView = [
 const canopy = pickupWalk.findIndex(([,z]) => z>103)
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
-  [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.24,-22.5],[162.32,-18.2],
-  [159,-15.4],[154.5,-14],[148,-13.6],[141,-14.8],[134.2,-15.55],[127,-15.4],
+  [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
+  [159.2,-17.91],[154.5,-16.74],[148,-16.1],[141,-15.86],[134.2,-15.71],[127,-15.55],
   ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
 ]
 export const vehicleView = [

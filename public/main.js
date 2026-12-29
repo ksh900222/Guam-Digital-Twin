@@ -567,7 +567,7 @@ $('aerial').onclick = () => aerial(!overhead)
 // Keep the driver looking down the next bend, even across the site-grid seam.
 function driveYaw() {
   const [X,Z] = survey(x,z)
-  let a=X, b=Z, ahead=6
+  let a=X, b=Z, ahead=6+2*T.MathUtils.smoothstep(x,150,159)
   for (const point of route) {
     const [c,d]=survey(...point)
     const distance=Math.hypot(c-a,d-b)
@@ -580,7 +580,10 @@ function driveYaw() {
     a=c
     b=d
   }
-  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)
+  // The view opens onto the right-hand taxi bay before following the
+  // left bend. Blend over both ends so there is no jump at a waypoint.
+  const taxiLook=.157*T.MathUtils.smoothstep(x,117,128)*(1-T.MathUtils.smoothstep(x,138,152))
+  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-taxiLook
 }
 let driving = false
 function walk(a) {
@@ -765,7 +768,7 @@ function teleport(i) {
       ...Object.fromEntries(insideViews.map((v,i)=>[insideStart+i,68])),
       ...Object.fromEntries(gardenViews.map((v,i)=>[gardenStart+i,66])),
       [sharedStart]: 72,
-      [driveStart]: 61,
+      [driveStart]: 50,
       ...Object.fromEntries(marataViews.map((v,i)=>[marataStart+i,68])),
       ...Object.fromEntries(shopViews.map((v,i)=>[roadShopStart+i,69])),
       ...Object.fromEntries(avenueViews.map((v,i)=>[avenueStart+i,72])),

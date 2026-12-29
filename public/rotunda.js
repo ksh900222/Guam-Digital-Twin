@@ -81,7 +81,7 @@ export function beachCourt(scene, kit, panel, u) {
      float open=step(0.,h)*(1.-smoothstep(3.8,4.,h));
      vec3 env=facadeLight(reflected,1.)*vec3(.87,1.25,1.68);
      vec3 reveal=mix(vec3(.055,.054,.048),vec3(.67,.62,.52),column)*(.88-.81*skyDark);
-     if(length(rel)<7.1)env=mix(reveal,env,open*(1.-column));
+     if(length(rel)<7.1 && dot(incoming.xz,rel)>0.)env=mix(reveal,env,open*(1.-column));
      float rim=pow(1.-abs(dot(incoming,reflected-incoming))*.5,3.);
      outgoingLight=outgoingLight*.27+env*(.74+rim*.34);
      diffuseColor.a=.43+rim*.24;
@@ -240,6 +240,7 @@ export function beachCourt(scene, kit, panel, u) {
   pickup(context)
   gallery(context)
   driveway(context,kit.car,u.night)
+  exitGallery(context)
   boulevard(context)
   frontage(context)
   southWalk(scene,kit,context,base)
@@ -305,7 +306,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(130.8,-19.13)})));`,
       )
   }
-  box(133, -0.31, -16.84, 57, 0.396, 14.68, 0xc39480, concrete)
+  box(133, -0.31, -16.84, 57, 0.396, 14.68, 0xb7a597, concrete)
   box(142.47, -0.106, -22.27, 17.35, 0.201, 7.15, 0xb98169)
   box(149.99, -0.151, -29.21, 4.62, 0.284, 13.62, 0xb1755d)
   box(142, -0.165, -31.35, 11.95, 0.302, 7.72, 0xb57862)
@@ -332,12 +333,13 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     box(x - 4.37, h + 0.03, z, 9.06, 0.52, d, 0xdab594,soffit)
     box(x - 4.37, 8.504, z, 9.17, 0.36, d, white)
     box(x - 5.02, 6.33, z, 7.82, 4.06, d, white)
-    box(x - 0.895, 6.317, z, 0.202, 2.301, d - 0.81, 0x243b4e,panes)
+    box(x - 0.895, 6.317, z, 0.202, 2.301, d - 0.81, 0x7296ab,panes)
+    for (const y of [5.04,7.56])box(x-.864,y,z,.38,.26,d-.25,pearl)
     for (let j = -2; j <= 2; j++) box(x - 0.782, 6.31, z + j * 0.982, 0.066, 2.4, 0.064, bronze, metal)
     for (let j = 0; j <= 12; j++) box(x, 6.21, a + (d * j) / 12, 0.135, 5.39, 0.107, wood)
     for (let i = 0; i < 27; i++) {
       const y = i < 7 ? 3.67 + i * 0.108 : i < 21 ? 4.46 + (i - 7) * 0.228 : 7.79 + (i - 21) * 0.162
-      box(x + 0.061, y, z, 0.116, i < 7 ? 0.069 : 0.089, d + 0.076, i % 3 ? wood : 0x805849)
+      box(x + 0.061, y, z, 0.116, i < 7 ? 0.05 : 0.068, d + 0.076, i % 3 ? 0x79604e : 0xa08a74)
     }
     // Twin downlight rows continue across both bays (16:49).
     for (const side of [-1,1]) for (let i=0;i<6;i++) {
@@ -346,13 +348,14 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       cyl(u,bottom-.015,v,.139,.035,bronze)
       lamp(u,bottom-.038,v,.099)
     }
-    if(a===-24)box(x - 4.37, h / 2 - 0.11, a, 8.03, h, 0.78, 0x988462)
-    else box(127,h/2-.11,-19.3,.69,h,.81,white)
+    if(a!==-24)box(127,h/2-.11,-19.3,.69,h,.81,0x303237)
     if(a===-24)box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
   }
+  // The upper screen changes direction above the directory.
+  for (let j=0;j<19;j++)box(130.58,4.485+j*.219,-19.15,1.96,.07,.108,0x826956)
   // The central support is an island shared between the spans.
   box(130.48, 6.3, -19.13, 2.12, 4.78, 0.18, wood)
-  for (let i = 0; i < 16; i++) box(130.53, 4.04 + 0.282 * i, -18.975, 1.94, 0.087, 0.124, 0x926951)
+
   box(130.8, 1.877, -19.13, 1.47, 3.78, 1.36, pearl)
   box(131.568, 1.72, -19.1, 0.067, 3.37, 1.09, 0x284d60)
   // Blue directory on the pier, against the two open bays.
@@ -377,11 +380,14 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     put(ball,131.22+r*cos(a),.34+.08*cos(j),-19.14+r*sin(a),
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
+  // The darker wall reads as a split pier, open at both ends.
+  box(123,1.87,-19.33,3.74,3.94,.64,0x35373c)
   for (const x of [119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
-    box(x, 1.93, -19.3, 0.65, 4.17, 0.81, white)
+    box(x, 1.93, -19.3, 0.71, 4.17, 0.81, 0x303237)
   }
+  bridgeDetails({box,cyl,metal,soffit,lamp,soft})
   // Daylight and planting beyond the short double portal. Keep the
   // pedestrian strip continuous through the opening to the lobby.
   box(109.2,-.05,-19.54,12.86,.25,1.44,pearl)
@@ -390,12 +396,62 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.
   for (const [x, z, a, c] of [
-    [151.16, -17.13, -0.227, 0xeae7e3],
-    [127.63, -21.47, -0.067, 0xe2ac32],
+    [126.85, -21.2, -0.067, 0xffbf1e],
     [121.54, -21.27, 0.08, 0xc8c4b9],
   ]) {
-    car(x>140?1:0,x,-.088,z,a+PI/2,c)
+    car(0,x,-.088,z,a+PI/2,c)
   }
+}
+// 09:46–09:52. The ribbed soffit stops at the garden. The adjacent
+// taxi bay has a continuous ceiling and a separate line of dark piers.
+function bridgeDetails({box,cyl,metal,soffit,lamp,soft}) {
+  for(let j=0;j<10;j++) {
+    const x=129.07-j*1.39
+    box(x,3.765,-15.2,.26,.32,7.58,0xd7c6ab,soffit)
+    for(const z of [-12.95,-17.4]) {
+      box(x,3.64,z,.57,.13,.58,0xf3ebd9,soffit)
+      cyl(x,3.566,z,.105,.023,ink,metal)
+      lamp(x,3.55,z,.061)
+    }
+  }
+  for(const z of [-11.6,-18.73])box(123.02,3.68,z,13.14,.48,.34,0xb5a58f,soft)
+  box(123.32,3.71,-19.31,13.51,.62,.83,0x494440,soft)
+  box(123.53,-.06,-19.31,13.69,.29,1.25,0x867969)
+  box(123.53,.013,-18.68,13.69,.145,.09,0xeab438)
+  for(const [x,z] of [[132.4,-19.98],[132.89,-20.6],[133.12,-21.1]]) {
+    box(x,.018,z,.33,.058,.33,ink)
+    for(let j=0;j<6;j++)cyl(x,.094+j*.101,z,.136-.019*j,.11,j===3||j===4?white:0xff570e)
+  }
+}
+// Exterior stair visible behind the curb at 09:52, independent of the
+// public escalator inside the north arcade.
+function exitGallery({box,glass,metal,soft,trees}) {
+  const angle=-Math.atan2(3.72,6.24), length=Math.hypot(6.24,3.72)
+  const rail=(y,h,w,c,m)=>box(114.3,y,-10.89,length,h,w,c,m,0,0,angle)
+  for(let j=0;j<24;j++){
+    const y=(j+1)*.155
+    box(117.42-(j+.5)*.26,y/2,-10.05,.266,y,1.58,0xbda58e)
+  }
+  rail(1.9,.32,.18,pearl,soft)
+  rail(2.47,.88,.044,0x5d94a0,glass)
+  rail(2.99,.087,.115,ink,metal)
+  for(let i=0;i<=6;i++)box(117.42-i*1.04,.57+i*.62,-10.89,.05,1.11,.05,bronze,metal)
+  box(110.04,3.6,-10.06,2.56,.23,1.88,white)
+  box(114.22,5.64,-9.84,7.87,.24,3.29,pearl)
+  for(let i=0;i<7;i++)box(114.24,4.95+i*.17,-11.45,7.84,.085,.154,wood)
+  for(const x of [111.2,117.64])box(x,2.74,-10.99,.31,5.57,.27,0x534d44)
+  box(114.39,.041,-11.24,7.24,.19,.16,0xac4933)
+  for (let j=0;j<16;j++) {
+    trees.clump(101.69+.28*cos(j),.05,-18.7+.24*j,1.07,1.5+.53*sin(j*2),j+102)
+    trees.clump(116.35-j*.7,.09,-19.22,.99,1.25+.68*cos(j)**2,j+141)
+  }
+  for (let k=0;k<4;k++) {
+    const x=107.2+2.74*k
+    box(x,3.81,-19.35,.25,7.76,.25,0x3a3932,metal)
+    box(x,4.35,-18.94,2.76,.23,1.07,0x5f5143)
+  }
+  for(let j=0;j<9;j++)box(101.26,1.42,-18.9+j*.59,.18,3.04,.081,0x6a5b49)
+  box(101.13,1.39,-16.62,.11,2.79,5.26,0x36515b,glass)
 }
 function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {
   const blue = 0x125278
@@ -426,7 +482,7 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     bay(i*1.19,9.14,.318,1.16,5.3,.05,0x285473)
     bay(i*1.19,9.14,.35,1.16,5.3,.024,0x8bb7cc,glass)
     bay(i*1.19,1.94,-3.93,1.19,3.88,.14,0x233741)
-    bay(i*1.19,1.94,-3.84,1.13,3.75,.048,0x7391a1,glass)
+    bay(i*1.19,1.94,-3.84,1.13,3.75,.048,0x344456,glass)
     bay(i*1.19+.595,1.94,-3.8,.063,3.88,.075,pearl,metal)
   }
   for(const h of [8.3,10.05,11.74]) bay(0,h,.39,6,.06,.08,ink,metal)
@@ -448,7 +504,7 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
       put(ball,tx, y-.22+side*.16,tz,.23,.074,.054,0x526970,-portalAngle,metal,0,-side*k*.84)
   }
   for(const k of [-1,1]) {
-    bay(3.82*k,5.92,-1.86,1.79,11.84,4.62,0xc2c7c9)
+    bay(3.82*k,5.92,-1.86,1.79,11.84,4.62,0xbfcad2)
     bay(3.82*k,1.75,.51,1.55,1.95,.19,0x123358,metal)
     display(3.82*k,1.75,.62,1.39,1.78,c=>{
       const g=c.createLinearGradient(0,0,0,768)
@@ -477,6 +533,36 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     c.fillStyle='white';c.fillRect(0,0,768,768);c.scale(1,8)
     c.fillStyle='#9c3020';c.font='bold 78px sans-serif';c.textAlign='center';c.fillText('R E S T A U R A N T',384,79,730)
   })
+  // The sign stands clear of the blue upper lights. Silver vertical
+  // glazing bars remain legible on the oblique approach.
+  for(let i=-2;i<=2;i++)bay(1.19*i,9.73,.41,.039,4.1,.053,0xb4bcc2,metal)
+  for(const h of [8.32,10.08,11.74])bay(0,h,.44,5.93,.032,.045,0xb4bcc2,metal)
+  for(const side of [-1,1]){
+    bay(3.82*side,2.83,.62,1.62,.13,.3,0x234061,metal)
+    for(const h of [.69,2.7])bay(3.82*side,h,.625,1.56,.064,.07,0x2b4563,metal)
+  }
+  // Column joints and the projecting metal surround catch the low sun.
+  for(const side of [-1,1]){
+    for(const y of [2.77,5.92,8.94])bay(side*3.82,y,.458,1.76,.023,.018,0x79838b)
+    for(const u of [-.67,.67])bay(side*3.82+u,5.13,.464,.048,.048,.032,bronze,metal)
+    bay(side*2.58,6.02,.28,.22,.16,.24,ink,metal)
+  }
+  // Shop window on the return facing the driver beside the link.
+  for (const z of [-10.66,-9.65,-8.64]) {
+    box(136.2,3.82,z,.32,7.7,1.014,pearl)
+    box(136.39,3.82,z,.11,7.42,.983,0x153243)
+    box(136.47,3.82,z,.045,7.38,.96,0x6493a4,glass)
+    box(136.53,3.8,z-.485,.061,7.4,.04,bronze,metal)
+  }
+  for(const h of [2.12,3.8,6.18])box(136.54,h,-9.65,.061,.055,3.02,bronze,metal)
+  panel(136.57,3.21,-9.65,3.01,1.21,PI/2,c=>{
+    const g=c.createLinearGradient(0,0,768,768)
+    g.addColorStop(0,'#3289a8');g.addColorStop(1,'#0a1c45')
+    c.fillStyle=g;c.fillRect(0,0,768,768)
+    c.fillStyle='#98cfd4';c.beginPath();c.ellipse(189,363,169,53,-.37,0,PI*2);c.fill()
+    c.fillStyle='white';c.scale(1,2.3);c.font='bold 68px Georgia'
+    c.fillText('AQUARIUM',342,134,400);c.fillText('OF GUAM',366,220,346)
+  })
   // Short return towards the avenue, below the roof of the corner bay.
   box(150,4.34,-4.51,3.53,8.86,4.72,white)
   for(const z of [-5.74,-3.48]) {
@@ -493,6 +579,19 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     c.fillStyle='#135179';c.textAlign='center';c.scale(1,3)
     c.font='bold 94px sans-serif';c.fillText('UNDERWATER',384,114,716);c.fillText('WORLD',384,217)
   })
+  // Shaded storefronts along the bend behind the arcade posts.
+  for(let j=0;j<3;j++){
+    const z=-.68+2.51*j
+    box(152.23,1.9,z,.15,3.87,2.52,0x192835)
+    box(152.35,1.98,z,.04,3.62,2.45,0x345476,glass)
+    for(const t of [-1.19,0,1.19])box(152.39,1.94,z+t,.067,3.79,.055,bronze,metal)
+    box(152.47,3.87,z,.83,.21,2.52,ink)
+    box(152.8,3.75,z,.047,.042,2.33,white,light)
+    box(152.74,5.38,z,.075,1.64,2.31,0x263d4b)
+    box(152.8,5.38,z,.02,1.6,2.28,0x58949a,glass)
+    for(const y of [4.46,6.31])box(152.8,y,z,.32,.19,2.52,pearl)
+    for(let k=0;k<7;k++)box(152.8,7.24+k*.26,z,.27,.118,2.54,wood)
+  }
   // Low block by the louvres, with the gold lattice above the poster.
   box(132.46, 4.467, -10.97, 7.25, 10.08, 1.167, white)
   for (const y of [1.71, 5.758]) {

@@ -75,24 +75,32 @@ function sign(ctx, x, y, z, w, h, a, text, lower) {
 }
 
 export function streetHall(ctx) {
-  const { box, lamp, metal, stone, soft, panel, cyl } = ctx
+  const { box, lamp, metal, stone, soft, panel, cyl, glass } = ctx
   const { axis } = streetLift
   // The blue glazed arc sits outside the inner timber screen.
   const { x: X, z: Z } = rotunda
-  const blue = new T.MeshPhongMaterial({ emissive: 0x0c1725, specular: 0xb0caed, shininess: 65 })
+  // The existing glazing shader evaluates the sky in reflection space.
+  // Back the outer arc with cool spandrels, with a small reveal at each mullion.
+  const blue = new T.MeshPhongMaterial({ emissive: 0x031124, specular: 0x809bb3, shininess: 65 })
   for (let i = 0; i < 36; i++) {
     const a = ((i + 0.5) * PI) / 30 - 0.31 * PI
     const arc = (r, y, h, d, col, m = soft, w = r * 0.105 + 0.022) =>
       box(X + r * cos(a), y, Z + r * sin(a), w, h, d, col, m, PI / 2 - a)
+    for (const y of [6.32,9.26,12.06]) {
+      arc(7.004,y,2.56,.022,0x3784bc,glass)
+      arc(7.029,y+.66,.043,.052,0x243544,metal)
+      arc(7.035,y,2.57,.065,0x1f3141,metal,.048)
+      if(i%4===1) arc(7.051,y,2.57,.15,ivory,soft,.18)
+    }
     arc(6.86, 4.44, 1.19, 0.55, ivory)
     arc(6.96, 3.88, 0.13, 0.43, 0xddcfb0)
     for (const y of [7.86, 10.66, 13.46]) arc(6.89, y, 0.385, 0.47, ivory)
     for (const y of [9.26, 12.06]) {
-      arc(6.92, y, 2.55, 0.102, i % 3 ? 0x38526d : 0x243f59, blue)
+      arc(6.92, y, 2.55, 0.102, i % 3 ? 0x175286 : 0x184773, blue)
       arc(6.98, y, 2.55, 0.087, black, metal, 0.046)
       if (i % 4 === 1) arc(6.99, y, 2.56, 0.186, ivory, soft, 0.226)
     }
-    arc(6.92, 6.32, 2.61, 0.094, i % 2 ? 0x35516b : 0x435d74, blue)
+    arc(6.92, 6.32, 2.61, 0.094, i % 2 ? 0x175487 : 0x195988, blue)
     arc(6.99, 6.32, 2.62, 0.086, black, metal, 0.056)
     if (i % 4 === 1) arc(6.99, 6.32, 2.62, 0.186, ivory, soft, 0.226)
     arc(7.08, 5.03, 0.15, 0.23, ivory)
@@ -246,13 +254,28 @@ export function pickup(ctx) {
     for (const x of [118.84, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
   }
   for (const x of [119, 123, 127]) {
-    box(x, 0.24, -19.3, 0.764, 0.788, 0.903, 0xb5ad91, stone)
+    box(x, 0.24, -19.3, 0.764, 0.788, 0.903, 0x37393c, stone)
     box(x, 0.647, -19.3, 0.78, 0.047, 0.91, bronze, metal)
     box(x, 1.689, -18.84, 0.115, 0.592, 0.074, 0xffdfa7, light)
   }
+  // Service doors face the inbound lane. Keep the curb clear at the bend.
+  for (const x of [119.45,123.24,125.42]) {
+    box(x,1.19,-11.32,1.23,2.41,.09,black,metal)
+    box(x,1.17,-11.38,1.06,2.31,.04,0x625c53,soft)
+    box(x+.4,1.08,-11.436,.036,.43,.064,bronze,metal)
+    box(x,2.7,-11.33,.51,.16,.1,0x3a4347)
+  }
+  for(const x of [126.92,128.32]) {
+    box(x,.42,-11.57,1.32,.093,.54,0x548481)
+    box(x,.68,-11.37,1.32,.51,.078,0x548481)
+    for(const side of [-.51,.51])box(x+side,.18,-11.57,.061,.46,.4,black,metal)
+  }
+  for(const x of [118.43,120.7,122.97])box(x,.44,-11.8,.052,.9,.052,0xa14026,metal)
+  box(120.7,.88,-11.8,4.59,.062,.064,0xb4512a,metal)
   for (const x of [108.1, 114.4, 117.8, 121.2, 124.6, 128]) {
     trees.clump(x, -0.088, -22.85, 1.25, 1.06, 12 + x)
-    box(x, 1.82, -23.73, 3.49, 3.82, 0.32, 0xc4b59a, soft)
+    box(x,.36,-23.73,3.49,.84,.32,0xb8a68e,soft)
+    trees.clump(x,.34,-23.59,2.03,1.29,x)
   }
   for (const x of [94.2, 97.36, 100.51]) {
     box(x, 1.38, -14.32, 0.32, 2.87, 0.333, ivory, soft)
@@ -265,7 +288,7 @@ export function pickup(ctx) {
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
   for (let i = 0; i < 11; i++) {
-    if (i >= 1 && i <= 8) continue
+    if (i >= 1) continue
     const x = 91.06 + 3.51 * i
     box(x, 1.7, -11.339, 3.34, 2.85, 0.099, i % 3 === 2 ? walnut : 0x4e5554, metal)
     for (let side of [-1, 1]) {
@@ -306,7 +329,7 @@ export function pickup(ctx) {
     box(x, 1.09, -13.91, 0.53, 0.054, 0.56, bronze, metal)
     for (const k of [-1, 1]) box(x + k * 0.232, 1.763, -13.91, 0.057, 0.471, 0.116, ivory, light)
   }
-  box(102.9, 2.08, -20.12, 9.31, 4.67, 0.66, 0xbca177, stone)
+  box(102.9, .52, -20.12, 9.31, 1.26, 0.66, 0xbca177, stone)
   box(108.08, 2.081, -20.98, 0.961, 4.63, 4.36, 0xcaad91, stone)
   for (let i = 0; i < 9; i++)
     trees.clump(100.98 + i * 0.767, 0.018, -19.34 - 0.06 * cos(i), 1.46, 1.07, 39 + i)
