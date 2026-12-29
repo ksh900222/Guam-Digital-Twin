@@ -8,7 +8,7 @@ export function bay(s, q) {
     b = Math.sin(bayAngle)
   return [-95 + s * a - q * b, 62 + s * b + q * a]
 }
-export const frames = [5, 7, 11, 15, 16, 19, 31, 34, 36]
+export const frames = [5, 7, 10, 11, 12, 13, 14, 15, 16, 17, 19, 29, 30, 31, 34, 36]
 // Relax Guam TV 09:34–10:14. Time, x, z, heading (degrees west of
 // local +z). Times are observations of landmarks, not speed samples.
 const points = [

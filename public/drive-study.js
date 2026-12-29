@@ -158,20 +158,21 @@ function cone(x, z) {
     )
 }
 function street() {
-  for (let i = 0; i < 32; i++) {
-    const z = -68 + i * 6
-    box(
-      2 + Math.max(0, z - 12) * 0.09 + Math.max(0, -z - 16) ** 2 * 0.008,
-      0.009,
-      z,
-      0.12,
-      0.011,
-      2.6,
-      white,
-      z > 12 ? 0.09 : Math.min(0, z + 16) * 0.016,
-    )
+  // Two lanes per direction, with a break at the hotel turn.
+  const axis = (z) => 3.04 + Math.max(0, z - 12) * 0.09 + Math.max(0, -z - 16) ** 2 * 0.008
+  for (const [start, end] of [
+    [-62, -15],
+    [13, 102],
+  ]) {
+    for (let z = start; z < end; z += 1) {
+      beam(axis(z), z, axis(z + 1), z + 1, 0.115, 0.23, 1.68, stone)
+      beam(axis(z), z, axis(z + 1), z + 1, 0.241, 0.034, 1.44, 0x496034)
+      bush(axis(z), z, 0.95)
+      if ((z - start) % 6 < 3)
+        for (const k of [-4.16, 4.16]) beam(axis(z) + k, z, axis(z + 1) + k, z + 1, 0.009, 0.01, 0.117, white)
+    }
   }
-  for (let i = 0; i < 10; i++) box(3 + i * 0.83, 0.012, -9, 0.44, 0.012, 2.6, white)
+  for (const z of [-9, 10]) for (let i = 0; i < 17; i++) box(-4 + i * 0.89, 0.012, z, 0.42, 0.012, 2.42, white)
   for (const s of [-1, 1]) {
     box(-5.1, 0.27, s * 39, 0.55, 0.54, 60, ink)
     for (let j = 0; j < 30; j++) bush(-5.56, s * (10 + j * 1.9), 0.98)
@@ -192,7 +193,7 @@ function street() {
     box(12.9 + drift, 2.45, z, 0.22, 4.9, 9.6, blue, 0, glass)
     box(12.9 + drift, 6.14, z, 0.21, 1.68, 9.6, wood)
   }
-  for (let j = 0; j < 9; j++) box(5 + j * 2.4, 0.011, 10, 0.4, 0.015, 1.8, white)
+
   for (let j = 0; j < 5; j++) palm(11.97 + j * 1.26, 15 + j * 14, 7.6)
   box(-12, 5, -23, 5, 10, 19, stone)
   box(-9.45, 4.29, -23, 0.14, 7, 18, blue, 0, glass)
@@ -210,7 +211,8 @@ function street() {
     box(-7.94, 6, z, 0.24, 1.97, 6.34, ink, 0, glass)
     if (j % 2 === 0) palm(-5.9, z, 7)
   }
-  for (let j = 0; j < 8; j++) car(j % 3, 5 + j * 0.99, 0.015, 9 + j * 11, 0, [0xaaaaad, white, 0x23374c][j % 3])
+  for (let j = 0; j < 8; j++)
+    car(j % 3, axis(18 + j * 11) + 5.9, 0.015, 18 + j * 11, 0.09, [0xaaaaad, white, 0x23374c][j % 3])
   // Round hotel facade, with the roadside stairs outside the vehicle lane.
   for (let j = 0; j < 30; j++) {
     const a = (j * PI) / 15
@@ -219,7 +221,7 @@ function street() {
   }
   for (const y of [0.32, 4.5, 9, 12]) put(tube, -22, y, -7.5, 5.6, 0.46, 5.6, stone)
   box(-30, 7.58, -14, 11, 7.16, 14, white)
-  for (let i = 0; i < 3; i++) box(-25.2 - 4.8 * i, 2, -8, 0.6, 4, 0.6, stone)
+  for (let i = 0; i < 3; i++) box(-25.2 - 4.8 * i, 2, -12.7, 0.6, 4, 0.6, stone)
   box(-28, 1, -16, 17, 2, 2, 0x546e2c)
   for (let i = 0; i < 8; i++) bush(-24 - i * 2, -14, 1.6)
   for (let i = 0; i < 6; i++) {
@@ -259,6 +261,15 @@ function street() {
       '#165785',
     )
   }
+  // Return from the diagonal restaurant frontage into the shop corner.
+  beam(-18.7, 11, -24.85, 10.35, 5.1, 10.2, 1.18, stone)
+  for (let k = 0; k < 5; k++) {
+    const x = -18.9 - k * 1.24,
+      z = 10.35 - k * 0.132
+    box(x, 2.22, z, 1.18, 4.32, 0.13, blue, -0.106, glass)
+    box(x, 7.6, z, 1.18, 3.6, 0.13, blue, -0.106, glass)
+  }
+  beam(-18.7, 10.13, -24.85, 9.48, 5, 0.65, 0.64, ink)
   box(-31.5, 5, 13, 13, 10, 9, stone)
   for (let i = 0; i < 6; i++) box(-24.4, 1.9, 10.72 + 1.3 * i, 0.08, 3.7, 1.24, blue, 0, glass)
   for (let i = -3; i <= 1; i++) box(-29 + i * 2.11, 4.45, 7.28, 0.09, 8.9, 0.12, ink)
@@ -313,16 +324,37 @@ function link() {
       for (let j = 0; j < Math.ceil((x - X) / 2); j++) box(x - 2 * j, 0.56, z + 0.28, 0.062, 0.9, 0.062, 0xa25d33)
     }
   }
-  for (let x of [-34, -41, -49, -54]) {
-    box(x, 2.49, -2.1, 0.88, 5.02, 1.12, ink)
-    box(x, 0.21, -2.1, 1.23, 0.42, 1.44, 0x575557)
+  beam(-23, 7.1, -30, 5.41, 0.068, 0.136, 1.84, 0xbba28c)
+  beam(-23, 6.18, -30, 4.48, 0.088, 0.176, 0.15, 0xa13e32)
+  beam(-30, 4.48, -34, 6.67, 0.088, 0.176, 0.15, 0xa13e32)
+  // Two separate noses define the through, taxi and garden openings.
+  const island = [
+    [-37, -1.15],
+    [-41, -1.35],
+    [-50, -1.54],
+    [-55, -1.87],
+    [-55, -4.44],
+    [-46, -3.29],
+    [-41, -2.56],
+  ]
+  for (let i = 0; i < island.length; i++) {
+    const [x, z] = island[i],
+      [X, Z] = island[(i + 1) % island.length]
+    beam(x, z, X, Z, 0.103, 0.206, 0.16, 0xf3bc42)
   }
-  box(-44, 0.075, -2.1, 21.5, 0.15, 1.67, 0x746963)
-  box(-44, 0.09, -1.24, 21.5, 0.18, 0.1, 0xf9bd4a)
-  box(-33.48, 1.97, -2.08, 0.24, 3.96, 1.26, 0x254353)
-  sign(-33.32, 2.49, -2.08, 1.19, 0.36, PI / 2, 'DUSIT', whiteCSS, '#254353')
-  for (let j = 0; j < 4; j++) cone(-31 + j * 1.62, -1.58 - j * 0.33)
-  car(1, -45, 0.03, -5.6, -PI / 2, 0xffbd04)
+  for (let j = 0; j < 90; j++) {
+    const k = j / 90
+    box(-37.1 - j * 0.2, 0.087, -1.15 - 1.99 * k, 0.21, 0.174, 0.1 + 2.52 * k, stone)
+  }
+  for (let x of [-41, -47, -53]) box(x, 2.47, -2.05, 1.03, 4.96, 1.04, ink)
+  beam(-43, -2.35, -55, -3.08, 2.37, 4.74, 0.53, 0x383739)
+  for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
+  beam(-36.4, -6.2, -48, -8.44, 0.12, 0.24, 1.63, stone)
+  for (let j = 0; j < 12; j++) bush(-36.7 - j, -6.23 - j * 0.19, 0.79)
+  box(-38.4, 2.42, -6.52, 0.84, 4.84, 1.14, 0x30495a)
+  sign(-37.95, 2.49, -6.52, 1.12, 0.36, PI / 2, 'DUSIT', whiteCSS, '#254353')
+  for (let j = 0; j < 4; j++) cone(-36.6 + j * 0.66, -6.3 + j * 0.23)
+  car(1, -44, 0.03, -5.12, -1.43, 0xffbd04)
   for (let j = 0; j < 26; j++) {
     const h = 0.184 * (j + 1)
     box(-53.8 - j * 0.28, h - 0.114, 6.96, 0.29, 0.23, 1.73, stone)
@@ -334,12 +366,16 @@ function link() {
     box(-57.3, 3.62, z, 8.61, 0.086, 0.084, ink, 0, base, a)
     for (let j = 0; j < 7; j++) box(-53.8 - j * 1.167, 0.7 + j * 0.765, z, 0.05, 1.4, 0.06, ink)
   }
+  for (const x of [-55.4, -59.7]) box(x, 2.41, 5.81, 0.37, 4.82, 0.39, 0x72523b)
   for (let x of [-53.6, -57.5, -60.7]) box(x, 2.37, 8.43, 0.56, 4.74, 0.56, stone)
   for (let j = 0; j < 9; j++) bush(-53.75 - j * 0.84, 8.9, 0.94)
   layer = 1
   box(-43, 5.1, 1.8, 24, 0.64, 12, stone)
   box(-59.5, 5.1, 9.64, 13, 0.64, 4.4, stone)
-  box(-63.3, 4.72, 7.61, 5, 0.28, 3.3, stone)
+  box(-63.3, 4.66, 7.61, 5, 0.28, 3.3, stone)
+  box(-59.5, 5.08, 5.82, 13, 0.58, 0.56, stone)
+  for (let j = 0; j < 14; j++) box(-59.5, 5.49 + j * 0.27, 5.82, 13, 0.108, 0.17, wood)
+  box(-59.5, 9.65, 6.6, 13, 0.27, 2.05, stone)
   box(-59.5, 7.46, 9.55, 13, 4.1, 4.29, blue, 0, glass)
   box(-59.5, 9.66, 9.55, 13.3, 0.26, 4.79, stone)
   box(-65, 2.33, 11.29, 0.6, 4.71, 0.56, ink)
@@ -347,17 +383,27 @@ function link() {
   box(-37.3, 5.1, -7.6, 13, 0.64, 7, stone)
   for (let j = 0; j < 17; j++) {
     let x = -33.55 - j * 1.31
-    box(x, 4.64, 2.8, 0.28, 0.34, 8.86, 0xcca880)
+    box(x, 4.64, 2.8, 0.36, 0.42, 8.86, 0xa57c53)
     for (let z of [-0.36, 5.37]) {
       box(x, 4.42, z, 0.63, 0.16, 0.63, stone)
-      put(tube, x, 4.32, z, 0.085, 0.05, 0.085, ink)
+      put(tube, x, 4.32, z, 0.105, 0.1, 0.105, ink)
     }
   }
   for (let j = 0; j < 18; j++) {
-    box(-30.81, 5.58 + j * 0.237, -1.68, 0.13, 0.111, 18.9, wood)
+    box(-30.81, 5.58 + j * 0.237, 2.8, 0.13, 0.111, 9.92, wood)
+    beam(-30.81, -2.16, -26.21, -11.25, 5.58 + j * 0.237, 0.111, 0.13, wood)
     box(-59.5, 5.49 + j * 0.237, 7.36, 13, 0.11, 0.14, wood)
   }
-  for (let j = 0; j <= 9; j++) box(-30.91, 7.47, -10.96 + j * 2.07, 0.18, 4.43, 0.123, ink)
+  // Fold the bridge towards the rotunda above the outer carriageway.
+  for (let j = 0; j <= 5; j++) {
+    box(-30.91, 7.47, -2.16 + j * 1.97, 0.18, 4.43, 0.123, ink)
+    box(-30.91 + j * 0.92, 7.47, -2.16 - j * 1.818, 0.18, 4.43, 0.123, ink)
+  }
+  for (let j = 0; j < 45; j++) {
+    const width = (j + 0.5) * 0.102
+    for (const y of [5.1, 9.77])
+      box(-30.83 + width, y, -6.68 - width * 0.99, 0.115, y < 6 ? 0.64 : 0.37, 9.12 - width * 1.98, stone)
+  }
   box(-42.94, 9.77, 1.8, 24.45, 0.37, 12.37, white)
   box(-37.34, 9.77, -7.66, 13.4, 0.37, 7.29, white)
   layer = 0
@@ -419,9 +465,24 @@ function garden() {
   for (let z of [12.4, 20.2]) box(-67.5, 2.45, z, 0.5, 4.9, 0.5, ink)
   car(0, -76, 0.02, 25, -0.61, 0xe5e4d9)
   box(-70, 2.51, 21.1, 0.56, 5.02, 0.56, stone)
+  layer = 1
   box(-69.9, 5.19, 25.8, 6.48, 0.31, 10.48, stone)
+  // Carry the upper gallery from the stair landing to the hotel wing.
+  beam(-65, 16, -70, 24, 5.1, 0.53, 4.1, stone)
+  beam(-70, 24, -73, 33, 5.1, 0.53, 4.1, stone)
+  beam(-65, 16, -70, 24, 7.21, 3.68, 3.8, blue, glass)
+  beam(-70, 24, -73, 33, 7.21, 3.68, 3.8, blue, glass)
+  beam(-65, 16, -70, 24, 9.22, 0.34, 4.15, stone)
+  beam(-70, 24, -73, 33, 9.22, 0.34, 4.15, stone)
+  layer = 0
   box(-68.6, 2.41, 24.4, 1.1, 4.82, 7.32, blue, 0, glass)
 
+  // Distant arrival canopy glimpsed along the line of the first bridge.
+  for (const z of [4, 11.5]) for (const x of [-85, -76]) box(x, 3.68, z, 0.69, 7.36, 0.69, stone)
+  layer = 1
+  box(-80.5, 7.49, 7.75, 13, 0.57, 11, stone)
+  box(-80.5, 7.87, 7.75, 13.3, 0.21, 11.3, wood)
+  layer = 0
   // Left wing and recessed canopy of the Thani approach.
   box(-60, 8, 37, 23, 16, 28, white)
   box(-72, 6, 41, 11, 12, 20, 0xcecdc2)
@@ -475,9 +536,12 @@ function dropoff() {
   b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
   b(19.5, 4.47, -5.1, 25, 8.94, 0.51, stone)
   b(19.5, 0.17, -4.66, 25, 0.34, 0.5, white)
-  b(-7, 2.46, 6, 14, 4.92, 0.52, 0x555459)
-  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 9.1, 1.31, 4.3, 0.26, blue, glass)
-  b(-7, 9.13, 9.1, 14, 0.26, 0.68, white)
+  b(-7, 2.46, 10.5, 14, 4.92, 9.52, 0x555459)
+  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 15.1, 1.31, 4.3, 0.26, blue, glass)
+  for (let i = 0; i <= 10; i++) b(-14.26 + i * 1.4, 6.9, 14.91, 0.09, 4.46, 0.17, ink)
+  b(-7, 5.25, 14.91, 14, 0.16, 0.17, ink)
+  b(-7, 8.24, 14.91, 14, 0.095, 0.17, ink)
+  b(-7, 9.13, 15.1, 14, 0.26, 0.68, white)
   b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
   b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
   b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
@@ -498,6 +562,9 @@ function dropoff() {
   b(27.8, 6.05, 0, 0.1, 1.15, 10.1, blue, glass)
   for (let i = -4; i <= 4; i++) b(27.72, 6.03, i, 0.1, 1.28, 0.056, ink)
   b(27.75, 6.64, 0, 0.11, 0.08, 10.16, ink)
+  b(-6.65, 8.57, -7.92, 9.36, 0.53, 6.3, stone)
+  b(-10.1, 4.15, -8.15, 0.66, 8.3, 0.68, stone)
+  b(-7, 4.15, -4.96, 0.66, 8.3, 0.68, stone)
   b(1.5, 8.57, -7.92, 7, 0.53, 6.3, stone)
   b(5.9, 8.57, -7.92, 2.1, 0.53, 6.3, stone)
   b(7, 4.12, -8.71, 0.39, 8.2, 7.37, stone)
