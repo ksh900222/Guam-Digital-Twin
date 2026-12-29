@@ -2887,7 +2887,7 @@ export async function gardens(scene, u, kit) {
   // Staggered roadside palms below the gallery, clear of the bridge glazing.
   world()
   for (const [x, z, h] of [
-    [86.36,12,9], [83.41,25.8,6], [74.7,50.5,7], [87.1,47.2,6.2],
+    [86.36,12,9], [80.3,25.8,6], [69.6,50.5,7], [87.1,47.2,6.2],
     [90.19,66.57,7], [98.65,65.45,8.2], [99.75,69.85,9.4],
     [100.34,84,7.2], [92.78,93.17,8],
   ]) {

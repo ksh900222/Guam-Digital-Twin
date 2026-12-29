@@ -69,15 +69,15 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   }
   // The stone return and broad eave frame the left turn into G.
   block(68.43,3.65,99.27,.31,7.44,3.45,0x90897e,Math.atan2(1.5,2.9),grit)
-  block(66.28,7.48,93.28,12.18,.29,15.82,0x473324,0,timber)
-  block(66.28,7.66,93.28,12.4,.12,16.01,0xe5d9bf)
-  for(let j=0;j<16;j++) block(66.28,7.308,85.55+j,12.18,.09,.078,bronze)
-  for(const x of [60,70.34]){
+  block(67.5,7.48,93.28,9.74,.29,15.82,0x473324,0,timber)
+  block(67.5,7.66,93.28,9.96,.12,16.01,0xe5d9bf)
+  for(let j=0;j<16;j++) block(67.5,7.308,85.55+j,9.74,.09,.078,bronze)
+  for(const x of [62.07,70.34]){
     block(x,3.65,92.48,.54,7.44,.68,0xd5cabb,0,grit)
     block(x,.18,92.48,.67,.39,.79,0xa39b89)
   }
-  block(66.28,7.46,85.31,12.45,.43,.14,charcoal)
-  block(66.28,7.72,85.26,12.57,.065,.23,grey)
+  block(67.5,7.46,85.31,10.01,.43,.14,charcoal)
+  block(67.5,7.72,85.26,10.13,.065,.23,grey)
   for(const z of [89.8,93.3,96.8]){
     block(70.13,1.92,z,2.93,3.89,3.46,0x293a43)
     for(let j=0;j<4;j++)block(68.64,1.96,z-1.34+.89*j,.08,3.92,.046,bronze)
@@ -108,8 +108,8 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   for (const [x, z, h] of [
     [60.11, 80.76, 6.86],
     // Both trunks stay on the lawn, clear of the straight G drive.
-    [64.45, 78.58, 5.47],
-    [61.4, 82.4, 6.28],
+    [61.75, 78.58, 5.47],
+    [59.7, 82.4, 6.28],
   ])
     streetPalm(x, z, h, 0.78, true, D, true)
   for (let i = 0; i < 8; i++) clump(67.98, D + 0.17, 88.34 + i * 0.69, 0.684, 0.65 + 0.16 * cos(i))

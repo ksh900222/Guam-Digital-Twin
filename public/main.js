@@ -564,10 +564,20 @@ function aerial(enable) {
   resize()
 }
 $('aerial').onclick = () => aerial(!overhead)
-// Keep the driver looking down the next bend, even across the site-grid seam.
+// Continuous speed in scene metres per second. Ease off before the
+// canopy and crawl along the loading curb.
+function driveSpeed() {
+  const ease=T.MathUtils.smoothstep
+  const covered = ease(x,112,126)*(1-ease(x,132,151))
+  const garden = ease(z,3,30)*(1-ease(z,78,91))
+  return 5.55 + 1.28*(1-ease(x,139,161)) - 1.65*covered
+    - 3.45*ease(z,12,51) + .38*garden
+    - 0.46*ease(z,75,90) - 1.28*ease(z,97,102)
+}
+// Look across the next bend, including the transition between survey grids.
 function driveYaw() {
   const [X,Z] = survey(x,z)
-  let a=X, b=Z, ahead=6+2*T.MathUtils.smoothstep(x,150,159)
+  let a=X, b=Z, ahead=5+3.5*T.MathUtils.smoothstep(x,150,159)
   for (const point of route) {
     const [c,d]=survey(...point)
     const distance=Math.hypot(c-a,d-b)
@@ -582,10 +592,12 @@ function driveYaw() {
   }
   // The view opens onto the right-hand taxi bay before following the
   // left bend. Blend over both ends so there is no jump at a waypoint.
-  const taxiLook=.157*T.MathUtils.smoothstep(x,117,128)*(1-T.MathUtils.smoothstep(x,138,152))
+  const streetLook=.34*T.MathUtils.smoothstep(x,153,164)*(1-T.MathUtils.smoothstep(z,-34,-23))
+  const taxiLook=.065*T.MathUtils.smoothstep(x,117,128)*(1-T.MathUtils.smoothstep(x,138,152))
   // Follow the outside of the sweeping bend, then settle on the loading lane.
-  const bendLook=.15*T.MathUtils.smoothstep(z,2,20)*(1-T.MathUtils.smoothstep(z,64,86))
-  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-taxiLook-bendLook
+  const bendLook=.22*T.MathUtils.smoothstep(z,2,24)*(1-T.MathUtils.smoothstep(z,76,94))
+  const exitLook=.22*T.MathUtils.smoothstep(x,103,114)*(1-T.MathUtils.smoothstep(x,119,132))
+  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-streetLook-taxiLook-bendLook+exitLook
 }
 let driving = false
 function walk(a) {
@@ -1186,12 +1198,14 @@ function render(now) {
     if (auto && route.length) {
       const [a, b] = route[0],
         d = planDistance(x,z,a,b)
-      const pace = driving ? 4.2 : (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
+      const pace = driving ? driveSpeed() : (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
       const move = Math.min(1, (pace * seconds) / Math.max(0.00001, d))
       dx = (a - x) * move
       dz = (b - z) * move
       if (guide && driving) {
         const turn=driveYaw()-yaw
+        const bridge=T.MathUtils.smoothstep(z,98,102)*T.MathUtils.smoothstep(x,66,74)
+        pitch=T.MathUtils.damp(pitch,.02+.15*bridge,4,seconds)
         yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,seconds*5)
       } else if (guide) {
         const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))

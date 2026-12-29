@@ -1223,7 +1223,11 @@ export async function entrance(scene, u, kit) {
   // The arcade extends behind the far shop windows, under the skew tower.
   const upper = hall + rise, endNorth=58.15, midNorth=(endNorth+87.5)/2
   slab(endNorth, 87.5, -24, -4.95, hall, false)
-  wall(midNorth-1.7, -14.47, 84.1-endNorth, 19.05, 0x68584e, -2, hall + 1.72, stone)
+  // Keep the full upper arcade. Recess the G service corner behind the
+  // planting at the stair exit (northPoint turns this frame by 90°).
+  const returnEnd=74.9
+  wall((endNorth+returnEnd)/2, -14.47, returnEnd-endNorth, 19.05, 0x68584e, -2, hall + 1.72, stone)
+  wall((returnEnd+84.1)/2, -11, 84.1-returnEnd, 12.1, 0x68584e, -2, hall + 1.72, stone)
   for (const X of [endNorth,87.5]) wall(X,-14.47,.21,19.05,cream,hall,8)
   // 2F north aisle, centred on world z = -29.
   for(const [a,b] of [[endNorth,67.82],[71.98,87.5]])wall((a+b)/2,-24,b-a,.24,cream,hall,rise-.26)

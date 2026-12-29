@@ -277,6 +277,12 @@ export function pickup(ctx) {
     box(x,.36,-23.73,3.49,.84,.32,0xb8a68e,soft)
     trees.clump(x,.34,-23.59,2.03,1.29,x)
   }
+  // The garden occupies the recess beneath the arcade, not the drive.
+  box(97.3, .045, -17.79, 6.44, .24, 6.32, 0x789052, soft)
+  for (let j=0;j<10;j++)
+    trees.clump(94.62+j*.59,.12,-16.35-.68*cos(j),1.05,.74+.24*sin(j),211+j)
+  for (let j=0;j<7;j++)
+    trees.clump(94.83+j*.91,.08,-19.88+.3*sin(j),1.58,1.67+.47*cos(j),184+j)
   for (const x of [94.2, 97.36, 100.51]) {
     box(x, 1.38, -14.32, 0.32, 2.87, 0.333, ivory, soft)
     box(x, 1.34, -14.29, 0.359, 0.519, 0.33, bronze, metal)
@@ -284,7 +290,7 @@ export function pickup(ctx) {
   }
 
   box(87.95, 1.348, -14.41, 11.93, 2.73, 0.16, 0xbba68c, soft)
-  box(97.11, 1.367, -14.58, 6.48, 2.78, 0.38, 0xbaa383, soft)
+  box(97.11, .103, -14.58, 6.48, .27, .32, 0xbaa383, soft)
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
   for (let i = 0; i < 11; i++) {

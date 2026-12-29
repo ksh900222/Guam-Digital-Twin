@@ -761,7 +761,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-19.52+.17*sin(j),5,j)
   // 09:56–10:00. The right side of the G drive is open lawn with separate
   // trees. The lawn fills the strip released by the hotel service wing.
-  block(71,-.375,54,27,.62,54,0x759249)
+  block(69,-.375,54,31,.62,54,0x759249)
   // Broad lawn along the outside of the hotel bend. Keep the low planting
   // behind the curb so the foreground stays clear from the taxi lane.
   block(81,-.375,20,23,.62,22,0x688534)
@@ -787,7 +787,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   // ENrdGG_cBxw 03:26–03:32. Low lawn outside the bend, an
   // inset footpath and clipped planting. The path stops where the hotel
   // corner meets the verge; it must not run into the straight G drive.
-  for(const [a,b,x,X] of [[13,21,89.6,84.9]]){
+  for(const [a,b,x,X] of [[13,21,88.5,82.6]]){
     line(x,a,X,b,-.04,.085,1.04,0xbeb497)
     for(let i=0;i<b-a;i++){
       const z=a+i, u=x+(X-x)*i/(b-a)

@@ -380,8 +380,8 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     put(ball,131.22+r*cos(a),.34+.08*cos(j),-19.14+r*sin(a),
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
-  // The darker wall reads as a split pier, open at both ends.
-  box(123,1.87,-19.33,3.74,3.94,.64,0x35373c)
+  // A short central pier leaves a view through to the taxi lane.
+  box(123,1.87,-19.33,1.46,3.94,.64,0x35373c)
   for (const x of [119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)

@@ -109,7 +109,7 @@ export const crossing = {
   // frame the narrower opening into the slatted passage (11:04–12).
   radius:1.15, jambL:96.13, jambR:98.24, insidePot:[79.32,95.98],
   pots:[[83.19,95.94],[89.13,95.975],[89.12,98.005]],
-  van:[84.93,91.6],
+  van:[84.93,91.6], queue:[87.55,96.42],
   caution:[103.56,86.62]
 }
 // A push from inside needs less lead than approaching the sweep from
@@ -665,8 +665,8 @@ export function advanceFloor(x, z, level, px, pz) {
   if (z < 27 && x <= 59.55) return 0
   return level
 }
-// The straight G drive crosses x=76 at z=52, before the canopy sector.
-const pickupSector = (x,z) => x<=76 && (x>59.5 && z>=58 && z<=100.8 || x>72 && z>=50 && z<58)
+// Include both shoulders where the garden drive crosses the hotel grid.
+const pickupSector = (x,z) => x<=76 && (x>59.5 && z>=58 && z<=100.8 || x>69 && z>=40 && z<58)
 export const indoor = (x, z, level=0) =>
   (!level && pickupSector(x,z)) || inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
   (level===2 && z>108.6) ||
@@ -779,7 +779,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     const [s,t]=driveLocal(x,z)
     if(near(68.16,106.99,.32,.32)||near(73.25,106.99,.32,.32)||
        near(69.11,108.78,.35,.36)||near(73.85,108.78,.35,.36)||
-       near(...drivePoint(...c.van),2.71,1.39))return false
+       near(...drivePoint(...c.van),2.71,1.39)||near(...drivePoint(...c.queue),2.71,1.39))return false
     return !(s>89.25&&t>86.08 || Math.abs(t-82.89)<.58&&s<82.67)
   }
   if(level===1 && z>85 && z<111.88 && x>76){

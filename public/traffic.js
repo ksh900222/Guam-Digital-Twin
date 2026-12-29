@@ -3,7 +3,7 @@
 import { hotelLoop } from './hotel-loop.js'
 import { motorLanes } from './motor-lanes.js'
 import { textureRoot, lite } from './render-profile.js'
-import { toWorld, bearing } from './site-grid.js'
+import { toWorld, bearing, localOffset, deltaX, deltaZ } from './site-grid.js'
 import * as T from './three.module.min.js'
 export async function traffic(u, put) {
   const loader = new T.TextureLoader()
@@ -183,6 +183,7 @@ function movingFleet(u, fleet, shadow, shade) {
     return { mesh, scale, state }
   })
   let last
+  const viewer = new T.Vector3()
   const range = lite ? 82 : 177
   return (scene, p, frustum) => {
     if (last === undefined) scene.add(...draw)
@@ -190,8 +191,11 @@ function movingFleet(u, fleet, shadow, shade) {
       dt = Math.min(0.07, now - (last ?? now))
     last = now
     for (const m of draw) m.count = 0
+    // Lane poses and yield distances use the local road grid.
+    const t = localOffset(p.x, p.z)
+    viewer.set(p.x - t * deltaX, p.y, p.z - t * deltaZ)
     for (const l of lanes) {
-      if (dt > 0) l.step(dt, now, p)
+      if (dt > 0) l.step(dt, now, viewer)
       for (const a of l.cars) {
         toWorld(sphere.center.set(a.x, a.y + 0.87, a.z))
         const distance = p.distanceTo(sphere.center)

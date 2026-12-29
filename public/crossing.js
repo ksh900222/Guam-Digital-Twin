@@ -242,6 +242,7 @@ export function buildCrossing(halls){
   // the planted return belong to the shared ground-floor driveway.
   halls.frame(...driveFrame)
   car(...van,0xaaa9a8,true)
+  car(...crossing.queue,0xfaf9f1,true)
 
   // Same shuttle family at the sheltered curb, plus a car close to
   // the facade on the upper loop, clear of the through lane.

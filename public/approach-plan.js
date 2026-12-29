@@ -15,34 +15,31 @@ export const gLanding = [68.82, 119.65]
 // [station z, garden edge x, building edge x].
 export const courtRows = [
   [-11.2,95.1,114.8],[-7.2,95.1,114.8],[-5.7,95.1,108.86],[5,95.1,108.86],
-  [7,95.1,108.86],[8.9,94.47,108.86],[9.6,94.1,110.1],
-  [12,92.93,113.5],[16,90.84,115.76],[20,88.82,117.2],
-  [24,86.97,118.3],[28,84.96,119.1],[31.5,83.25,119.6],
+  [7,95.1,108.86],[8.9,93.7,108.86],[9.6,93.4,110.1],
+  [12,92.1,113.5],[16,89.2,115.76],[20,86.4,117.2],
+  [24,83.8,118.3],[28,81.2,119.1],[31.5,79.1,119.6],
 ]
 // The left kerb leaves the G drive at fork and turns back around the
 // front of the elephant island. Before it, both drives share one apron.
-const fork = 40, nose = 88.1
+const fork = 40, nose = 84.1
 export const gardenRows = [
-  [31.5,83.25,101.2],[34,82.38,100.7],[37,81.33,100.5],[fork,80.28,100.4],
-  [fork+.05,nose,100.4],[44,88.3,100.3],[46,88.5,100.3],[50,89.3,100.3],
+  [31.5,79.1,101.2],[34,78.0,100.7],[37,76.9,100.5],[fork,75.78,100.4],
+  [fork+.05,nose,100.4],[44,85.3,100.3],[46,86.5,100.3],[50,88.6,100.3],
   [52,90.3,100.3],[53.6,91.4,100.3],[54,91.8,115.4],
   [56,93.6,116.5],[58,95.1,116.5],[59,98.6,116.5],
   [60,99.6,116.5],[62,100.7,116.4],[65,102.2,116],[68,104.6,115],
   [74,105,114.3],[77,105,114.16],[84.2,105,114.16],
 ]
-// Relax Guam TV idfv0b7lGV0, 09:53–10:13. From the link the drop-off
-// drive runs straight past the seaward side of the elephant, then bends
-// left under the canopy. In world metres its right kerb is one line from
-// (88,53.3) to (60.6,90), with the left kerb about 7 m away. The bearing
-// follows the OSM way; the offset is fitted to the existing G doorway.
-// The inner fork still serves the STOP pier.
+// The through drive sweeps around the lawn outside the parking fork.
+// Keep both kerbs on the shared apron, then ease back to the fixed G bay.
+// Intermediate stations are estimates from the drive and the roof plan.
 export const pickupRows = [
   // Cross sections are oblique after site placement. Check the perpendicular
   // distance on the finished mesh, not the local difference between x values.
-  [fork,80.28,nose],[44,78.89,86.6],[48,77.49,85.2],[52,76.1,83.8],
-  [56,74.7,82.4],[60,73.31,81],[64,71.91,79.6],[68,70.52,78.2],
-  [72,69.12,76.8],[75,67.95,75.75],[77.4,66.8,75.1],[80,65.2,74.12],
-  [82,63.75,73],[84,62.45,71.5],[86,61.39,69.97],[88,60.68,68.67],
+  [fork,75.78,nose],[44,74.39,82.6],[48,73.09,81.2],[52,71.9,79.8],
+  [56,70.7,78.4],[60,69.51,77.1],[64,68.51,76],[68,67.62,74.9],
+  [72,66.82,73.8],[75,66.05,73.05],[77.4,65.2,72.6],[80,64.1,72.1],
+  [82,63,71.6],[84,62.1,70.8],[86,61.39,69.97],[88,60.68,68.67],
   [90,60.32,67.85],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
   [99,60.2,67.7],[100.8,60.2,68.8],
 ]
@@ -87,7 +84,7 @@ function onRibbon(x,z,rows) {
 }
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
-  if (x < 80 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
+  if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>110.74 && x<118 && z< -8.94) return false // exterior stair behind the kerb
   // Stair stringers and the planted return.
@@ -251,14 +248,14 @@ const through = [
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
   // outside the screened link. Fit the sweep in world metres because
   // the two survey grids compress the approach by different amounts.
-  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[94.34,15.4],[92.6,18.2],
-  [89.99,22.72],[87.53,29],[84.65,36.49],
+  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[93.2,15.4],[90.35,18.2],
+  [86.95,22.72],[83.66,29],[80.15,36.49],
 ]
 // One left bend remains, under the canopy. Exit on foot from the moving
 // lane toward the G door without a reverse turn in front of the shuttle.
 const pickupWalk = [
-  [80.04,50.07],[76.22,61.77],[73.4,70.27],[70.9,77.47],
-  [69.36,81.87],[67.87,84.54],[65.73,87.7],[64.56,90],[63.93,92.5],[63.7,94.5],[63.68,96],
+  [76.02,50.07],[72.8,61.77],[70.56,70.27],[68.9,77.47],
+  [68,81.87],[67,84.54],[65.73,87.7],[64.56,90],[63.93,92.5],[63.7,94.5],[63.68,96],
   [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.35],[69.24,103.84],
   [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
@@ -273,13 +270,13 @@ const canopy = pickupWalk.findIndex(([,z]) => z>101)
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
   [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
-  [159.2,-17.91],[154.5,-16.74],[148,-16.1],[141,-15.86],[134.2,-15.71],[127,-15.55],
+  [159,-18.25],[154.5,-16.95],[148,-16.1],[141,-15.86],[134.2,-15.71],[127,-15.55],
   ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
   // Remain parallel to the loading curb, alongside the parked van.
   [67.7,102.71],[69.72,102.78],[71.3,102.745],[74.8,102.745],
 ]
 export const vehicleView = [
-  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 3.13, .02, 0, driveIn,
+  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 2.801, .02, 0, driveIn,
 ]
 // Start where the elephant is about 23 m ahead, left of the open lawn.
 const signStart = through.length - 3

@@ -152,10 +152,15 @@ try {
   const [vanX,vanZ] = drivePoint(...crossing.van)
   assert(lastX>=vanX && lastX>previousX && Math.abs(lastZ-previousZ)<.06, 'G curb heading')
   assert(vanZ-lastZ>2.44, 'G shuttle clearance')
+  const [queueX,queueZ] = drivePoint(...crossing.queue)
+  assert(!hotelPass(queueX,queueZ,0) && queueX-lastX>4, 'Stop clear of the waiting shuttle')
+  assert(Math.abs(queueZ-lastZ)<.5, 'Queue follows the through lane')
   await p.evaluate(() => window.driveClearance())
   const results = await p.evaluate(() => window.runTours())
   assert.equal(results.length, approachViews.length + 2)
   assert.equal(results.at(-2)[0], vehicleView[0])
+  // Compare the continuous tour to the 09:34–10:14 clip at default pace.
+  assert(Math.abs((results.at(-2)[1]-1)*.065-40)<1.5, 'G drive duration')
   assert.equal(results.at(-1)[0], sharedView[0])
   // G swings out on the garden side while the parking lane stays
   // inland. Both sides of the load-bearing pier must be traversable.
