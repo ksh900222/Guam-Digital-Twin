@@ -1,3 +1,4 @@
+import { portalPoint, portalSolid } from './rotunda-plan.js'
 // The curb follows the bend south of the aquarium. Local u increases
 // across the pavement towards the road, s runs south along the shops.
 export const bend = Math.atan2(0.6, 0.8),
@@ -52,9 +53,10 @@ export function inSouthWalk(x, z) {
   return s >= 0 && s < 76 && u >= -14 && u <= 3
 }
 export function southPass(x, z) {
+  if (portalSolid(x,z)) return false
   if (x < 143.06) return z <= -5.74 && z >= -6.99
   if (z < -3.09 && x < 158.1)
-    return z > -6.97 && !(x > 147.09 && x < 151.83 && z > -5.01) && Math.hypot(x - 147.72, z + 7.06) > 1.39
+    return z > -6.97 && !(x > 147.09 && x < 151.83 && z > -5.01)
   const [u, s] = localSouth(x, z)
   if (Math.hypot(u - postU, s - postS) < 0.84 || Math.hypot(u - backU, s - backS) < 0.85) return false
   // Clear passage under the glazed bridge, from the brick plaza to the bend.
@@ -75,10 +77,11 @@ export function southPass(x, z) {
 const P = southAt
 export const southPath = [
   [140.45, -7.58],
-  [140.45, -6.18],
-  [143.22, -6.18],
-  [146.22, -5.25],
-  [151.93, -5.25],
+  // Stay on the apron in front of the pillars in both directions.
+  [141.34, -11.8],
+  portalPoint(-4.9,1.24),
+  portalPoint(4.91,1.24),
+  [154.58, -6.16],
   arc(-3.86, 0.115),
   arc(-3.81, 0.29),
   arc(-3.48, 0.47),
@@ -100,8 +103,8 @@ export const southPath = [
 ]
 // Keep the reverse sightline used by the presenter separate from travel.
 const views = [
-  ['door', '수족관에서', 0, [148, -5.34], -0.047, 78],
-  ['corner', '기둥 안쪽', 4, [159, -1], 0.069, 82],
+  ['door', '수족관에서', 0, [143, -11.55], -0.047, 78],
+  ['corner', '기둥 바깥쪽', 4, [159, -1], 0.069, 82],
   ['curve', '씨 그릴 입구', 7, P(-8, 5.4), 0.14, 81],
   ['reach', '상단 격자', 8, P(-8, 11.2), 0.17, 76],
   ['brick', '벽돌 광장', 10, P(-6.38, 26), 0.019, 75],
@@ -130,7 +133,10 @@ export function southLook(x, z, last) {
   const ahead = last === southPath.at(-1)
   if (!ahead && last !== southPath[0]) return null
   const [, s] = localSouth(x, z)
-  if (x < 153.5) return ahead ? [158, -2, 0.028] : [140.45, -6.18, -0.06]
+  if (x < 153.5) {
+    if (x < 142) return ahead ? [144,-12,.05] : [140.45,-6.18,-.06]
+    return ahead ? [155,-6,.06] : [141.34,-11.8,.06]
+  }
   if (s < 0)
     return ahead
       ? [...arc(-3.74, Math.min(bend, Math.atan2(z + 7, 194.5 - x) + 0.28)), 0.035]

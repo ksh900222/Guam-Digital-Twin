@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import { beyondStreet, onStreetPlate, outsideGrid, surveySeams, offset, deltaX, deltaZ } from './site-grid.js'
+import { beyondStreet, onStreetPlate, outsideGrid, northPlate, surveySeams, offset, deltaX, deltaZ } from './site-grid.js'
 
 // Place parts before batching, not by changing the camera lens. Thus
 // shadows, ray tests, LOD cells and the offline baker see the same geometry.
 // Split long axis-aligned spans exactly at survey changes. A median
 // split alone creates thousands of small strips along each paving joint.
-const seams = [[94,93,117,142,52], [], surveySeams]
+const seams = [[94,93,117,142,52,northPlate.left,northPlate.right,140], [], surveySeams]
 function joint(e) {
   for (const axis of [0,8]) {
     const k=Math.abs(e[axis])>Math.abs(e[axis+2]) ? 0 : 2

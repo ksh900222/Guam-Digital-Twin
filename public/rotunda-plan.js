@@ -9,6 +9,17 @@ export const rim = (sector, d = R, t = 0) => {
 }
 export const pots = [rim(-1, 6, -0.72), rim(1, 5.96, 0.79), rim(1.66, 5.94)]
 export const pillars = Array.from({ length: n }, (_, i) => rim(i))
+// Fitted to the oblique portal from the inbound lane. u runs along the
+// storefront, d runs towards the crossing. Shared with the pedestrian mask.
+export const portalAngle = .46
+const c = Math.cos(portalAngle), s = Math.sin(portalAngle)
+export const portalPoint = (u,d) => [147.6+c*u+s*d, -9.45+s*u-c*d]
+export function portalSolid(x,z) {
+  const u = (x-147.6)*c+(z+9.45)*s, d = (x-147.6)*s-(z+9.45)*c
+  if(x>148 && x<152.52 && z>-7 && z< -1.9)return true
+  // The continuous display plinth closes the recess to pedestrians.
+  return Math.abs(u)<4.99 && d<.74 && d>-5.45
+}
 export const inCourt = (x, z) => x > 133.1 && x < 154 && z < -1 && z > -37
 export const portico = (x, z) => x > 134 && x < 153 && z < -18.9 && z > -36
 export function courtPass(x, z) {

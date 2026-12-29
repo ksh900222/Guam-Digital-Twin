@@ -8,7 +8,7 @@ import {
   stairY,
   roadside,
   edge,
-  lamps,
+  beds, lamps,
   benches,
   upperPlanter,
 } from './boulevard-plan.js'
@@ -349,9 +349,19 @@ export function boulevard(ctx) {
     }
   }
   B(upperPlanter[0], H + 0.22, upperPlanter[1], 0.95, 0.44, 1.35, 0x48372b)
+  // Leave the crossing and the mouth of the turn clear.
+  for (const [a,b] of beds) {
+    const n=Math.ceil(b-a), step=(b-a)/n
+    for(let i=0;i<n;i++) {
+      const s=a+(i+.5)*step, y=roadside(s)
+      B(161.97,y+.13,s,.78,.39,step,0x544e44)
+      B(161.97,y+.35,s,.82,.07,step,0x958877)
+      ctx.trees.clump(161.97,y+.38,-s,.97,.53+.25*sin(s*2)**2,s)
+    }
+  }
   for (const s of lamps) {
-    const x = s < 55 ? 156.21 : 161.53,
-      h = s < 55 ? 0.5 : roadside(s) + 0.4
+    const x = s < 55 ? 161.97 : 161.53,
+      h = roadside(s) + .4
     C(x, h + 0.31, s, 0.249, 0.68, black)
     C(x, h + 2.63, s, 0.088, 4.99, black, metal)
     for (const k of [-1, 1]) {

@@ -5,13 +5,25 @@ import assert from 'node:assert/strict'
 import { motorLanes } from '../public/motor-lanes.js'
 import { outside } from '../public/street-plan.js'
 import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
+import { inBed } from '../public/boulevard-plan.js'
+import { portalPoint, portalSolid } from '../public/rotunda-plan.js'
+import { southPath } from '../public/south-walk-plan.js'
 import { survey, localOffset, offset, planDistance } from '../public/site-grid.js'
 
 // A seemingly small seam at the edge of the forecourt once stretched
 // five metres of pavement to sixty. Check both across and along the road.
-for (const [x,z,a,b] of [[153,-23,158,-23],[142.25,-26.5,172.05,-21],[155.75,-11.24,155.75,-17.73],[160,-44,160,-7]]) {
+for (const [x,z,a,b] of [
+  [81.5,-45,109,-11.25],[87,-25,91,-25],[87,-25,87,-21],[91,-25,87,-21],
+  [142,-12,152,-7],[153,-23,158,-23],[142.25,-26.5,172.05,-21],[155.75,-11.24,155.75,-17.73],[160,-44,160,-7]]) {
   assert(Math.abs(planDistance(x,z,a,b)-Math.hypot(x-a,z-b))<1e-6)
 }
+// Check both portal piers, the return walk and the gap in the verge.
+for (const u of [-3.82,3.82]) assert(portalSolid(...portalPoint(u,0)))
+for (let i=1; i<=5; i++) {
+  const [x,z]=southPath[i-1], [a,b]=southPath[i]
+  for (let j=0; j<=50; j++) assert(!portalSolid(x+(a-x)*j/50,z+(b-z)*j/50))
+}
+assert(inBed(161.97,-26) && inBed(161.97,-39) && !inBed(161.97,-31.86))
 for (let x=42; x<380; x+=1.7) for (let z=-320; z<290; z+=1.3) {
   assert(Math.abs(localOffset(...survey(x,z))-offset(x,z))<1e-8)
 }

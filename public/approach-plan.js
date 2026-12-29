@@ -269,7 +269,8 @@ export const sharedView = [
 // on to the G canopy. The Route 14 lane position is estimated.
 const canopy = pickupWalk.findIndex(([,z]) => z>103)
 const driveIn = [
-  [166.7,-62],[166.6,-48],[166.4,-36],[166,-28],[164.9,-22.5],[162.6,-18.2],
+  // Run inside the kerb lane, not over the dashed divider at x=166.65.
+  [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.24,-22.5],[162.32,-18.2],
   [159,-15.4],[154.5,-14],[148,-13.6],[141,-14.8],[134.2,-15.55],[127,-15.4],
   ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
 ]

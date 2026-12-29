@@ -7,7 +7,7 @@
 // heights at -155/-95/-35/+25/+55/+115 m: 19.64/15.27/11.05/6.79/5.04/3.33.
 import { thaniApron, approachViews } from './approach-plan.js'
 import { hotelDrive } from './drive-plan.js'
-import { roadside } from './boulevard-plan.js'
+import { inBed, roadside } from './boulevard-plan.js'
 import { bend, southAt, localSouth, arc } from './south-walk-plan.js'
 import { outside, atCorner, streetPass } from './street-plan.js'
 export const north = {
@@ -223,6 +223,7 @@ export function centralLevel(x, z, level) {
   return level
 }
 function centralPass({ part, d, t, w }) {
+  if (part === 'hill' && inBed(172.05 + d, -t)) return false
   if (part === 'junction') {
     if (t > 15 && Math.abs(d) < 1.45) return false
     if (

@@ -7,7 +7,7 @@ import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
 import { boulevard } from './boulevard.js'
 import { glazing } from './glazing.js'
 import * as T from './three.module.min.js'
-import { rotunda, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
+import { portalAngle, portalPoint, rotunda, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
 
 const { sin, cos, PI } = Math
 const white = 0xfdf8ec,
@@ -246,6 +246,7 @@ export function beachCourt(scene, kit, panel, u) {
   flush(scene, true)
   frame(0, 0, 0)
   for(const s of [20,38,55,66,80])kit.streetPalm(183,-s,8.4+Math.cos(s),.65,true,base+roadside(s),true,1,true)
+  for(const s of [35.8,45.7,57.6])kit.streetPalm(161.97,-s,7.8+.8*cos(s),.66,true,base+roadside(s)+.37,true,1,true)
   for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
   for (const [x, z, y] of [
 
@@ -402,45 +403,96 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   // the large outer pier on the hotel side of the bay.
   box(144.42, 6.89, 1.9, 16.57, 5.45, 8.98, white)
   box(147.43, 2.18, 0.066, 9.36, 4.42, 4.69, pearl)
-  box(143.02, 7.93, -5.955, 14.22, 5.88, 7.15, white)
-  box(143.31, 4.98, -6.94, 14.62, 0.36, 6.06, white)
+  box(139.76, 7.93, -5.955, 7.7, 5.88, 7.15, white)
+  box(139.78, 4.98, -6.94, 7.56, 0.36, 6.06, white)
   box(139.94, 7.94, -9.53, 7.54, 4.51, 0.051, 0x253c49)
   for (let j = 0; j <= 5; j++) box(136.27 + 1.48 * j, 7.97, -9.617, 0.119, 4.62, 0.162, pearl)
   for (let j = 0; j <= 3; j++) box(139.94, 5.711 + j * 1.48, -9.615, 7.54, 0.104, 0.156, pearl)
-  box(145.79, 2.373, -8.93, 1.644, 5.15, 2.296, white)
-  for (let j = 0; j < 6; j++) lamp(138.26 + j * 1.32, 4.795, -8.91)
-  box(149.48, 2.427, -3.47, 4.02, 5.13, 1.9, white)
-  box(148.91, 2.327, -4.521, 2.88, 3.72, 0.118, 0x375365)
-  for (let j = -1; j <= 1; j++) box(148.91 + j * 1.36, 2.327, -4.601, 0.083, 3.73, 0.107, bronze)
-  // Rounded return of the upper corner, above the square support.
-  for (let j = 0; j < 7; j++) {
-    const a = 0.221 * (j + 0.5),
-      x = 148.83 + 2.47 * sin(a),
-      z = -7.157 - 2.47 * cos(a)
-    box(x, 7.858, z, 0.559, 5.982, 0.399, white, matte, -a)
-    box(x + 0.218 * sin(a), 7.92, z - 0.218 * cos(a), 0.524, 4.33, 0.069, 0x334e60, matte, -a)
-    for (const h of [6.44, 7.89, 9.29])
-      box(x + 0.264 * sin(a), h, z - 0.264 * cos(a), 0.554, 0.079, 0.082, pearl, matte, -a)
+  for (let j = 0; j < 4; j++) lamp(138.26 + j * 1.32, 4.795, -8.91)
+  // 09:42, Relax Guam. Deep open portico, paired poster cases and a
+  // separate line of glazing at the rear under the restaurant name.
+  const bay = (u,y,d,w,h,depth,color,m=matte) => {
+    const [x,z] = portalPoint(u,d)
+    box(x,y,z,w,h,depth,color,m,-portalAngle)
   }
-  cyl(147.72, 0.118, -7.06, 0.987, 0.415, 0x57483e, soft)
-  for (let j = 0; j < 28; j++)
-    put(
-      ball,
-      147.7 + 0.39 * sin(j),
-      0.715 + 0.18 * sin(j * 2.4),
-      -7.04 + 0.36 * cos(j),
-      0.128,
-      0.031,
-      0.466,
-      j % 2 ? 0x873f2e : 0x527534,
-      j,
-      matte,
-      0.8,
-    )
-
-  box(146.412, 7.914, -9.509, 4.75, 4.47, 0.132, 0x375365)
-  for (let i = 0; i <= 3; i++) box(144.17 + i * 1.638, 7.86, -9.58, 0.123, 4.53, 0.149, white)
-  for (const h of [6.41, 7.85, 9.36]) box(146.59, h, -9.612, 5.22, 0.096, 0.106, white)
+  const display = (u,y,d,w,h,draw) => {
+    const [x,z] = portalPoint(u,d)
+    panel(x,y,z,w,h,PI-portalAngle,draw)
+  }
+  bay(0,-.157,1.04,11,.22,1.97,0xb18f79,soft)
+  bay(0,9,-1.85,9.42,5.7,4.3,0x293745)
+  bay(0,11.9,-1.85,9.63,.16,4.52,pearl)
+  for(let i=-2;i<=2;i++) {
+    bay(i*1.19,9.14,.318,1.16,5.3,.05,0x285473)
+    bay(i*1.19,9.14,.35,1.16,5.3,.024,0x8bb7cc,glass)
+    bay(i*1.19,1.94,-3.93,1.19,3.88,.14,0x233741)
+    bay(i*1.19,1.94,-3.84,1.13,3.75,.048,0x7391a1,glass)
+    bay(i*1.19+.595,1.94,-3.8,.063,3.88,.075,pearl,metal)
+  }
+  for(const h of [8.3,10.05,11.74]) bay(0,h,.39,6,.06,.08,ink,metal)
+  bay(0,2.44,-3.8,6,.08,.08,pearl)
+  bay(0,5,-3.93,6,2.4,.16,ink)
+  bay(0,.22,-.22,6,.44,1.18,0x655e58)
+  bay(0,.46,-.22,6,.059,1.26,pearl)
+  // Marine display behind the continuous stone sill.
+  const [poolX,poolZ]=portalPoint(0,-1.66)
+  cyl(poolX,.17,poolZ,1.47,.54,0x585757,soft)
+  cyl(poolX,.45,poolZ,1.39,.06,0x245664,glass)
+  for (const k of [-1,1]) {
+    const [x,z]=portalPoint(.58*k,-1.65)
+    const y=1.46+.21*k
+    cyl(x,(y+.4)/2,z,.042,y-.4,bronze,metal)
+    put(ball,x,y,z,.93,.22,.214,0x436068,-portalAngle,metal,0,.26*k)
+    const [tx,tz]=portalPoint(-.21*k,-1.65)
+    for(const side of [-1,1])
+      put(ball,tx, y-.22+side*.16,tz,.23,.074,.054,0x526970,-portalAngle,metal,0,-side*k*.84)
+  }
+  for(const k of [-1,1]) {
+    bay(3.82*k,5.92,-1.86,1.79,11.84,4.62,0xc2c7c9)
+    bay(3.82*k,1.75,.51,1.55,1.95,.19,0x123358,metal)
+    display(3.82*k,1.75,.62,1.39,1.78,c=>{
+      const g=c.createLinearGradient(0,0,0,768)
+      g.addColorStop(0,'#79d8ed');g.addColorStop(1,'#042153')
+      c.fillStyle=g;c.fillRect(0,0,768,768)
+      for(let j=0;j<7;j++) {
+        c.fillStyle=['#f1b557','#437d99','#efecda'][j%3]
+        const x=375+209*sin(j*4),y=129+j*72
+        c.beginPath();c.ellipse(x,y,101,34,-.2,0,PI*2);c.fill()
+        c.beginPath();c.moveTo(x+75,y);c.lineTo(x+151,y-59);c.lineTo(x+151,y+25);c.fill()
+      }
+      c.fillStyle='white';c.font='bold 58px sans-serif';c.textAlign='center';c.fillText('UNDERWATER WORLD',384,707,701)
+    })
+    const [x,z]=portalPoint(k*2.4,-.49)
+    lamp(x,6.13,z)
+  }
+  function name(c) {
+    c.fillStyle='#dfded7';c.fillRect(0,0,768,768)
+    c.textAlign='center';c.fillStyle='#102133';c.scale(1,4.7)
+    c.font='bold 135px Georgia';c.fillText('SEA GRILL',384,123,715)
+  }
+  bay(0,7,.47,6.78,1.26,.21,pearl,metal)
+  display(0,7,.584,6.72,1.2,name)
+  display(0,3.45,-3.71,3.36,.8,name)
+  display(0,6.24,.58,3.32,.33,c=>{
+    c.fillStyle='white';c.fillRect(0,0,768,768);c.scale(1,8)
+    c.fillStyle='#9c3020';c.font='bold 78px sans-serif';c.textAlign='center';c.fillText('R E S T A U R A N T',384,79,730)
+  })
+  // Short return towards the avenue, below the roof of the corner bay.
+  box(150,4.34,-4.51,3.53,8.86,4.72,white)
+  for(const z of [-5.74,-3.48]) {
+    for(const h of [1.89,5.78]) {
+      box(151.78,h,z,.075,3.41,2.08,0x263d51)
+      box(151.83,h,z,.044,3.35,2.02,0x6095b2,glass)
+      box(151.86,h,z,.079,3.44,.05,bronze,metal)
+    }
+  }
+  box(151.93,3.96,-4.59,.51,.43,4.64,white)
+  box(151.94,8.23,-4.59,.52,1.63,4.64,pearl)
+  panel(152.23,8.23,-4.59,4.41,1.44,PI/2,c=>{
+    c.fillStyle='#eeeade';c.fillRect(0,0,768,768)
+    c.fillStyle='#135179';c.textAlign='center';c.scale(1,3)
+    c.font='bold 94px sans-serif';c.fillText('UNDERWATER',384,114,716);c.fillText('WORLD',384,217)
+  })
   // Low block by the louvres, with the gold lattice above the poster.
   box(132.46, 4.467, -10.97, 7.25, 10.08, 1.167, white)
   for (const y of [1.71, 5.758]) {

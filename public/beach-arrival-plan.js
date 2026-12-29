@@ -1,6 +1,6 @@
 // 1F and 2F Central on the Dusit Place map. Distances between the two
 // filmed landings are fitted to the existing arcade and vehicle spans.
-import { rotunda, bayAngle, pillars, pots, rim } from './rotunda-plan.js'
+import { portalSolid, rotunda, bayAngle, pillars, pots, rim } from './rotunda-plan.js'
 const { x: X, z: Z, r: R } = rotunda
 export const streetLift = { head: 128.12, foot: 132.95, axis: -28.87 }
 const { head, foot, axis } = streetLift
@@ -45,12 +45,13 @@ export function arrivalPass(x, z, level, px, pz) {
   if (x < 88.23 && z > -10.52) return
   if (rect(95.1,114.8,-14.01,-11.19)) return true
   if (rect(102.05,109,-18.43,-13.3)) return true
+  if (portalSolid(x,z)) return false
   // Keep the paved approach open between real supports and parked cars.
   if (z >= -18.85 && z <= -10.32 && x >= 109) {
-    if (rect(114.81, 136.36, -11.95, -10.32) || rect(144.59, 146.99, -10.52, -10.32)) return false
+    if (rect(114.81, 136.36, -11.95, -10.32)) return false
     if (rect(148.27, 154.03, -18.85, -15.29))
       return false
-    if (Math.hypot(x - 131.22, z + 19.14) < 1.33) return false
+    if (Math.hypot(x - 131.22, z + 19.14) < 1.49) return false
     if(x<115.95 && z < -18.45) return false
     return ![119, 123, 127].some((a) => Math.abs(x - a) < 0.67 && Math.abs(z + 19.3) < 0.79)
   }
@@ -63,7 +64,7 @@ export function arrivalPass(x, z, level, px, pz) {
     if (x < foot || z > -22.83 || z < -30.04) return false
   }
   if (z > -10.32) {
-    if (x >= 147.04) return Math.hypot(x - 147.72, z + 7.06) > 1.39 && z > -10.33
+    if (x >= 147.04) return true
     if (x > 144.58 && z < -7.41) return false
     if (x >= 141.92 && z >= -7.05) return true
     return

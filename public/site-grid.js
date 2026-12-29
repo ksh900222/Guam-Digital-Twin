@@ -12,7 +12,11 @@ export const deltaX = 8.6, deltaZ = -58.8
 // original datum before the G landing and pool pickup.
 const start=-15.55, foot=11.9, head=21.4, verge=84
 export const surveyEnd=95
-export const surveySeams = [start,foot,head,surveyEnd,verge,-45,-115]
+// The shop windows, kiosk and both ends of the North escalator are one
+// rigid footprint. Keep transitions beyond its doors, not across the shops.
+export const northPlate = { left:80.3, right:109, back:-45, front:-11.25 }
+const cornerStart=140, cornerFront=-3
+export const surveySeams = [start,foot,head,surveyEnd,verge,northPlate.back,-115,northPlate.front,cornerFront]
 const run = verge-start
 const plateau = (verge-foot)/run
 const link = (surveyEnd-head)/plateau
@@ -33,6 +37,16 @@ const marata = 12.2 + .75*168.9 + 1.25*198 // southAt(0,198), a shared paving jo
 // diagonal passage on one plane, not just the centre of its walkway.
 const arcadeEdge = 117
 planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], [-.75,-1,marata,1.25*190])
+// Continue onto the existing stair plateau at the first landing. The
+// opposite edge tapers out before the rotunda. A separate apron carries
+// the angled aquarium entrance and both flanks of the street crossing.
+// Finish the blend before the sloping cafe slab, including its side rails.
+const northRun=(foot-northPlate.front)/(1-plateau)
+planes.push(
+  [1,0,-52,northPlate.left-52], [-1,0,139,139-northPlate.right],
+  [0,-1,northPlate.front+northRun,northRun],
+  [1,0,-arcadeEdge,cornerStart-arcadeEdge], [0,-1,verge,verge-cornerFront],
+)
 export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
@@ -49,7 +63,9 @@ function sample(rows,x,z){
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
   const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
   const road=Math.min(ramp(rows[9],x,z),ramp(rows[10],x,z),ramp(rows[11],x,z))
-  return -Math.max(0,Math.min(1,Math.max(hotel,road)))
+  const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
+  const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),ramp(rows[11],x,z))
+  return -Math.max(0,Math.min(1,Math.max(hotel,road,north,corner)))
 }
 export const offset=(x,z)=>sample(planes,x,z)
 export const localOffset=(x,z)=>sample(inverse,x,z)
@@ -78,6 +94,8 @@ vec2 roomGrid(vec2 q){
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
   float road=min(${factors[9]},min(${factors[10]},${factors[11]}));
-  float w=clamp(max(hotel,road),0.,1.);
+  float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
+  float corner=min(${factors[15]},min(${factors[16]},${factors[11]}));
+  float w=clamp(max(max(hotel,road),max(north,corner)),0.,1.);
   return q+w*vec2(${deltaX},${deltaZ});
 }`
