@@ -1,3 +1,4 @@
+import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
@@ -695,11 +696,25 @@ function flags({ put, pole }) {
 function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm, bush, broad }) {
   function ribbon(rows) {
     const geometry = new T.BufferGeometry(), points = [], uv = [], indices = []
+    // A long edge across a change of survey slope would cut straight
+    // through the two shorter edges of the next strips. Give both sides
+    // of each fork the same vertices, even across the parking island.
+    const cuts = rows===courtRows
+      ? [pickupRows[0][2],gardenRows[0][2],parkingRows[0][1]]
+      : rows===gardenRows ? [pickupRows[0][2]] : []
+    const n=8
     for (const [z,l,r] of rows) {
-      const i = points.length/3
-      points.push(l-109,0,z-36, r-109,0,z-36)
-      uv.push(0,z,1,z)
-      if (i) indices.push(i-2,i,i-1, i-1,i,i+1)
+      const stations=[l,...cuts.map(x=>Math.max(l,Math.min(r,x))),r]
+      const count=n*(stations.length-1)
+      const start=points.length/3
+      for(let j=0;j<=count;j++){
+        const k=Math.min(Math.floor(j/n),stations.length-2)
+        const x=stations[k]+(stations[k+1]-stations[k])*(j/n-k)
+        const i=start+j
+        points.push(x-109,0,z-36)
+        uv.push((x-l)/(r-l),z)
+        if(start && j)indices.push(i-count-2,i-1,i-count-1,i-1,i,i-count-1)
+      }
     }
     geometry.setAttribute('position', new T.Float32BufferAttribute(points,3))
     geometry.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
@@ -789,6 +804,10 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     plant(84.82,.04,z,1.03,1.62+.32*sin(i),i,0x587929)
     plant(84.66,2.17,z,1.17,1.27+.42*cos(i),i*.61,i%2?0x587533:0x3f692b)
     if(i%3===0)bush(84.32,2.41,z,7.8,i)
+    if(i%2===0) {
+      plant(82.73,2.39,z,1.85,1.7+.4*sin(i),i,0x466324)
+      bush(82.54,2.43,z,9.1,i)
+    }
   }
   // The canopy above the garden wall is layered, lower along the
   // sightline to the sign, tall on the pool side of the path.
@@ -867,7 +886,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   // The timber sun screen folds out over the planted verge. Its lower
   // edge follows the slab, with the supports set back from the kerb.
   for(const [x,z,X,Z] of [[101.36,29.1,99.9,39.7],[99.9,39.7,101.36,44],[101.36,44,101.36,55.4]]){
-    const n=Math.round(Math.hypot(X-x,Z-z)/.76)
+    const n=Math.max(1,Math.round(planDistance(x,z,X,Z)/.76))
     for(let j=0;j<12;j++)line(x,z,X,Z,4.06+j*.25,.082,.094,0x603c2b)
     for(let j=0;j<n;j++) {
       const a=x+(X-x)*j/n,b=z+(Z-z)*j/n
@@ -902,7 +921,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for(const z of [48.21,51.29])post(101.05,3.77,z,.028,.54,bronze)
   for(let j=0;j<17;j++){
     const x=100.46+j*.9
-    bush(x,.18,53.16-.12*j,3.8+.77*sin(j),j)
+    bush(x,.18,53.74-.08*j,2.65+.42*sin(j),j)
   }
   block(108.1,.13,53.68,16.3,.26,.31,0xab3c2a)
   line(100,53.32,106,51.04,.41,.77,.29,0xe6dbbf)

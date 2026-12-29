@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { survey } from './site-grid.js'
 import { monument } from './approach-plan.js'
 import { plants } from './hyatt-botany.js'
 
@@ -157,6 +158,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
     roughness: 0.41,
     side: T.DoubleSide,
   })
+  gold.userData.surveyAnchor = [X,Z-2.38]
   gold.onBeforeCompile = (s) => {
     s.uniforms.dusk = u.night
     s.fragmentShader =
@@ -194,7 +196,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
         '#include <opaque_fragment>',
         `
     vec3 P=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
-    vec2 delta=vec2(abs(P.x-${X.toFixed(2)})-.73,P.y-4.61);
+    vec2 delta=vec2(abs(P.x-${survey(X,Z-2.437)[0].toFixed(2)})-.73,P.y-4.61);
     float pool=exp(-dot(delta*vec2(2.,.44),delta*vec2(2.,.44)));
     outgoingLight+=diffuseColor.rgb*vec3(1.,.54,.19)*dusk*(.29+pool*1.31);
     #include <opaque_fragment>`,
@@ -228,6 +230,8 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
     '#4e3829',
     0,
   )
+  const eyes = new T.MeshStandardMaterial({color:0xffffff})
+  eyes.userData.surveyAnchor = gold.userData.surveyAnchor
   for (const [x, z, scale, dir] of [
     [-2.82, 2.298, 1.142, 1],
     [2.73, 2.441, 0.654, -1],
@@ -243,7 +247,7 @@ export function elephantGarden(u, kit, { label, round, lamp, y0 }) {
         0.026 * scale,
         0.023 * scale,
         0.026 * scale,
-        0x2a1910,
+        0x2a1910, 0, eyes,
       )
     }
   }

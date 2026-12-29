@@ -1,3 +1,4 @@
+import { planDistance } from './site-grid.js'
 import { shuttle } from './approach-plan.js'
 import { travelPrint } from './travel-print.js'
 import * as T from './three.module.min.js'
@@ -13,14 +14,18 @@ export function slattedBay(box,x,y,z,span,north=false){
     if(north)box(x+inset,y+h,z+t,depth,height,width,c)
     else box(x+t,y+h,z+inset,width,height,depth,c)
   }
-  const count=Math.round(span/.86), step=span/count
+  // Count panels in built metres. Keep post sections and staggered
+  // joints the same thickness as the perpendicular run.
+  const length=north?planDistance(x,z-span/2,x,z+span/2):span
+  const count=Math.max(1,Math.round(length/.86)), step=span/count
+  const pitch=span/length
   for(let i=0;i<=count;i++)
-    bar(i*step-span/2,1.732,.07,2.56,.105,walnut)
+    bar(i*step-span/2,1.732,.07*pitch,2.56,.105,walnut)
   for(const [j,h] of [.565,1.004,1.465,1.932,2.41,2.638,2.845].entries()){
     for(let i=0;i<count;i++){
       const l=-span/2+i*step
       const stagger=j<5 && i%3===(j+1)%3
-      const a=stagger&&j%2?.253:0,b=stagger&&!(j%2)?.245:0
+      const a=stagger&&j%2?.253*pitch:0,b=stagger&&!(j%2)?.245*pitch:0
       bar(l+(step+a-b)*.5,h,step-a-b,.084,.089,walnut,.092)
     }
   }
@@ -370,7 +375,7 @@ export function offsetGallery({part,box,second:y,floor,wood,metal,plaster,glow,u
     }
     along(-1.48,.29,z,.21,.58,len,cream)
     along(1.48,1.118,z,.194,2.236,len,cream)
-    const n=Math.round(len/.73)
+    const n=Math.max(1,Math.round(planDistance(x1,z1,x2,z2)/.73))
     for(let j=0;j<n;j++){
       const t=z2+d*(j+.5)/n
       along(-1.48,1.79,t,.106,2.48,.061,0x482b22,wood)
@@ -413,7 +418,7 @@ export function southGallery({box,wall,slab,second:y,wood,metal,glow,railPane,
   for(const [a,b] of [[glazing,well.head],[well.head,gallery[5].z-2.39]]){
     const l=a+.169,r=b-.169,z=(l+r)/2,len=r-l
     wall(junction+.02,z,.31,len,cream,y,.115)
-    const n=Math.round(len/.776)
+    const n=Math.max(1,Math.round(planDistance(junction,l,junction,r)/.776))
     for(let i=0;i<=n;i++){
       const Z=l+i*len/n
       wall(junction+.022,Z,.085,.059,walnut,y+.094,2.88,wood)

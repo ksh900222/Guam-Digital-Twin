@@ -64,6 +64,7 @@ export function plants(u, put) {
     shininess: 18,
     specular: 0x444330,
   })
+  silk.userData.rosette = true
   silk.onBeforeCompile = (s) => {
     s.uniforms.night = u.night
     s.fragmentShader =

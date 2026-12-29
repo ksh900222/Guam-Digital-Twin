@@ -45,7 +45,7 @@ export const parkingRows = [
 // One taxi under the return. Two cars separated by five plan units
 // overlapped once this wing was registered to the satellite image.
 const taxi = [99.87,22.73]
-export const courtCars = [[113.1,34.5,0xf1eeea],[116.65,35.5,0x645e56],[...taxi,0xe2ac32]]
+export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56],[...taxi,0xe2ac32]]
 // Vehicles stay rigid even where the two paving grids meet.
 export const shuttle = [119.7,88.21]
 function parked(x,z,[a,b],w,d) {
@@ -227,17 +227,17 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
-  [120,-12.72], [112,-12.72], [106,-12.72], [103.45,-12.36], [102.3,-11.82], [101.58,-10.64],
+  [120,-12.72], [112,-12.72], [106,-12.72], [103.15,-12.39], [101.63,-11.82], [100.62,-10.64],
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
   // outside the screened link. The taxi recess stays on the left.
-  [101.51,-7.4],[102.24,-1],[102.37,3],[102.19,6.4],[100.69,9.53],
-  [97.74,12.54],[95.52,15.58],[94.12,18.67],[92.67,21.8],[91.54,26],
-  [90.98,30],[90.85,34],[91.15,38],[91.74,42],
+  [100.75,-7.4],[101.83,-1],[102.37,3],[102.19,6.4],[100.69,9.53],
+  [97.25,12.54],[94.26,15.58],[92.49,18.67],[91.55,21.8],[91.08,26],
+  [90.84,30],[90.76,34],[90.52,38],[90.56,42],
 ]
 // Exit on foot from the moving lane toward the G door, without a
 // reverse turn in front of the shuttle or a second pass under the link.
 const pickupWalk = [
-  [92.08,45],[91.95,48],[90.9,51],[89.2,54],[87.6,57],[86.2,60],
+  [90.36,45],[89.8,48],[88.56,51],[87.48,54],[86.62,57],[85.62,60],
   [84.2,63],[81.9,66],[78.65,70],[75.9,74],[73,78],[69.85,81.8],
   [66.7,84.96],[64.38,87.82],[63.55,90.5],[63.31,93.5],[63.36,96],
   [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],

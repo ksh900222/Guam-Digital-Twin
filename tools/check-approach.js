@@ -4,7 +4,7 @@ import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { rotunda } from '../public/rotunda-plan.js'
 import { offset, localOffset, survey, planDistance } from '../public/site-grid.js'
-import { hotelPass, hotelHeight, crossing, drivePoint } from '../public/hotel-route.js'
+import { hotelPass, hotelHeight, crossing, drivePoint, well } from '../public/hotel-route.js'
 import { approachViews, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 // Compare like landmarks. Way 831548022 ends on the upper landing.
@@ -15,6 +15,16 @@ const landing = drivePoint(crossing.door,crossing.axis)
 for(const [a,b,observed] of [[hub,corner,45.35],[corner,landing,63.09],[hub,landing,93.61]]){
   assert(Math.abs(planDistance(...a,...b)-observed)<3, 'Hotel registration '+[a,b])
 }
+// Getting the hotel endpoints right is insufficient. A shortened
+// flight once had 10 cm treads even though both landings lined up.
+for (const x of [well.left,well.right]) {
+  for (let j=0; j<26; j++) {
+    const z=well.foot+(well.head-well.foot)*j/26
+    const [u,v]=survey(x,z), [a,b]=survey(x,z+.30)
+    assert(Math.abs(a-u)<1e-8 && Math.abs(b-v-.3)<1e-8, 'Stair tread '+[x,j])
+  }
+}
+assert(planDistance(100,2,100,26)>14, 'Taxi approach depth')
 for(let z=-117;z<=111;z+=.7) for(let x=48;x<=166;x+=.7){
   assert(Math.abs(localOffset(...survey(x,z))-offset(x,z))<1e-9, 'Site inverse '+[x,z])
 }

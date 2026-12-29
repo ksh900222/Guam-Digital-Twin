@@ -159,7 +159,7 @@ function planting({part,planter,rod,clay,pole,blade,wood,leaves,second:y}){
   for(let i=0;i<4;i++)planter(g.courtX+.49+i*.636,11.42,.74+.076*cos(i),bed,0)
   // Keep the fronds back from the waiting room walls and the low pots.
   for(const [x,z,h,base] of [[88.27,10.31,2.21,bed],[89.55,10.59,2.48,bed],
-    [91.43,15.55,2.69,y-1.25],[92.86,15.55,2.35,y-1.25]]){
+    [86.56,16.18,2.69,0],[85.89,18.76,2.35,0]]){
     part(clay,x,base+.36,z,.45,.72,.45,0x554531,wood)
     rod(x,base+h*.5,z,.057,h,0x6c5f44,wood)
     for(let j=0;j<23;j++){

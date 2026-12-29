@@ -307,7 +307,17 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       ])
         if (hi > lo) slab((lo + hi) / 2, y, z, hi - lo, height, depth, color)
     }
-    band(tot * 0.5, offset - 10, width, tot, 19.85, 0x433d37)
+    const hall = stories === 2 && offset === 1
+    // Terrace view 03:28. Keep the pool glazing on its datum, but step
+    // the service roof back from the planted edge facing the taxi court.
+    const setback = hall ? 7.6 : 0
+    band(tot * .5, offset - 10 + setback/2, width, tot, 19.85-setback, 0x433d37)
+    if(hall){
+      band(3.23,-15.12,width,6.46,7.61,0x987c63)
+      band(6.46,-15.12,width,.23,7.64,0xbcaf99)
+      band(6.65,-18.84,width,.29,.18,0xc1a483)
+      band(6.61,-15.12,width,.08,7.18,0x58653e)
+    }
     for (let j = 0; j < stories; j++) {
       let y = 2.15 + h * j
       band(y, offset - 0.75, width + 1.4, 0.47, 3.6, finish)
@@ -321,7 +331,6 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       }
     }
     // The double-height hall replaces the north end of the roof slab.
-    const hall = stories === 2 && offset === 1
     // In the terrace frame local X advances along world Z from 25.4.
     // The high bay must clear the full curved reveal, not just the bar.
     const gap = hall ? 31.8 : 0
@@ -336,8 +345,8 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       slab(-13.06,tot,2.85,31.68,.61,1.70,finish)
       slab(-13.06,tot,5.97,31.68,.61,4.54,finish)
     } else {
-    course(gap / 2, tot, offset - 9, width + 3 - gap, 0.61, 22, finish)
-    course(gap / 2, tot + 0.41, offset - 9, width + 3.45 - gap, 0.16, 22.34, hall ? 0x96968c : bronze)
+    course(gap / 2, tot, offset - 9 + setback/2, width + 3 - gap, 0.61, 22-setback, finish)
+    course(gap / 2, tot + 0.41, offset - 9 + setback/2, width + 3.45 - gap, 0.16, 22.34-setback, hall ? 0x96968c : bronze)
     }
     if (hall) {
       const start=-(width+3)/2, center=start+gap/2
@@ -349,13 +358,13 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       for (let j = 0; j < 7; j++) {
         const x = (j - 3) * 8.7
         if (x-4.28 < start+gap) continue
-        slab(x, tot + 0.506, -5.71, 8.56, 0.046, 8.72, 0x607343)
+        slab(x, tot + 0.506, -5.71, 8.56, 0.046, 6.25, 0x607343)
         for (const k of [-1, 1]) {
-          block(x + 2.08 * k, tot + 0.89, -14, 3.73, 0.78, 3.16, 0xd1cfc2)
-          put(pole, x + 2.08 * k, tot + 1.29, -14, 1.26, 0.05, 1.26, 0x626563)
+          block(x + 2.08 * k, tot + 0.89, -10.11, 3.73, 0.78, 3.16, 0xd1cfc2)
+          put(pole, x + 2.08 * k, tot + 1.29, -10.11, 1.26, 0.05, 1.26, 0x626563)
         }
       }
-      for (const z of [-19.22, -10.78]) block(gap / 2, tot + 0.62, z, width + 0.2 - gap, 0.23, 0.28, 0xd2cdc1)
+      for (const z of [-12.05, -8.39]) block(gap / 2, tot + 0.62, z, width + 0.2 - gap, 0.23, 0.28, 0xd2cdc1)
     }
     if (!arcade) rail(gap / 2, tot + 0.5, offset + 1, width - gap, 0, Math.ceil(width / 1.54), 1.2)
     for (let i = -width * 0.5 + 2 + gap; i < width * 0.5 - 1; i += 4.4) {
