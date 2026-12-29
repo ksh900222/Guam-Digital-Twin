@@ -46,19 +46,19 @@ export function southWing(h){
   wall(93.26,-11,10.44,.22,sand,y-.42,8.07-y,stone)
   wall(91.02,-11,5.96,.22,sand,-3,y+2.58,stone)
   wall(m.lobby,-8.26,.18,5.48,sand,y-.42,.72,stone)
-  wall(92.275,-3.45,3.45,15.1,sand,-2.9,6.94,stone)
+  wall(91.1,-3.45,1.1,15.1,sand,-2.9,6.94,stone)
   wall((l.outer+l.end)/2,(-11+l.stairStart)/2,l.outer-l.end,11+l.stairStart,sand,-2.9,6.94,stone)
   // Leave G open beneath the shopping gallery. Retain its west pier,
   // stair enclosure and soffit rather than filling the whole plinth.
-  wall(92.275,6.4,3.45,4.81,sand,-2.9,6.94,stone)
+  wall(91.1,6.4,1.1,4.81,sand,-2.9,6.94,stone)
   for (const z of [-9.8, 6.7]) {
-    wall(94.45,z,.74,.96,slate,-.1,y-.14,stone)
-    wall(94.45,z,.95,1.12,sand,0,.19,stone)
+    wall(92.35,z,.74,.96,slate,-.1,y-.14,stone)
+    wall(92.35,z,.95,1.12,sand,0,.19,stone)
   }
   for (let i=0;i<7;i++) {
     const z=-4.94+i*2.1
-    box(101.5,y-.54,z,14.9,.21,.24,sand)
-    for(const x of [97,105.8]) rod(x,y-.663,z,.107,.042,white,glow)
+    box(100.5,y-.51,z,16.9,.15,.24,sand)
+    for(const x of [97,105.8]) rod(x,y-.605,z,.107,.042,white,glow)
   }
   wall(103.74,1.61,10.52,14.4,sand,y-.46,.28,stone)
   wall(109,1.61,.16,14.4,slate,-3,y+2.79)

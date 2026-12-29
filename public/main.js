@@ -583,7 +583,9 @@ function driveYaw() {
   // The view opens onto the right-hand taxi bay before following the
   // left bend. Blend over both ends so there is no jump at a waypoint.
   const taxiLook=.157*T.MathUtils.smoothstep(x,117,128)*(1-T.MathUtils.smoothstep(x,138,152))
-  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-taxiLook
+  // Follow the outside of the sweeping bend, then settle on the loading lane.
+  const bendLook=.15*T.MathUtils.smoothstep(z,2,20)*(1-T.MathUtils.smoothstep(z,64,86))
+  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-taxiLook-bendLook
 }
 let driving = false
 function walk(a) {

@@ -711,10 +711,10 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     pose(-17.6)
     // The rear face starts at the existing corner of the walkable hall and
     // draws away from the straight right-hand kerb of the G drive. Lawn
-    // widens from 1 to 4 m between them (09:56–10:00, setback estimated).
-    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1], [-19.35,.45])
+    // widens behind the bend between them (09:56–10:00, setback estimated).
+    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1], [-13.5,.45])
     pose(24.2)
-    podium(17.6, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [-2.25,.256])
+    podium(17.6, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [.18,.135])
     pose()
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)

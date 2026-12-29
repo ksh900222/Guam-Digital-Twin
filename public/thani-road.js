@@ -720,7 +720,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     geometry.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
     geometry.setIndex(indices)
     geometry.computeVertexNormals()
-    put(geometry,109,0,36,1,1,1,rows===pickupRows||rows===gardenRows ? 0xc9c6bc : 0xd8a99a,0,paving)
+    put(geometry,109,0,36,1,1,1,0xbcbab2,0,paving)
   }
   ribbon(courtRows)
   ribbon(gardenRows)
@@ -761,16 +761,24 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-19.52+.17*sin(j),5,j)
   // 09:56–10:00. The right side of the G drive is open lawn with separate
   // trees. The lawn fills the strip released by the hotel service wing.
-  block(74,-.375,54,20,.62,54,0x759249)
+  block(71,-.375,54,27,.62,54,0x759249)
+  // Broad lawn along the outside of the hotel bend. Keep the low planting
+  // behind the curb so the foreground stays clear from the taxi lane.
+  block(81,-.375,20,23,.62,22,0x688534)
+  for(const z of [22,50,62]){
+    const x=gardenKerb(z)-4.75
+    palm(x,z,5.9+.9*sin(z),.72,false,.26,true,1,false,1,1,.16)
+    for(let j=0;j<6;j++)broad(x+cos(j),0,z+sin(j),1.08,j)
+  }
   // Clear width from the kerb to the angled hotel wall in architecture.js.
-  const lawn=z=>Math.min(3.5,1.5+.1*(z-30))
+  const lawn=z=>Math.min(7,4.3+.1*(z-30))
   for (let j=0;j<19;j++) {
     const z=28+2.6*j, x=gardenKerb(z)
-    if(z>42 && j%3!==1)broad(x-1.6+.2*cos(j),0,z,.92+.2*sin(j),j)
+    if(z>42 && j%3!==1)broad(x-2.5+.2*cos(j),0,z,.84+.2*sin(j),j)
     plant(x-.72,.02,z,.5,.34+.08*sin(j),j,0x76952a)
   }
   for (const [x,z,h] of [
-    ...[[43,5.6],[57,6.4],[69,5.9]].map(([z,h])=>[gardenKerb(z)-lawn(z)*.45,z,h]),
+    ...[[37,6.3],[55,5.2],[70,5.8]].map(([z,h])=>[gardenKerb(z)-lawn(z)*.65,z,h]),
     [90.7,68,7.2],[87.45,74,6.5],[84.4,79,5.3],
     [117,18,6.4],[120.8,32,6.1],[117.9,55,7.3]]) {
     palm(x,z,h,.73,false,-.38,true,1,false,1,1,.2)
@@ -957,12 +965,12 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   block(112.6,4.15,53.56,15,.29,4.41,ivory)
   for (const x of [108,112,116]) block(x,3.98,52.86,.13,.066,1.17,0xffdeaa,0,lamp)
   // Match the exposed garden end of the first fork.
-  block(94.53,.075,-1.45,.86,.21,14.91,0xc4b6a1)
-  block(94.53,.18,-1.45,.72,.043,14.62,0x4b4230)
+  block(93.4,.075,-1.45,3.1,.21,14.91,0xc4b6a1)
+  block(93.4,.18,-1.45,3,.043,14.62,0x4b4230)
   for(let j=0;j<21;j++) {
     const z=-8.1+j*.65
-    bush(94.51,.21,z,2.5,j)
-    if(j%3===1)broad(94.49,.21,z,.81,j)
+    bush(93.3,.21,z,2.2,j)
+    if(j%3===1)broad(93.6,.21,z,.81,j)
   }
   // Continuous service wing on the inland side, recessed windows and a
   // timber screen turning with the bridge above the south end.

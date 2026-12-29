@@ -442,7 +442,7 @@ function exitGallery({box,glass,metal,soft,trees}) {
   for(const x of [111.2,117.64])box(x,2.74,-10.99,.31,5.57,.27,0x534d44)
   box(114.39,.041,-11.24,7.24,.19,.16,0xac4933)
   for (let j=0;j<16;j++) {
-    trees.clump(101.69+.28*cos(j),.05,-18.7+.24*j,1.07,1.5+.53*sin(j*2),j+102)
+    trees.clump(102.15+.42*cos(j),.03,-19.1+.13*j,.7,.44+.21*sin(j*2),j+102)
     trees.clump(116.35-j*.7,.09,-19.22,.99,1.25+.68*cos(j)**2,j+141)
   }
   for (let k=0;k<4;k++) {
@@ -450,8 +450,8 @@ function exitGallery({box,glass,metal,soft,trees}) {
     box(x,3.81,-19.35,.25,7.76,.25,0x3a3932,metal)
     box(x,4.35,-18.94,2.76,.23,1.07,0x5f5143)
   }
-  for(let j=0;j<9;j++)box(101.26,1.42,-18.9+j*.59,.18,3.04,.081,0x6a5b49)
-  box(101.13,1.39,-16.62,.11,2.79,5.26,0x36515b,glass)
+  // Keep the planting low at the point of the turn, not behind a glass screen.
+  box(101.76,.11,-18.17,1.97,.23,2.17,0x82755f)
 }
 function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {
   const blue = 0x125278

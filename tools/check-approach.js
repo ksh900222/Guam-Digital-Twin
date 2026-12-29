@@ -145,6 +145,13 @@ try {
     [true, false, true, true, false, true, true, false],
   )
   assert.equal(await p.locator('button').filter({ hasText: '코끼리 조형물' }).count(), 1)
+  // The car must finish facing along the G curb, not turn up the
+  // pedestrian branch or stop before the near corner of the van.
+  const [lastX,lastZ] = vehicleView[7].at(-1)
+  const [previousX,previousZ] = vehicleView[7].at(-2)
+  const [vanX,vanZ] = drivePoint(...crossing.van)
+  assert(lastX>=vanX && lastX>previousX && Math.abs(lastZ-previousZ)<.06, 'G curb heading')
+  assert(vanZ-lastZ>2.44, 'G shuttle clearance')
   await p.evaluate(() => window.driveClearance())
   const results = await p.evaluate(() => window.runTours())
   assert.equal(results.length, approachViews.length + 2)

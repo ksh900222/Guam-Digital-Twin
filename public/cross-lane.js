@@ -20,10 +20,12 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
     block(59.93, 0.081, 90 + j * 1.226, 0.22, 0.11, 1.22, 0xc7c6be)
   }
   block(67.58,.08,92.93,.31,.18,10.2,0xab3425)
-  // White mechanical wing beyond the recessed ground floor.
-  block(74.09, 4.98, 92.47, 9.41, 10.18, 9.4, chalk, 0, grit)
-  block(76, 6.73, 88.14, 6.36, 6.29, 3.92, chalk)
-  block(76, 10.78, 90, 6.45, 2.24, 6.32, chalk)
+  // Recess the mechanical bays behind a single projecting canopy.
+  // Hold the inner edge at x=78.795 to clear the occupied upper link at x=80.
+  frame(2.75,D,1.65)
+  block(72.715, 4.98, 92.47, 6.66, 10.18, 9.4, chalk, 0, grit)
+  block(74.625, 6.73, 88.14, 3.61, 6.29, 3.92, chalk)
+  block(74.625, 10.78, 90, 3.70, 2.24, 6.32, chalk)
   for (let j = 0; j < 5; j++) {
     const z = 88.94 + j * 1.65
     block(69.36, 8.07, z, 0.13, 1.04, 0.82, 0x263338)
@@ -32,11 +34,12 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
     block(69.27, 8.07, z, 0.044, 0.04, 0.795, grey)
     block(69.35, 1.74, z, 0.14, 3.49, 1.585, j % 2 ? 0xc0bfba : 0x9e9a92)
   }
-  for (let i = 0; i < 5; i++) block(73.52 + i * 0.96, 8.36, 86.11, 0.61, 0.84, 0.1, 0x34454c)
+  for (let i = 0; i < 5; i++) block(73.42 + i * 0.65, 8.36, 86.11, 0.61, 0.84, 0.1, 0x34454c)
   for (const y of [8.48, 10.56]) {
     block(72.75, y, 88.36, 0.67, 0.41, 0.84, 0x97928d)
     block(72.39, y - 0.145, 88.36, 0.03, 0.066, 0.77, charcoal)
   }
+  frame(0,D,0)
   // Timber screen follows the recessed wing behind the curb.
   function span(x, z, a, length) {
     frame(x, D, z, a)
@@ -59,20 +62,43 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
     }
     for (const t of [-1, 1]) block(t * (length / 2 - 1.36), 1.91, 0, 0.43, 3.88, 0.58, 0x403739)
   }
-  span(69.78, 94.55, -PI / 2, 12)
+  span(72.38, 94.55, -PI / 2, 12)
   frame(0, D, 0)
   for (let j = 0; j < 6; j++) {
     block(67.96, 0.224, 88.3 + j * 0.97, 1.08, 0.29, 0.975, 0x968c7e, 0, grit)
   }
   // The stone return and broad eave frame the left turn into G.
   block(68.43,3.65,99.27,.31,7.44,3.45,0x90897e,Math.atan2(1.5,2.9),grit)
-  block(64.37,7.48,94.77,10.06,.29,12.84,0x473324,0,timber)
-  block(64.37,7.66,94.77,10.23,.12,13.03,0xe5d9bf)
-  for(let j=0;j<13;j++) block(64.37,7.308,88.55+j,10.06,.09,.078,bronze)
-  for(const x of [59.87,68.81]){
+  block(66.28,7.48,93.28,12.18,.29,15.82,0x473324,0,timber)
+  block(66.28,7.66,93.28,12.4,.12,16.01,0xe5d9bf)
+  for(let j=0;j<16;j++) block(66.28,7.308,85.55+j,12.18,.09,.078,bronze)
+  for(const x of [60,70.34]){
     block(x,3.65,92.48,.54,7.44,.68,0xd5cabb,0,grit)
     block(x,.18,92.48,.67,.39,.79,0xa39b89)
   }
+  block(66.28,7.46,85.31,12.45,.43,.14,charcoal)
+  block(66.28,7.72,85.26,12.57,.065,.23,grey)
+  for(const z of [89.8,93.3,96.8]){
+    block(70.13,1.92,z,2.93,3.89,3.46,0x293a43)
+    for(let j=0;j<4;j++)block(68.64,1.96,z-1.34+.89*j,.08,3.92,.046,bronze)
+    block(68.61,2.86,z,.09,.06,3.5,bronze)
+  }
+  // The end of the screen faces the inbound driver. Return the glazing
+  // across that face and carry the transom around the corner.
+  for(let j=0;j<4;j++){
+    const x=68.97+.73*j
+    block(x,1.92,88.045,.69,3.7,.066,j%2?0x375561:0x314956)
+    block(x-.359,1.92,87.984,.055,3.84,.065,bronze)
+    block(x,3.83,87.91,.74,.2,.34,bronze)
+    block(x,2.86,87.987,.73,.071,.096,bronze)
+  }
+  block(68.53,1.93,88.06,.16,3.86,.17,bronze)
+  block(68.36,.31,92.85,.67,.51,9.83,0x9c8974,0,grit)
+  world()
+  for(let j=0;j<14;j++)clump(68.34,D+.56,88.48+.68*j,.64,.57+.16*sin(j))
+  // The outer gate is screened by the planting on the far side of the bend.
+  for(let j=0;j<10;j++)clump(57.57,D+.06,88.8+.51*j,.86,1.12+.24*cos(2*j))
+  frame(0,D,0)
   // Shaded glazed recess on the right, with a curb clear of the gate.
   block(59.88,3.71,97.24,.36,7.47,6.82,0xad9d88,0,grit)
   block(60.076,1.69,97.08,.035,3.3,3.11,0x263942)

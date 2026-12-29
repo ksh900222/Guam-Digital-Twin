@@ -16,8 +16,8 @@ export const gLanding = [68.82, 119.65]
 export const courtRows = [
   [-11.2,95.1,114.8],[-7.2,95.1,114.8],[-5.7,95.1,108.86],[5,95.1,108.86],
   [7,95.1,108.86],[8.9,94.47,108.86],[9.6,94.1,110.1],
-  [12,92.93,113.5],[16,90.28,115.76],[20,87.25,117.2],
-  [24,85.85,118.3],[28,84.46,119.1],[31.5,83.25,119.6],
+  [12,92.93,113.5],[16,90.84,115.76],[20,88.82,117.2],
+  [24,86.97,118.3],[28,84.96,119.1],[31.5,83.25,119.6],
 ]
 // The left kerb leaves the G drive at fork and turns back around the
 // front of the elephant island. Before it, both drives share one apron.
@@ -41,9 +41,9 @@ export const pickupRows = [
   // distance on the finished mesh, not the local difference between x values.
   [fork,80.28,nose],[44,78.89,86.6],[48,77.49,85.2],[52,76.1,83.8],
   [56,74.7,82.4],[60,73.31,81],[64,71.91,79.6],[68,70.52,78.2],
-  [72,69.12,76.8],[75,68.05,75.7],[77.4,66.9,74.9],[80,65.2,73.9],
-  [82,63.3,73.2],[84,61.7,71.6],[86,60.94,70.2],[88,60.46,67.9],
-  [90,60.3,67.28],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
+  [72,69.12,76.8],[75,67.95,75.75],[77.4,66.8,75.1],[80,65.2,74.12],
+  [82,63.75,73],[84,62.45,71.5],[86,61.39,69.97],[88,60.68,68.67],
+  [90,60.32,67.85],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
   [99,60.2,67.7],[100.8,60.2,68.8],
 ]
 // Right-hand kerb at a station, for planting and walls set back from it.
@@ -246,34 +246,37 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
-  [120,-15.18], [115,-14.75], [111,-13.92], [107.5,-11.95], [104.9,-9.55], [102.72,-6.69],
+  [120,-15.18],[116,-14.99],[112.7,-14.56],[111,-14.21],
+  [109.5,-13.8],[108,-13.1],[106,-11.91],[104,-9.19],[102.4,-5.9],
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
-  // outside the screened link. These points are straight in world metres;
-  // the bends between them belong to the change of survey offset.
-  [100.8,-3.4],[98.99,1.92],[96.68,9],[94.58,13.86],[92.73,17.01],
-  [89.43,22.25],[84.65,36.49],
+  // outside the screened link. Fit the sweep in world metres because
+  // the two survey grids compress the approach by different amounts.
+  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[94.34,15.4],[92.6,18.2],
+  [89.99,22.72],[87.53,29],[84.65,36.49],
 ]
 // One left bend remains, under the canopy. Exit on foot from the moving
 // lane toward the G door without a reverse turn in front of the shuttle.
 const pickupWalk = [
-  [80.04,50.07],[76.22,61.77],[73.4,70.27],[70.79,77.47],
-  [67.99,84.54],[65.6,87.7],[64.2,90],[63.55,92.5],[63.31,94.5],[63.36,96],
-  [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],
+  [80.04,50.07],[76.22,61.77],[73.4,70.27],[70.9,77.47],
+  [69.36,81.87],[67.87,84.54],[65.73,87.7],[64.56,90],[63.93,92.5],[63.7,94.5],[63.68,96],
+  [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.35],[69.24,103.84],
   [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),
 ]
-// Driver's view, 09:34–10:08. South-west along Route 14 with the rotunda
+// Driver's view, 09:34–10:14. South-west along Route 14 with the rotunda
 // on the right, right turn between it and the grill, under the link and
 // on to the G canopy. The Route 14 lane position is estimated.
-const canopy = pickupWalk.findIndex(([,z]) => z>103)
+const canopy = pickupWalk.findIndex(([,z]) => z>101)
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
   [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
   [159.2,-17.91],[154.5,-16.74],[148,-16.1],[141,-15.86],[134.2,-15.71],[127,-15.55],
   ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
+  // Remain parallel to the loading curb, alongside the parked van.
+  [67.7,102.71],[69.72,102.78],[71.3,102.745],[74.8,102.745],
 ]
 export const vehicleView = [
   'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 3.13, .02, 0, driveIn,
