@@ -178,14 +178,23 @@ function street() {
     for (let j = 0; j < 30; j++) bush(-5.56, s * (10 + j * 1.9), 0.98)
   }
   // Continuous asphalt across the throat. Only the two islands rise.
-  arc(-10, -10, 5, -0.02, PI / 2, 0.27, 0.54, 0.5, ink)
+
   for (let j = 0; j < 10; j++) bush(-10 + 4.46 * cos(j * 0.17), -10 + 4.46 * sin(j * 0.17), 0.81)
-  for (let j = 0; j < 6; j++) box(-7.6 - j * 0.58, 0.07 * (j + 1), -10.55, 0.59, 0.14 * (j + 1), 5.21, stone)
-  box(-13, 0.48, -11.37, 6.25, 0.99, 5.7, stone)
-  for (let z of [-9.1, -12.61]) {
-    box(-8.39, 1.54, z, 3.42, 0.076, 0.073, ink, 0, base, -0.31)
-    for (let j = 0; j < 3; j++) box(-7.1 - j * 1.29, 0.67 + j * 0.42, z, 0.055, 1, 0.055, ink)
+  // The end of the planter wraps back toward the crossing.
+  beam(-5.1, -10, -4.38, -6.06, 0.26, 0.52, 0.47, ink)
+  beam(-4.38, -6.06, -7.43, -4.78, 0.26, 0.52, 0.47, ink)
+  beam(-7.43, -4.78, -10, -5, 0.26, 0.52, 0.47, ink)
+  for (let j = 0; j < 7; j++) bush(-4.97 - 0.45 * j, -6.64 + 0.22 * j, 0.66)
+  // The crossing meets a raised planting bed, without steps across its nose.
+
+  for (let j = 0; j < 16; j++) {
+    const a = (j * PI) / 32
+    box(-10 + 3.4 * cos(a), 0.215, -10 + 3.4 * sin(a), 2.65, 0.43, 1.14, 0x4e662f, -a)
   }
+  box(-11, 0.08, -10, 10, 0.16, 8.6, 0x996b56)
+  for (const z of [-6.2, -6.55]) put(tube, -5.65, 2.4, z, 0.058, 4.8, 0.058, ink)
+  box(-5.65, 3.5, -6.2, 0.92, 0.92, 0.085, 0xe5c743, 0, base, PI / 4)
+  sign(-5.65, 3.5, -6.26, 0.68, 0.42, PI, '↖', '#292826', '#e5c743')
   for (let j = 0; j < 9; j++) {
     const z = 18 + 10 * j
     const drift = (z - 12) * 0.09
@@ -195,9 +204,14 @@ function street() {
   }
 
   for (let j = 0; j < 5; j++) palm(11.97 + j * 1.26, 15 + j * 14, 7.6)
-  box(-12, 5, -23, 5, 10, 19, stone)
-  box(-9.45, 4.29, -23, 0.14, 7, 18, blue, 0, glass)
-
+  // The mall recedes behind the line of sight to the drum.
+  for (let i = 0; i < 9; i++) {
+    const x = -22.5 + i * 0.95,
+      z = -15.2 - i * 2.2
+    box(x, 5, z, 0.24, 10, 2.44, blue, -0.408, glass)
+    box(x + 0.13, 5, z, 0.18, 10, 0.12, ink, -0.408)
+    for (const y of [0.34, 4.5, 9.9]) box(x + 0.11, y, z, 0.32, 0.26, 2.45, stone, -0.408)
+  }
   for (let j = 0; j < 6; j++) {
     const z = -12 - 11 * j
     put(tube, -5.1, 3.5, z, 0.09, 7, 0.09, ink)
@@ -205,7 +219,7 @@ function street() {
     for (let k of [-1, 1]) put(leaf, -5.1, 6.86, z + k, 0.23, 0.35, 0.23, white)
   }
   for (let j = 0; j < 9; j++) {
-    let z = 22 + j * 8
+    let z = 27 + j * 8
     box(-13, 4, z, 10, 8, 7.98, [white, stone, 0x68939b][j % 3])
     for (let k = 0; k < 4; k++) box(-7.97, 2, z + k * 1.8 - 2.7, 0.09, 3.7, 1.69, blue, 0, glass)
     box(-7.94, 6, z, 0.24, 1.97, 6.34, ink, 0, glass)
@@ -213,21 +227,18 @@ function street() {
   }
   for (let j = 0; j < 8; j++)
     car(j % 3, axis(18 + j * 11) + 5.9, 0.015, 18 + j * 11, 0.09, [0xaaaaad, white, 0x23374c][j % 3])
-  // Round hotel facade, with the roadside stairs outside the vehicle lane.
+  // Round hotel facade, visible from the approach.
   for (let j = 0; j < 30; j++) {
     const a = (j * PI) / 15
     box(-22 + 5.3 * cos(a), 6, -7.5 + 5.3 * sin(a), 0.21, 12, 1.14, blue, -a, glass)
     box(-22 + 5.45 * cos(a), 6, -7.5 + 5.45 * sin(a), 0.25, 12, 0.105, ink, -a)
   }
-  for (const y of [0.32, 4.5, 9, 12]) put(tube, -22, y, -7.5, 5.6, 0.46, 5.6, stone)
+  for (const y of [0.32, 4.5, 9, 12]) put(tube, -22, y, -7.5, 5.6, 0.32, 5.6, ink)
   box(-30, 7.58, -14, 11, 7.16, 14, white)
   for (let i = 0; i < 3; i++) box(-25.2 - 4.8 * i, 2, -12.7, 0.6, 4, 0.6, stone)
   box(-28, 1, -16, 17, 2, 2, 0x546e2c)
   for (let i = 0; i < 8; i++) bush(-24 - i * 2, -14, 1.6)
-  for (let i = 0; i < 6; i++) {
-    box(-7.6 - i * 0.58, 0.085 * (i + 1), -5.92, 0.59, 0.17 * (i + 1), 2.6, stone)
-    box(-7.33 - i * 0.58, 0.17 * (i + 1), -5.92, 0.08, 0.03, 2.6, white)
-  }
+  for (const z of [-15, -19, -24]) palm(-8, z, 10)
   for (let i = 0; i < 5; i++) {
     const x = -36 - i * 8
     bush(x, -14.7, 2.61)
@@ -248,10 +259,10 @@ function shopFront(setback) {
   }
   for (const k of [-1, 1]) portal(5.22 * k, 7, 0, 2.25, 14, 6.2, 0x9ea6ac)
   portal(0, 10.92, 0, 8.35, 6.3, 6, blue, glass)
-  for (let j = -3; j <= 3; j++) portal(j * 1.18, 11, 3.04, 0.07, 6, 0.1, ink)
-  for (let j = 0; j < 4; j++) portal(0, 8 + j * 1.75, 3.04, 8.28, 0.087, 0.12, ink)
-  portal(0, 3.81, 2.79, 8.4, 7.8, 0.25, ink)
-  for (let i = -2; i <= 2; i++) portal(i * 1.47, 1.69, 2.6, 1.4, 3.35, 0.14, blue, glass)
+  for (let j = -3; j <= 3; j++) portal(j * 1.18, 11, -3.04, 0.07, 6, 0.1, ink)
+  for (let j = 0; j < 4; j++) portal(0, 8 + j * 1.75, -3.04, 8.28, 0.087, 0.12, ink)
+  portal(0, 3.81, 1.2, 8.4, 7.8, 0.25, ink)
+  for (let i = -2; i <= 2; i++) portal(i * 1.47, 1.69, 1.04, 1.4, 3.35, 0.14, blue, glass)
   portal(0, 7.66, -3.4, 8.66, 1.57, 0.93, white)
   sign(-14 - 3.89 * sin(angle), 7.66, 14 - 3.89 * cos(angle), 8.54, 1.55, angle + PI, 'SEA GRILL')
   for (const k of [-1, 1]) {
@@ -310,27 +321,37 @@ function link() {
   box(-30.42, 4.95, 11.4, 0.52, 9.9, 3.82, stone)
   for (let j = 0; j < 4; j++) box(-30.14, 1.97, 10.1 + j * 0.81, 0.07, 3.91, 0.78, blue, 0, glass)
   sign(-30, 4.8, 11.4, 3.06, 0.68, PI / 2, 'DUSIT →')
-  box(-44.45, 2.47, 7.47, 14.4, 4.94, 0.62, 0xc3ae91)
-  for (let x of [-39, -42, -47, -50]) {
+  box(-42.7, 2.47, 7.47, 10.9, 4.94, 0.62, 0xc3ae91)
+  for (let x of [-39, -42, -46]) {
     box(x, 1.3, 7.11, 1.7, 2.6, 0.16, ink)
     box(x, 1.23, 7, 1.55, 2.46, 0.08, 0x756d64)
     box(x, 3, 7.05, 1.1, 0.23, 0.11, ink)
   }
   const curve = [
-    [-30, 7],
-    [-33, 6.97],
+    [-23, 6.18],
+    [-27, 5.2],
+    [-28, 5.1],
+    [-29, 5.2],
+    [-30, 5.52],
+    [-31, 5.9],
+    [-32, 6.13],
+    [-33, 6.2],
+    [-34, 6.14],
     [-35, 6.75],
     [-37, 6.26],
     [-39, 5.52],
     [-41, 5.04],
     [-43, 4.91],
-    [-52, 4.91],
-    [-53, 5.02],
-    [-54, 5.4],
-    [-56, 6.8],
-    [-60, 9.55],
-    [-65, 13.26],
-    [-68, 16.3],
+    [-51, 4.31],
+    [-53, 4.43],
+    [-54, 4.62],
+    [-56, 4.89],
+    [-60, 5.11],
+    [-63, 5.42],
+    [-64, 6],
+    [-64.6, 7.2],
+    [-65, 10],
+    [-65.4, 13.2],
   ]
   const sidewalk = new T.BufferGeometry(),
     vertices = []
@@ -338,8 +359,8 @@ function link() {
     const [x, z] = curve[i - 1],
       [X, Z] = curve[i]
     beam(x, z, X, Z, 0.083, 0.166, 0.18, 0xa13e32)
-    vertices.push(x, 0.13, z, X, 0.13, Z, X, 0.13, Z + 3.1, x, 0.13, z, X, 0.13, Z + 3.1, x, 0.13, z + 3.1)
-    if (i > 3 && i < 8) {
+    vertices.push(x, 0.13, z, X, 0.13, Z, X, 0.13, Z + 4.6, x, 0.13, z, X, 0.13, Z + 4.6, x, 0.13, z + 4.6)
+    if (x <= -39 && x > -49) {
       beam(x, z + 0.28, X, Z + 0.28, 1, 0.075, 0.078, 0x995328)
       for (let j = 0; j < Math.ceil((x - X) / 2); j++) box(x - 2 * j, 0.56, z + 0.28, 0.062, 0.9, 0.062, 0xa25d33)
     }
@@ -347,73 +368,94 @@ function link() {
   sidewalk.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   sidewalk.computeVertexNormals()
   put(sidewalk, 0, 0, 0, 1, 1, 1, 0xc49f88)
-  beam(-23, 8.68, -30, 6.98, 0.068, 0.136, 5.11, 0xbba28c)
-  beam(-23, 6.18, -30, 4.48, 0.088, 0.176, 0.15, 0xa13e32)
-  beam(-30, 4.48, -34, 6.67, 0.088, 0.176, 0.15, 0xa13e32)
-  // Two separate noses define the through, taxi and garden openings.
-  const island = [
-    [-37, -1.15],
-    [-41, -1.35],
-    [-50, -1.54],
-    [-55, -1.87],
-    [-55, -4.44],
-    [-46, -3.29],
-    [-41, -2.56],
-  ]
-  for (let i = 0; i < island.length; i++) {
-    const [x, z] = island[i],
-      [X, Z] = island[(i + 1) % island.length]
-    beam(x, z, X, Z, 0.103, 0.206, 0.16, 0xf3bc42)
+
+  // Glazed return facing arriving cars behind the rounded pavement.
+  for (let i = 0; i < 4; i++) {
+    box(-30.09, 2.39, 7.32 + i * 0.87, 0.14, 4.78, 0.86, blue, 0, glass)
+    box(-29.99, 2.39, 6.89 + i * 0.87, 0.085, 4.78, 0.07, ink)
   }
-  for (let j = 0; j < 90; j++) {
-    const k = j / 90
-    box(-37.1 - j * 0.2, 0.087, -1.15 - 1.99 * k, 0.21, 0.174, 0.1 + 2.52 * k, stone)
+  box(-30.02, 2.39, 6.48, 0.42, 4.78, 0.89, stone)
+  sign(-29.78, 3, 6.48, 0.84, 0.45, PI / 2, 'DUSIT ↗')
+  sign(-29.96, 2.78, 8.54, 3.2, 1.13, PI / 2, 'SEA GRILL', whiteCSS, '#255583')
+  // Carry the mullions around the corner instead of a blank side wall.
+  for (let i = 0; i < 6; i++) {
+    box(-30.6 - i, 2.29, 6.86, 0.96, 4.5, 0.11, blue, 0, glass)
+    box(-30.1 - i, 2.29, 6.8, 0.07, 4.5, 0.08, ink)
   }
-  for (let x of [-41, -47, -53]) box(x, 2.47, -2.05, 1.03, 4.96, 1.04, ink)
-  beam(-43, -2.35, -55, -3.08, 2.37, 4.74, 0.53, 0x383739)
+  // Estimated only from the dashcam. Keep each island's edging,
+  // pavers and column footprint in a single local outline.
+  function island(points, color) {
+    const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)))
+    const paving = new T.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false })
+    paving.rotateX(-PI / 2)
+    put(paving, 0, 0, 0, 1, 1, 1, stone)
+    points.forEach(([x, z], i) => {
+      const [X, Z] = points[(i + 1) % points.length]
+      beam(x, z, X, Z, 0.087, 0.174, 0.15, color)
+    })
+  }
+  island(
+    [
+      [-41.4, -0.21],
+      [-41.53, 0.09],
+      [-42.1, 0.22],
+      [-55, -1.78],
+      [-55, -4.4],
+      [-49, -3.52],
+      [-42, -2.18],
+      [-41.5, -1.78],
+    ],
+    0xf3bc42,
+  )
+  for (let x of [-42.55, -48, -53.8]) box(x, 2.4, -0.73 + (x + 42.55) * 0.15, 1.02, 4.8, 1.18, ink)
+  beam(-43, -1.12, -55, -2.99, 2.37, 4.74, 0.53, 0x383739)
   for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
-  beam(-36.4, -6.2, -48, -8.44, 0.12, 0.24, 1.63, stone)
-  for (let j = 0; j < 12; j++) bush(-36.7 - j, -6.23 - j * 0.19, 0.79)
-  box(-38.4, 2.42, -6.52, 0.84, 4.84, 1.14, 0x30495a)
-  sign(-37.95, 2.49, -6.52, 1.12, 0.36, PI / 2, 'DUSIT', whiteCSS, '#254353')
-  for (let j = 0; j < 4; j++) cone(-36.6 + j * 0.66, -6.3 + j * 0.23)
-  car(1, -44, 0.03, -5.12, -1.43, 0xffbd04)
+  island(
+    [
+      [-35, -6.1],
+      [-35.5, -5.81],
+      [-39, -6.48],
+      [-48, -8.39],
+      [-48, -9.44],
+      [-36, -7.46],
+      [-35, -6.7],
+    ],
+    0xae5139,
+  )
+  for (let j = 0; j < 9; j++) bush(-38 - j, -7.25 - j * 0.19, 0.81)
+  box(-36.7, 2.42, -6.74, 1.04, 4.84, 1.35, 0x30495a)
+  for (const [y, name] of [
+    [3.7, '← DUSIT'],
+    [2.5, 'TAXI'],
+    [1.4, 'PARKING'],
+  ])
+    sign(-36.15, y, -6.74, 1.25, 0.46, PI / 2, name, whiteCSS, '#254353')
+  for (let j = 0; j < 3; j++) cone(-35.7 - j * 0.41, -7.39 - j * 0.11)
+  car(1, -43.3, 0.03, -4.55, -1.38, 0xffbd04)
   gallery()
   layer = 1
-  box(-43, 5.1, 1.8, 24, 0.64, 12, stone)
+  box(-41, 5.1, 1.8, 20, 0.64, 12, stone)
+  box(-53, 5.1, 0.5, 4, 0.64, 9.4, stone)
 
+  // The screen returns behind the last post, clear of the stair cutout.
+  box(-63.15, 5.1, 2.1, 2.9, 0.64, 6.82, stone)
+  box(-63.15, 9.77, 2.1, 2.9, 0.37, 6.82, white)
+  box(-64.7, 7.41, 9.64, 0.28, 4.23, 8.4, ink)
+  for (let i = 0; i < 19; i++) box(-64.87, 5.49 + i * 0.221, 9.64, 0.19, 0.108, 8.4, wood)
   // Continue the soffit above the exit, leaving a slot for the stair.
-  box(-58.35, 5.1, 1.1, 6.7, 0.64, 11.46, stone)
-  box(-58.35, 5.12, 7.58, 6.7, 0.56, 1.7, stone)
+  box(-58.35, 5.1, 0.3, 6.7, 0.64, 9.86, stone)
 
   box(-58.35, 9.77, 1.1, 6.7, 0.37, 11.46, white)
   box(-61.25, 2.39, -0.28, 0.61, 4.78, 0.64, ink)
   layer = 0
   for (let i = 0; i < 6; i++) bush(-61 + i, -1.22, 1.75)
-  for (let i = 0; i < 7; i++) bush(-63.2 - i * 0.77, 13.92 + i * 0.63, 1.02)
+  for (let i = 0; i < 8; i++) bush(-64.1, 7.2 + i * 0.82, 1.15)
   layer = 1
   finishBridge()
 }
 function gallery() {
-  // Local coordinates along the angled shop wing, pivot at the stair foot.
-  const yaw = 0.78
-  function box(x, y, z, w, h, d, c, a = 0, m = base, tilt = 0) {
-    const u = x + 53.6,
-      v = z - 7
-    put(
-      cube,
-      -54.65 + cos(yaw) * u + sin(yaw) * v,
-      y,
-      7.88 - sin(yaw) * u + cos(yaw) * v,
-      w,
-      h,
-      d,
-      c,
-      a + yaw,
-      m,
-      tilt,
-    )
-  }
+  // Keep both stair flights parallel to the through lane.
+  const box = (x, y, z, ...args) => put(cube, x + 2.3, y, z - 0.15, ...args)
   // Two flights separated by a horizontal landing; the upper edge
   // meets the gallery slab at the same datum as the bridge.
   const tread = 0.295,
@@ -451,17 +493,17 @@ function gallery() {
   // The upper run rises through a slot in the bridge floor. Carry
   // the outside fascia and roof past the slot, not behind the glass rail.
   const head = stairX(2 * mid + landing)
-  const end = -72.6,
+  const end = -66.9,
     front = 5.65,
     back = 14.6
   const span = (lo, hi, y, z, h, d, c) => box((lo + hi) / 2, y, z, hi - lo, h, d, c)
-  for (const x of [-56.6, -62.6, -68.6, -72.2]) {
+  for (const x of [-56.6, -62.6, -66.25]) {
     box(x, 2.36, front + 0.38, 0.46, 4.72, 0.51, 0x58453b)
     box(x, 0.12, front + 0.38, 0.62, 0.24, 0.63, 0x58453b)
     box(x, 4.57, front + 0.38, 0.68, 0.32, 0.68, wood)
   }
   box(-59, 1.22, 9.56, 0.54, 2.44, 0.53, stone)
-  span(end, -52.4, 0.055, 8.12, 0.11, 4.96, stone)
+  span(end, -52.4, 0.055, 8.46, 0.11, 4.1, stone)
   span(end, -53, 2.39, 10.8, 4.78, 0.38, 0xaf9c84)
   span(end, head - 2, 2.37, 9.72, 4.74, 1.92, 0x998775)
   layer = 1
@@ -474,7 +516,7 @@ function gallery() {
   span(end, -53, 5.04, front, 0.82, 0.27, 0x635041)
   span(end, -53, 7.46, front + 0.19, 4.08, 0.12, ink)
   for (let j = 0; j < 19; j++) span(end, -53, 5.49 + j * 0.221, front - 0.07, 0.108, 0.24, 0x936a49)
-  for (let j = 0; j < 10; j++) box(end + 0.2 + j * 2.08, 7.47, front - 0.15, 0.068, 4.23, 0.06, ink)
+  for (let j = 0; j < 9; j++) box(end + 0.2 + j * 1.68, 7.47, front - 0.15, 0.068, 4.23, 0.06, ink)
   span(end, -53, 4.64, front + 0.15, 0.12, 0.62, wood)
   box(-53.46, 5.1, 9.6, 1.04, 0.64, 9.28, stone)
   box(-53.5, 7.44, 9.6, 0.52, 4.2, 9.28, stone)
@@ -564,7 +606,7 @@ function garden() {
 }
 function arrivalWing() {
   // End of gallery, the recessed service wall and the near canopy jamb.
-  const corners = [[-64, 19], [-70, 32], [-77, 46], bay(7, -11), bay(7, -5.1)]
+  const corners = [[-64, 12], [-70, 32], [-77, 46], bay(7, -11), bay(7, -5.1)]
   const wall = 0xc3c6c4
   for (let i = 1; i < corners.length; i++) {
     const [x, z] = corners[i - 1],
