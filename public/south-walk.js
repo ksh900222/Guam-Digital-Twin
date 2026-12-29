@@ -1,3 +1,4 @@
+import { roomGrid } from './site-grid.js'
 import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
 import {
@@ -31,12 +32,12 @@ const { sin, cos, PI } = Math
 function brick(night) {
   const mat = new T.MeshLambertMaterial({ emissive: 0x190e0a })
   mat.onBeforeCompile = (s) => {
-    s.vertexShader =
+    s.vertexShader = roomGrid +
       'varying vec2 brickP;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
- brickP=mat2(.8,.6,-.6,.8)*((instanceMatrix*vec4(position,1.)).xz-vec2(${origin.join(',')}));`,
+ brickP=mat2(.8,.6,-.6,.8)*(roomGrid((instanceMatrix*vec4(position,1.)).xz)-vec2(${origin.join(',')}));`,
       )
     s.uniforms.dusk = night
     s.fragmentShader =

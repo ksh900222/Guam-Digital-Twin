@@ -1,4 +1,4 @@
-import { localOffset, deltaX, deltaZ } from './site-grid.js'
+import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
 import { printedMap, nextStage } from './mobile-detail.js'
 import { lite } from './render-profile.js'
 import {oceanLounge} from './ocean-lounge.js'
@@ -211,7 +211,13 @@ export async function entrance(scene, u, kit) {
       color: lit ? new T.Color(1.38, 1.25, 1.12) : 0xffffff,
     })
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
-    mesh.position.set(x, y + base, z)
+    // Decals are standalone meshes. Fit both ends to the same wall
+    // as the instanced sign cabinet, including the skew south frontage.
+    const dx=w*.5*Math.cos(a), dz=-w*.5*Math.sin(a)
+    const [u,v]=survey(x-dx,z-dz), [U,V]=survey(x+dx,z+dz)
+    mesh.position.set((u+U)/2, y + base, (v+V)/2)
+    mesh.scale.x=Math.hypot(U-u,V-v)/w
+    a=Math.atan2(v-V,U-u)
     mesh.rotation.set(pitch, a, 0, "YXZ")
     scene.add(mesh)
   }

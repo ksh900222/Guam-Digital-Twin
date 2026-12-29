@@ -1,3 +1,4 @@
+import { survey } from './site-grid.js'
 import { glazing } from './glazing.js'
 import { streetBlocks } from './street-occlusion.js'
 import { limestone } from './shop-shell.js'
@@ -219,7 +220,7 @@ export function streetFinishes(u, aggregate) {
         )
       }
       if (m === paving || m === asphalt) {
-        s.uniforms.streetLamps = { value: streetLamps.map((p) => new T.Vector2(...p)) }
+        s.uniforms.streetLamps = { value: streetLamps.map((p) => new T.Vector2(...survey(...p))) }
         prefix += 'uniform vec2 streetLamps[' + streetLamps.length + '];\n'
         code = `
        vec2 p=(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz).xz;

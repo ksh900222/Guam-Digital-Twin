@@ -242,7 +242,7 @@ function centralPass({ part, d, t, w }) {
     return true
   }
   if (part === 'hill') {
-    if (Math.abs(d) < 1.56 && t > 32) return false
+    if (Math.abs(d) < 1.56 && t > 36) return false
     if (
       d > 10.04 &&
       d < 12.68 &&
@@ -544,8 +544,11 @@ function through(sea) {
       [151, -32],
       [158.98, -31],
       [159.68, -24],
-      [160.01, -19],
-      [160.07, -10],
+      [158.5, -21.8],
+      [155.75, -20.42],
+      [155.75, -17.73],
+      [155.75, -11.24],
+      [155.95, -9.27],
       [159.1, -7],
     )
   } else

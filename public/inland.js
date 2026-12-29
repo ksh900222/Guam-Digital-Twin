@@ -1,3 +1,4 @@
+import { survey } from './site-grid.js'
 import { marataFloor } from './marata-plan.js'
 import {storefronts} from './shop-plan.js'
 import {
@@ -453,7 +454,8 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
         fraction = i <= 128 ? i / 256 : 0.5 + (i - 128) / (2 * (cols - 128)),
         x = T.MathUtils.lerp(edge(z), 1100, fraction),
         k = j * (cols + 1) + i
-      g.attributes.position.setXYZ(k, x, lowerGround(x, z, height(x, z)), z)
+      const [X,Z] = survey(x,z)
+      g.attributes.position.setXYZ(k, X, lowerGround(x, z, height(x, z)), Z)
       g.attributes.uv.setXY(k, (x + 180) / 1280, 1 - j / 336)
     }
   g.computeVertexNormals()

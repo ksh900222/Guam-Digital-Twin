@@ -356,8 +356,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   box(131.568, 1.72, -17.69, 0.067, 3.37, 1.09, 0x284d60)
   // Blue directory on the pier, against the two open bays.
   // Direct panels bypass the instanced placement used by the pier.
-  const [faceX,faceZ]=survey(131.611,-17.69)
-  panel(faceX,1.91,faceZ,.85,2.82,PI/2,(c)=>{
+  panel(131.611,1.91,-17.69,.85,2.82,PI/2,(c)=>{
     c.fillStyle='#214050'
     c.fillRect(0,0,768,768)
     c.textAlign='center'

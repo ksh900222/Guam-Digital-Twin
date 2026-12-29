@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import { surveyEnd, surveySeams, offset, deltaX, deltaZ } from './site-grid.js'
+import { beyondStreet, onStreetPlate, outsideGrid, surveySeams, offset, deltaX, deltaZ } from './site-grid.js'
 
 // Place parts before batching, not by changing the camera lens. Thus
 // shadows, ray tests, LOD cells and the offline baker see the same geometry.
 // Split long axis-aligned spans exactly at survey changes. A median
 // split alone creates thousands of small strips along each paving joint.
-const seams = [[94,153,52,158], [], surveySeams]
+const seams = [[94,93,117,142,52], [], surveySeams]
 function joint(e) {
   for (const axis of [0,8]) {
     const k=Math.abs(e[axis])>Math.abs(e[axis+2]) ? 0 : 2
@@ -43,12 +43,17 @@ export function placePart(g,m,mat,emit,rigid,depth=0){
   const d=Math.max(Math.abs(u.z),Math.abs(w.z))
   const r=Math.abs(e[0])*a+Math.abs(e[4])*h+Math.abs(e[8])*d
   const s=Math.abs(e[2])*a+Math.abs(e[6])*h+Math.abs(e[10])*d
-  if(x+r<=52 || x-r>=158 || z+s<=-115 || z-s>=surveyEnd)return emit(g,m)
+  if(outsideGrid(x+r,z-s))return emit(g,m)
   // Castings, planters and posts are rigid objects, not sections of
   // paving. Use one common shift for each casting and its details.
   const anchor=mat.userData.surveyAnchor
   if(anchor)return emit(g,move(placed.copy(m),offset(...anchor)))
   const t=offset(x,z)
+  // Most of the avenue sits on one rigid plate, including the
+  // forecourt and the entire northern crossing.
+  if(onStreetPlate(x-r,x+r,z+s))
+    return emit(g,move(placed.copy(m),-1))
+  if(beyondStreet(x-r,z-s))return emit(g,m)
   const courtyard=x>82 && x<121 && z>0 && z<85
   if(courtyard && ((g.type==='CylinderGeometry' && Math.max(r,s)<.29 && Math.abs(e[4])+Math.abs(e[6])<1e-6) ||
       mat.userData.leaf || mat.userData.rosette))

@@ -9,7 +9,7 @@ export const deltaX = 8.6, deltaZ = -58.8
 // Register the two ends independently of the 26-tread stair. The stair
 // and both nosings move as one unit. Only the approach and the repeated
 // gallery bays take up the difference in length. Ease back to the
-// original datum before the G landing, pool pickup and Route 14.
+// original datum before the G landing and pool pickup.
 const start=-15.55, foot=11.9, head=21.4, verge=84
 export const surveyEnd=95
 export const surveySeams = [start,foot,head,surveyEnd,verge,-45,-115]
@@ -19,21 +19,37 @@ const link = (surveyEnd-head)/plateau
 // [x coefficient, z coefficient, constant, divisor]. Each branch is
 // monotone along the shift vector, so min/max also select its inverse.
 const planes = [
-  [0,-1,verge,run], [1,0,-52,42], [0,1,115,70], [-1,0,158,5],
+  [0,-1,verge,run], [1,0,-52,42], [0,1,115,70], [-1,0,158,16],
   [0,0,plateau,1], [0,-1,surveyEnd,link], [0,-1,verge,link],
   [.42,-1,verge-.42*64,link], [-.95,-1,verge+.95*118,link],
 ]
+// Route 14 shares the hotel datum along the North shops, the circular
+// roof and the full width of the intersection. Never unwind the 58.8 m
+// translation across the five metres between the palms and the kerb.
+// The last plane is normal to the south pavement (0.6,0.8), so both
+// kerbs at each station get the same shift down to the Marata junction.
+const marata = 12.2 + .75*168.9 + 1.25*198 // southAt(0,198), a shared paving joint
+// The arcade's mitred outer wall reaches x=117. Keep the entire
+// diagonal passage on one plane, not just the centre of its walkway.
+const arcadeEdge = 117
+planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], [-.75,-1,marata,1.25*190])
+export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
   return [a,b,c,divisor]
 })
 function ramp(p,x,z) {return (p[0]*x+p[1]*z+p[2])/p[3]}
+export const outsideGrid=(right,near)=>right<=52 || near>=surveyEnd && right<=146
+export const onStreetPlate=(left,right,far)=>left>=arcadeEdge &&
+  ramp(planes[10],left,far)>=1 && ramp(planes[11],right,far)>=1
 function sample(rows,x,z){
-  if(x<=52 || z<=-115 || z>=surveyEnd || x>=158) return 0
+  if(outsideGrid(x,z)) return 0
   const south=Math.max(ramp(rows[6],x,z),Math.min(ramp(rows[7],x,z),ramp(rows[8],x,z),ramp(rows[5],x,z)))
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
-  return -Math.max(0,Math.min(1,s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z)))
+  const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
+  const road=Math.min(ramp(rows[9],x,z),ramp(rows[10],x,z),ramp(rows[11],x,z))
+  return -Math.max(0,Math.min(1,Math.max(hotel,road)))
 }
 export const offset=(x,z)=>sample(planes,x,z)
 export const localOffset=(x,z)=>sample(inverse,x,z)
@@ -60,6 +76,8 @@ export const roomGrid = `
 vec2 roomGrid(vec2 q){
   float south=max(${factors[6]},min(${factors[7]},min(${factors[8]},${factors[5]})));
   float t=max(${factors[0]},min(${factors[4]},south));
-  float w=max(0.,min(min(1.,t),min(${factors[1]},min(${factors[2]},${factors[3]}))));
+  float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
+  float road=min(${factors[9]},min(${factors[10]},${factors[11]}));
+  float w=clamp(max(hotel,road),0.,1.);
   return q+w*vec2(${deltaX},${deltaZ});
 }`

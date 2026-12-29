@@ -1,3 +1,4 @@
+import { deltaX, deltaZ } from './site-grid.js'
 import { exterior } from './exteriors.js'
 import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
@@ -28,7 +29,7 @@ function pavement() {
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-    plazaUV=(instanceMatrix*vec4(position,1.)).xz*vec2(1.,-1.);`,
+    plazaUV=((instanceMatrix*vec4(position,1.)).xz+vec2(${deltaX},${deltaZ}))*vec2(1.,-1.);`,
       )
     s.fragmentShader =
       'varying vec2 plazaUV;\n' +
@@ -255,18 +256,28 @@ export function boulevard(ctx) {
     if (a > 7) slope(160.39, 162.5, a, b, l, r, white, paint)
     if (a < 62) slope(157.49, 160.45, Math.max(a, 34.78), b, l + 0.002, r + 0.002, white, paint)
     if (a === 7) slope(160.39, 162.5, 21, b, l, r, white, paint)
-    for (const x of [162.51, 181.61]) slope(x - 0.07, x + 0.07, a, b, l + 0.01, r + 0.01, 0xe6b53b)
+    slope(181.54, 181.68, a, b, l + 0.01, r + 0.01, 0xe6b53b)
+    if (a === 7) slope(162.44, 162.58, a, 10.8, l + 0.01, l + 0.01, 0xe6b53b)
+    slope(162.44, 162.58, Math.max(a, 20.9), b, l + 0.01, r + 0.01, 0xe6b53b)
     if (b >= 44) {
-      const A = Math.max(a, 32)
+      const A = Math.max(a, 36)
       slope(170.69, 173.41, A, b, l + 0.009, r + 0.009, 0xdbac39)
       slope(170.79, 173.31, A, b, l + 0.018, r + 0.018, 0x718642, ctx.road.plaster)
     }
   }
-  for (let s = 34; s < 92; s += 3.64) {
+  // The two brick crossings flank the hotel mouth. The zebra on
+  // the hotel side runs perpendicular to these, across the driveway.
+  for (const s of [33.1, 8.85]) {
+    B(172.05, -.153, s, 18.89, .012, 3.38, 0xb27d6a, ctx.road.tile)
+    for (const sign of [-1, 1])
+      B(172.05, -.144, s + sign * 1.65, 18.89, .012, .126, 0xe1d5c6)
+    B(s > 20 ? 166.6 : 177.51, -.15, s + (s > 20 ? 2.46 : -2.46), 7.97, .014, .24, white)
+  }
+  for (let s = 37; s < 92; s += 3.64) {
     const h = roadside(s)
     ctx.trees.clump(172.08, h, -s, 1.85, 0.57 + 0.24 * cos(s), s)
   }
-  for (let s = 24; s < 92; s += 4)
+  for (let s = 36; s < 92; s += 4)
     for (const x of [166.65, 177.72])
       slope(x - 0.066, x + 0.066, s, s + 1.84, roadside(s) - 0.15, roadside(s + 1.84) - 0.15, white)
   for (const [s, x] of [

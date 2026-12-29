@@ -1,6 +1,7 @@
 // Follow the horizontal curves and grade with a sheared grid so that most
 // texels lie within one block of the street. Linear between survey stations.
 import * as T from './three.module.min.js'
+import { survey } from './site-grid.js'
 import { lite } from './render-profile.js'
 export const grid = {
   width: 144,
@@ -18,7 +19,11 @@ export const grid = {
     [80, 218, 4],
     [236, 322, 3.7],
     [290, 356, 4],
-  ],
+  ].map(([z,x,h],i) => {
+    if (!i) return [z,x,h] // Keep the grid's northern limit.
+    const [east,south] = survey(x,z)
+    return [Math.round(south),Math.round(east),h]
+  }),
 }
 
 const { width, rows, levels, step, start, axis } = grid

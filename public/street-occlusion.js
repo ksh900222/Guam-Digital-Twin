@@ -1,3 +1,4 @@
+import { toWorld } from './site-grid.js'
 // Occlude only with solid, full-height store shells. Each vertical side sits
 // just inside its wall. Test an entire world-space box against the cone from
 // the eye through a side, including the plane behind that side. No depth readback.
@@ -12,7 +13,7 @@ export function streetBlocks() {
     const w = width * 0.49,
       d = depth * 0.49,
       h = height * 0.49
-    const corner = (a, b) => new T.Vector3(x + cos * a + sin * b, y - h, z - sin * a + cos * b)
+    const corner = (a, b) => toWorld(new T.Vector3(x + cos * a + sin * b, y - h, z - sin * a + cos * b))
     const points = [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)]
     for (let i = 0; i < 4; i++) {
       const a = points[i],

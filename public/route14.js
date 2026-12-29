@@ -1,3 +1,4 @@
+import { survey } from './site-grid.js'
 import { buildMarata } from './marata.js'
 import { marataFloor } from './marata-plan.js'
 import { lotFrame, shopFloor } from './shop-plan.js'
@@ -121,7 +122,8 @@ function signs(scene, u) {
     g.restore()
     for (let i = 0; i < 4; i++) {
       const p = ((i % 2) - 0.5) * w
-      position.push(x + p * Math.cos(yaw), y + (i < 2 ? -0.5 : 0.5) * h, z - p * Math.sin(yaw))
+      const [X,Z] = survey(x + p * Math.cos(yaw), z - p * Math.sin(yaw))
+      position.push(X, y + (i < 2 ? -0.5 : 0.5) * h, Z)
       uv.push((a + 4 + 504 * (i % 2)) / 1024, 1 - (b + (i < 2 ? 76 : 4)) / 2048)
     }
     index.push(...[0, 1, 2, 2, 1, 3].map((i) => 4 * n + i))

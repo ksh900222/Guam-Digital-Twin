@@ -537,10 +537,18 @@ function aerial(enable) {
       yaw=Math.PI/2
       pitch=-1.46
     }
-    if (corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null) {
-      overhead.position.set(x,Math.max(94,58/camera.aspect),z+8)
+    if (x>132 && x<187 && z>=-39 && z<=-6) {
+      // North up, matching the map. Include both ends of the driveway
+      // crossing and both carriageways even when held in portrait.
+      toWorld(overhead.position.set(155,Math.max(66,14+53/camera.aspect),-19))
+      yaw=.39
+      pitch=-Math.PI/2
+    } else if (corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null) {
+      toWorld(overhead.position.set(x,Math.max(94,58/camera.aspect),z+8))
       yaw=0
       pitch=-1.47
+    } else if (boulevard || street || south || court) {
+      toWorld(overhead.position)
     }
     specialFov = camera.aspect < 0.95 ? 80 : 61
     $('fov').value = specialFov

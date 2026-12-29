@@ -5,6 +5,16 @@ import assert from 'node:assert/strict'
 import { motorLanes } from '../public/motor-lanes.js'
 import { outside } from '../public/street-plan.js'
 import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
+import { survey, localOffset, offset, planDistance } from '../public/site-grid.js'
+
+// A seemingly small seam at the edge of the forecourt once stretched
+// five metres of pavement to sixty. Check both across and along the road.
+for (const [x,z,a,b] of [[153,-23,158,-23],[142.25,-26.5,172.05,-21],[155.75,-11.24,155.75,-17.73],[160,-44,160,-7]]) {
+  assert(Math.abs(planDistance(x,z,a,b)-Math.hypot(x-a,z-b))<1e-6)
+}
+for (let x=42; x<380; x+=1.7) for (let z=-320; z<290; z+=1.3) {
+  assert(Math.abs(localOffset(...survey(x,z))-offset(x,z))<1e-8)
+}
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 const wk = !!process.env.WK
 const browser = wk
@@ -158,13 +168,15 @@ try {
   const clearance = await p.evaluate(async () => {
     const { T, scene } = window.pavement
     const { feeder, feederHeight } = await import('./approach-plan.js')
+    const { survey } = await import('./site-grid.js')
     const terrain = scene.getObjectByName('inland-terrain')
     const ray = new T.Raycaster()
     ray.ray.direction.set(0, -1, 0)
     let min = Infinity
     for (let x = 162; x <= 226; x += 2) {
       for (const d of [-4.51, 0, 4.51]) {
-        ray.ray.origin.set(x, 40, feeder(x) + d)
+        const [X,Z] = survey(x,feeder(x)+d)
+        ray.ray.origin.set(X, 40, Z)
         const [hit] = ray.intersectObject(terrain, false)
         if (!hit) throw Error('Missing terrain sample at ' + [x,d])
         min = Math.min(min, 4.26 + feederHeight(x) - hit.point.y)
@@ -176,7 +188,8 @@ try {
   assert(clearance > 0)
   // Navigation can pass over a missing slab. Independently ray-test the
   // actual opaque instances, including both sides of each station break.
-  const counts = await p.evaluate(() => {
+  const counts = await p.evaluate(async () => {
+    const { survey } = await import('./site-grid.js')
     const { T, scene, grounds, avenueViews } = window.pavement
     const mesh = new T.Mesh(undefined, new T.MeshBasicMaterial({ side: T.DoubleSide }))
     const ray = new T.Raycaster()
@@ -193,13 +206,14 @@ try {
         o.getMatrixAt(i, m)
         m.premultiply(o.matrixWorld)
         const box = g.boundingBox.clone().applyMatrix4(m)
-        if (box.max.x < 140 || box.max.y < 3 || box.min.y > 21) continue
+        if (box.max.x < 126 || box.max.y < 3 || box.min.y > 21) continue
         if (box.max.x - box.min.x < 0.2 || box.max.z - box.min.z < 0.2) continue
         slabs.push({ box, g, m })
       }
     })
-    const supported = (x, z) => {
-      const y = grounds.height(x, z, 0)
+    const supported = (u, v) => {
+      const y = grounds.height(u, v, 0)
+      const [x,z] = survey(u,v)
       ray.ray.origin.set(x, y + 0.2, z)
       for (const { box, g, m } of slabs) {
         if (

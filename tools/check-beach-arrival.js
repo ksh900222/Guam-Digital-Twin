@@ -49,8 +49,8 @@ try {
         window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
         for(const [a,b] of view[7].slice(1)){
           let tries=0
-          while(Math.hypot(x-a,z-b)>.036){
-            yaw=Math.atan2(x-a,z-b)
+          while(planDistance(x,z,a,b)>.036){
+            yaw=bearing(x,z,a-x,b-z)
             render(then+34)
             if(++tries>750)throw Error('Blocked '+[view[0],x,z,level,a,b])
           }
