@@ -44,7 +44,10 @@ function pavement(u) {
   bool concrete = (road.y < 84.2 && road.x < 121.) || (road.x < 80. && road.y < 101.);
   if (concrete) {
     float grain = dot(diffuseColor.rgb,vec3(.3,.6,.1));
-    float grey = smoothstep(43.,54.,road.y);
+    // The coral-coloured forecourt continues past the taxi lay-by.
+    // The transition is in placed metres, as are the saw joints.
+    float court = smoothstep(75.,81.,road.x)*(1.-smoothstep(99.,104.,road.x));
+    float grey = mix(smoothstep(43.,54.,road.y),smoothstep(69.,76.,road.y),court);
     diffuseColor.rgb = mix(vec3(.64,.447,.377),vec3(.63,.61,.56),grey)*(.58+.53*grain+.043*sin(road.x*2.+sin(road.y)));
   }
   vec2 dist=abs(fract((road-vec2(104.,92.6))/4.+.5)-.5);
@@ -112,7 +115,8 @@ export function thaniRoad(scene, u, kit) {
   const plane = new T.PlaneGeometry()
   // North approach from the aquarium. The lane and verges use the same
   // sections as pedestrian collision, including the undercroft at each end.
-  sharedDrive({ block, put, line, post, label, paving, lamp, palm: kit.palm, bush, broad })
+  const { plant } = plants(u, put)
+  sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm: kit.palm, bush, broad })
   // The two portals share the same ground-level court. The upper driveway
   // branches off before this point. Lettering is simulator wayfinding.
   for (const z of [89.5,93.5,97.5]) {
@@ -260,7 +264,6 @@ export function thaniRoad(scene, u, kit) {
     for (const k of [-1, 1]) line(116+dir*1.11, z, 116+dir*.37, z + k * 0.384, 0.012, 0.025, 0.133, ivory)
   }
   flags(kit)
-  const { plant } = plants(u, put)
   // Low planting follows the inner curb. Avoid the access lane and the
   // exposed cane stems in the centre of the arrival court.
   for (const [x, z, w, d, h] of [
@@ -689,7 +692,7 @@ function flags({ put, pole }) {
 
 // Two short spans frame the open, pool-facing apron. Use a continuous
 // ribbon so that a bend never leaves a wedge of terrain between slabs.
-function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, broad }) {
+function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm, bush, broad }) {
   function ribbon(rows) {
     const geometry = new T.BufferGeometry(), points = [], uv = [], indices = []
     for (const [z,l,r] of rows) {
@@ -736,7 +739,7 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
 
   // 04:30. Open grass and a palm cluster between the pool fence and the
   // curved kerb. Leave the view through the lower arcade unobstructed.
-  block(99.8,-.34,50,34.2,.61,58,0x668238)
+  block(99.8,-.34,45,34.2,.61,68,0x759249)
   block(111.6,-.42,20,18.9,.75,23,0x7e7946)
   block(120.87,-.51,41.1,5.53,.92,36,0x6d753f)
   for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-18.51+.37*sin(j),8.2,j)
@@ -746,11 +749,57 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     broad(84.37+.72*cos(j),0,z,1.48+.59*sin(j),j)
     bush(84.7+.55*sin(j),0,z+.36,7.9,j)
   }
-  for (const [x,z,h] of [[86,27,6.3],[87,30,5.4],[85.1,34,7.3],[87.82,33.27,5.3],[85.8,43,5.1],
+  for (const [x,z,h] of [[84.2,42,4.65],
     [89,69,7.2],[85.8,72,6.5],[82.6,75,5.3],
     [117,18,6.4],[120.8,32,6.1],[117.9,55,7.3]]) {
     palm(x,z,h,.73,false,-.38,true,1,false,1,1,.2)
     for(let j=0;j<4;j++) broad(x+.6*cos(j*2),0,z+.71*sin(j*2),1.59,j)
+  }
+  // ENrdGG_cBxw 03:26–03:32. Low lawn outside the bend, an
+  // inset footpath and clipped planting, then a taller boundary.
+  for(const [a,b,x,X] of [[13,21,89,85.7],[21,31,85.7,85.26],[31,45,85.26,86.38]]){
+    line(x,a,X,b,-.04,.085,1.04,0xbeb497)
+    for(let i=0;i<b-a;i++){
+      const z=a+i, u=x+(X-x)*i/(b-a)
+      if(i%4!==0) plant(u+.82,.02,z,.58,.46+.1*sin(z),z,0x76952a)
+      if(z<36) plant(u-.77,.06,z,.96,1.04+.44*sin(z),i,0x425d1f)
+      if(z<25) broad(u-.93,.02,z,1.61,i)
+    }
+  }
+  // Drop-off apron below the screen. Separate the taxi pocket from
+  // the through lane with a flush curved drain and a planted nose.
+  for(let i=0;i<14;i++){
+    const arc=t=>[96.04+3.91*(1-cos(t)), 26.9+9.27*sin(t)]
+    const [x,z]=arc(i*.116), [X,Z]=arc((i+1)*.116)
+    line(x,z,X,Z,.008,.014,.085,0x60524b)
+  }
+  block(99.36,.064,38.12,4.14,.136,14.1,0x947862)
+  for(let i=0;i<16;i++){
+    const x=97.81+.24*cos(2*i),z=31.61+.82*i
+    plant(x,.13,z,.83,.94+.23*sin(i),i,0x537c21)
+    bush(x+.98,.11,z,4,i)
+  }
+  for (const z of [31.53,38.25,43.45]){
+    block(99.44,1.98,z,.38,4.14,.43,0x493936)
+    block(99.44,.21,z,.49,.42,.56,0xb29b83)
+  }
+  // Low border, dense foliage spilling over the pool wall.
+  for(let i=0;i<33;i++){
+    const z=22+.89*i
+    plant(84.82,.04,z,1.03,1.62+.32*sin(i),i,0x587929)
+    plant(84.66,2.17,z,1.17,1.27+.42*cos(i),i*.61,i%2?0x587533:0x3f692b)
+    if(i%3===0)bush(84.32,2.41,z,7.8,i)
+  }
+  // The canopy above the garden wall is layered, lower along the
+  // sightline to the sign, tall on the pool side of the path.
+  for(let i=0;i<11;i++){
+    const z=23+i*2.44, h=3.3+.61*sin(i*2)
+    post(83.72,h/2,z,.084,h,bronze)
+    for(let j=0;j<3;j++){
+      const x=83.78+cos(j*2.1)*.72
+      broad(x,h-.31,z+.72*sin(j*2.1),2.04,j)
+      bush(x,h-.21,z,7.5,j)
+    }
   }
   // The outer flank of the island is visible from the pool gate as
   // well as the drop-off lane. Keep the lawn clear of the turning line.
@@ -846,6 +895,9 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     block(101.28+.38*(z-49.7),.038,z,.26,.063,.361,i%4<2?0xf5bb3f:0x35322e,.363)
   }
   block(101.05,3.21,49.75,.16,.72,4.6,black)
+  // The approach sign sits on the angled ramp cheek, visible from
+  // outside the turn and below the screen (03:28).
+  label(101.72,.45,52.87,2.48,.43,[['←   PARKING',.5,.67]],'#f7f1db','#83332c',2.78)
   label(100.95,3.21,49.75,4.53,.64,[['P    PARKING    ↗',.51,.55]],'#3b3937','#ffe7bd',-pi/2)
   for(const z of [48.21,51.29])post(101.05,3.77,z,.028,.54,bronze)
   for(let j=0;j<17;j++){
@@ -853,6 +905,10 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
     bush(x,.18,53.16-.12*j,3.8+.77*sin(j),j)
   }
   block(108.1,.13,53.68,16.3,.26,.31,0xab3c2a)
+  line(100,53.32,106,51.04,.41,.77,.29,0xe6dbbf)
+  line(100,53.32,106,51.04,.81,.07,.34,ivory)
+  line(100,53.32,106,51.04,.09,.18,.36,0xae412d)
+  for(let i=0;i<11;i++)plant(100.32+i*.48,.24,53.8-i*.18,.42,.59,i)
   for(let j=0;j<16;j++){
     const x=100.5+j, z=parkingAxis(x)+3.27
     block(x,.061,(z+53.62)/2,1,.13,53.62-z,0x73634c)
@@ -864,9 +920,9 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
   for(let j=0;j<9;j++){
     const y=5.6+j*2.87
     block(94.37,y-1.2,71.06,11.5,.041,.11,0xc2b9af)
-    block(90.27,y,71.01,2.32,1.92,.22,0x574e44)
-    for(let k=0;k<4;k++)block(90.27,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
-    if(j<2)for(const x of [95.46,97.62])block(x,y,71.01,.87,.74,.14,0x5b6266)
+    block(98.63,y,71.01,2.32,1.92,.22,0x574e44)
+    for(let k=0;k<4;k++)block(98.63,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
+    if(j<2)for(const x of [89.84,92.14,94.44])block(x,y,71.01,.87,.74,.14,0x5b6266)
   }
   block(109.44,3.875,61,18.34,.2,13.87,0x836f5a)
   block(112.1,6.17,61,13.2,4.04,13.83,0xf4ebd8)
@@ -894,12 +950,12 @@ function sharedDrive({ block, put, line, post, label, paving, lamp, palm, bush, 
   block(112.6,4.15,53.56,15,.29,4.41,ivory)
   for (const x of [108,112,116]) block(x,3.98,52.86,.13,.066,1.17,0xffdeaa,0,lamp)
   // Match the exposed garden end of the first fork.
-  block(99.1,.10,-.45,1.35,.254,16.91,0xc4b6a1)
-  block(99.12,.23,-.45,1.13,.043,16.62,0x4b4230)
+  block(99.1,.10,-1.45,1.35,.254,14.91,0xc4b6a1)
+  block(99.12,.23,-1.45,1.13,.043,14.62,0x4b4230)
   for(let j=0;j<21;j++) {
-    const z=-8.1+j*.78
-    bush(99.01,.24,z,6.1,j)
-    if(j%3===1)broad(99.36,.25,z,1.51,j)
+    const z=-8.1+j*.65
+    bush(98.91,.24,z,3.6,j)
+    if(j%3===1)broad(98.94,.25,z,1.05,j)
   }
   // Pool enclosure and the narrow opening in the tan return seen at
   // 04:30. Keep the clearance between fence and kerb as a grass verge.

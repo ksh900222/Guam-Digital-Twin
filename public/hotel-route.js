@@ -614,7 +614,7 @@ const onTurn = (x, z, level) =>
 const onLobbyEsc = (x, z) => between(z, lobbyEsc.foot, lobbyEsc.head) && Math.abs(x - lobbyEsc.x) < 1.45
 export function advanceFloor(x, z, level, px, pz) {
   // The outdoor G court passes directly below the upper gallery.
-  if (!level && inSharedCourt(x,z)) return 0
+  if (!level && !inWell(px,pz) && inSharedCourt(x,z)) return 0
   const arrival=arrivalFloor(x,z,level,px,pz)
   if(arrival!==undefined)return arrival
   if(inSouthWalk(x,z))return level
@@ -759,7 +759,7 @@ function northPass(x,z,level,px,pz){
 export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   const rect = (a, b, c, d) => between(x, a, b) && between(z, c, d)
   const near = (a, b, w, d) => Math.abs(x - a) < w && Math.abs(z - b) < d
-  if (!level && inSharedCourt(x,z)) return true
+  if (!level && !inWell(px,pz) && inSharedCourt(x,z)) return true
   if (!level && pickupSector(x,z)) return false
   const arriving=arrivalPass(x,z,level,px,pz)
   if(arriving!==undefined)return arriving

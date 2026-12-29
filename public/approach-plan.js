@@ -14,13 +14,13 @@ export const gLanding = [68.82, 119.65]
 // supports fix the available spans. The two crossings are interpolated.
 // [station z, garden edge x, building edge x].
 export const courtRows = [
-  [-11.2,99.1,111.8],[-7.2,99.88,108.86],[6,99.88,108.86],
-  [8.9,100.8,108.86],[10.2,103.7,110.9],[13,104.1,113.7],
-  [20.9,104.2,117.2],[23,102.8,118.1],[26,99.7,118.7],
-  [29.5,94,119.3],[31.5,91.4,119.6],
+  [-11.2,99.1,111.8],[-7.2,99.88,108.86],[5,99.88,108.86],
+  [7,99.45,108.86],[8.9,97.8,108.86],[9.6,94,110.1],
+  [12,90.72,113.5],[16,88.51,115.76],[20,87.37,117.2],
+  [24,86.88,118.3],[28,86.81,119.1],[31.5,86.91,119.6],
 ]
 export const gardenRows = [
-  [31.5,91.4,101.2],[34,89,100.7],[39,88.6,100.4],[44,88,100.3],
+  [31.5,86.91,101.2],[34,87.05,100.7],[39,87.52,100.4],[44,88,100.3],
   [46,88,100.3],[52,85.1,100.3],[53.6,84.56,100.3],[54,84.5,115.4],
   [56,84.45,116.5],[58,84.4,116.5],[58.05,93.5,116.5],[59,96.7,116.5],
   [60,97.7,116.5],[62,99,116.4],[65,102.2,116],[68,104.6,115],
@@ -42,7 +42,10 @@ export const inPickup = (x,z) => x>=60.2 && x<=93.5 && onRibbon(x,z,pickupRows)
 export const parkingRows = [
   [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[41,108.6,118.7],
 ]
-export const courtCars = [[113.1,34.5,0xf1eeea],[116.65,35.5,0x645e56],[98.86,40.21,0xfaf8f4]]
+// One taxi under the return. Two cars separated by five plan units
+// overlapped once this wing was registered to the satellite image.
+const taxi = [99.87,22.73]
+export const courtCars = [[113.1,34.5,0xf1eeea],[116.65,35.5,0x645e56],[...taxi,0xe2ac32]]
 // Vehicles stay rigid even where the two paving grids meet.
 export const shuttle = [119.7,88.21]
 function parked(x,z,[a,b],w,d) {
@@ -68,6 +71,9 @@ export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 84 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
+  // Stair stringers and the planted return.
+  if (z>=10.86 && z<=20.8 && x>=101.67 && x<=105.3) return false
+  if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
   if (Math.abs(z-stopPier[1])<1.13 && x>stopPier[0]-1.43 && x<stopPier[0]+2.53) return false
   if (Math.abs(x-96.8)<.5 && cones.some(b=>Math.abs(z-b)<.5)) return false
@@ -222,13 +228,16 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
   [120,-12.72], [112,-12.72], [106,-12.72], [103.45,-12.36], [102.3,-11.82], [101.58,-10.64],
-  [101.55,-7.4], [103.7,2], [106.9,9.5], [108,13], [108.6,18], [108,22], [106.2,25.6],
-  [103,28.45],[98.5,31.2],[95.7,33.6],[93.4,36.6],[93,41],
+  // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
+  // outside the screened link. The taxi recess stays on the left.
+  [101.51,-7.4],[102.24,-1],[102.37,3],[102.19,6.4],[100.69,9.53],
+  [97.74,12.54],[95.52,15.58],[94.12,18.67],[92.67,21.8],[91.54,26],
+  [90.98,30],[90.85,34],[91.15,38],[91.74,42],
 ]
 // Exit on foot from the moving lane toward the G door, without a
 // reverse turn in front of the shuttle or a second pass under the link.
 const pickupWalk = [
-  [92.9,45],[92.24,48],[90.9,51],[89.2,54],[87.6,57],[86.2,60],
+  [92.08,45],[91.95,48],[90.9,51],[89.2,54],[87.6,57],[86.2,60],
   [84.2,63],[81.9,66],[78.65,70],[75.9,74],[73,78],[69.85,81.8],
   [66.7,84.96],[64.38,87.82],[63.55,90.5],[63.31,93.5],[63.36,96],
   [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],

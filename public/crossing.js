@@ -233,22 +233,8 @@ export function buildCrossing(halls){
     halls.vehicle(shuttle?2:0,x,z,c)
   }
   halls.frame(0,0,0)
-  // The C4 mat looks down onto the narrow lay-by between the existing
-  // podium parapet at x=93.9 and the exterior wall of the flight.
-  box(97.91,-.089,21.12,7.52,.174,16.34,0xbcb7aa,stone)
-  box(101.24,.073,19.47,.48,.15,12.87,0xd8d2c1,stone)
-  for(const x of [94.88,97.44])box(x,.004,19.04,.056,.009,5.18,0xfdf6df,stone)
-  for(const z of [16.47,21.61])box(96.16,.004,z,2.55,.009,.056,0xfdf6df,stone)
-  car(96.16,19.01,0xf1eeea,true)
-  car(96.16,24.41,0xaaaeb4)
-  // Low slotted service wall at the far end of the court, beyond the cars.
-  for(let j=0;j<=13;j++)wall(94.39+j*.501,13.23,.088,.195,0xb0856a,0,7.22,stone)
-  for(let j=0;j<=19;j++)wall(97.65,13.23,6.61,.211,0xc0957b,j*.375,.095,stone)
-  for(const z of [22.01,27.08])box(96.16,.004,z,2.55,.009,.056,0xfdf6df,stone)
-  for(const z of [21.96,23.53,25.1]){
-    box(98.47,.022,z,.32,.047,.32,ink)
-    for(let j=0;j<7;j++)rod(98.47,.077+j*.064,z,.129-j*.017,.065,j===4?cream:0xe14413)
-  }
+  // The terrace overlooks an open apron. The taxi and the edge of
+  // the planted return belong to the shared ground-floor driveway.
   halls.frame(...driveFrame)
   car(...van,0xaaa9a8,true)
 

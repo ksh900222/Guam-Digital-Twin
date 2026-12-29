@@ -1,4 +1,5 @@
 import {arrivalDoors,streetHall,pickup,gallery} from './beach-arrival.js'
+import { survey } from './site-grid.js'
 import { courtCars } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 import {southWalk} from './south-walk.js'
@@ -16,6 +17,7 @@ const white = 0xfdf8ec,
   bronze = 0x8e663f,
   gold = 0xe8ba73
 const { x: X, z: Z, r: R, n } = rotunda
+const [courtX,courtZ] = survey(X,Z)
 
 // The paving follows the centre of the drum. Stagger radial joints between
 // successive courses and interrupt the dark arcs at the entrance and drive.
@@ -70,7 +72,7 @@ export function beachCourt(scene, kit, panel, u) {
         `
      vec3 incoming=normalize(courtP-cameraPosition);
      vec3 reflected=reflect(incoming,inverseTransformDirection(normal,viewMatrix));
-     vec2 rel=courtP.xz-vec2(${X},${Z});
+     vec2 rel=courtP.xz-vec2(${courtX},${courtZ});
      float along=dot(rel,reflected.xz), D=max(.001,dot(reflected.xz,reflected.xz));
      float travel=(sqrt(max(0.,along*along+D*(45.56-dot(rel,rel))))-along)/D;
      vec2 edge=rel+travel*reflected.xz;
@@ -237,7 +239,7 @@ export function beachCourt(scene, kit, panel, u) {
   streetHall(context)
   pickup(context)
   gallery(context)
-  driveway(context,kit.car)
+  driveway(context,kit.car,u.night)
   boulevard(context)
   frontage(context)
   southWalk(scene,kit,context,base)
@@ -257,11 +259,25 @@ export function beachCourt(scene, kit, panel, u) {
   return moveDoors
 }
 
-function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel },car) {
+function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel },car,night) {
   // Pink concrete court with the dark curved gutter returning past the
   // projecting island. Both lanes pass under the two dogleg spans.
   const concrete = new T.MeshLambertMaterial({ emissive: 0x281811 })
+  // The screened gallery is warm behind the timber. Use the same
+  // placed downlight centres for the apron as the two ceiling rows.
+  const soffit = new T.MeshLambertMaterial()
+  const panes = new T.MeshLambertMaterial()
+  for(const [material,rgb] of [[soffit,'0.31,0.155,0.072'],[panes,'0.58,0.31,0.115']]){
+    material.onBeforeCompile=s=>{
+      s.uniforms.night=night
+      s.fragmentShader='uniform float night;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance+=night*vec3(${rgb});`)
+    }
+    material.customProgramCacheKey=()=>rgb
+  }
   concrete.onBeforeCompile = (s) => {
+    s.uniforms.night=night
     s.vertexShader =
       'varying vec2 paving;\n' +
       s.vertexShader.replace(
@@ -270,14 +286,22 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     paving=(instanceMatrix*vec4(position,1.)).xz;`,
       )
     s.fragmentShader =
-      'varying vec2 paving;\n' +
-      s.fragmentShader.replace(
+      'uniform float night; varying vec2 paving;\n' +
+      s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      vec2 q=paving-vec2(${survey(130.8,-17.72)});
+      float outer=step(0.,q.y);
+      vec2 row=vec2(-.56-outer*2.04,mix(-3.125,3.55,outer));
+      vec2 delta=q-row;
+      delta.x+=clamp(round(-delta.x/2.14),0.,5.)*2.14;
+      delta.y=abs(delta.y)-1.49;
+      float lampFalloff=1./(1.+.53*dot(delta,delta));
+      totalEmissiveRadiance+=night*vec3(.44,.205,.092)*lampFalloff*smoothstep(.87,2.,length(q));`).replace(
         '#include <color_fragment>',
         `#include <color_fragment>
     float seed=fract(sin(dot(floor(paving*93.),vec2(4.749,12.837)))*317.71);
     float lane=abs(sin(.49*paving.y+.34*cos(.46*paving.x)));
     diffuseColor.rgb*=(.77+.17*seed+.14*lane);
-    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(130.8,-17.72)));`,
+    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(130.8,-17.72)})));`,
       )
   }
   box(133, -0.31, -16.84, 57, 0.396, 14.68, 0xc39480, concrete)
@@ -304,17 +328,23 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   ]) {
     const d = b - a,
       z = (a + b) / 2
-    box(x - 4.37, h + 0.03, z, 9.06, 0.52, d, wood)
+    box(x - 4.37, h + 0.03, z, 9.06, 0.52, d, 0xdab594,soffit)
     box(x - 4.37, 8.504, z, 9.17, 0.36, d, white)
     box(x - 5.02, 6.33, z, 7.82, 4.06, d, white)
-    box(x - 0.895, 6.317, z, 0.202, 2.301, d - 0.81, 0x243b4e)
+    box(x - 0.895, 6.317, z, 0.202, 2.301, d - 0.81, 0x243b4e,panes)
     for (let j = -2; j <= 2; j++) box(x - 0.782, 6.31, z + j * 0.982, 0.066, 2.4, 0.064, bronze, metal)
     for (let j = 0; j <= 12; j++) box(x, 6.21, a + (d * j) / 12, 0.135, 5.39, 0.107, wood)
     for (let i = 0; i < 27; i++) {
       const y = i < 7 ? 3.67 + i * 0.108 : i < 21 ? 4.46 + (i - 7) * 0.228 : 7.79 + (i - 21) * 0.162
       box(x + 0.061, y, z, 0.116, i < 7 ? 0.069 : 0.089, d + 0.076, i % 3 ? wood : 0x805849)
     }
-    for (let i = 0; i < 4; i++) lamp(x - 1.16 - i * 1.85, h - 0.239, z, 0.119)
+    // Twin downlight rows continue across both bays (16:49).
+    for (const side of [-1,1]) for (let i=0;i<6;i++) {
+      const u=x-1.33-i*2.14, v=z+side*1.49
+      const bottom=u<x-8.9?4.014:h-.23
+      cyl(u,bottom-.015,v,.139,.035,bronze)
+      lamp(u,bottom-.038,v,.099)
+    }
     if(a===-24)box(x - 4.37, h / 2 - 0.11, a, 8.03, h, 0.78, 0x988462)
     else box(127,h/2-.11,-17.91,.69,h,.81,white)
     if(a===-24)box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
@@ -325,16 +355,21 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   box(130.8, 1.877, -17.72, 1.47, 3.78, 1.36, pearl)
   box(131.568, 1.72, -17.69, 0.067, 3.37, 1.09, 0x284d60)
   // Blue directory on the pier, against the two open bays.
-  panel(131.611,1.91,-17.69,.85,2.82,PI/2,(c)=>{
+  // Direct panels bypass the instanced placement used by the pier.
+  const [faceX,faceZ]=survey(131.611,-17.69)
+  panel(faceX,1.91,faceZ,.85,2.82,PI/2,(c)=>{
     c.fillStyle='#214050'
     c.fillRect(0,0,768,768)
     c.textAlign='center'
     for(const [j,t] of ['DUSIT','BEACH','•','DUSIT','THANI','↗'].entries()){
       c.fillStyle=j===5?'#f2d68c':'#f1ece5'
       c.font='bold 94px sans-serif'
-      c.fillText(t,384,116+104*j)
+      c.save()
+      c.scale(1,.44)
+      c.fillText(t,384,(192+83*j)/.44)
+      c.restore()
     }
-  })
+  },true)
   cyl(131.22, 0.05, -17.73, 0.98, 0.317, 0x978874)
   cyl(131.22,.215,-17.73,.877,.055,0x483629)
   for(let j=0;j<22;j++){
@@ -343,7 +378,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
   for (const x of [119, 123]) {
-    box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white)
+    box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
     box(x, 1.93, -17.91, 0.65, 4.17, 0.81, white)
   }

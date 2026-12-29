@@ -124,8 +124,16 @@ try {
     assert(hotelPass(x,z,0), 'Open driveway '+[x,z])
   for (const [x,z] of [[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[116.43,38.2]])
     assert(!hotelPass(x,z,0), 'Solid court object '+[x,z])
+  // The through lane is on the pool side of the slatted return.
+  // The taxi and stair must not obstruct it or become walkable.
+  for (const [a,b] of [[99.87,22.73],[103.5,15.9],[98,37]])
+    assert(!hotelPass(a,b,0), 'Taxi, stair or garden '+[a,b])
+  for (const [a,b] of [[97.74,12.54],[94.12,18.67],[91.4,26.8],[90.85,34]])
+    assert(hotelPass(a,b,0), 'Open terrace court '+[a,b])
   // Pass seaward of the elephant and enter G with the bridge ahead.
   const route = sharedView[7]
+  const taxiRow=route.findIndex(([,z])=>z>=22)
+  assert(taxiRow>0 && route[taxiRow][0]<94, 'Through lane must skirt taxi bay')
   const fork = route.findIndex(([x,z]) => x<96 && Math.abs(z-parkingAxis(100))<2)
   const turn = route.findIndex(([x,z]) => z>=monument[1] && x<monument[0]-5)
   const bay = route.findIndex(([x,z]) => x<66 && z>100)
