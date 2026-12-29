@@ -3,7 +3,7 @@ import { offset, deltaX, deltaZ } from './site-grid.js'
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
 const island = [125, 105.5]
-export const monument = [93.5, 64]
+export const monument = [95.4, 64]
 export const stopPier = [108, 59.6]
 // Garden return behind the two bays. The turn is inferred between the
 // street photograph and the view from the link, not a surveyed bus lane.
@@ -14,29 +14,31 @@ export const gLanding = [68.82, 119.65]
 // supports fix the available spans. The two crossings are interpolated.
 // [station z, garden edge x, building edge x].
 export const courtRows = [
-  [-11.2,99.1,111.8],[-7.2,99.88,108.86],[5,99.88,108.86],
-  [7,99.45,108.86],[8.9,97.8,108.86],[9.6,94,110.1],
+  [-11.2,95.1,114.8],[-7.2,95.1,114.8],[-5.7,95.1,108.86],[5,95.1,108.86],
+  [7,95.1,108.86],[8.9,94.47,108.86],[9.6,93.9,110.1],
   [12,90.72,113.5],[16,88.51,115.76],[20,87.37,117.2],
   [24,86.88,118.3],[28,86.81,119.1],[31.5,86.91,119.6],
 ]
 export const gardenRows = [
   [31.5,86.91,101.2],[34,87.05,100.7],[39,87.52,100.4],[44,88,100.3],
   [46,88,100.3],[52,85.1,100.3],[53.6,84.56,100.3],[54,84.5,115.4],
-  [56,84.45,116.5],[58,84.4,116.5],[58.05,93.5,116.5],[59,96.7,116.5],
-  [60,97.7,116.5],[62,99,116.4],[65,102.2,116],[68,104.6,115],
+  [56,84.45,116.5],[58,84.4,116.5],[58.05,monument[0],116.5],[59,98.6,116.5],
+  [60,99.6,116.5],[62,100.7,116.4],[65,102.2,116],[68,104.6,115],
   [74,105,114.3],[77,105,114.16],[84.2,105,114.16],
 ]
 // Relax Guam TV idfv0b7lGV0, 09:53–10:13. The drop-off drive passes
 // seaward of the elephant island. Distances are fitted to the existing
 // podium and G doorway. The inner fork still serves the STOP pier.
 export const pickupRows = [
-  [58,84.4,93.5],[59,83.85,90.3],[60,83.12,89.3],[62,81.66,88.1],
-  [65,79.47,86.6],[70,75.82,83.1],[75,72.17,79.1],[80,68.52,75.2],
-  [82,66.72,73.55],[84,64.25,71.28],[86,62.45,69.12],[88,61.07,67.28],
+  // Cross sections are oblique after site placement. Check the perpendicular
+  // distance on the finished mesh, not the local difference between x values.
+  [58,84.4,monument[0]],[59,82.2,92.2],[60,81.1,91.1],[62,79.5,90],
+  [65,77.3,89.5],[70,73.6,87],[75,70,84],[80,65.96,80],
+  [82,63.52,78.1],[84,61.83,75.9],[86,60.94,72.1],[88,60.46,68.3],
   [90,60.3,67.28],[93,60.2,67.28],[96,60.2,67.28],[98,60.2,67.38],
   [99,60.2,67.7],[100.8,60.2,68.8],
 ]
-export const inPickup = (x,z) => x>=60.2 && x<=93.5 && onRibbon(x,z,pickupRows)
+export const inPickup = (x,z) => x>=60.2 && x<=monument[0] && onRibbon(x,z,pickupRows)
 // The two parked cars occupy a side bay. The signed parking throat is
 // visible from the garden lane before turning at the elephant (05:12–14).
 export const parkingRows = [
@@ -227,18 +229,18 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
   [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
-  [120,-12.72], [112,-12.72], [106,-12.72], [103.15,-12.39], [101.63,-11.82], [100.62,-10.64],
+  [120,-15.18], [115,-14.75], [111,-13.92], [107.5,-11.95], [104.9,-9.55], [102.72,-6.69],
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
   // outside the screened link. The taxi recess stays on the left.
-  [100.75,-7.4],[101.83,-1],[102.37,3],[102.19,6.4],[100.69,9.53],
-  [97.25,12.54],[94.26,15.58],[92.49,18.67],[91.55,21.8],[91.08,26],
+  [100.8,-3.4],[99.1,.4],[97.86,4.25],[97.12,8],[96.37,10.1],
+  [95.25,12.54],[93.82,15.58],[92.49,18.67],[91.55,21.8],[91.08,26],
   [90.84,30],[90.76,34],[90.52,38],[90.56,42],
 ]
 // Exit on foot from the moving lane toward the G door, without a
 // reverse turn in front of the shuttle or a second pass under the link.
 const pickupWalk = [
   [90.36,45],[89.8,48],[88.56,51],[87.48,54],[86.62,57],[85.62,60],
-  [84.2,63],[81.9,66],[78.65,70],[75.9,74],[73,78],[69.85,81.8],
+  [84.2,63],[82.15,66],[79.25,70],[76.3,74],[73.35,78],[70.2,81.8],
   [66.7,84.96],[64.38,87.82],[63.55,90.5],[63.31,93.5],[63.36,96],
   [63.68,98.22],[64.54,100.28],[65.89,101.84],[67.7,103.35],[69.24,103.84],
   [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],

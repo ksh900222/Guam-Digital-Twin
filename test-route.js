@@ -1214,7 +1214,7 @@ try {
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent)solids.push(o)})
     const kerb=grounds.height(143.4,-19.27,0)
-    for(const [z,h,x] of [[-21.5,6.284,131.69],[-14.1,6.284,129.65],[-17.72,2.5,131.6],[-21,2.5,null]]){
+    for(const [z,h,x] of [[-21.5,6.284,131.69],[-14.1,6.284,129.65],[-19.13,2.5,131.6],[-17.72,2.5,null],[-21,2.5,null]]){
       const rayPoint=a=>new T.Vector3(a,kerb+h,z)
       const hit=distance(rayPoint(135),rayPoint(127))
       if(x===null ? isFinite(hit) : Math.abs(135-hit-x)>.18)throw Error('Vehicle bridge '+[z,h,hit])

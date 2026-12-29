@@ -223,25 +223,32 @@ export function pickup(ctx) {
   for (let i = 0; i < 48; i++) box(157.73, -0.101, -17.41 + i * 0.115, 0.15, 0.016, 0.015, 0x211e1c)
   box(152.64, -0.161, -8.6, 14.64, 0.296, 4.42, 0xc59075, tile)
   // Unbroken raised path under the link. Keep clear of the traffic island.
-  box(111.7, -0.16, -12.55, 51.42, 0.305, 2.73, 0xbca38b, tile)
-  box(134.22, -0.17, -18.37, 1.98, 0.31, 9.29, 0xbca38b, tile)
+  // Keep the crossing flush where the through drive sweeps into the court.
+  box(92.75, -0.16, -12.55, 13.52, 0.305, 2.73, 0xbca38b, tile)
+  box(107.25, -0.167, -12.55, 15.48, 0.30, 2.73, 0xb57f68, tile)
+  box(126.2, -0.16, -12.55, 22.42, 0.305, 2.73, 0xbca38b, tile)
+  // One continuous deck across the survey transition. Fit the vertices
+  // together so adjoining transformed strips cannot open a hairline gap.
+  const crossing = new T.BufferGeometry().copy(new T.BoxGeometry(1.98,.31,9.29,2,1,32))
+  ctx.put(crossing,134.22,-.16,-18.37,1,1,1,0xbca38b,0,tile)
   box(136.78, -0.154, -11.37, 1.29, 0.291, 2.21, 0xbca38b, tile)
   box(89.64, -0.122, -12.68, 15.39, 0.231, 3.48, 0xd6bf9d, tile)
   box(101.99, -0.253, -17.53, 18.47, 0.235, 10.81, 0xb78a78, tile)
-  box(111.83, -0.077, -13.88, 50.92, 0.15, 0.143, 0xe0c39e, stone)
+  box(92.94, -0.077, -13.88, 13.14, 0.15, 0.143, 0xe0c39e, stone)
+  box(126.14, -0.077, -13.88, 22.3, 0.15, 0.143, 0xe0c39e, stone)
   for (const x of [133.31, 135.13]) box(x, -0.068, -18.24, 0.11, 0.134, 8.62, 0xe1caac, stone)
   for (const x of [136.83, 137.95, 139.08, 140.2, 141.33, 142.45, 143.57])
     box(x, -0.106, -11.18, 0.59, 0.013, 0.136, 0xe2caad)
   // Break the shopfront across the vehicle turning throat only.
-  box(93.72, 1.876, -11.18, 10.04, 3.79, .23, 0xc6b299, soft)
+  box(91.35, 1.876, -11.18, 5.3, 3.79, .23, 0xc6b299, soft)
   box(124.1, 1.876, -11.18, 12.14, 3.79, .23, 0xc6b299, soft)
   for (const z of [-21.32, -14.59]) {
     for (const x of [118.84, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
   }
   for (const x of [119, 123, 127]) {
-    box(x, 0.24, -17.91, 0.764, 0.788, 0.903, 0xb5ad91, stone)
-    box(x, 0.647, -17.91, 0.78, 0.047, 0.91, bronze, metal)
-    box(x, 1.689, -17.45, 0.115, 0.592, 0.074, 0xffdfa7, light)
+    box(x, 0.24, -19.3, 0.764, 0.788, 0.903, 0xb5ad91, stone)
+    box(x, 0.647, -19.3, 0.78, 0.047, 0.91, bronze, metal)
+    box(x, 1.689, -18.84, 0.115, 0.592, 0.074, 0xffdfa7, light)
   }
   for (const x of [108.1, 114.4, 117.8, 121.2, 124.6, 128]) {
     trees.clump(x, -0.088, -22.85, 1.25, 1.06, 12 + x)
@@ -258,7 +265,7 @@ export function pickup(ctx) {
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
   for (let i = 0; i < 11; i++) {
-    if (i >= 2 && i <= 8) continue
+    if (i >= 1 && i <= 8) continue
     const x = 91.06 + 3.51 * i
     box(x, 1.7, -11.339, 3.34, 2.85, 0.099, i % 3 === 2 ? walnut : 0x4e5554, metal)
     for (let side of [-1, 1]) {

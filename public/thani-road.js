@@ -757,7 +757,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   block(99.8,-.34,45,34.2,.61,68,0x759249)
   block(111.6,-.42,20,18.9,.75,23,0x7e7946)
   block(120.87,-.51,41.1,5.53,.92,36,0x6d753f)
-  for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-18.51+.37*sin(j),8.2,j)
+  for(let j=0;j<17;j++) bush(103.45+j*.71,.12,-19.52+.17*sin(j),5,j)
   for (let j=0;j<21;j++) {
     const z=22+2.58*j
     if((z>35 && z<40) || z>45)continue
@@ -765,7 +765,7 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     bush(84.7+.55*sin(j),0,z+.36,7.9,j)
   }
   for (const [x,z,h] of [[84.2,42,4.65],
-    [89,69,7.2],[85.8,72,6.5],[82.6,75,5.3],
+    [90.7,68,7.2],[87.45,74,6.5],[84.4,79,5.3],
     [117,18,6.4],[120.8,32,6.1],[117.9,55,7.3]]) {
     palm(x,z,h,.73,false,-.38,true,1,false,1,1,.2)
     for(let j=0;j<4;j++) broad(x+.6*cos(j*2),0,z+.71*sin(j*2),1.59,j)
@@ -827,10 +827,10 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     for(let k=0;k<3;k++) broad(x+1.21+k*.84,0,z+.31*sin(k),1.03+.4*k,k)
     bush(x+1.06,0,z+.35,4.1,z)
   }
-  for(let i=0;i<9;i++){
-    const z=61+2.16*i, x=83.12-.73*(z-60)-.73
-    bush(x,0,z,3.5,i)
-    broad(x-.07,0,z-.47,1.14,i)
+  // Follow the new kerb rather than the former straight hedge line.
+  for(const [z,x] of pickupRows.slice(3,9)){
+    bush(x-.76,0,z,2.4,z)
+    broad(x-.83,0,z-.25,.8,z)
   }
   // Low planting and dark mullions along the road-facing side of the
   // actual walk. No second detached screen running beside the first one.
@@ -969,12 +969,12 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   block(112.6,4.15,53.56,15,.29,4.41,ivory)
   for (const x of [108,112,116]) block(x,3.98,52.86,.13,.066,1.17,0xffdeaa,0,lamp)
   // Match the exposed garden end of the first fork.
-  block(99.1,.10,-1.45,1.35,.254,14.91,0xc4b6a1)
-  block(99.12,.23,-1.45,1.13,.043,14.62,0x4b4230)
+  block(94.53,.075,-1.45,.86,.21,14.91,0xc4b6a1)
+  block(94.53,.18,-1.45,.72,.043,14.62,0x4b4230)
   for(let j=0;j<21;j++) {
     const z=-8.1+j*.65
-    bush(98.91,.24,z,3.6,j)
-    if(j%3===1)broad(98.94,.25,z,1.05,j)
+    bush(94.51,.21,z,2.5,j)
+    if(j%3===1)broad(94.49,.21,z,.81,j)
   }
   // Pool enclosure and the narrow opening in the tan return seen at
   // 04:30. Keep the clearance between fence and kerb as a grass verge.

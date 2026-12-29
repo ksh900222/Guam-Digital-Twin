@@ -31,9 +31,23 @@ const dir = await mkdtemp(tmpdir() + '/tumon-')
 console.log('Screenshots', dir)
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import {feederHeight, sharedView} from './public/approach-plan.js'
+import {survey} from './public/site-grid.js'
+import {feederHeight, sharedView, pickupRows} from './public/approach-plan.js'
 import {roadside} from './public/boulevard-plan.js'
 import {outside} from './public/street-plan.js'
+
+// A wide local ribbon can pinch after the hotel grid is fitted. Check
+// both kerbs against all opposite segments in the rendered metre grid.
+const kerbs = [1,2].map(side => pickupRows.map(row => survey(row[side],row[0])))
+for (const side of [0,1]) {
+  const opposite = kerbs[1-side]
+  for (const [x,z] of kerbs[side]) for (let i=1;i<opposite.length;i++) {
+    const [a,b] = opposite[i-1], dx = opposite[i][0]-a, dz = opposite[i][1]-b
+    const t = Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+    const gap = Math.hypot(x-a-t*dx,z-b-t*dz)
+    assert(gap > 5.5, 'G drop-off kerb clearance '+gap+' near '+[x,z])
+  }
+}
 
 // Slopes meet at the box, the shopping street, the two hotel drives and
 // the parking spur. A visually flush mesh can still have a walking step.

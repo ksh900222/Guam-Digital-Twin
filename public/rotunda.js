@@ -249,9 +249,9 @@ export function beachCourt(scene, kit, panel, u) {
   for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
   for (const [x, z, y] of [
 
-    [105.27, -18.21, 5.247],
+    [105.27, -19.47, 5.247],
     [108.73, -19.12, 6.64],
-    [113.71, -18.63, 4.56],
+    [113.71, -19.5, 4.56],
   ]) {
     kit.streetPalm(x, z, y, 0.71, true, base - 0.126, true, 1, true)
   }
@@ -288,7 +288,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     s.fragmentShader =
       'uniform float night; varying vec2 paving;\n' +
       s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      vec2 q=paving-vec2(${survey(130.8,-17.72)});
+      vec2 q=paving-vec2(${survey(130.8,-19.13)});
       float outer=step(0.,q.y);
       vec2 row=vec2(-.56-outer*2.04,mix(-3.125,3.55,outer));
       vec2 delta=q-row;
@@ -301,7 +301,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     float seed=fract(sin(dot(floor(paving*93.),vec2(4.749,12.837)))*317.71);
     float lane=abs(sin(.49*paving.y+.34*cos(.46*paving.x)));
     diffuseColor.rgb*=(.77+.17*seed+.14*lane);
-    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(130.8,-17.72)})));`,
+    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(130.8,-19.13)})));`,
       )
   }
   box(133, -0.31, -16.84, 57, 0.396, 14.68, 0xc39480, concrete)
@@ -323,8 +323,8 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     box(114 + i * 3.25, -0.11, -18.67, 3.25, 0.008, 0.013, 0x725e52)
   }
   for (const [a, b, x, h] of [
-    [-24, -17.69, 131.57, 4.05],
-    [-17.69, -10.65, 129.53, 4.14],
+    [-24, -19.1, 131.57, 4.05],
+    [-19.1, -10.65, 129.53, 4.14],
   ]) {
     const d = b - a,
       z = (a + b) / 2
@@ -346,17 +346,17 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       lamp(u,bottom-.038,v,.099)
     }
     if(a===-24)box(x - 4.37, h / 2 - 0.11, a, 8.03, h, 0.78, 0x988462)
-    else box(127,h/2-.11,-17.91,.69,h,.81,white)
+    else box(127,h/2-.11,-19.3,.69,h,.81,white)
     if(a===-24)box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
   }
   // The central support is an island shared between the spans.
-  box(130.48, 6.3, -17.72, 2.12, 4.78, 0.18, wood)
-  for (let i = 0; i < 16; i++) box(130.53, 4.04 + 0.282 * i, -17.565, 1.94, 0.087, 0.124, 0x926951)
-  box(130.8, 1.877, -17.72, 1.47, 3.78, 1.36, pearl)
-  box(131.568, 1.72, -17.69, 0.067, 3.37, 1.09, 0x284d60)
+  box(130.48, 6.3, -19.13, 2.12, 4.78, 0.18, wood)
+  for (let i = 0; i < 16; i++) box(130.53, 4.04 + 0.282 * i, -18.975, 1.94, 0.087, 0.124, 0x926951)
+  box(130.8, 1.877, -19.13, 1.47, 3.78, 1.36, pearl)
+  box(131.568, 1.72, -19.1, 0.067, 3.37, 1.09, 0x284d60)
   // Blue directory on the pier, against the two open bays.
   // Direct panels bypass the instanced placement used by the pier.
-  panel(131.611,1.91,-17.69,.85,2.82,PI/2,(c)=>{
+  panel(131.611,1.91,-19.1,.85,2.82,PI/2,(c)=>{
     c.fillStyle='#214050'
     c.fillRect(0,0,768,768)
     c.textAlign='center'
@@ -369,22 +369,22 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       c.restore()
     }
   },true)
-  cyl(131.22, 0.05, -17.73, 0.98, 0.317, 0x978874)
-  cyl(131.22,.215,-17.73,.877,.055,0x483629)
+  cyl(131.22, 0.05, -19.14, 0.98, 0.317, 0x978874)
+  cyl(131.22,.215,-19.14,.877,.055,0x483629)
   for(let j=0;j<22;j++){
     const a=j*2.4,r=.47+.27*sin(7*j)
-    put(ball,131.22+r*cos(a),.34+.08*cos(j),-17.73+r*sin(a),
+    put(ball,131.22+r*cos(a),.34+.08*cos(j),-19.14+r*sin(a),
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
   for (const x of [119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
-    box(x, 1.93, -17.91, 0.65, 4.17, 0.81, white)
+    box(x, 1.93, -19.3, 0.65, 4.17, 0.81, white)
   }
   // Daylight and planting beyond the short double portal. Keep the
   // pedestrian strip continuous through the opening to the lobby.
-  box(109.2,-.05,-18.67,12.86,.25,2.75,pearl)
-  box(109.2,.078,-18.67,12.56,.055,2.51,0x594f32)
+  box(109.2,-.05,-19.54,12.86,.25,1.44,pearl)
+  box(109.2,.078,-19.54,12.56,.055,1.24,0x594f32)
   for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.
