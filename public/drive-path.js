@@ -1,0 +1,61 @@
+// Rigid metre grid. Origin at the crosswalk junction, x east of the hotels,
+// z along Route 14. North-up vector of +x is (cos bearing, sin bearing)
+// in image coordinates. The two floors share the same transform.
+export const bearing = 0.39
+export const bayAngle = 0.23
+export function bay(s, q) {
+  const a = Math.cos(bayAngle),
+    b = Math.sin(bayAngle)
+  return [-95 + s * a - q * b, 62 + s * b + q * a]
+}
+export const frames = [5, 7, 11, 15, 16, 19, 31, 34, 36]
+// Relax Guam TV 09:34–10:14. Time, x, z, heading (degrees west of
+// local +z). Times are observations of landmarks, not speed samples.
+const points = [
+  [0, 5, -41, 20],
+  [3, 0.56, -24, 9],
+  [5, 0, -14, 14],
+  [6, 0, -8, 23],
+  [7, -0.7, -3.5, 48],
+  [8, -3, 0, 62],
+  [9, -7, 1.9, 77],
+  [11, -17, 2.9, 89],
+  [13, -28, 3, 92],
+  [14, -33, 2.65, 96],
+  [15, -38, 1.9, 89],
+  [16, -43, 1.5, 85],
+  [17, -48, 1.6, 85],
+  [18, -53, 2.3, 76],
+  [19, -58, 3.3, 64],
+  [20, -63, 5.25, 58],
+  [22, -72, 13, 47],
+  [24, -79, 21.2, 37],
+  [26, -85, 30, 30],
+  [28, -89.7, 39, 24],
+  [29, -91.7, 43.6, 16],
+  [30, -93.2, 48, 6],
+  [31, -94.3, 52.2, 9],
+  [32, -95, 56, -30],
+  [33, -94.7, 59.2, -56],
+  [34, ...bay(2, -0.7), -75],
+  [36, ...bay(7, -0.9), -77],
+  [38, ...bay(11, -1), -77],
+  [40, ...bay(13, -1), -77],
+]
+export function pose(t) {
+  t = Math.min(40, Math.max(0, t))
+  const i = points.findIndex((p) => p[0] > t)
+  if (i < 0) return points.at(-1).slice(1)
+  const a = points[Math.max(0, i - 2)],
+    b = points[i - 1],
+    c = points[i],
+    d = points[Math.min(i + 1, points.length - 1)]
+  const dt = c[0] - b[0],
+    u = (t - b[0]) / dt
+  return [1, 2, 3].map(
+    (k) =>
+      b[k] +
+      (c[k] - b[k]) * u * u * (3 - 2 * u) +
+      dt * u * (1 - u) * (((1 - u) * (c[k] - a[k])) / (c[0] - a[0]) - (u * (d[k] - b[k])) / (d[0] - b[0])),
+  )
+}

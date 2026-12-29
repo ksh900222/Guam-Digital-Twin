@@ -1,0 +1,598 @@
+import * as T from './three.module.min.js'
+import { traffic } from './traffic.js'
+import { bay, bayAngle, bearing, pose, frames } from './drive-path.js'
+const $ = (s) => document.querySelector(s),
+  canvas = $('canvas'),
+  info = $('#info')
+const r = new T.WebGLRenderer({ canvas, antialias: true })
+r.setSize(1440, 810, false)
+const scene = new T.Scene(),
+  eye = new T.PerspectiveCamera(53, 16 / 9, 0.08, 430)
+const map = new T.OrthographicCamera(-112, 112, 63, -63, 1, 400)
+const { sin, cos, PI } = Math
+map.up.set(-sin(bearing), 0, -cos(bearing))
+map.position.set(-42, 220, 17)
+map.lookAt(-42, 0, 17)
+scene.background = new T.Color(0xc6d9e9)
+const haze = new T.FogExp2(0xd8e1e6, 0.005)
+const day = new T.HemisphereLight(0xe4f1ff, 0xffddbc, 1.29)
+const sun = new T.DirectionalLight(0xfff2da, 3.8)
+sun.target.position.set(-49, 0, 17)
+sun.position.set(-98, 78, 50)
+Object.assign(sun.shadow.camera, { left: -89, right: 89, top: 94, bottom: -94, near: 1, far: 220 })
+sun.castShadow = true
+sun.shadow.mapSize.set(3072, 3072)
+sun.shadow.normalBias = 0.027
+sun.shadow.bias = -0.00009
+r.shadowMap.enabled = true
+r.shadowMap.type = T.PCFShadowMap
+r.shadowMap.autoUpdate = false
+scene.add(day, sun, sun.target)
+const tex = async (file) => {
+  const t = await new T.TextureLoader().loadAsync('assets/' + file + '.jpg')
+  t.colorSpace = T.SRGBColorSpace
+  return t
+}
+const [sky, paving] = await Promise.all([tex('m-kloofendal_48d_partly_cloudy_puresky'), tex('gravel_concrete_02')])
+sky.mapping = T.EquirectangularReflectionMapping
+scene.background = sky
+paving.wrapS = paving.wrapT = T.RepeatWrapping
+paving.repeat.set(48, 48)
+const ground = new T.Mesh(
+  new T.PlaneGeometry(440, 440),
+  new T.MeshStandardMaterial({ map: paving, color: 0xa0aec4, roughness: 0.72 }),
+)
+ground.rotation.x = -PI / 2
+ground.receiveShadow = true
+scene.add(ground)
+const base = new T.MeshStandardMaterial({ roughness: 0.78 })
+const glass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.32, combine: T.MixOperation })
+const white = 0xe9e5dc,
+  ink = 0x282d34,
+  wood = 0x78503a,
+  stone = 0xc5b7a4,
+  blue = 0x284257
+const cube = new T.BoxGeometry(),
+  tube = new T.CylinderGeometry(1, 1, 1, 24),
+  leaf = new T.IcosahedronGeometry(1, 1)
+let layer = 0
+const batches = [],
+  levels = [new T.Group(), new T.Group(), new T.Group()]
+scene.add(...levels)
+function put(g, x, y, z, w, h, d, color, a = 0, m = base, tilt = 0) {
+  let batch = batches.find((b) => b.layer === layer && b.g === g && b.m === m)
+  if (!batch) {
+    batch = { layer, g, m, list: [] }
+    batches.push(batch)
+  }
+  const rot = new T.Quaternion().setFromEuler(new T.Euler(0, a, tilt, 'YXZ'))
+  batch.list.push([
+    new T.Matrix4().compose(new T.Vector3(x, y, z), rot, new T.Vector3(w, h, d)),
+    new T.Color(color),
+  ])
+}
+const box = (...p) => put(cube, ...p)
+function beam(x, z, X, Z, y, h, w, c, m = base) {
+  box((x + X) / 2, y, (z + Z) / 2, Math.hypot(X - x, Z - z), h, w, c, Math.atan2(z - Z, X - x), m)
+}
+function arc(x, z, r, a, b, y, h, w, c, n = 16, m) {
+  for (let j = 0; j < n; j++) {
+    const t = a + (j * (b - a)) / n,
+      v = t + (b - a) / n
+    beam(x + r * cos(t), z + r * sin(t), x + r * cos(v), z + r * sin(v), y, h, w, c, m)
+  }
+}
+function sign(x, y, z, w, h, a, text, fg = '#192231', bg = '#f6f2e7') {
+  const el = document.createElement('canvas')
+  el.width = 768
+  el.height = 192
+  const ctx = el.getContext('2d')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, 768, 192)
+  ctx.fillStyle = fg
+  ctx.font = 'bold 127px Georgia'
+  ctx.textAlign = 'center'
+  ctx.fillText(text, 384, 137, 724)
+  const t = new T.CanvasTexture(el)
+  t.colorSpace = T.SRGBColorSpace
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t }))
+  mesh.position.set(x, y, z)
+  mesh.rotation.y = a
+  levels[layer].add(mesh)
+}
+const car = await traffic({ night: { value: 0 } }, put)
+let seed = 513
+const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+function bush(x, z, h) {
+  for (let j = 0; j < 7; j++)
+    put(
+      leaf,
+      x + (rand() - 0.5) * h,
+      0.42 * h,
+      z + (rand() - 0.5) * h,
+      h * 0.58,
+      h * (0.32 + 0.31 * rand()),
+      h * 0.52,
+      [0x507037, 0x759148, 0x364d32][j % 3],
+      j,
+    )
+}
+function palm(x, z, h) {
+  put(tube, x, h / 2, z, 0.165, h, 0.165, 0x755742)
+  for (let j = 0; j < 15; j++) {
+    const a = j * 2.4,
+      L = 2.5 + rand() * 1.4,
+      k = rand() * 2
+    for (let i = 0; i < 11; i++) {
+      const t = (i + 0.5) / 11,
+        b = t * L,
+        f = 0.1 + 0.61 * Math.sin(t * PI)
+      put(
+        leaf,
+        x + b * cos(a),
+        h + t * (3 - k) - 3.3 * t * t,
+        z - b * sin(a),
+        0.29,
+        0.072,
+        f,
+        j % 2 ? 0x36572a : 0x597531,
+        a,
+        base,
+        Math.atan((3 - k - 6.6 * t) / L),
+      )
+    }
+  }
+}
+function cone(x, z) {
+  box(x, 0.04, z, 0.4, 0.08, 0.4, ink)
+  for (let j = 0; j < 7; j++)
+    put(
+      tube,
+      x,
+      0.12 + j * 0.1,
+      z,
+      0.155 - j * 0.019,
+      0.1,
+      0.155 - j * 0.019,
+      j === 4 || j === 5 ? white : 0xff6324,
+    )
+}
+function street() {
+  for (let i = 0; i < 32; i++) {
+    const z = -68 + i * 6
+    box(
+      2 + Math.max(0, z - 12) * 0.09 + Math.max(0, -z - 16) ** 2 * 0.008,
+      0.009,
+      z,
+      0.12,
+      0.011,
+      2.6,
+      white,
+      z > 12 ? 0.09 : Math.min(0, z + 16) * 0.016,
+    )
+  }
+  for (let i = 0; i < 10; i++) box(3 + i * 0.83, 0.012, -9, 0.44, 0.012, 2.6, white)
+  for (const s of [-1, 1]) {
+    box(-5.1, 0.27, s * 39, 0.55, 0.54, 60, ink)
+    for (let j = 0; j < 30; j++) bush(-5.56, s * (10 + j * 1.9), 0.98)
+  }
+  // Continuous asphalt across the throat. Only the two islands rise.
+  arc(-10, -10, 5, -0.02, PI / 2, 0.27, 0.54, 0.5, ink)
+  for (let j = 0; j < 10; j++) bush(-10 + 4.46 * cos(j * 0.17), -10 + 4.46 * sin(j * 0.17), 0.81)
+  for (let j = 0; j < 6; j++) box(-7.6 - j * 0.58, 0.07 * (j + 1), -10.55, 0.59, 0.14 * (j + 1), 5.21, stone)
+  box(-13, 0.48, -11.37, 6.25, 0.99, 5.7, stone)
+  for (let z of [-9.1, -12.61]) {
+    box(-8.39, 1.54, z, 3.42, 0.076, 0.073, ink, 0, base, -0.31)
+    for (let j = 0; j < 3; j++) box(-7.1 - j * 1.29, 0.67 + j * 0.42, z, 0.055, 1, 0.055, ink)
+  }
+  for (let j = 0; j < 9; j++) {
+    const z = 18 + 10 * j
+    const drift = (z - 12) * 0.09
+    box(19 + drift, 7, z, 12, 14, 9.9, stone)
+    box(12.9 + drift, 2.45, z, 0.22, 4.9, 9.6, blue, 0, glass)
+    box(12.9 + drift, 6.14, z, 0.21, 1.68, 9.6, wood)
+  }
+  for (let j = 0; j < 9; j++) box(5 + j * 2.4, 0.011, 10, 0.4, 0.015, 1.8, white)
+  for (let j = 0; j < 5; j++) palm(11.97 + j * 1.26, 15 + j * 14, 7.6)
+  box(-12, 5, -23, 5, 10, 19, stone)
+  box(-9.45, 4.29, -23, 0.14, 7, 18, blue, 0, glass)
+
+  for (let j = 0; j < 6; j++) {
+    const z = -12 - 11 * j
+    put(tube, -5.1, 3.5, z, 0.09, 7, 0.09, ink)
+    box(-5.1, 7, z, 0.12, 0.1, 2.25, ink)
+    for (let k of [-1, 1]) put(leaf, -5.1, 6.86, z + k, 0.23, 0.35, 0.23, white)
+  }
+  for (let j = 0; j < 9; j++) {
+    let z = 22 + j * 8
+    box(-13, 4, z, 10, 8, 7.98, [white, stone, 0x68939b][j % 3])
+    for (let k = 0; k < 4; k++) box(-7.97, 2, z + k * 1.8 - 2.7, 0.09, 3.7, 1.69, blue, 0, glass)
+    box(-7.94, 6, z, 0.24, 1.97, 6.34, ink, 0, glass)
+    if (j % 2 === 0) palm(-5.9, z, 7)
+  }
+  for (let j = 0; j < 8; j++) car(j % 3, 5 + j * 0.99, 0.015, 9 + j * 11, 0, [0xaaaaad, white, 0x23374c][j % 3])
+  // Round hotel facade, with the roadside stairs outside the vehicle lane.
+  for (let j = 0; j < 30; j++) {
+    const a = (j * PI) / 15
+    box(-22 + 5.3 * cos(a), 6, -7.5 + 5.3 * sin(a), 0.21, 12, 1.14, blue, -a, glass)
+    box(-22 + 5.45 * cos(a), 6, -7.5 + 5.45 * sin(a), 0.25, 12, 0.105, ink, -a)
+  }
+  for (const y of [0.32, 4.5, 9, 12]) put(tube, -22, y, -7.5, 5.6, 0.46, 5.6, stone)
+  box(-30, 7.58, -14, 11, 7.16, 14, white)
+  for (let i = 0; i < 3; i++) box(-25.2 - 4.8 * i, 2, -8, 0.6, 4, 0.6, stone)
+  box(-28, 1, -16, 17, 2, 2, 0x546e2c)
+  for (let i = 0; i < 8; i++) bush(-24 - i * 2, -14, 1.6)
+  for (let i = 0; i < 6; i++) {
+    box(-7.6 - i * 0.58, 0.085 * (i + 1), -5.92, 0.59, 0.17 * (i + 1), 2.6, stone)
+    box(-7.33 - i * 0.58, 0.17 * (i + 1), -5.92, 0.08, 0.03, 2.6, white)
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = -36 - i * 8
+    bush(x, -14.7, 2.61)
+    palm(x, -16.7, 6.31 + rand() * 2)
+  }
+
+  // Sea Grill returns diagonally from the shop row towards the crossing.
+  const angle = -0.69
+  function portal(u, y, d, w, h, l, c, m) {
+    box(-14 + u * cos(angle) + d * sin(angle), y, 14 - u * sin(angle) + d * cos(angle), w, h, l, c, angle, m)
+  }
+  for (const k of [-1, 1]) portal(5.22 * k, 7, 0, 2.25, 14, 6.2, 0x9ea6ac)
+  portal(0, 10.92, 0, 8.35, 6.3, 6, blue, glass)
+  for (let j = -3; j <= 3; j++) portal(j * 1.18, 11, 3.04, 0.07, 6, 0.1, ink)
+  for (let j = 0; j < 4; j++) portal(0, 8 + j * 1.75, 3.04, 8.28, 0.087, 0.12, ink)
+  portal(0, 3.81, 2.79, 8.4, 7.8, 0.25, ink)
+  for (let i = -2; i <= 2; i++) portal(i * 1.47, 1.69, 2.6, 1.4, 3.35, 0.14, blue, glass)
+  portal(0, 7.66, -3.4, 8.66, 1.57, 0.93, white)
+  sign(-14 - 3.89 * sin(angle), 7.66, 14 - 3.89 * cos(angle), 8.54, 1.55, angle + PI, 'SEA GRILL')
+  for (const k of [-1, 1]) {
+    portal(5.21 * k, 2, -3.19, 1.91, 3.66, 0.19, 0x1a6391)
+    sign(
+      -14 + k * 5.21 * cos(angle) - 3.3 * sin(angle),
+      2,
+      14 - k * 5.21 * sin(angle) - 3.3 * cos(angle),
+      1.86,
+      0.57,
+      angle + PI,
+      'GUAM',
+      whiteCSS,
+      '#165785',
+    )
+  }
+  box(-31.5, 5, 13, 13, 10, 9, stone)
+  for (let i = 0; i < 6; i++) box(-24.4, 1.9, 10.72 + 1.3 * i, 0.08, 3.7, 1.24, blue, 0, glass)
+  for (let i = -3; i <= 1; i++) box(-29 + i * 2.11, 4.45, 7.28, 0.09, 8.9, 0.12, ink)
+  for (let i = 0; i < 3; i++) box(-31.8, 4.17 + i * 2.27, 7.3, 8.2, 0.093, 0.18, ink)
+  box(-25, 3.56, 8.42, 0.37, 7.12, 3.91, stone)
+  for (let y of [1.15, 4.57]) box(-24.76, y, 8.42, 0.16, y === 1.15 ? 2.3 : 4.35, 3.21, blue, 0, glass)
+  sign(-24.62, 3.26, 8.42, 3.18, 1.42, PI / 2, 'AQUARIUM', whiteCSS, '#225783')
+  for (let i = -1; i <= 1; i++) box(-24.59, 1.15, 8.42 + 1.6 * i, 0.1, 2.3, 0.08, ink)
+  box(-27.8, 2, 7.31, 4, 4.1, 0.25, blue, 0, glass)
+  box(-31.8, 6, 7.41, 8.2, 5.44, 0.18, blue, 0, glass)
+}
+const whiteCSS = '#ffffff'
+street()
+function link() {
+  // South pier and stair are on the shop side. No G lobby blocks the far end.
+  box(-34, 5.5, 8.15, 7, 11, 2.7, stone)
+  box(-30.4, 3.98, 7.76, 0.26, 8, 2.65, blue, 0, glass)
+  for (let h of [0.2, 3, 5.7, 7.8]) box(-30.21, h, 7.76, 0.14, 0.084, 2.65, ink)
+  box(-30.18, 3.24, 7.76, 0.16, 2.09, 2.5, 0x235589)
+  box(-30.34, 4.98, 6.02, 0.48, 10, 0.99, stone)
+  sign(-30.08, 4.13, 6.02, 0.9, 0.32, PI / 2, 'DUSIT →')
+
+  box(-30.42, 4, 8.15, 0.16, 7.86, 2.3, blue, 0, glass)
+  sign(-30.08, 3.23, 7.76, 2.32, 0.76, PI / 2, 'AQUARIUM', whiteCSS, '#254878')
+  box(-46.4, 2.47, 7.47, 18.3, 4.94, 0.62, 0xc3ae91)
+  for (let x of [-39, -42, -47, -50]) {
+    box(x, 1.3, 7.11, 1.7, 2.6, 0.16, ink)
+    box(x, 1.23, 7, 1.55, 2.46, 0.08, 0x756d64)
+    box(x, 3, 7.05, 1.1, 0.23, 0.11, ink)
+  }
+  const curve = [
+    [-30, 7],
+    [-33, 6.97],
+    [-35, 6.75],
+    [-37, 6.26],
+    [-39, 5.52],
+    [-41, 5.04],
+    [-43, 4.91],
+    [-52, 4.91],
+    [-56, 5.36],
+    [-59, 6.35],
+    [-62, 8.19],
+    [-64, 10.5],
+  ]
+  for (let i = 1; i < curve.length; i++) {
+    const [x, z] = curve[i - 1],
+      [X, Z] = curve[i]
+    beam(x, z, X, Z, 0.083, 0.166, 0.18, 0xa13e32)
+    beam(x, z + 1.27, X, Z + 1.27, 0.065, 0.13, 2.48, 0xc49f88)
+    if (i > 3 && i < 9) {
+      beam(x, z + 0.28, X, Z + 0.28, 1, 0.075, 0.078, 0x995328)
+      for (let j = 0; j < Math.ceil((x - X) / 2); j++) box(x - 2 * j, 0.56, z + 0.28, 0.062, 0.9, 0.062, 0xa25d33)
+    }
+  }
+  for (let x of [-34, -41, -49, -54]) {
+    box(x, 2.49, -2.1, 0.88, 5.02, 1.12, ink)
+    box(x, 0.21, -2.1, 1.23, 0.42, 1.44, 0x575557)
+  }
+  box(-44, 0.075, -2.1, 21.5, 0.15, 1.67, 0x746963)
+  box(-44, 0.09, -1.24, 21.5, 0.18, 0.1, 0xf9bd4a)
+  box(-33.48, 1.97, -2.08, 0.24, 3.96, 1.26, 0x254353)
+  sign(-33.32, 2.49, -2.08, 1.19, 0.36, PI / 2, 'DUSIT', whiteCSS, '#254353')
+  for (let j = 0; j < 4; j++) cone(-31 + j * 1.62, -1.58 - j * 0.33)
+  car(1, -45, 0.03, -5.6, -PI / 2, 0xffbd04)
+  for (let j = 0; j < 26; j++) {
+    const h = 0.184 * (j + 1)
+    box(-53.8 - j * 0.28, h - 0.114, 6.96, 0.29, 0.23, 1.73, stone)
+  }
+  const a = -Math.atan2(0.184, 0.28)
+  for (let z of [6.05, 7.86]) {
+    box(-57.3, 2.14, z, 8.61, 0.32, 0.18, white, 0, base, a)
+    box(-57.3, 3.08, z, 8.61, 0.83, 0.05, blue, 0, glass, a)
+    box(-57.3, 3.62, z, 8.61, 0.086, 0.084, ink, 0, base, a)
+    for (let j = 0; j < 7; j++) box(-53.8 - j * 1.167, 0.7 + j * 0.765, z, 0.05, 1.4, 0.06, ink)
+  }
+  for (let x of [-53.6, -57.5, -60.7]) box(x, 2.37, 8.43, 0.56, 4.74, 0.56, stone)
+  for (let j = 0; j < 9; j++) bush(-53.75 - j * 0.84, 8.9, 0.94)
+  layer = 1
+  box(-43, 5.1, 1.8, 24, 0.64, 12, stone)
+  box(-59.5, 5.1, 9.64, 13, 0.64, 4.4, stone)
+  box(-63.3, 4.72, 7.61, 5, 0.28, 3.3, stone)
+  box(-59.5, 7.46, 9.55, 13, 4.1, 4.29, blue, 0, glass)
+  box(-59.5, 9.66, 9.55, 13.3, 0.26, 4.79, stone)
+  box(-65, 2.33, 11.29, 0.6, 4.71, 0.56, ink)
+
+  box(-37.3, 5.1, -7.6, 13, 0.64, 7, stone)
+  for (let j = 0; j < 17; j++) {
+    let x = -33.55 - j * 1.31
+    box(x, 4.64, 2.8, 0.28, 0.34, 8.86, 0xcca880)
+    for (let z of [-0.36, 5.37]) {
+      box(x, 4.42, z, 0.63, 0.16, 0.63, stone)
+      put(tube, x, 4.32, z, 0.085, 0.05, 0.085, ink)
+    }
+  }
+  for (let j = 0; j < 18; j++) {
+    box(-30.81, 5.58 + j * 0.237, -1.68, 0.13, 0.111, 18.9, wood)
+    box(-59.5, 5.49 + j * 0.237, 7.36, 13, 0.11, 0.14, wood)
+  }
+  for (let j = 0; j <= 9; j++) box(-30.91, 7.47, -10.96 + j * 2.07, 0.18, 4.43, 0.123, ink)
+  box(-42.94, 9.77, 1.8, 24.45, 0.37, 12.37, white)
+  box(-37.34, 9.77, -7.66, 13.4, 0.37, 7.29, white)
+  layer = 0
+}
+link()
+function garden() {
+  // Long open forecourt. Kerb turns southwest outside the shop wing.
+  const edge = [
+    [-31, -16],
+    [-57, -13],
+    [-68, -7],
+    [-78, 2],
+    [-88, 14],
+    [-97, 29],
+    [-102, 43],
+    [-105, 58],
+  ]
+  for (let j = 1; j < edge.length; j++) {
+    const [x, z] = edge[j - 1],
+      [X, Z] = edge[j],
+      l = Math.hypot(x - X, z - Z)
+    beam(x, z, X, Z, 0.105, 0.21, 0.24, stone)
+    const n = (z - Z) / l,
+      m = (X - x) / l
+    for (let k = 0; k < l; k += 1.35) {
+      const u = x + ((X - x) * k) / l,
+        v = z + ((Z - z) * k) / l
+      box(u + 6 * n, -0.036, v + 6 * m, 13, 0.15, 13, 0x627b3e)
+      bush(u + n * 4, v + m * 4, 1.38 + rand())
+      if (k % 5 < 1.35) palm(u + n * 7, v + m * 7, 6 + rand() * 4)
+    }
+  }
+  for (let i = 0; i < 8; i++) cone(-72 - i * 1.45, 6 + i * 1.65)
+  for (let j = 0; j < 26; j++) {
+    const x = -110 + 1.42 * j,
+      z = 23 - j * 1.58
+    bush(x, z, 1.1 + rand())
+    if (j % 3 === 1) {
+      const h = 3 + rand() * 2
+      put(tube, x, h / 2, z, 0.16, h, 0.16, wood)
+      for (let k = 0; k < 8; k++)
+        put(
+          leaf,
+          x + rand() * 4 - 2,
+          h + rand() * 2,
+          z + rand() * 4 - 2,
+          2,
+          1 + rand(),
+          2,
+          k % 2 ? 0x415937 : 0x5b7946,
+        )
+    }
+  }
+  layer = 1
+  box(-65, 5.13, 16.78, 6, 0.52, 10.43, stone)
+  box(-65, 7.28, 16.78, 5.6, 3.8, 10.43, blue, 0, glass)
+  for (let j = 0; j < 15; j++) box(-68, 5.52 + j * 0.24, 16.78, 0.25, 0.1, 10.42, wood)
+  layer = 0
+  for (let z of [12.4, 20.2]) box(-67.5, 2.45, z, 0.5, 4.9, 0.5, ink)
+  car(0, -76, 0.02, 25, -0.61, 0xe5e4d9)
+  box(-70, 2.51, 21.1, 0.56, 5.02, 0.56, stone)
+  box(-69.9, 5.19, 25.8, 6.48, 0.31, 10.48, stone)
+  box(-68.6, 2.41, 24.4, 1.1, 4.82, 7.32, blue, 0, glass)
+
+  // Left wing and recessed canopy of the Thani approach.
+  box(-60, 8, 37, 23, 16, 28, white)
+  box(-72, 6, 41, 11, 12, 20, 0xcecdc2)
+  box(-71.7, 2.47, 26.7, 1.07, 5.02, 7.35, blue, 0, glass)
+  for (let j = 0; j < 7; j++) {
+    bush(-72.4, 25 + j * 1.38, 1.1)
+    bush(-78, 32 + j * 1.71, 0.94)
+  }
+  for (const z of [33, 42, 49]) box(-81, 2.72, z, 0.69, 5.47, 0.69, stone)
+  layer = 1
+  box(-76, 5.64, 40, 13, 0.54, 21, wood)
+  box(-76, 5.96, 40, 13.4, 0.22, 21.4, stone)
+  layer = 0
+}
+garden()
+function dropoff() {
+  function b(s, y, q, w, h, d, c, m) {
+    const [x, z] = bay(s, q)
+    box(x, y, z, w, h, d, c, -bayAngle, m)
+  }
+  // G level. Main doors recessed into the right wall, open upper slot
+  // beyond the end of the canopy. Separate bridge further down the lane.
+  for (const [lo, hi] of [
+    [-1, 12.6],
+    [18.6, 33],
+  ]) {
+    b((lo + hi) / 2, 4.27, 5.42, hi - lo, 8.54, 0.52, stone)
+    for (let i = 0; i < 11; i++) {
+      const start = lo - (i % 2) * 0.68
+      for (let j = start; j < hi; j += 1.36) {
+        const a = Math.max(j, lo),
+          e = Math.min(j + 1.36, hi)
+        b(
+          (a + e) / 2,
+          i * 0.76 + 0.38,
+          5.13,
+          e - a - 0.012,
+          0.749,
+          0.081,
+          [0xb8ae9f, 0xc4b9a8, 0xada597, 0xbab1a4][Math.floor(rand() * 4)],
+        )
+      }
+    }
+  }
+  b(15.6, 6.02, 5.4, 6, 5.08, 0.5, stone)
+  b(15.6, 1.74, 6.03, 6.1, 3.47, 0.16, 0x403326)
+  for (let j = 0; j < 6; j++) b(13.1 + j, 1.73, 5.92, 0.92, 3.37, 0.04, 0x82674c, glass)
+  for (let j = 0; j <= 6; j++) b(12.6 + j, 1.75, 5.85, 0.09, 3.5, 0.17, ink)
+  b(15.6, 2.67, 5.83, 6, 0.12, 0.17, ink)
+  b(15.6, 3.5, 5.38, 6.2, 0.23, 1.3, wood)
+  b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
+  b(19.5, 4.47, -5.1, 25, 8.94, 0.51, stone)
+  b(19.5, 0.17, -4.66, 25, 0.34, 0.5, white)
+  b(-7, 2.46, 6, 14, 4.92, 0.52, 0x555459)
+  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 9.1, 1.31, 4.3, 0.26, blue, glass)
+  b(-7, 9.13, 9.1, 14, 0.26, 0.68, white)
+  b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
+  b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
+  b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
+  b(-0.69, 4.27, 5.31, 0.61, 8.54, 0.78, stone)
+  for (let j = 0; j < 6; j++) b(19.4 + j * 2, 3.03, 5, 0.06, 6, 0.06, 0x857966)
+  b(32.1, 5.75, 0, 0.48, 3.5, 10.5, wood)
+  for (let side of [-1, 1]) b(32.1, 2, side * 4, 0.53, 4, 2.2, stone)
+  b(45, 2.4, 0, 0.89, 4.8, 14, 0x94867b)
+  b(42, 5, 0, 7, 0.45, 14, wood)
+
+  for (let s of [6.5, 21, 25.6]) b(s, 3.1, 4.79, 0.34, 6.2, 0.52, stone)
+  layer = 1
+  b(16.95, 8.69, 0, 32, 0.47, 10.45, wood)
+  for (let k = 0; k < 18; k++) b(1 + k * 2, 8.41, 0, 0.078, 0.13, 10, stone)
+  for (let j = 0; j < 6; j++) b(27.69, 4.61 + 0.144 * j, 0, 0.12, 0.1, 10.3, wood)
+  b(29.55, 4.94, 0, 3.5, 0.86, 10.3, wood)
+  b(29.55, 5.48, 0, 3.56, 0.17, 10.34, ink)
+  b(27.8, 6.05, 0, 0.1, 1.15, 10.1, blue, glass)
+  for (let i = -4; i <= 4; i++) b(27.72, 6.03, i, 0.1, 1.28, 0.056, ink)
+  b(27.75, 6.64, 0, 0.11, 0.08, 10.16, ink)
+  b(1.5, 8.57, -7.92, 7, 0.53, 6.3, stone)
+  b(5.9, 8.57, -7.92, 2.1, 0.53, 6.3, stone)
+  b(7, 4.12, -8.71, 0.39, 8.2, 7.37, stone)
+  b(7.31, 4.12, -6.75, 0.11, 8.2, 4.02, wood)
+  layer = 0
+  const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
+  park(1, 11.4, 3.05, 0x255055)
+  park(0, 16.9, 1.62, 0xb8c4cd)
+  park(2, 20.3, -1.52, white)
+}
+dropoff()
+for (const { layer, g, m, list } of batches) {
+  const mesh = new T.InstancedMesh(g, m, list.length)
+  list.forEach(([matrix, color], i) => {
+    mesh.setMatrixAt(i, matrix)
+    mesh.setColorAt(i, color)
+  })
+  mesh.castShadow = mesh.receiveShadow = true
+  levels[layer].add(mesh)
+}
+const line = Array.from({ length: 401 }, (_, i) => {
+  const [x, z] = pose(i / 10)
+  return new T.Vector3(x, 20, z)
+})
+const overlay = new T.Group()
+overlay.add(
+  new T.Mesh(
+    new T.TubeGeometry(new T.CatmullRomCurve3(line), 240, 0.22, 6),
+    new T.MeshBasicMaterial({ color: 0x48fbfd }),
+  ),
+)
+const marker = new T.Mesh(new T.ConeGeometry(1.7, 4, 3), new T.MeshBasicMaterial({ color: 0xf64926 }))
+overlay.add(marker)
+scene.add(overlay)
+const params = new URLSearchParams(location.search)
+let t = Math.min(40, Math.max(0, Number(params.get('t')) || 0)),
+  playing = false,
+  mode = 0
+const buttons = frames.map((s) => {
+  const el = document.createElement('button')
+  el.textContent = s + '초'
+  el.onclick = () => seek(s)
+  $('nav').append(el)
+  return el
+})
+function draw() {
+  const [x, z, h] = pose(t),
+    a = (h * PI) / 180
+  scene.fog = mode ? null : haze
+  eye.position.set(x, 1.46, z)
+  eye.lookAt(x - sin(a), 1.48, z + cos(a))
+  marker.position.set(x, 21, z)
+  marker.rotation.set(PI / 2, -a, 0, 'YXZ')
+  overlay.visible = mode !== 0
+  levels[1].visible = mode !== 1
+  r.render(scene, mode ? map : eye)
+  $('#stamp').textContent = t.toFixed(1) + '초'
+  $('input').value = t
+  $('#play').textContent = playing ? '정지' : '재생'
+  buttons.forEach((el, i) => el.setAttribute('aria-pressed', Math.abs(t - frames[i]) < 0.25))
+  info.textContent =
+    ['운전석', '지상 · 북쪽 ↑', '상층 포함 · 북쪽 ↑'][mode] +
+    '　/　' +
+    (t < 8 ? '14번 도로 우회전' : t < 18 ? '연결교 · 외부 계단' : t < 30 ? '정원 진입부' : 'G층 승하차장')
+}
+function seek(v) {
+  cancelAnimationFrame(raf)
+  t = v
+  playing = false
+  draw()
+}
+let last, raf
+function tick(now) {
+  if (!playing) return
+  t = Math.min(40, t + Math.max(0, now - last) / 1000)
+  last = now
+  if (t === 40) playing = false
+  draw()
+  if (playing) raf = requestAnimationFrame(tick)
+}
+$('#play').onclick = () => {
+  if (playing) return seek(t)
+  if (t >= 40) t = 0
+  last = performance.now()
+  playing = true
+  raf = requestAnimationFrame(tick)
+}
+$('input').oninput = (e) => seek(+e.target.value)
+$('#plan').onclick = () => {
+  mode = (mode + 1) % 3
+  $('#plan').textContent = ['평면도 ↑ 북', '상층 포함', '운전석'][mode]
+  r.shadowMap.needsUpdate = true
+  draw()
+}
+r.shadowMap.needsUpdate = true
+draw()
+if (params.has('auto')) $('#play').click()
+export { seek, scene, eye }
