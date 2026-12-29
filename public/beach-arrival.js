@@ -278,9 +278,11 @@ export function pickup(ctx) {
     trees.clump(x,.34,-23.59,2.03,1.29,x)
   }
   // The garden occupies the recess beneath the arcade, not the drive.
-  box(97.3, .045, -17.79, 6.44, .24, 6.32, 0x789052, soft)
+  box(88.82, -.06, -17.79, 23.4, .19, 6.32, 0x789052, soft)
   for (let j=0;j<10;j++)
-    trees.clump(94.62+j*.59,.12,-16.35-.68*cos(j),1.05,.74+.24*sin(j),211+j)
+    trees.clump(84.62+j*1.53,.04,-16.35-.68*cos(j),1.25,.48+.18*sin(j),211+j)
+  for(let j=0;j<12;j++)
+    trees.clump(82.74+j*.96,.04,-18.75+.32*cos(j),1.48,1.82+.48*cos(j*2),150+j)
   for (let j=0;j<7;j++)
     trees.clump(94.83+j*.91,.08,-19.88+.3*sin(j),1.58,1.67+.47*cos(j),184+j)
   for (const x of [94.2, 97.36, 100.51]) {
@@ -289,17 +291,16 @@ export function pickup(ctx) {
     box(x, 1.34, -14.113, 0.16, 0.371, 0.034, ivory, light)
   }
 
-  box(87.95, 1.348, -14.41, 11.93, 2.73, 0.16, 0xbba68c, soft)
+  box(87.95, .105, -14.41, 11.93, .22, 0.16, 0xbba68c, soft)
   box(97.11, .103, -14.58, 6.48, .27, .32, 0xbaa383, soft)
   box(87.84, 2.608, -12.72, 11.85, 0.16, 3.67, ivory, soft)
   box(101.61, 3.84, -12.66, 15.49, 0.27, 3.34, ivory, soft)
-  for (let i = 0; i < 11; i++) {
-    if (i >= 1) continue
-    const x = 91.06 + 3.51 * i
-    box(x, 1.7, -11.339, 3.34, 2.85, 0.099, i % 3 === 2 ? walnut : 0x4e5554, metal)
+  {
+    const x = 91.06
+    box(x, 1.7, -11.339, 3.34, 2.85, 0.099, 0x4e5554, metal)
     for (let side of [-1, 1]) {
       for (let j = -3; j <= 3; j++) {
-        const h = i % 3 === 2 ? 2.1 : 1.18 + 0.62 * sin(i + j * 0.6)
+        const h = 1.18 + 0.62 * sin(j * 0.6)
         box(
           x + side * 0.795 + 0.166 * j,
           0.32 + h / 2,
@@ -307,7 +308,7 @@ export function pickup(ctx) {
           0.084,
           h,
           0.039,
-          i % 3 === 2 ? 0x84573a : 0x675b4b,
+          0x675b4b,
           soft,
         )
       }
@@ -317,11 +318,10 @@ export function pickup(ctx) {
     for (const y of [0.29, 2.52]) box(x, y, -11.418, 3.43, 0.053, 0.105, bronze, metal)
     box(x, 1.46, -11.432, 0.177, 0.528, 0.147, walnut, metal)
     box(x, 1.48, -11.525, 0.105, 0.382, 0.056, 0xffdb9b, light)
-    if (i >= 1) lamp(x, i < 6 ? 3.69 : 3.982, -12.6)
   }
   for (let i = 0; i < 9; i++) {
     const x = 82.67 + 1.317 * i
-    box(x, 1.3, -14.269, 1.292, 2.59, 0.085, i % 3 ? 0x8f6749 : 0xa67e56, soft)
+    if (i % 3 === 1) box(x, 1.3, -14.269, .31, 2.59, .31, walnut, soft)
     box(x, 0.103, -14.162, 1.314, 0.205, 0.149, walnut, metal)
     lamp(x, 2.508, -12.75, 0.073)
     if (i % 3 === 1) {
@@ -339,12 +339,12 @@ export function pickup(ctx) {
   box(108.08, 2.081, -20.98, 0.961, 4.63, 4.36, 0xcaad91, stone)
   for (let i = 0; i < 9; i++)
     trees.clump(100.98 + i * 0.767, 0.018, -19.34 - 0.06 * cos(i), 1.46, 1.07, 39 + i)
-  sign(ctx, 100.92, 2.224, -12.79, 2.45, 0.445, PI / 2, 'DUSIT BEACH', 'LOBBY   ↑')
+  sign(ctx, 92.21, 2.224, -12.79, 2.45, 0.445, PI / 2, 'DUSIT BEACH', 'LOBBY   ↑')
   sign(ctx, 81.928, 2.287, -11.78, 2.47, 0.379, PI / 2, 'Lobby   ↗', 'FRONT DESK')
   sign(ctx, 86.87, 2.361, -11.16, 1.97, 0.31, PI, 'Café', 'LOBBY  2F')
   for (const [x, y] of [
     [131.77, 3.15],
-    [100.92, 2.42],
+    [92.21, 2.42],
   ])
     for (const z of [-13.55, -12.04]) cyl(x, y + 0.514, z, 0.014, 1.03, black, metal)
 }

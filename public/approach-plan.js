@@ -67,6 +67,7 @@ function parked(x,z,[a,b],w,d) {
   const t=offset(x,z)-offset(a,b)
   return Math.abs(x-a+t*deltaX)<w && Math.abs(z-b+t*deltaZ)<d
 }
+export const apronCones = [24,26,28,30,32].map(z => [gardenKerb(z)+.28,z])
 export const cones = [36,38.6,41.4,44]
 // OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
 // The bend inside the covered section is interpolated.
@@ -85,6 +86,7 @@ function onRibbon(x,z,rows) {
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
+  if (z>=23.5 && z<=32.5 && apronCones.some(([a,b])=>Math.abs(x-a)<.42 && Math.abs(z-b)<.42))return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>110.74 && x<118 && z< -8.94) return false // exterior stair behind the kerb
   // Stair stringers and the planted return.
@@ -270,8 +272,9 @@ const canopy = pickupWalk.findIndex(([,z]) => z>101)
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
   [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
-  [159,-18.25],[154.5,-16.95],[148,-16.1],[141,-15.86],[134.2,-15.71],[127,-15.55],
-  ...through.slice(through.findIndex(([x]) => x===120)), ...pickupWalk.slice(0,canopy+1),
+  [159,-18.25],[154.5,-17.39],[148,-16.98],[141,-16.86],[134.2,-16.49],[127,-16.08],
+  [120,-15.47],[116,-15.02],
+  ...through.slice(through.findIndex(([x]) => x===112.7)), ...pickupWalk.slice(0,canopy+1),
   // Remain parallel to the loading curb, alongside the parked van.
   [67.7,102.71],[69.72,102.78],[71.3,102.745],[74.8,102.745],
 ]

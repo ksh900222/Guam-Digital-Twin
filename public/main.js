@@ -570,8 +570,11 @@ function driveSpeed() {
   const ease=T.MathUtils.smoothstep
   const covered = ease(x,112,126)*(1-ease(x,132,151))
   const garden = ease(z,3,30)*(1-ease(z,78,91))
-  return 5.55 + 1.28*(1-ease(x,139,161)) - 1.65*covered
-    - 3.45*ease(z,12,51) + .38*garden
+  // 09:47 directory, 09:51 stair, 09:54 garden. Slow before
+  // entering the covered lane and accelerate into the open apron.
+  return 5.55 + 1.28*(1-ease(x,139,161)) - 2.17*covered
+    - .54*ease(x,129,140)*(1-ease(x,156,165)) + 1.11*garden
+    - 3.45*ease(z,12,51)
     - 0.46*ease(z,75,90) - 1.28*ease(z,97,102)
 }
 // Look across the next bend, including the transition between survey grids.
@@ -592,11 +595,11 @@ function driveYaw() {
   }
   // The view opens onto the right-hand taxi bay before following the
   // left bend. Blend over both ends so there is no jump at a waypoint.
-  const streetLook=.34*T.MathUtils.smoothstep(x,153,164)*(1-T.MathUtils.smoothstep(z,-34,-23))
-  const taxiLook=.065*T.MathUtils.smoothstep(x,117,128)*(1-T.MathUtils.smoothstep(x,138,152))
+  const streetLook=.298*T.MathUtils.smoothstep(x,153,164)*(1-T.MathUtils.smoothstep(z,-34,-22))
+  const taxiLook=.157*T.MathUtils.smoothstep(x,114,126)*(1-T.MathUtils.smoothstep(x,127,139))
   // Follow the outside of the sweeping bend, then settle on the loading lane.
-  const bendLook=.22*T.MathUtils.smoothstep(z,2,24)*(1-T.MathUtils.smoothstep(z,76,94))
-  const exitLook=.22*T.MathUtils.smoothstep(x,103,114)*(1-T.MathUtils.smoothstep(x,119,132))
+  const bendLook=.11*T.MathUtils.smoothstep(z,2,24)*(1-T.MathUtils.smoothstep(z,76,94))
+  const exitLook=.16*T.MathUtils.smoothstep(x,99,108)*(1-T.MathUtils.smoothstep(x,110,118))
   return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-streetLook-taxiLook-bendLook+exitLook
 }
 let driving = false

@@ -54,6 +54,11 @@ function pavement() {
     shade*=.74+.26*smoothstep(.0,.004+fwidth(p.y)*.095,seam);
     float scuff=smoothstep(.65,.82,.61*hashP+.22*sin(p.x*13.)*cos(p.y*18.)+.16*sin(p.y*3.+p.x));
     diffuseColor.rgb=mix(shade,vec3(.57,.52,.44),.7*scuff)*(.84+.26*hashP);
+    if(plazaUV.y<35. && plazaUV.x>155.) {
+      vec2 joint=abs(fract(plazaUV*vec2(1.4,2.8))-.5);
+      diffuseColor.rgb=mix(vec3(.255,.157,.118),vec3(.115,.079,.064),
+        smoothstep(.46,.5,max(joint.x,joint.y)))*(.85+.23*hashP);
+    }
     if(plazaUV.y>=63.19 && plazaUV.x<160.5){
       vec2 c=vec2(p.x+p.y,p.y-p.x)*vec2(2.05,4.1);
       c.x+=.5*mod(floor(c.y),2.);
@@ -354,6 +359,13 @@ export function boulevard(ctx) {
     const n=Math.ceil(b-a), step=(b-a)/n
     for(let i=0;i<n;i++) {
       const s=a+(i+.5)*step, y=roadside(s)
+      if(s<30){
+        B(161.6,y+.175,s,1.58,.47,step,0x3b4042)
+        B(161.6,y+.413,s,1.61,.048,step,0x767776)
+        for(const side of [-1,1])
+          ctx.trees.clump(161.6+.33*side,y+.4,-s+.22*side,1.05,.74+.13*cos(s*7),s+side*11)
+        continue
+      }
       B(161.97,y+.13,s,.78,.39,step,0x544e44)
       B(161.97,y+.35,s,.82,.07,step,0x958877)
       ctx.trees.clump(161.97,y+.38,-s,.97,.53+.25*sin(s*2)**2,s)
@@ -371,6 +383,7 @@ export function boulevard(ctx) {
       C(x, h + 5.62, s + 0.57 * k, 0.176, 0.064, black)
       C(x, h + 5.71, s + 0.57 * k, 0.041, 0.169, black)
     }
+    if(s<30)continue // open sightline below the twin lanterns
     for (const y of [2.266, 4.08]) rod([x, h + y, s], [x - 1.036, h + y, s], 0.028, black)
     for (const dir of [-1, 1])
       text(

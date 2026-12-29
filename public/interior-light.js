@@ -362,9 +362,10 @@ export function interiorFinish(u, type, floor, rise) {
       }
       if(court && !span){
         float fromExit=max(0.,drive.y-82.);
-        float axial=exp(-.139*fromExit);
+        // At the garden end a solid return shades the G loading lane.
+        float axial=exp(-.139*fromExit)*(.29+.71*smoothstep(78.,87.,drive.y));
         float skim=smoothstep(1.5,5.7,p.y-4.26)*abs(n.z);
-        float daylight=dayLight*(.315+max(0.,n.y*.79-n.x*.56)+.21*skim)*(3.15*axial+1.55*exp(-.8*fromExit));
+        float daylight=dayLight*(.315+max(0.,n.y*.79-n.x*.56)+.21*skim)*(2.05*axial+.32*exp(-.8*fromExit));
         float dropOff=length(max(vec2(0.),abs(drive-vec2(${crossing.van}))-vec2(.92,2.18)));
         float shade=exp(-dropOff*3.)*(1.-smoothstep(4.3,4.7,p.y));
         light=(vec3(.177,.17,.163)+vec3(.79,.887,1.)*daylight+spot*vec3(.45,.32,.21))*(1.-.78*shade);
@@ -721,7 +722,7 @@ export function interiorFinish(u, type, floor, rise) {
         #ifdef STONE
           if(court && !span && abs(n.z)>.95 && drive.y<95.49){
             float sheen=pow(max(0.,-R.z),7.)*dayLight;
-            outgoingLight+=vec3(.22,.31,.43)*sheen*(.4+speck*.28+grit);
+            outgoingLight+=vec3(.046,.059,.074)*sheen*(.4+speck*.28+grit);
           }
           if(level==1.&&abs(p.z-144.77)<.013&&abs(p.x-70.17)<4.89){
             vec2 uv=(p.xy-vec2(65.32,8.59))/vec2(.97,.76);
@@ -737,7 +738,11 @@ export function interiorFinish(u, type, floor, rise) {
             float joint=min(edge.x,edge.y);
             outgoingLight*=(.813+.343*cellHash(floor(courses)))*(.81+.19*smoothstep(.001,.006+fwidth(joint),joint));
           }
-          if(lobbyBay&&p.z<109.)outgoingLight*=.43+1.07*speck;
+          if(lobbyBay&&p.z<109.){
+            // Above one texel per sample the grain aliases into dark bands.
+            float grain=1.-smoothstep(.45,1.15,350.*length(fwidth(faceUV)));
+            outgoingLight*=.88+.22*grain*(speck-.5);
+          }
           float fleck=marble(stone*4.+strata*1.7);
           outgoingLight*=1.+lounge*(.24*fleck+.23*strata-.34+.09*sin(p.y*83.+fleck)*grit);
           outgoingLight+=lounge*vec3(.09,.108,.14)*dayLight*pow(max(0.,-R.x),6.)*fleck;

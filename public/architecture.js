@@ -333,6 +333,9 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       band(y + 0.36, offset + 0.22, width + 0.1, 0.33, 0.62, bronze)
       for (let i = -width * 0.5 + step * 0.5; i < width * 0.5; i += step) {
         if (opening && i + step / 2 > opening[0] && i - step / 2 < opening[1]) continue
+        // Do not leave freestanding windows or posts in the garden when
+        // the diagonal cut has already removed their entire backing bay.
+        if (edge(i+step/2) >= offset) continue
         window(i, y + h * 0.53, offset, step - 0.05, h - 0.85, lobby, 3, bronze)
         block(i - step * 0.5, y + h * 0.52, offset + 0.18, 0.22, h, 0.48, finish)
         block(i, y + h - 0.34, offset + 0.31, step * 0.95, 0.072, 0.077, 0x977e4a, 0, fixture)
@@ -379,12 +382,16 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       for (const z of [-12.05, -8.39]) {
         const left=gap/2-(width+.2-gap)/2
         const right=Math.min(left+width+.2-gap,rearNotch ? (z-.2-rearNotch[0])/rearNotch[1] : Infinity)
-        block((left+right)/2, tot + 0.62, z, right-left, 0.23, 0.28, 0xd2cdc1)
+        if(right>left) block((left+right)/2, tot + 0.62, z, right-left, 0.23, 0.28, 0xd2cdc1)
       }
     }
-    if (!arcade) rail(gap / 2, tot + 0.5, offset + 1, width - gap, 0, Math.ceil(width / 1.54), 1.2)
+    // The same cut bounds the roof guards and boxes of foliage.
+    const leftEnd=gap-width/2
+    const rightEnd=rearNotch?Math.min(width/2,(offset+1-rearNotch[0])/rearNotch[1]):width/2
+    if (!arcade && rightEnd>leftEnd)
+      rail((leftEnd+rightEnd)/2, tot + 0.5, offset + 1, rightEnd-leftEnd, 0, Math.ceil(width / 1.54), 1.2)
     for (let i = -width * 0.5 + 2 + gap; i < width * 0.5 - 1; i += 4.4) {
-      if(arcade && i>-20)continue
+      if((arcade && i>-20) || edge(i+1.95)>offset-.2)continue
       block(i, tot + 0.86, offset - 0.2, 3.9, 0.67, 1.3, 0x665247)
       for (let n = -2; n < 3; n++)
         put(

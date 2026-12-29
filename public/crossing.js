@@ -161,7 +161,11 @@ export function buildCrossing(halls){
     box(door+.18,3.245+j*.51,83.1+i*.99,.036,.504,.984,
       [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
   }
-  wall(door+.016,93.21,.32,4.37,drive,0,3,stone)
+  // Dark glazing fills the waiting bay beside the recessed doors.
+  wall(door+.016,93.21,.32,4.37,0x24343e,0,3,metal)
+  for (const z of [91.13,92.54,93.95,95.36])
+    box(door+.19,1.5,z,.079,3,.065,bronze,metal)
+  box(door+.19,2.46,93.21,.08,.072,4.37,bronze,metal)
   wall(door+.016,84.27,.32,3.38,drive,0,3,stone)
   box(door+.027,3.12,88.48,.476,.159,4.86,bronze,metal)
   for(const z of [86.11,90.85]){
@@ -241,7 +245,7 @@ export function buildCrossing(halls){
   // The terrace overlooks an open apron. The taxi and the edge of
   // the planted return belong to the shared ground-floor driveway.
   halls.frame(...driveFrame)
-  car(...van,0xaaa9a8,true)
+  car(...van,0xc9caca)
   car(...crossing.queue,0xfaf9f1,true)
 
   // Same shuttle family at the sheltered curb, plus a car close to

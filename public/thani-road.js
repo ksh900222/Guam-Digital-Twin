@@ -2,7 +2,7 @@ import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { stopPier, cones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { stopPier, cones, apronCones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -812,6 +812,12 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for (const z of [31.53,38.25,43.45]){
     block(99.44,1.98,z,.38,4.14,.43,0x493936)
     block(99.44,.21,z,.49,.42,.56,0xb29b83)
+  }
+  // Taper of traffic cones on the outer half of the broad apron.
+  // Keep the entire driving path and both pedestrian routes clear.
+  for(const [x,z] of apronCones){
+    block(x,.026,z,.34,.06,.34,0x403d39)
+    for(let j=0;j<6;j++)post(x,.104+.098*j,z,.142-.02*j,.1,j===3?ivory:0xec501a)
   }
   // Foundation planting against the angled hotel wall, behind the lawn.
   for(let i=0;i<34;i++){

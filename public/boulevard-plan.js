@@ -7,9 +7,9 @@ export const flights = [
   { x: 153.3, w: 4.68, foot: 55, top: 63.2, gap: 1.36, n: 18, y: 0 },
   { x: 159.3, w: 2.16, foot: 62, top: 66, gap: 0, n: 10, y: 1.32 },
 ]
-export const beds = [[24,29.5],[34.7,61]]
-export const inBed = (x,z) => x>161.33 && x<162.63 && beds.some(([a,b])=> -z>a-.21 && -z<b+.21)
-export const lamps = [26, 39, 53, 65.5, 78.1]
+export const beds = [[23.8,29.5],[34.7,61]]
+export const inBed = (x,z) => x>(-z<30 ? 160.59 : 161.33) && x<162.63 && beds.some(([a,b])=> -z>a-.21 && -z<b+.21)
+export const lamps = [25, 39, 53, 65.5, 78.1]
 export const benches = [36.4, 43.2, 49.6]
 export const upperPlanter = [157.64, 73.5, 5.2]
 export const palmRow = [

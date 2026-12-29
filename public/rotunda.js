@@ -250,10 +250,9 @@ export function beachCourt(scene, kit, panel, u) {
   for(const s of [35.8,45.7,57.6])kit.streetPalm(161.97,-s,7.8+.8*cos(s),.66,true,base+roadside(s)+.37,true,1,true)
   for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
   for (const [x, z, y] of [
-
     [105.27, -19.47, 5.247],
     [108.73, -19.12, 6.64],
-    [113.71, -19.5, 4.56],
+    [106.2, -22.3, 5.1],
   ]) {
     kit.streetPalm(x, z, y, 0.71, true, base - 0.126, true, 1, true)
   }
@@ -381,7 +380,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
   }
   // A short central pier leaves a view through to the taxi lane.
-  box(123,1.87,-19.33,1.46,3.94,.64,0x35373c)
+  box(112.78,1.87,-19.33,2.41,3.94,.64,0x35373c)
   for (const x of [119, 123]) {
     box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
@@ -395,26 +394,25 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
   for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.
-  for (const [x, z, a, c] of [
-    [126.85, -21.2, -0.067, 0xffbf1e],
-    [121.54, -21.27, 0.08, 0xc8c4b9],
-  ]) {
-    car(0,x,-.088,z,a+PI/2,c)
-  }
+  car(1,120.05,-.088,-21.36,-PI/2-.037,0xffbf1e)
 }
 // 09:46–09:52. The ribbed soffit stops at the garden. The adjacent
 // taxi bay has a continuous ceiling and a separate line of dark piers.
 function bridgeDetails({box,cyl,metal,soffit,lamp,soft}) {
-  for(let j=0;j<10;j++) {
+  // Continue the ribbed roof to the last stair post. The garden
+  // side of the drive is open after the last dark pier.
+  box(113.69,4.04,-15.22,6.66,.24,7.58,0xb49976,soffit)
+  box(111.2,1.94,-19.3,.71,4.07,.81,0x303237)
+  for(let j=0;j<14;j++) {
     const x=129.07-j*1.39
-    box(x,3.765,-15.2,.26,.32,7.58,0xd7c6ab,soffit)
+    box(x,3.765,-15.2,.31,.36,7.58,0xb99e7a,soffit)
     for(const z of [-12.95,-17.4]) {
       box(x,3.64,z,.57,.13,.58,0xf3ebd9,soffit)
       cyl(x,3.566,z,.105,.023,ink,metal)
       lamp(x,3.55,z,.061)
     }
   }
-  for(const z of [-11.6,-18.73])box(123.02,3.68,z,13.14,.48,.34,0xb5a58f,soft)
+  for(const z of [-11.6,-18.73])box(120.01,3.68,z,19.16,.48,.34,0xb5a58f,soft)
   box(123.32,3.71,-19.31,13.51,.62,.83,0x494440,soft)
   box(123.53,-.06,-19.31,13.69,.29,1.25,0x867969)
   box(123.53,.013,-18.68,13.69,.145,.09,0xeab438)
@@ -443,7 +441,7 @@ function exitGallery({box,glass,metal,soft,trees}) {
   box(114.39,.041,-11.24,7.24,.19,.16,0xac4933)
   for (let j=0;j<16;j++) {
     trees.clump(102.15+.42*cos(j),.03,-19.1+.13*j,.7,.44+.21*sin(j*2),j+102)
-    trees.clump(116.35-j*.7,.09,-19.22,.99,1.25+.68*cos(j)**2,j+141)
+    trees.clump(115.35-j*.63,.09,-19.22,.85,.58+.31*cos(j)**2,j+141)
   }
   for (let k=0;k<4;k++) {
     const x=107.2+2.74*k
@@ -461,9 +459,13 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   box(147.43, 2.18, 0.066, 9.36, 4.42, 4.69, pearl)
   box(139.76, 7.93, -5.955, 7.7, 5.88, 7.15, white)
   box(139.78, 4.98, -6.94, 7.56, 0.36, 6.06, white)
+  // The narrow return beside the sign has a deep cornice and a
+  // continuous dark window behind the bronze screen.
   box(139.94, 7.94, -9.53, 7.54, 4.51, 0.051, 0x253c49)
+  for(let j=0;j<20;j++)box(136.42+j*.36,9.19,-9.81,.113,2.24,.32,0xa78158)
+  box(139.9,5.54,-9.8,7.66,.29,.53,0xdccdb6)
   for (let j = 0; j <= 5; j++) box(136.27 + 1.48 * j, 7.97, -9.617, 0.119, 4.62, 0.162, pearl)
-  for (let j = 0; j <= 3; j++) box(139.94, 5.711 + j * 1.48, -9.615, 7.54, 0.104, 0.156, pearl)
+  for (let j = 0; j <= 1; j++) box(139.94, 5.711 + j * 1.48, -9.615, 7.54, 0.104, 0.156, pearl)
   for (let j = 0; j < 4; j++) lamp(138.26 + j * 1.32, 4.795, -8.91)
   // 09:42, Relax Guam. Deep open portico, paired poster cases and a
   // separate line of glazing at the rear under the restaurant name.
@@ -533,6 +535,11 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     c.fillStyle='white';c.fillRect(0,0,768,768);c.scale(1,8)
     c.fillStyle='#9c3020';c.font='bold 78px sans-serif';c.textAlign='center';c.fillText('R E S T A U R A N T',384,79,730)
   })
+  // A white surround frames the blue glass tower above the shop band.
+  for(const u of [-3.9,3.9])bay(u,12.57,-1.85,1.62,1.62,4.58,0xd1d7da)
+  bay(0,13.21,-1.85,9.42,.45,4.58,0xd1d7da)
+  bay(0,12.41,.28,6.2,1.11,.15,0x294e68)
+  for(let j=-2;j<=2;j++)bay(1.19*j,12.41,.4,.05,1.17,.09,bronze,metal)
   // The sign stands clear of the blue upper lights. Silver vertical
   // glazing bars remain legible on the oblique approach.
   for(let i=-2;i<=2;i++)bay(1.19*i,9.73,.41,.039,4.1,.053,0xb4bcc2,metal)
@@ -555,7 +562,7 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     box(136.53,3.8,z-.485,.061,7.4,.04,bronze,metal)
   }
   for(const h of [2.12,3.8,6.18])box(136.54,h,-9.65,.061,.055,3.02,bronze,metal)
-  panel(136.57,3.21,-9.65,3.01,1.21,PI/2,c=>{
+  panel(137.19,3.21,-10.09,2.93,1.21,PI/2,c=>{
     const g=c.createLinearGradient(0,0,768,768)
     g.addColorStop(0,'#3289a8');g.addColorStop(1,'#0a1c45')
     c.fillStyle=g;c.fillRect(0,0,768,768)
@@ -563,6 +570,17 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     c.fillStyle='white';c.scale(1,2.3);c.font='bold 68px Georgia'
     c.fillText('AQUARIUM',342,134,400);c.fillText('OF GUAM',366,220,346)
   })
+  // Turn the window grid around the outside of the corner pier.
+  box(136.54,3.44,-11.38,1.22,6.93,.36,0xbaa687)
+  box(136.82,3.42,-9.95,.62,6.91,2.71,0x1f3951)
+  for (const y of [.28,2.52,3.91,5.7]) box(137.16,y,-9.95,.05,.057,2.73,bronze,metal)
+  for (const z of [-11.29,-9.95,-8.6]) box(137.16,3.42,z,.05,6.91,.058,bronze,metal)
+  for(let j=0;j<2;j++) {
+    const x=137.18+1.24*j
+    box(x,3.18,-11.22,1.24,6.42,.25,0x234461)
+    box(x,3.18,-11.37,.061,6.39,.075,bronze,metal)
+    box(x,3.18,-11.41,1.24,.073,.06,bronze,metal)
+  }
   // Short return towards the avenue, below the roof of the corner bay.
   box(150,4.34,-4.51,3.53,8.86,4.72,white)
   for(const z of [-5.74,-3.48]) {
@@ -591,6 +609,38 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     box(152.8,5.38,z,.02,1.6,2.28,0x58949a,glass)
     for(const y of [4.46,6.31])box(152.8,y,z,.32,.19,2.52,pearl)
     for(let k=0;k<7;k++)box(152.8,7.24+k*.26,z,.27,.118,2.54,wood)
+  }
+  // Wrap the shop band around the return rather than ending in a
+  // blank upstairs panel. Face the projecting blade towards Route 14.
+  for(let j=0;j<3;j++){
+    const z=-.68+2.51*j
+    box(152.94,5.32,z,.21,1.97,2.51,0xe6dfd2)
+    box(153.06,5.32,z,.06,1.48,1.97,0x223e52)
+    box(153.14,4.55,z,.44,.09,2.05,0x465344)
+    for(let n=-2;n<=2;n++)box(153.25,4.73,z+n*.38,.42,.26,.39,n%2?0x577037:0x344925)
+    for(let n=0;n<6;n++)box(153.12,7.89,z-1+n*.41,.27,2.6,.12,wood)
+  }
+  box(153.29,4.52,-2.41,1.26,8.94,4.1,0xe1e4de)
+  panel(153.95,5.73,-2.41,3.9,4.6,PI/2,c=>{
+    c.fillStyle='#e1e4de';c.fillRect(0,0,768,768)
+    c.fillStyle='#125278';c.textAlign='center'
+    c.font='bold 98px Georgia';c.fillText('Aquarium',384,355,720)
+    c.font='58px Georgia';c.fillText('OF GUAM',384,438)
+  })
+  panel(153.32,6.15,-4.49,1.19,3.86,PI,c=>{
+    c.fillStyle='#326a8c';c.fillRect(0,0,768,768)
+    c.fillStyle='white';c.textAlign='center';c.font='bold 118px Georgia'
+    for(const [i,s] of ['A','Q','U','A'].entries())c.fillText(s,384,160+i*155)
+  })
+  // Recessed lower shops turn under the short aquarium bridge.
+  for(let j=0;j<2;j++){
+    const z=6.25+1.4*j
+    box(152.55,1.96,z,.18,3.95,1.4,0x203342)
+    box(152.66,1.98,z,.04,3.72,1.34,0x608c97,glass)
+    box(152.7,1.98,z-.67,.086,3.91,.064,bronze,metal)
+    box(152.75,3.11,z,.14,.073,1.4,bronze,metal)
+    box(153.66,4.12,z,2.69,.23,1.4,0x493931)
+    lamp(154.47,3.99,z)
   }
   // Low block by the louvres, with the gold lattice above the poster.
   box(132.46, 4.467, -10.97, 7.25, 10.08, 1.167, white)

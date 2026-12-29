@@ -38,7 +38,7 @@ export async function traffic(u, put) {
       )
   }
   let ptr = 0
-  const fleet = maps.map((map) => {
+  const fleet = maps.map((map,kind) => {
     map.colorSpace = T.SRGBColorSpace
     map.flipY = false
     map.anisotropy = 4
@@ -62,6 +62,7 @@ export async function traffic(u, put) {
     const size = geo.boundingBox.getSize(new T.Vector3())
     geo.translate(0, -geo.boundingBox.min.y, 0)
     const mat = new T.MeshPhongMaterial({ map, shininess: 85, specular: 0x32363c })
+    mat.customProgramCacheKey = () => kind===2 ? "van-paint" : "car-paint"
     mat.userData.vehicle = true
     mat.onBeforeCompile = (s) => {
       s.uniforms.dusk = u.night
@@ -77,6 +78,12 @@ export async function traffic(u, put) {
         // Preserve chrome, wheels and original light lenses when tinting the body.
         float paint=diffuseColor.b;
         float body=smoothstep(.038,.224,paint)*smoothstep(.136,.258,localCar.y);
+        ${kind===2 ? `// The van texture is blue paint. Recover neutral body
+        // luminance before tinting silver and white shuttles.
+        float blue=paint-max(diffuseColor.r,diffuseColor.g);
+        float coat=smoothstep(.018,.061,blue)*smoothstep(.06,.125,localCar.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(min(.91,.21+paint*2.4)),coat);
+        body=max(body,coat);` : ''}
         diffuseColor.rgb*=mix(vec3(1.),vColor.rgb*1.38,body*.91);
      `,
           )

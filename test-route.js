@@ -1034,15 +1034,20 @@ try {
       }
     }
 
-    // Look down from the upper rail at the roof of the first van.
+    // Check the sightline from the upper rail to the sedan. The rear
+    // shuttle is under the deck, so check its roof from below the slab.
     await selectLobby('drive')
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent)solids.push(o)})
-    const [vx,vz]=drivePoint(...spanDoor.van)
     const railEye=new T.Vector3(79.02,floor+1.64,104.17)
-    const roof=distance(railEye,new T.Vector3(vx,5.8,vz))
-    const expected=railEye.distanceTo(new T.Vector3(vx,5.8,vz))*(railEye.y-6.21)/(railEye.y-5.8)
-    if(Math.abs(roof-expected)>.17||!Number.isFinite(roof))throw Error('Van roof '+[roof,expected])
+    for (const [position,height] of [[spanDoor.van,5.69],[spanDoor.queue,6.21]]) {
+      const [vx,vz]=drivePoint(...position)
+      const target=new T.Vector3(vx,5.22,vz)
+      const eye=position===spanDoor.van ? railEye : new T.Vector3(vx,7.5,vz)
+      const roof=distance(eye,target)
+      const expected=eye.distanceTo(target)*(eye.y-height)/(eye.y-target.y)
+      if(Math.abs(roof-expected)>.17||!Number.isFinite(roof))throw Error('Car roof '+[position,roof,expected])
+    }
     const gate=new T.Vector3(71.55,5.9,109.18)
     // The escalator entrance must be visible through the upper guard
     // and enter the same volume at ground level without crossing a car.

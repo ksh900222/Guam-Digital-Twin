@@ -17,6 +17,7 @@ const c = Math.cos(portalAngle), s = Math.sin(portalAngle)
 export const portalPoint = (u,d) => [portalX+c*u+s*d, portalZ+s*u-c*d]
 export function portalSolid(x,z) {
   const u = (x-portalX)*c+(z-portalZ)*s, d = (x-portalX)*s-(z-portalZ)*c
+  if(x>152.44 && x<154.24 && z>-4.76 && z<-.06)return true
   if(x>148 && x<152.52 && z>-7 && z< -1.9)return true
   // The continuous display plinth closes the recess to pedestrians.
   return Math.abs(u)<4.99 && d<.74 && d>-5.45

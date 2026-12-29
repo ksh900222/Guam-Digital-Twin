@@ -115,20 +115,24 @@ function streetBend({ box, put, matte, road }, pavers) {
   }
   box(147.28, -0.093, -4.68, 10.34, 0.176, 4.68, 0xc8a996)
   box(154.34, -0.259, -8.3, 16.31, 0.217, 2.63, 0xb98271)
-  // Recesses below the return of the upper aquarium windows.
-  for (let j = 0; j < 8; j++) {
+  // The first four bays belong to the stepped frontage in rotunda.js.
+  // The next four span the service entry, with fins above the shop signs.
+  for (let j = 4; j < 8; j++) {
     const a = (bend * (j + 0.5)) / 8
     const side = (d, y, h, c, w = 0.3) => {
       const [x, z] = arc(d, a)
       box(x, y, z, w, h, ((32 - d) * bend) / 8 + 0.16, c, matte, a)
     }
-    if (j === 0 || j >= 4) side(-11.1, 7.47, 5.33, white, 0.82)
-    else side(-11.1, 5.01, 10.25, white, 0.82)
-    side(-10.63, 7.48, 3.98, 0x314555)
-    for (const y of [5.62, 6.92, 8.17, 9.46]) side(-10.46, y, 0.084, white)
-    if (j === 3) side(-10.62, 2.18, 3.93, 0x33475a)
+    side(-11.1, 7.12, 5.5, white, 0.82)
+    side(-10.62, 5.84, 1.89, 0x254359)
+    side(-10.52, 4.87, .13, 0x767575)
+    side(-10.6, 8.42, 2.3, 0x3e2922)
+    for(let k=-3;k<=3;k++){
+      const az=a+k*bend/56, [x,z]=arc(-10.34,az)
+      box(x,8.42,z,.38,2.32,.146,0x915634,matte,az)
+    }
     const [x, z] = arc(-10.5, a + bend / 16)
-    box(x, j >= 4 ? 7.47 : 5, z, 0.36, j >= 4 ? 5.33 : 10.28, 0.169, white, matte, a + bend / 16)
+    box(x, 7.12, z, 0.36, 5.5, 0.169, white, matte, a + bend / 16)
   }
   // The aquarium spans the drive. Leave the sightline under both parts
   // of the bridge clear all the way to the recessed return of the arcade.
