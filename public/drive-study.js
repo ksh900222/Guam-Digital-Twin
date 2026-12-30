@@ -264,23 +264,33 @@ function street() {
       j > 1 ? Math.atan(0.4) : 0.09,
       [0xaaaaad, white, 0x23374c][j % 3],
     )
-  // Round hotel facade, visible from the approach.
+  // Preserve the roof circle and carry the recessed ground glazing
+  // up to the high eave so it clears the sightline to the return.
   const cx = -21.78,
     cz = -5.64,
     radius = 5.8,
     innerRadius = radius - 2.6
   for (let i = 0; i < 36; i++) {
     const a = (i * PI) / 18
-    // Only the upper drum follows the roof circle. Recess the ground
-    // glazing so the taxi bay opens up on the inside of the turn.
     const r = innerRadius
-    box(cx + (r - 0.18) * cos(a), 2.25, cz + (r - 0.18) * sin(a), 0.16, 4.5, 0.55, blue, -a, glass)
-    box(cx + (radius - 0.18) * cos(a), 8.25, cz + (radius - 0.18) * sin(a), 0.16, 7.5, 1.02, blue, -a, glass)
-    box(cx + (r - 0.07) * cos(a), 2.25, cz + (r - 0.07) * sin(a), 0.18, 4.5, 0.09, ink, -a)
-    box(cx + (radius - 0.07) * cos(a), 8.25, cz + (radius - 0.07) * sin(a), 0.18, 7.5, 0.09, ink, -a)
+    box(cx + (r - 0.18) * cos(a), 4.68, cz + (r - 0.18) * sin(a), 0.16, 9.36, 0.55, blue, -a, glass)
+    box(cx + (r - 0.07) * cos(a), 4.68, cz + (r - 0.07) * sin(a), 0.18, 9.36, 0.09, ink, -a)
+    box(
+      cx + (radius - 0.18) * cos(a),
+      10.68,
+      cz + (radius - 0.18) * sin(a),
+      0.16,
+      2.64,
+      1.02,
+      blue,
+      -a,
+      glass,
+    )
+    box(cx + (radius - 0.07) * cos(a), 10.68, cz + (radius - 0.07) * sin(a), 0.18, 2.64, 0.09, ink, -a)
   }
   put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, ink)
-  for (const y of [4.5, 9, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
+  put(tube, cx, 4.5, cz, innerRadius, 0.25, innerRadius, ink)
+  for (const y of [9.36, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
   // Mall footprint above the shaded forecourt.
   const mall = [
     [-65.02, -15.48],
@@ -739,11 +749,20 @@ function approach() {
     beam(...kerb[j - 1], ...kerb[j], 0.084, 0.168, 0.125, j < 6 ? 0xe0ba55 : 0x9d4839)
 }
 
+// Shared anchors for the storefront, the directory and the bridge skin.
+const entry = {
+  rear: [-40.6, -1.04],
+  jamb: [-30.42, 9.67],
+  left: [-34.38, 4.84],
+  fold: [-35.46, -4.62],
+  right: [-25.96, -10.08],
+}
+
 // Inferred from the order of occlusion in the drive. The shop window
 // faces the entrance, then a recessed service wall runs to the stairs.
 function passage() {
-  const end = [-34.38, 4.84],
-    start = [-30.42, 9.67]
+  const end = entry.left,
+    start = entry.jamb
   const angle = -Math.atan2(start[1] - end[1], start[0] - end[0])
   const point = (s, d) => [end[0] + s * cos(angle) + d * sin(angle), end[1] - s * sin(angle) + d * cos(angle)]
   function panel(s, y, d, w, h, depth, c, m) {
@@ -813,8 +832,7 @@ function passage() {
   sign(-27.92, 1.19, -2.86, 0.64, 0.25, PI / 2, '← HOTEL', whiteCSS, '#29536f')
   // Hide overhead panels, beams and lights in the ground-only view.
   layer = 1
-  beam(...end, -35.69, -4.4, 4.51, 0.54, 0.35, 0x554741)
-  slab([start, end, [-35.69, -4.4], [-41, -4.4], [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
+  slab([start, end, entry.fold, entry.rear, [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
   for (let j = 0; j < 10; j++) {
     const x = -35.4 - j * 0.61
     box(x, 4.32, 2.47, 0.21, 0.32, 9.44, 0xb49979)
@@ -919,13 +937,13 @@ function link() {
     0xb0473c,
   )
   for (let j = 0; j < 9; j++) bush(-36.22 - j * 0.88, -6.05 - Math.min(j, 3) * 0.76 - j * 0.13, 0.58)
-  box(-35.46, 2.39, -4.62, 0.96, 4.78, 1.01, 0x345364)
+  box(entry.fold[0], 2.39, entry.fold[1], 0.96, 4.78, 1.01, 0x345364)
   for (const [y, name] of [
     [3.46, '← DUSIT'],
     [2.51, 'TAXI'],
     [1.72, 'PARKING'],
   ])
-    sign(-34.95, y, -4.62, 0.9, 0.33, PI / 2, name, whiteCSS, '#315262')
+    sign(entry.fold[0] + 0.51, y, entry.fold[1], 0.9, 0.33, PI / 2, name, whiteCSS, '#315262')
   for (const [x, z] of [
     [-38.66, -9.16],
     [-43.73, -9.54],
@@ -1024,7 +1042,7 @@ const galleryJamb = [-56.63, 29.04]
 function foldedGallery() {
   const edge = [[-55.13, -1.92], [-56.59, 15.07], [-62.02, 18.31], galleryJamb]
   const plan = new T.Shape(
-    [...edge, [-49, 24], [-41.35, 10.88], [-40.6, -1.04]].map(([x, z]) => new T.Vector2(x, -z)),
+    [...edge, [-49, 24], [-41.35, 10.88], entry.rear].map(([x, z]) => new T.Vector2(x, -z)),
   )
   // Leave the slot over the stair open in the lower deck.
   plan.holes.push(
@@ -1078,35 +1096,94 @@ function foldedGallery() {
     }
   }
 }
-function finishBridge() {
-  // Recessed canopy cast over the red approach apron.
-  const forecourt = [
-    [-41.35, 10.88],
-    [-32.88, 23.09],
-    [-30.6, 19.85],
-    [-37.7, 12.6],
-    [-37.35, 7.8],
-    [-40.8, 1.5],
-  ]
-  slab(forecourt, 4.8, 0.58, stone)
-  slab(forecourt, 9.46, 0.36, stone)
-  for (const [start, end] of [
-    [forecourt[2], forecourt[3]],
-    [forecourt[3], forecourt[4]],
-    [forecourt[4], forecourt[5]],
+// A freestanding louver screen runs across the entry and turns above
+// the taxi directory. Blade pitches and the window reveals are inferred
+// from the driver view, not dimensions of the upper-storey plan.
+function screenBay(from, to, wing, cladding) {
+  const dx = to[0] - from[0],
+    dz = to[1] - from[1]
+  const length = Math.hypot(dx, dz),
+    yaw = Math.atan2(-dz, dx)
+  // Positive depth runs into the building, behind the screen.
+  function panel(u, y, d, w, h, thickness, c, m) {
+    box(
+      from[0] + (dx * u + dz * d) / length,
+      y,
+      from[1] + (dz * u - dx * d) / length,
+      w,
+      h,
+      thickness,
+      c,
+      yaw,
+      m,
+    )
+  }
+  const span = (y, h, d, t, c, m) => panel(length / 2, y, d, length, h, t, c, m)
+  const top = wing ? 10.69 : 9.44
+  const frame = 0x373c42
+  const pane = new T.MeshPhongMaterial({
+    envMap: sky,
+    reflectivity: 0.2,
+    combine: T.MixOperation,
+    emissive: wing ? 0x338bcd : 0x132930,
+  })
+  // Two recessed openings in the bridge and a long ribbon on the return.
+  span(7.04, 4.88, 1.14, 0.22, 0xc0c2c7, cladding)
+  if (wing) span(9.84, 0.76, 1.14, 0.22, 0xc2c7ca, cladding)
+  const openings = wing
+    ? [[2.42, length - 0.32]]
+    : [
+        [1.24, 3.48, true],
+        [5.12, 7.18],
+      ]
+  for (const [left, right, transom] of openings) {
+    const mid = (left + right) / 2,
+      w = right - left
+    panel(mid, 6.81, 0.97, w, 2.44, 0.21, frame)
+    panel(mid, 6.81, 0.83, w - 0.17, 2.28, 0.1, 0x25415a, pane)
+    if (transom)
+      panel(mid, 6.54, 0.76, w - 0.28, 1.66, 0.03, 0x1f6487, new T.MeshPhongMaterial({ emissive: 0x1c5274 }))
+    if (!wing) panel(mid, 7.68, 0.75, w, 0.14, 0.08, ink)
+    const count = Math.ceil(w / 1.26)
+    for (let j = 1; j < count; j++) panel(left + (w * j) / count, 6.81, 0.76, 0.06, 2.33, 0.08, ink)
+    for (const y of [5.61, 8.01]) panel(mid, y, 0.89, w + 0.12, 0.1, 0.48, 0x535357)
+  }
+  // Keep the openings legible between the dense sill and header bands.
+  span(4.62, 0.29, 0.05, 0.32, 0x504a4b)
+  for (const [low, high, n, h] of [
+    [4.8, 5.71, 9, 0.046],
+    [5.71, 7.78, 9, 0.073],
+    [7.78, 8.72, 10, 0.048],
+    [8.72, top, wing ? 8 : 3, 0.077],
   ]) {
-    for (let i = 0; i < 18; i++) beam(...start, ...end, 5.5 + i * 0.224, 0.11, 0.17, 0x82776d)
-    box(start[0], 7.4, start[1], 0.18, 4.15, 0.18, ink)
+    const pitch = (high - low) / n
+    for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.069, 0x61656a)
   }
-  const a = [-40.6, -1.04],
-    b = [-41.35, 10.88]
-  beam(...a, ...b, 7.47, 4.24, 0.12, blue, glass)
-  for (let j = 0; j < 18; j++) beam(...a, ...b, 5.58 + j * 0.237, 0.092, 0.23, 0x777778)
-  for (let j = 0; j <= 8; j++) box(a[0] - (0.75 * j) / 8, 7.47, a[1] + (11.92 * j) / 8, 0.12, 4.4, 0.12, ink)
-  for (let j = 0; j < 7; j++) {
-    const x = -30 - j * 2.5
-    put(tube, x, 4.89, -0.93 + (x + 30) * 0.054, 0.13, 0.12, 0.13, 0xffe3b6)
+  const bays = Math.round(length / 0.64)
+  // The first upright of the return is shared by both screens.
+  for (let j = 0; j < (wing ? bays + 1 : bays); j++) {
+    const u = (j * length) / bays
+    panel(u, (4.57 + top) / 2, -0.07, 0.047, top - 4.45, 0.09, frame)
+    for (const y of [5.68, 7.8, 8.72, top - 0.08]) panel(u, y, 0.36, 0.064, 0.061, 0.91, frame)
   }
+  span(top, 0.07, -0.01, 0.1, frame)
+}
+function finishBridge() {
+  const { left, fold, right, jamb } = entry
+  // Tie the bridge deck into the existing gallery behind the storefront.
+  const forecourt = [[-41.35, 10.88], [-32.88, 23.09], [-30.6, 19.85], jamb, left, fold, entry.rear]
+  slab(forecourt, 4.63, 0.23, stone)
+  slab(forecourt, 9.24, 0.21, stone)
+  const cladding = new T.MeshStandardMaterial({ roughness: 0.77, emissive: 0x555e6d })
+  screenBay(left, fold, false, cladding)
+  screenBay(fold, right, true, cladding)
+  beam(...right, -23.23, -8.36, 7.44, 5.88, 0.2, blue, glass)
+  // Short rooftop shade behind the left end of the bridge.
+  beam(-36.5, 6.31, -37.28, -1.32, 10.24, 1.66, 0.12, blue, glass)
+  box(-38.27, 10.99, 2.66, 4.85, 0.2, 8.01, 0x635c55, 0.1)
+  for (let j = 0; j <= 4; j++) box(-36.47 - j * 0.19, 10.29, 6.31 - j * 1.91, 0.09, 1.76, 0.1, ink)
+  beam(...left, ...jamb, 9.27, 1.03, 0.35, 0xbbaa93)
+  beam(...jamb, -30.6, 19.85, 7.26, 4.94, 0.27, stone)
   for (let j = 0; j < 10; j++) {
     const x = -41.7 - j * 1.35
     box(x, 4.64, 2.16, 0.36, 0.42, 6.55, wood)
@@ -1116,18 +1193,31 @@ function finishBridge() {
     }
   }
   // North frontage steps down towards the rotunda.
-  const fascia = [
-    [-65.02, -2.31],
-    [-55.13, -1.92],
-    [-27.43, -0.5],
-  ]
+  const fascia = [[-65.02, -2.31], [-55.13, -1.92], entry.rear]
   for (let i = 1; i < fascia.length; i++) {
     beam(...fascia[i - 1], ...fascia[i], 7.65, 5.3, 0.31, stone)
     beam(...fascia[i - 1], ...fascia[i], 5.14, 0.36, 0.45, ink)
   }
-  const arcade = [...fascia, [-27.43, -11.45], [-65.02, -15.48]]
-  slab(arcade, 9.92, 0.4, white)
-  slab(arcade, 4.81, 0.32, stone)
+  const arcade = [...fascia, fold, right, [-23.23, -8.36], [-22, -11], [-27.43, -11.45], [-65.02, -15.48]]
+  // Follow the saved roof edge above the recessed screens. They
+  // meet the directory under the overhang.
+  slab(arcade, 10.19, 0.21, white)
+  // The roof outline is visible from above, but the front of the
+  // screen is skylit in the drive. Approximate the lip as glazing.
+  const canopy = new T.MeshPhongMaterial({
+    envMap: sky,
+    reflectivity: 0.28,
+    combine: T.MixOperation,
+    emissive: 0x93acba,
+    transparent: true,
+    opacity: 0.21,
+    depthWrite: false,
+  })
+  const tip = [-27.43, -0.5]
+  const joinZ = fold[1] + ((right[1] - fold[1]) * (tip[0] - fold[0])) / (right[0] - fold[0])
+  slab([fascia.at(-1), tip, [tip[0], joinZ], fold], 10.19, 0.16, 0xdbe1e3, [], canopy)
+  beam(...fascia.at(-1), ...tip, 10.29, 0.046, 0.068, 0x889095)
+  slab(arcade, 4.48, 0.41, stone)
   for (let j = 0; j < 16; j++) {
     const x = -64 + j * 2.25
     box(x, 7.52, -13.73 + j * 0.24, 2.32, 4.86, 0.18, blue, -0.106, glass)
