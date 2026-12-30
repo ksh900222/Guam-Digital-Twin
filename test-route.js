@@ -1087,7 +1087,7 @@ try {
     const downAt=(x,z)=>distance(new T.Vector3(x,floor+.27,z),new T.Vector3(x,floor-5,z))
     const flight=[19.79,17.39,14.99].map(z=>downAt(102.65,z))
     for(const [i,z] of [19.79,17.39,14.99].entries()){
-      const y=rise*(well.head-z)/(well.head-well.foot)
+      const y=floor-grounds.height(102.65,z,1)
       if(!(Math.abs(flight[i]-.27-y)<.178 && Math.abs(downAt(104.3,z)-.27)<.024))
         throw Error('Step or side slab '+[z,flight[i],downAt(104.3,z)])
     }

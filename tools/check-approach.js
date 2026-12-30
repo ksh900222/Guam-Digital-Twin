@@ -19,10 +19,10 @@ for(const [a,b,observed] of [[hub,corner,45.35],[corner,landing,63.09],[hub,land
 // Getting the hotel endpoints right is insufficient. A shortened
 // flight once had 10 cm treads even though both landings lined up.
 for (const x of [well.left,well.right]) {
-  for (let j=0; j<26; j++) {
-    const z=well.foot+(well.head-well.foot)*j/26
-    const [u,v]=survey(x,z), [a,b]=survey(x,z+.30)
-    assert(Math.abs(a-u)<1e-8 && Math.abs(b-v-.3)<1e-8, 'Stair tread '+[x,j])
+  for (let flight=0; flight<2; flight++) for (let j=0; j<well.steps; j++) {
+    const z = well.foot + flight*(well.run+well.rest) + well.run*j/well.steps
+    const [u,v]=survey(x,z), [a,b]=survey(x,z+well.run/well.steps)
+    assert(Math.abs(a-u)<1e-8 && Math.abs(b-v-.26)<1e-8, 'Stair tread '+[x,j])
   }
 }
 assert(planDistance(100,2,100,26)>14, 'Taxi approach depth')

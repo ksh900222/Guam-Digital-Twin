@@ -1,3 +1,4 @@
+import { arrivalSample } from './drive-arrival.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
@@ -603,7 +604,7 @@ function driveYaw() {
   return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-streetLook-taxiLook-bendLook+exitLook
 }
 let driving = false
-let drive, driveLoad, riding = false, driveTime = 0, preparingDrive = false
+let riding = false, driveTime = 0
 function walk(a) {
   if (riding) return setMotion(a ? 1 : 0)
   if (a) aerial(false)
@@ -703,30 +704,17 @@ function rideMode(active) {
     $('arrivalTour').setAttribute('aria-current', 'location')
   } else {
     $('arrivalTour').removeAttribute('aria-current')
-    drive.leave()
   }
 }
-function loadExterior() {
-  return driveLoad ??= import('./drive-arrival.js').then(({ arrival }) =>
-    arrival({ renderer, scene, grounds, camera, sun, hemi, dome, stream, u, sky, draw })
-  ).then(site => drive = site)
-}
+// Diagnostic region only. Walking never switches the active scene or camera.
 function onBridge() {
   if (level === 1) return x >= 99.6 && x < 106.2 && z >= 8.82 && z < galleryJoin.z && (x >= southLink.junction || z <= southLink.glazing)
   return level === 0 && x >= well.left && x <= well.right && z >= well.landing && z <= well.head
 }
-let outsideWalk = null
-async function startArrival(seconds = 0, play = true) {
+function startArrival(seconds = 0, play = true) {
   quiet()
-  preparingDrive = true
   free.checked = false
   teleport(driveStart)
-  $('loading').hidden = false
-  try {
-    await loadExterior()
-  } finally {
-    preparingDrive = false
-  }
   driveTime = clamp(seconds, 0, 40)
   preset = -1
   specialFov = 0
@@ -743,30 +731,32 @@ $('driveSkip').onclick = () => {
   driveTime = 40
   walk(1)
 }
-function runArrival(dt, elapsed) {
+function runArrival(dt) {
   if (auto) driveTime = Math.min(40, driveTime + dt)
-  drive.render(driveTime, elapsed, +$('fov').value)
+  const pose = arrivalSample(driveTime)
+  x = safeX = pose.x
+  z = safeZ = pose.z
+  yaw = pose.yaw
+  pitch = .045
+  floorY = grounds.height(x,z,level)
+  eyeHeight = 1.46
+  camera.position.set(x, floorY + eyeHeight, z)
+  toWorld(camera.position)
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  const fov = Math.min(85, 2 * Math.atan(Math.tan(49 * Math.PI / 360) * Math.max(1, 16 / 9 / camera.aspect)) * 180 / Math.PI)
+  camera.fov = T.MathUtils.lerp(fov, +$('fov').value, T.MathUtils.smoothstep(driveTime, 38, 40))
+  camera.updateProjectionMatrix()
   const stage = driveTime < 8 ? '14번 도로' : driveTime < 20 ? '연결교' : driveTime < 30 ? '진입 정원' : '승하차장'
   $('driveStamp').textContent = stage + ' · ' + driveTime.toFixed(1) + '초'
   $('driveTime').value = driveTime
   if (driveTime < 40 || !auto) return
   rideMode(false)
-  x = safeX = camera.position.x
-  z = safeZ = camera.position.z
-  floorY = drive.floor
-  eyeHeight = camera.position.y - floorY
-  yaw = camera.rotation.y
-  pitch = camera.rotation.x
   route = fromDropoff.slice()
   guide = true
   setMotion(1)
 }
 function teleport(i) {
   if (riding) rideMode(false)
-  if (outsideWalk) {
-    outsideWalk = null
-    drive.leave()
-  }
   belowArch = false
   aerial(false)
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
@@ -1045,9 +1035,11 @@ if (safe) {
   $('quality').selectedOptions[0].textContent = '안전 모드'
 }
 const startPlace = query.get('place')
-if (startPlace === 'thani-arrival') await startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
+const plan = query.get('study') === '1' && startPlace === 'thani-arrival'
+  ? (await import('./arrival-map.js')).studyPlan({scene, renderer, grounds, stream}) : null
+if (plan) $('hud').hidden = true
+if (startPlace === 'thani-arrival') startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
 else teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
-if (onBridge()) await loadExterior()
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
 if (initialFov >= 5 && initialFov <= 85) {
   $('fov').value = initialFov
@@ -1210,16 +1202,16 @@ let travelled = 0,
 let then = performance.now()
 // Export read-only diagnostics for local integration tests.
 export function state() {
-  const p = camera.position
-  const shift = riding ? localOffset(p.x, p.z) : 0
   return {
-    x: riding ? p.x - shift * deltaX : x,
-    z: riding ? p.z - shift * deltaZ : z,
-    site: riding ? [camera.position.x, camera.position.z] : survey(x,z),
+    x, z,
+    site: survey(x,z),
+    camera: camera.position.toArray(),
     driveTime: riding ? driveTime : null,
-    bridge: outsideWalk,
-    yaw: riding ? camera.rotation.y : yaw,
-    pitch: riding ? camera.rotation.x : pitch,
+    bridge: onBridge() ? {
+      s: z - well.foot, d: x - (well.left+well.right)/2,
+      y: floorY - grounds.height(well.left,well.foot,0),
+    } : null,
+    yaw, pitch,
     auto,
     ...sky.state(),
     pace: paceFactor,
@@ -1227,8 +1219,8 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: riding ? drive.floor : belowArch ? riverDeck : grounds.height(x, z, level),
-    eyeHeight: riding ? 1.46 : eyeHeight,
+    height: belowArch ? riverDeck : grounds.height(x, z, level),
+    eyeHeight,
     inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
     frames: renderer.info.render.frame,
@@ -1236,7 +1228,7 @@ export function state() {
   }
 }
 function render(now) {
-  if (lost || preparingDrive) {
+  if (lost) {
     requestAnimationFrame(render)
     return
   }
@@ -1259,8 +1251,12 @@ function render(now) {
   const oldX = x, oldZ = z
   const factor = Math.min(8, paceFactor * (key('ShiftLeft', 'ShiftRight') ? 3 : 1))
   if (riding) {
-    runArrival(dt * factor, elapsed)
-    return frameReady()
+    runArrival(dt * factor)
+    if (plan && +$('driveTime').dataset.plan) {
+      plan(+$('driveTime').dataset.plan, camera)
+      return frameReady()
+    }
+    return renderSite(elapsed, oldX, oldZ)
   }
   const bypass = free.checked && !auto
   // Advance the route controller too, including intermediate destinations and
@@ -1412,36 +1408,17 @@ function render(now) {
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
-  // Preserve the hotel controller and its two-way collision checks. At the
-  // gallery carry this same eye onto the driveway mesh, including the landing.
-  const shared = !overhead && onBridge()
-  if (!drive && level === 1 && ((x > 101.5 && x < 106 && z >= galleryJoin.z && z < 73) ||
-      (x > 94 && x < 99.6 && z > 9 && z < southLink.glazing))) loadExterior()
-  if (shared && !drive) {
-    // A direct jump from the menu should never flash the old enclosed stair.
-    $('loading').hidden = false
-    preparingDrive = true
-    loadExterior().finally(() => { preparingDrive = false })
-    return requestAnimationFrame(render)
-  }
-  if (shared) {
-    outsideWalk = drive.walk(x,z,level,camera.position.y-floorY,elapsed,yaw,pitch)
-    return frameReady()
-  }
-  if (outsideWalk) {
-    outsideWalk = null
-    drive.leave()
-  }
+  renderSite(elapsed, oldX, oldZ)
+}
+function renderSite(elapsed, oldX, oldZ) {
   sky.advance(elapsed, camera.position.z, false, camera.position.x)
   if (sound)
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
-  if (!overhead && level === 1) drive?.preview(x,z)
-  stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
+  stream.update(camera, x - oldX, z - oldZ, auto && !riding ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)
-  drive?.closeWindow()
   frameReady()
 }
 function frameReady() {

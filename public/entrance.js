@@ -29,7 +29,7 @@ import { loungeSuite } from './lounge.js'
 import * as T from './three.module.min.js'
 import { roomLights, interiorFinish, floorReflections } from './interior-light.js'
 
-import { northPoint, landing, diningPlan, rise, flights, lobbyEsc, shopBay, gourmet, cafeEdge, turn, lobbyStair, thaniDesk, lobbyWindow, north, well, gallery, checkin } from './hotel-route.js'
+import { northPoint, landing, diningPlan, rise, flights, lobbyEsc, shopBay, gourmet, cafeEdge, turn, lobbyStair, thaniDesk, lobbyWindow, north, well, galleryJoin, gallery, checkin } from './hotel-route.js'
 
 const pi = Math.PI,
   { sin, cos } = Math
@@ -1085,13 +1085,25 @@ export async function entrance(scene, u, kit) {
   if (lite) await nextStage()
 
   buildCrossing({...halls,rail,slab,floor,pole,blade,leaves,windscreen:interiorFinish(u,'WINDSCREEN',base,rise)})
-  // West stair seen at 11:30. Cut all the way through to a short, enclosed
-  // lower landing. No inferred connection beyond the return wall.
+  // Frame the gallery with actual jambs at the walking clearance.
   {
-    const { left, right, head, foot, landing } = well
+    const {x,z,width,height,depth} = galleryJoin
+    for (const sign of [-1,1]) {
+      const edge = x + sign*width/2
+      box(edge+sign*.15,second+1.52,z,.30,3.04,depth,cream)
+      box(edge+sign*.15,second+.074,z,.32,.148,depth+.02,bronze,metal)
+      box(edge-sign*.025,second+.955,z,.054,.058,depth+.04,0xbeb6ac,metal)
+    }
+    box(x,second+height+.1,z,width,.2,depth,cream)
+    box(x,second+height-.016,z,width,.032,.11,bronze,metal)
+  }
+  // The west stair, its glass guards and the lower landing are visible
+  // from the drive as well as the level bypass. The doors stay closed.
+  {
+    const { left, right, head, foot, landing, steps, rest, run } = well
     const mid = (left + right) / 2,
       width = right - left,
-      run = head - foot
+      tread = run/steps, half = second/2
     slab(101.5, 104.5, 8.818, foot, second, false)
     slab(101.5, left, foot, head, second, false)
     slab(right, 104.5, foot, head, second, false)
@@ -1100,32 +1112,43 @@ export async function entrance(scene, u, kit) {
     slab(101.5,104.5,85.874,98.5,second,false)
     slab(left, right, landing, head, 0, false)
     stairGuard(halls,well)
-    for (const side of [left, right]) {
-      wall(side, (landing + head) / 2, 0.13, head - landing, cream, 0, second)
-      const inward = side < mid ? 1 : -1
-      for (let j = 0; j <= 6; j++) {
-        const f = (j + 0.25) / 6.5
-        const z = foot + run * f,
-          h = second * f + 0.91
-        box(side + inward * 0.085, h - 0.105, z, 0.113, 0.034, 0.04, 0x938978, metal)
-        rod(side + inward * 0.135, h - 0.06, z, 0.016, 0.12, bronze)
+    const centre = (head+foot)/2
+    box(mid,half-.13,centre,width,.26,rest,cream)
+    box(mid+.43,half/2-.13,centre,.36,half-.26,.4,cream)
+    for (const side of [left,right]) {
+      const inside = side===left ? 1 : -1
+      const rail = side + inside*.135
+      box(side,half+.52,centre,.028,1.02,rest,0x64968f,railPane)
+      box(rail,half+1.03,centre,.055,.06,rest,0x938978,metal)
+      for (const z of [landing,head]) wall(side,z,.16,.18,cream,0,second)
+      box(side,.5,(landing+foot)/2,.04,1,foot-landing,0x64968f,railPane)
+      box(rail,1.03,(landing+foot)/2,.055,.06,foot-landing,bronze,metal)
+    }
+    for (let flight=0; flight<2; flight++) {
+      const start = foot+flight*(run+rest), base = flight*half
+      const span = Math.hypot(run,half), slope = -Math.atan2(half,run)
+      for (let j=0; j<steps; j++) {
+        const z = start+(j+.5)*tread, h = base+(j+1)*half/steps
+        box(mid,h-.105,z,width,.21,tread+.001,0x83786b,stone)
+        box(mid,h+.003,z-tread/2+.022,width,.009,.039,0xd4c5ac,metal)
       }
-      box(
-        side + inward * 0.135,
-        second / 2 + 0.91,
-        (foot + head) / 2,
-        0.054,
-        0.066,
-        Math.hypot(run, second),
-        0x938978,
-        metal,
-        0,
-        -Math.atan2(second, run),
-      )
+      const y = base+half/2, z = start+run/2
+      box(mid,y-.215,z,width,.17,span,cream,stone,0,slope)
+      for (const side of [left,right]) {
+        const inward = side===left ? 1 : -1
+        box(side,y-.02,z,.15,.26,span,cream,stone,0,slope)
+        box(side,y+.55,z,.026,.84,span,0x61938c,railPane,0,slope)
+        box(side+inward*.135,y+1.03,z,.055,.06,span,0x938978,metal,0,slope)
+        for(let i=0;i<=4;i++) {
+          const Z=start+run*i/4, H=base+half*i/4
+          box(side,H+.56,Z,.035,.98,.034,bronze,metal)
+          box(side+inward*.067,H+1.03,Z,.16,.047,.052,bronze,metal)
+        }
+      }
     }
     // Dark jambs with light between them, visible below the return cap.
     // Terminate at a closed pair of lights. Beyond the landing is off-camera.
-    wall(mid,landing,width,.136,cream,0,second)
+    wall(mid,landing,width,.136,cream,2.78,second-2.78)
     wall(mid,landing+.078,width-.17,.042,0x89abb1,.015,2.72,railPane)
     for(const x of [left+.093,mid,right-.093])wall(x,landing+.12,.068,.13,bronze,0,2.82,metal)
     for(const h of [.11,2.74])box(mid,h,landing+.121,width,.114,.11,bronze,metal)
@@ -1136,12 +1159,6 @@ export async function entrance(scene, u, kit) {
     box(mid,second-.391,foot-.07,width,.31,.19,cream)
     box(mid, second - 0.28, 11.85, 0.09, 0.04, 1.34, silk, glow)
     u.roomLights.add(mid, second - 0.28, 11.85)
-    for (let j = 0; j < 26; j++) {
-      const Z = foot + ((j + 0.5) * run) / 26,
-        H = ((j + 1) * second) / 26
-      box(mid, H / 2, Z, width, H, run / 26 + 0.002, 0xb8ac98, stone)
-      box(mid, H + 0.004, Z - run / 52 + 0.026, width, 0.01, 0.04, bronze, metal)
-    }
   }
   // Open west lattice, solid east parapet with clerestory. Two wider
   // galleries alternate with the narrower framed spans of the bridge.

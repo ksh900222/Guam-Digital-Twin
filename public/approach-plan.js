@@ -88,7 +88,7 @@ export function inSharedCourt(x, z) {
   if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
   if (z>=23.5 && z<=32.5 && apronCones.some(([a,b])=>Math.abs(x-a)<.42 && Math.abs(z-b)<.42))return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
-  if (x>110.74 && x<118 && z< -8.94) return false // exterior stair behind the kerb
+  if (x>110.74 && x<118 && z< -8.94) return false // service bay behind the kerb
   // Stair stringers and the planted return.
   if (z>=10.86 && z<=20.8 && x>=101.67 && x<=105.3) return false
   if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false

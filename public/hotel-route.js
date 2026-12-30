@@ -167,7 +167,14 @@ export const returnWalk = [...windowWalk].reverse().concat([[60.76,125.67],[61.8
 const between = (x, a, b) => x >= a && x <= b
 // All boundaries in model metres. The ramp interpolation is for the
 // walker's eye only. Individual treads are built to the same extents.
-export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing: 10.65 }
+export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing: 10.65,
+  steps: 13, rest: 1.04 }
+well.run = (well.head - well.foot - well.rest)/2
+// Both flights and the level return use the same stations as the mesh.
+export function wellRise(z) {
+  const s = z - well.foot
+  return rise/2 * (ratio(s,0,well.run) + ratio(s-well.run-well.rest,0,well.run))
+}
 // C4–C5. Clear passage to the right of the stair bends around its foot.
 // The landing below the same floor remains independent.
 export const southLink = {
@@ -210,8 +217,8 @@ export const mallFlights = [
   {low:mall.left, high:mall.right, axis:mall.axis},
   {low:mall.returnX, high:127.42, axis:4.35},
 ]
-// Centre line of the last narrow gallery bay. Both renderers use the
-// same cross-section at this transition, including its walking clearance.
+// Centre line of the last narrow gallery bay. The reveal and collision
+// clearance share the same cross-section.
 export const galleryJoin = { x:103, z:52.162, width:2.46, height:2.83, depth:.78 }
 export const gallery = Array.from({ length: 19 }, (_, i) => ({
   z: 6.41 + i * 4.816,
@@ -710,7 +717,7 @@ export function hotelHeight(x, z, level, D) {
       const t=northFlight(X,Z)?ratio(Z,north.foot,north.head):level===2?1:0
       return D+.09+(t>0?checkin.hall+rise*t:beachFloor(x,z))
     }
-    if (inWell(x, z)) return D + 0.09 + rise * ratio(z, well.foot, well.head)
+    if (inWell(x, z)) return D + 0.09 + wellRise(z)
     const flight=mallFlight(x,z)
     if(flight)return D+.09+rise*ratio(x,flight.low,flight.high)
     return D + 0.09 + (level || x < 82 ? beachFloor(x, z) : 0)

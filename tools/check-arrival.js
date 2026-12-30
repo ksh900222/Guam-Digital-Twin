@@ -1,10 +1,23 @@
 // Check the live WebGL tour, including the jump from a paused reference frame.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { bay, bayAngle, pose } from '../public/drive-path.js'
+import { arrivalSample } from '../public/drive-arrival.js'
+import { survey } from '../public/site-grid.js'
+import { hotelPass } from '../public/hotel-route.js'
 import { sharedView, fromDropoff } from '../public/approach-plan.js'
 
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
+let previous
+for (let i=0; i<=800; i++) {
+  const {x,z,yaw}=arrivalSample(i/20)
+  const [X,Z]=survey(x,z)
+  if (i>170) assert(hotelPass(x,z,0), 'Obstructed vehicle lane '+[x,z])
+  if (previous) {
+    assert(Math.hypot(X-previous.X,Z-previous.Z)<.42)
+    assert(Math.abs(yaw-previous.yaw)<.11)
+  }
+  previous={X,Z,yaw}
+}
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
@@ -23,7 +36,8 @@ try {
   await page.evaluate(async () => { window.readArrival = (await import('./main.js')).state })
   await page.waitForFunction(() => document.querySelector('#loading').hidden)
   assert.equal(await page.evaluate(() => readArrival().driveTime), 18)
-  const [doorX, doorZ] = bay(15.6, 5.9)
+  const anchors = new Map([[0,[164.83,-62]],[5,[164.71,-28]],[18,[100.95,-2.5]],
+    [26,[76.02,50.07]],[34,[64.36,99.16]],[40,[68.9,102.72]]])
   for (const t of [0, 5, 13, 18, 23, 26, 31, 34, 36, 37.45, 37.5, 38, 40]) {
     const s = await page.locator('#driveTime').evaluate(async (slider, t) => {
       slider.value = t
@@ -33,17 +47,21 @@ try {
     }, t)
     assert.equal(s.driveTime, t)
     assert.equal(s.auto, 0)
-    const [x, z, h] = pose(t)
-    const u = (x - doorX) * Math.cos(bayAngle) + (z - doorZ) * Math.sin(bayAngle)
-    const v = (z - doorZ) * Math.cos(bayAngle) - (x - doorX) * Math.sin(bayAngle)
-    assert(Math.hypot(s.site[0] - 71.5 - u, s.site[1] - 109 - v) < .001)
-    assert(Math.abs(s.yaw - bayAngle + Math.PI + h * Math.PI / 180) < .0001)
+    const { x,z,yaw } = arrivalSample(t)
+    const [X,Z] = survey(x,z)
+    assert(Math.hypot(s.camera[0]-X, s.camera[2]-Z)<.001)
+    assert(Math.abs(s.camera[1]-s.height-1.46)<.001)
+    assert(Math.abs(s.yaw-yaw)<.0001)
+    if (anchors.has(t)) {
+      const [a,b] = survey(...anchors.get(t))
+      assert(Math.hypot(X-a,Z-b)<.8)
+    }
   }
   assert.equal(fromDropoff.at(-1), sharedView[7].at(-1))
   await page.click('#pace')
   await page.click('#pace')
   await page.click('#auto')
-  await page.waitForFunction(() => readArrival().driveTime === null && !readArrival().auto)
+  await page.waitForFunction(() => readArrival().driveTime === null && !readArrival().auto,null,{timeout:90000})
   const end = await page.evaluate(() => readArrival())
   assert.equal(end.level, 0)
   assert(!end.free)

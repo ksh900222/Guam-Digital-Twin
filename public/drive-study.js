@@ -1,55 +1,17 @@
-import { buildExterior } from './drive-exterior.js'
-import * as T from './three.module.min.js'
-import { bearing, pose, frames } from './drive-path.js'
-const $ = (s) => document.querySelector(s),
-  canvas = $('canvas'),
-  info = $('#info')
-const r = new T.WebGLRenderer({ canvas, antialias: true })
-r.setSize(1440, 810, false)
-const scene = new T.Scene(),
-  eye = new T.PerspectiveCamera(49, 16 / 9, 0.08, 430)
-const map = new T.OrthographicCamera(-112, 112, 63, -63, 1, 400)
-const { sin, cos, PI } = Math
-map.up.set(-sin(bearing), 0, -cos(bearing))
-map.position.set(-42, 220, 17)
-map.lookAt(-42, 0, 17)
-scene.background = new T.Color(0xc6d9e9)
-const haze = new T.FogExp2(0xd8e1e6, 0.005)
-const day = new T.HemisphereLight(0xe4f1ff, 0xffddbc, 1.29)
-const sun = new T.DirectionalLight(0xfff2da, 3.8)
-sun.target.position.set(-49, 0, 17)
-sun.position.set(-98, 78, 50)
-Object.assign(sun.shadow.camera, { left: -89, right: 89, top: 94, bottom: -94, near: 1, far: 220 })
-sun.castShadow = true
-sun.shadow.mapSize.set(3072, 3072)
-sun.shadow.normalBias = 0.027
-sun.shadow.bias = -0.00009
-r.shadowMap.enabled = true
-r.shadowMap.type = T.PCFShadowMap
-r.shadowMap.autoUpdate = false
-scene.add(day, sun, sun.target)
-const { sky, levels } = await buildExterior(scene)
-scene.background = sky
-// Draw on the driving surface so roofs and bridges occlude the route in the upper plan.
-const line = Array.from({ length: 401 }, (_, i) => {
-  const [x, z] = pose(i / 10)
-  return new T.Vector3(x, 0.3, z)
-})
-const overlay = new T.Group()
-overlay.add(
-  new T.Mesh(
-    new T.TubeGeometry(new T.CatmullRomCurve3(line), 240, 0.22, 6),
-    new T.MeshBasicMaterial({ color: 0x48fbfd }),
-  ),
-)
-const marker = new T.Mesh(new T.ConeGeometry(1.7, 4, 3), new T.MeshBasicMaterial({ color: 0xf64926 }))
-marker.scale.z = 0.12
-overlay.add(marker)
-scene.add(overlay)
+const $ = s => document.querySelector(s)
+const info = $('#info'), frame = $('iframe')
+const frames = Array.from({length:41}, (_,i) => i)
 const params = new URLSearchParams(location.search)
 let t = Math.min(40, Math.max(0, Number(params.get('t')) || 0)),
   playing = false,
   mode = 0
+await new Promise(resolve => {
+  frame.onload = resolve
+  frame.src = './?place=thani-arrival&time=13:00&speed=0&auto=0&study=1&t=' + t
+})
+const doc = frame.contentDocument
+if (!doc.getElementById('loading').hidden)
+  await new Promise(resolve => frame.contentWindow.addEventListener('tumon-ready',resolve,{once:true}))
 const buttons = frames.map((s) => {
   const el = document.createElement('button')
   el.textContent = s + '초'
@@ -58,17 +20,10 @@ const buttons = frames.map((s) => {
   return el
 })
 function draw() {
-  const [x, z, h] = pose(t),
-    a = (h * PI) / 180
-  scene.fog = mode ? null : haze
-  const height = 1.46
-  eye.position.set(x, height, z)
-  eye.lookAt(x - sin(a), height + 0.045, z + cos(a))
-  marker.position.set(x, 0.64, z)
-  marker.rotation.set(PI / 2, -a, 0, 'YXZ')
-  overlay.visible = mode !== 0
-  levels[1].visible = mode !== 1
-  r.render(scene, mode ? map : eye)
+  const slider = doc.getElementById('driveTime')
+  slider.value = t
+  slider.dataset.plan = mode
+  slider.dispatchEvent(new Event('input'))
   $('#stamp').textContent = t.toFixed(1) + '초'
   $('input').value = t
   $('#hotel').href = './?place=thani-arrival&time=13:00&speed=0&auto=1&t=' + t.toFixed(2)
@@ -105,10 +60,8 @@ $('input').oninput = (e) => seek(+e.target.value)
 $('#plan').onclick = () => {
   mode = (mode + 1) % 3
   $('#plan').textContent = ['평면도 ↑ 북', '상층 포함', '운전석'][mode]
-  r.shadowMap.needsUpdate = true
   draw()
 }
-r.shadowMap.needsUpdate = true
 draw()
 if (params.has('auto')) $('#play').click()
-export { seek, scene, eye }
+export { seek }

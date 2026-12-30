@@ -850,16 +850,9 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     }
   }
   for(let i=0;i<8;i++) bush(96.6+i*.88,0,65+i*1.1,7.3,i)
-  // Exterior flight below the projecting tan return, seen past the taxis.
+  // The only stair below the gallery is the walkable flight in entrance.js.
   block(104.77,1.96,38.64,.36,4.08,10.38,0xe5ded0)
   block(102.18,1.95,39.04,.33,4.06,10.18,0xb5916a)
-  for(let i=0;i<24;i++){
-    const y=(i+1)*.16, z=34.8+i*.37
-    block(101.27,y/2,z,1.5,y,.372,0xd9c7ae)
-    if(i%3===0)post(100.56,y+.44,z,.027,.93,black)
-  }
-  block(100.55,2.82,39.05,.061,.068,9.61,bronze,0,undefined,-.408)
-  block(100.55,1.82,39.05,.21,.42,9.66,ivory,0,undefined,-.408)
   for(const z of cones){
     block(96.8,.031,z,.37,.062,.37,0x493832)
     for(let j=0;j<6;j++)post(96.8,.104+.098*j,z,.144-j*.021,.101,j===2||j===4?ivory:0xed5619)

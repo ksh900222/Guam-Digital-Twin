@@ -421,20 +421,18 @@ function bridgeDetails({box,cyl,metal,soffit,lamp,soft}) {
     for(let j=0;j<6;j++)cyl(x,.094+j*.101,z,.136-.019*j,.11,j===3||j===4?white:0xff570e)
   }
 }
-// Exterior stair visible behind the curb at 09:52, independent of the
-// public escalator inside the north arcade.
-function exitGallery({box,glass,metal,soft,trees}) {
-  const angle=-Math.atan2(3.72,6.24), length=Math.hypot(6.24,3.72)
-  const rail=(y,h,w,c,m)=>box(114.3,y,-10.89,length,h,w,c,m,0,0,angle)
-  for(let j=0;j<24;j++){
-    const y=(j+1)*.155
-    box(117.42-(j+.5)*.26,y/2,-10.05,.266,y,1.58,0xbda58e)
+// The driveway passes a recessed service bay before reaching the actual
+// glazed stair at the bend. Keep the sightline under the upper grille.
+function exitGallery({box,metal,trees}) {
+  box(114.24,1.98,-9.04,7.46,3.96,.19,pearl)
+  for (const x of [112.25,115.88]) {
+    box(x,1.18,-9.16,1.37,2.36,.12,0x463f39,metal)
+    box(x,1.15,-9.24,1.21,2.28,.065,0x726a60)
+    box(x-.42,1.07,-9.31,.17,.038,.088,bronze,metal)
   }
-  rail(1.9,.32,.18,pearl,soft)
-  rail(2.47,.88,.044,0x5d94a0,glass)
-  rail(2.99,.087,.115,ink,metal)
-  for(let i=0;i<=6;i++)box(117.42-i*1.04,.57+i*.62,-10.89,.05,1.11,.05,bronze,metal)
-  box(110.04,3.6,-10.06,2.56,.23,1.88,white)
+  for (const x of [111.8,114.15,116.5])
+    box(x,.43,-10.94,.057,.86,.057,0x9d4332,metal)
+  box(114.15,.87,-10.94,4.76,.057,.057,0x9d4332,metal)
   box(114.22,5.64,-9.84,7.87,.24,3.29,pearl)
   for(let i=0;i<7;i++)box(114.24,4.95+i*.17,-11.45,7.84,.085,.154,wood)
   for(const x of [111.2,117.64])box(x,2.74,-10.99,.31,5.57,.27,0x534d44)
@@ -649,6 +647,15 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     for (const i of [-1, 0, 1]) box(133.018 + i * 1.168, y, -11.66, 0.058, 3.06, 0.071, ink)
     box(133.018, y + 0.43, -11.661, 2.39, 0.046, 0.072, ink)
   }
+  panel(133.02,3.74,-11.75,2.94,.86,PI,c=>{
+    c.fillStyle='#1b3756'
+    c.fillRect(0,0,768,768)
+    c.fillStyle='#e8ebdc'
+    c.textAlign='center'
+    c.scale(1,3.4)
+    c.font='bold 146px Georgia'
+    c.fillText('SeaTREK',384,164,724)
+  })
   box(132.77, 8.72, -11.611, 4.32, 1.624, 0.13, 0xa58b62)
   for (let j = -5; j <= 5; j++) box(132.77 + 0.407 * j, 8.72, -11.753, 0.061, 1.779, 0.18, gold)
   for (let j = -2; j <= 2; j++) box(132.77, 8.72 + 0.384 * j, -11.77, 4.32, 0.055, 0.19, gold)
