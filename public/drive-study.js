@@ -633,7 +633,6 @@ function passage() {
   // sheltered footway alongside the restaurant.
   beam(-29.84, 9.86, -24.54, 9.24, 2.26, 4.49, 0.14, 0x17242c, shopGlass)
   for (let j = 0; j < 5; j++) box(-29.75 + j * 1.27, 2.26, 9.75 - j * 0.15, 0.11, 4.52, 0.14, ink)
-  slab([start, [-30.64, 14.9], [-25.69, 14.61], [-20.62, 8.63], [-24.56, 8.55]], 4.48, 0.16, 0x776452)
   beam(-20.62, 8.63, -24.56, 8.55, 2.39, 4.78, 0.4, stone)
   beam(-21.02, 8.36, -23.99, 8.29, 2.28, 4.19, 0.13, 0x103347, shopGlass)
   for (let i = 0; i <= 3; i++) box(-21.02 - i * 0.99, 2.34, 8.25 - i * 0.024, 0.075, 4.38, 0.11, ink)
@@ -674,7 +673,9 @@ function passage() {
   put(tube, -27.82, 0.48, -1.13, 0.036, 0.96, 0.036, ink)
   box(-27.82, 1.14, -1.13, 0.08, 0.75, 0.67, blue)
   sign(-27.77, 1.19, -1.13, 0.64, 0.25, PI / 2, '← HOTEL', whiteCSS, '#29536f')
-  // Underside of the entrance canopy stops short of the stair opening.
+  // Hide overhead panels, beams and lights in the ground-only view.
+  layer = 1
+  slab([start, [-30.64, 14.9], [-25.69, 14.61], [-20.62, 8.63], [-24.56, 8.55]], 4.48, 0.16, 0x776452)
   slab([start, end, [-35.69, -4.4], [-41, -4.4], [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
   for (let j = 0; j < 6; j++) {
     const x = -35.4 - j * 1.02
@@ -684,6 +685,7 @@ function passage() {
       put(tube, x, 4.06, z, 0.095, 0.05, 0.095, white)
     }
   }
+  layer = 0
 }
 
 function link() {
