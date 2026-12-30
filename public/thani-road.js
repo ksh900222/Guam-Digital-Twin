@@ -940,19 +940,11 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     block(x,.061,(z+53.62)/2,1,.13,53.62-z,0x73634c)
     if(j>3)broad(x,.18,z+.83,1.24,j)
   }
-  // Keep the service face beside the drive at the elephant island.
-  // Only the narrow core rises above the garden, on the gallery side.
-  // Its depth is inferred from the screened walk at 11:21–22.
+  // The view from the first screen crosses the drive and garden.
+  // End the return at the low wall. No tower on this side of the fork.
   block(94.37,.59,72.14,11.5,1.38,2.08,0x776f61)
-  block(99.86,15.1,73.14,2.59,30.4,4.08,0xf4f0e8)
-  for(let j=0;j<9;j++){
-    const y=5.6+j*2.87
-    block(99.86,y-1.2,71.06,2.59,.041,.11,0xc2b9af)
-    block(99.86,y,71.01,2.32,1.92,.22,0x574e44)
-    for(let k=0;k<4;k++)block(99.86,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
-    block(99.86,y,75.2,2.48,2.42,.06,0x786659)
-    for(let k=0;k<5;k++)block(99.86,y-.99+k*.49,75.32,2.62,.12,.23,ivory)
-  }
+  block(94.37,1.29,72.14,11.56,.083,2.14,ivory)
+  for(let j=0;j<11;j++)plant(89.6+j,.03,74.21,.68,1.2+.44*sin(j),j)
   block(109.44,3.875,61,18.34,.2,13.87,0x836f5a)
   block(112.1,6.17,61,13.2,4.04,13.83,0xf4ebd8)
   for(let j=0;j<15;j++)block(101.35,4.16+j*.226,60.65,.117,.082,12.6,0x653f2b)

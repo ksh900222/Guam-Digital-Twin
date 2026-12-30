@@ -1096,7 +1096,7 @@ export async function buildExterior(scene, detail) {
       stair(center, 3.86, d, landing, 0.054, 0.053, 0x53615c)
     }
     const slot = [point(-0.12, -1.13), point(length, -1.13), point(length, 1.13), point(-0.12, 1.13)]
-    const crossing = [-55.13, -1.92]
+    const crossing = point(.08,-9.36)
     const edge = [crossing, ...walkEdge, galleryJamb]
     const plan = [...edge, [-49, 24], [-41.35, 10.88], entry.rear]
     layer = 1
@@ -1126,7 +1126,9 @@ export async function buildExterior(scene, detail) {
     const pier = [-53.14, 6.52]
     const eave = [-58.22, -1.92]
     const corner = [-56.64, 4.15]
-    slab([crossing, eave, corner, pier, walkEdge[0]], 4.49, 0.15, 0x947d65)
+    // The driveway is visible below the open grille by the stairs.
+    // Keep the narrow soffit above the piers, clear of the light well.
+    slab([corner, pier, walkEdge[0]], 4.49, 0.15, 0x947d65)
     beam(...eave, ...corner, 4.43, 0.28, 0.36, wood)
     beam(...corner, ...pier, 4.43, 0.28, 0.36, wood)
     beam(...pier, ...walkEdge[1], 4.5, 0.28, 0.36, wood)
@@ -1263,14 +1265,49 @@ export async function buildExterior(scene, detail) {
     }
     // North frontage steps down towards the rotunda.
     const fascia = [[-65.02, -2.31], [-55.13, -1.92], entry.rear]
+    // The stair looks through the open upper arcade at the room
+    // wing beyond. Keep the surveyed roof and the driveway supports.
     for (let i = 1; i < fascia.length; i++) {
-      beam(...fascia[i - 1], ...fascia[i], 7.65, 5.3, 0.31, stone)
-      beam(...fascia[i - 1], ...fascia[i], 5.14, 0.36, 0.45, ink)
+      const [x,z]=fascia[i-1], [X,Z]=fascia[i]
+      const n=Math.ceil((X-x)/4)
+      beam(x,z,X,Z,5.14,.36,.45,ink)
+      beam(x,z,X,Z,9.86,.78,.44,white)
+      for(let j=0;j<=n;j++){
+        const t=j/n
+        if(j || i===1) box(x+(X-x)*t,7.42,z+(Z-z)*t,.29,4.19,.32,white)
+      }
+      // Lattice on the return only. Leave the span facing the drive open.
+      if(i===2){
+        for(let j=0;j<18;j++)beam(x+3.7,z+.23,X,Z,5.43+j*.23,.07,.095,wood)
+        for(let j=0;j<22;j++)box(x+3.7+j*.51,7.42,z+.23+j*.031,.058,4.17,.091,wood)
+      }
+    }
+    // Recessed bays facing the landing, beyond the upper parapet.
+    // The window rhythm is estimated from the view through the slats.
+    const reveal=new T.MeshStandardMaterial({roughness:.79,emissive:0xa89e8c})
+    const lightGlass=new T.MeshStandardMaterial({roughness:.31,emissive:0x395666})
+    for(let i=0;i<11;i++){
+      const x=-66.2+3.07*i,z=-15.83+.105*(x+65)
+      for(let j=-2;j<6;j++){
+        const y=12.84+2.83*j
+        box(x,y,z,3.1,2.84,.54,white,-.105,reveal)
+        box(x,y,z+.33,2.41,2.19,.12,0x58707d,-.105,lightGlass)
+        box(x,y,z+.46,.096,2.28,.11,white,-.105)
+        box(x,y-1.21,z+.71,3.09,.23,1.17,white,-.105,reveal)
+        box(x,y-.72,z+1.16,2.95,.67,.074,0x889a9b,-.105,glass)
+      }
     }
     const arcade = [...fascia, fold, right, [-23.23, -8.36], [-22, -11], [-27.43, -11.45], [-65.02, -15.48]]
     // Follow the saved roof edge above the recessed screens. They
     // meet the directory under the overhang.
     slab(arcade, 10.19, 0.21, white)
+    // Low planting under the open bays, clear of the turn below.
+    for(let j=0;j<24;j++){
+      const x=-64+j*.56,z=-3.12+(x+64)*.054
+      if(detail)put(detail.crown,x,5.34,z,.68,.72+.26*cos(5*j),.67,0x80a248,j,detail.foliage)
+      else put(leaf,x,5.34,z,.68,.72+.26*cos(5*j),.67,0x80a248,j)
+    }
+    beam(-64,-3.12,-51,-2.42,5.07,.39,.92,0xb4ab96)
     // The roof outline is visible from above, but the front of the
     // screen is skylit in the drive. Approximate the lip as glazing.
     const canopy = new T.MeshPhongMaterial({
@@ -1289,6 +1326,7 @@ export async function buildExterior(scene, detail) {
     slab(arcade, 4.48, 0.41, stone)
     for (let j = 0; j < 16; j++) {
       const x = -64 + j * 2.25
+      if(x < -44)continue
       box(x, 7.52, -13.73 + j * 0.24, 2.32, 4.86, 0.18, blue, -0.106, glass)
       box(x, 7.52, -13.55 + j * 0.24, 0.12, 4.96, 0.21, ink)
     }

@@ -220,7 +220,7 @@ export const gallery = Array.from({ length: 19 }, (_, i) => ({
 export const bendNodes = [[103,85.874],[104.65,81.058],[103,71.426]]
 // C3. First corner and the two clear runs on either side of the cut.
 export const screens={
-  corner:101.52, firstPier:95.82, secondPier:90.684, end:bendNodes[0][1],
+  corner:101.52, cutX:2.27, cutZ:3.54, firstPier:95.82, secondPier:89.62, end:bendNodes[0][1],
   lane:[91.54,gardenEdge,88.28,91.51],
 }
 export function bendX(z){
@@ -793,6 +793,10 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     }
     if(z<109.32){
       if(near(...c.caution,.42,.46))return false
+      // Hold a shoulder width off the diagonal rail joining the two bays.
+      const {corner,cutX,cutZ}=screens
+      if(x>corner-cutX && x<102 && z>c.nearEdge-cutZ && z<95.97)
+        return (x-corner)/cutX+(z-c.nearEdge)/cutZ>-.76
       if(z>=95.5)return rect(102,103.98,95.5,97.97)||rect(78.97,103.98,95.97,98.04)
     }
   }
@@ -1329,7 +1333,7 @@ export const screenViews=[
   ['slats-strips', '바닥 띠', 92.67, 96.98, -1.416, -0.137],
   ['slats-drive', '기둥 옆 차도', 94.52, 96.72, -0.897, -0.134],
   ['slats-blocks', '창살 밖 차도', 97.21, 96.38, .16, -.2],
-  ['slats-elbow', '모퉁이', 103.17, 95.74, 0.847, -0.035],
+  ['slats-elbow', '모퉁이', 102.56, 94.32, 0.965, -0.123],
   ['slats-trees', '정원 정면', 102.67, 92.82, 0.705, -0.03],
   ['slats-pier', '두 번째 기둥', 102.66, 92.44, 0.454, -0.015],
   ['slats-sign', '노란 표지', 102.95, 90.61, 0.3, 0.01],
@@ -1337,11 +1341,11 @@ export const screenViews=[
 ]
 const screenPoints=screenViews.map(v=>v.slice(2,4))
 const beforeElbow=screenPoints.slice(0,5)
-const atElbow=[[99.81,96.71],[101.91,96.97]]
+const atElbow=[[99.81,96.61],[101.66,95.72]]
 const afterElbow=screenPoints.slice(5,-1)
 const screenPass=[...beforeElbow,...atElbow,...afterElbow,[102.91,87.49],[103,85.9],[104.28,83.91]]
 const screenReturn=[screenPoints.at(-1),[102.96,86.11],[102.93,86.86],[102.95,90.61],[103.27,95.73],
-  [102.41,96.99],[96,97.07],[90.56,97.14],[88.31,97.09]]
+  [101.66,95.72],[99.81,96.61],[96,97.07],[90.56,97.14],[88.31,97.09]]
 export const screenTours=screenPoints.map(p=>p===screenReturn[0]?screenReturn:screenPass.slice(screenPass.indexOf(p)))
 function screenAim(x,z,end){
   const face=(a,pitch)=>[x-3*Math.sin(a),z-3*Math.cos(a),pitch]
@@ -1362,7 +1366,7 @@ function screenAim(x,z,end){
 }
 const walkToDoor = [[80,119.87],[80,115.5],[80,112.56],[80.09,110.73],drivePoint(81.11,97)]
 export const crossWalk = [walkToDoor.at(-1),drivePoint(83.32,97),drivePoint(85.64,96.38),
-  [80,100.74],[80,97],[90.2,97],[95.75,96.38],[101.52,96.38],[103,96.61],[103,93.94],[103,87.1]]
+  [80,100.74],[80,97],[90.2,97],[95.75,96.38],[99.04,96.48],[100.34,96.27],[101.61,95.36],[102.68,93.87],[103,92.6],[103,87.1]]
 // 10:45–52. Track the edge of the rug, then arc past the planters.
 // The reverse checks the same opening from beside the art recess.
 const loungePass = [
@@ -2292,17 +2296,17 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   if (level === 1 && dz < 0 && between(z, 124, 128) && x < 60) return [48, 120, -0.18]
   if (level === 2 && dz > 0 && between(z, 124, 126.4)) return [71, 126.32, -0.052]
   if (level === 2 && dz > 0 && between(z, 126.4, 132.3)) return [71, 130.24, -0.05]
-  if(level===1 && between(z,95.9,98.1) && dx>0 && x>=80.08){
+  if(level===1 && dx>0 && x>=80.08 && (between(z,95.9,98.1) || (x>99 && x<102 && between(z,94.65,95.9)))){
     if(x<89.45)return [x+5,97,-.09]
     // Follow the garden through the corner post before looking north.
-    const glance=ratio(x,92,97.35)
+    const glance=ratio(x,90.45,97.35)
     if(x<97.35)return [x+4-4.92*glance,97-4*glance,-.055-.155*glance]
     const turn=ratio(x,97.35,101.94)
     return [96.43+3.42*turn,93,-.21]
   }
   if(level===1 && x>=102 && dz<0 && between(z,86.7,96.8)){
-    const glance=ratio(z,94.12,95.95)
-    return [103-.95*ratio(z,87,92)-2.79*glance,z-4,-.071-.139*glance]
+    const glance=ratio(z,91.58,94.76)
+    return [103-.95*ratio(z,87,92)-2.36*glance,z-4,-.071-.139*glance]
   }
   if(level===1 && x>=102 && dz && between(z,70,86.7)){
     const ahead=dz<0?3.8:2.72
@@ -2314,6 +2318,10 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   // balcony into the hall before looking down the fan staircase.
   if (level === 1 && dz < 0 && x > 102 && between(z, 63.2, 68.9)) return [98.2, z - 2.38, -0.053]
   if(level===1 && x>90 && z>4 && z<27){
+    if(x>103.1 && dz<0 && z>21.25 && z<25.5){
+      const look=ratio(25.5-z,0,3.15)
+      return [x-1.45*look,z-3.5,-.114-.129*look]
+    }
     if(x>103.8 && dz<0 && z>11.75)return [102.51-2.7*ratio(15-z,0,3.25),z-3.18,-.079-.207*ratio(z-12,0,6)]
     if(dx<0 && z>=10.39 && z<13)return [Math.max(94.38,x-4),12.42-4.3*ratio(96.7-x,0,2.2),-.068]
     if(x<96 && dz<0)return [94.34,z-4,-.07]

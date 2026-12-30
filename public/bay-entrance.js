@@ -168,11 +168,34 @@ export function frondMesh(){
   return geo
 }
 
-function planting({part,planter,rod,clay,pole,blade,wood,leaves,second:y}){
+function planting({box,part,planter,rod,clay,pole,blade,wood,leaves,second:y}){
   const frond=frondMesh()
   // Plant the exposed roof outside the last grille, leaving the lane clear.
   const bed=checkin.hall+.048
   for(let i=0;i<4;i++)planter(g.courtX+.49+i*.636,11.42,.74+.076*cos(i),bed,0)
+  // The end grille faces a planted setback, with light horizontal
+  // edges in front of the deeper lounge wall. Leave its windows clear.
+  const ledge=new T.MeshStandardMaterial({roughness:.82,emissive:0x938f84})
+  const panes=new T.MeshStandardMaterial({roughness:.28,emissive:0x46696d})
+  for(let j=0;j<5;j++){
+    const z=12.37+1.014*j
+    box(82.175,bed+1.85,z,.084,2.81,.956,0xb2d0ce,panes)
+    box(82.237,bed+1.85,z-.49,.145,3.11,.06,0xfff6de,ledge)
+  }
+  for(const [baseY,depth] of [[bed,.76],[bed+3.26,.56]]){
+    box(83.05,baseY,14.65,2.16,.17,5.32,0xefe8d9,ledge)
+    for(let j=0;j<6;j++)planter(83.64,13.42+j*.61,depth*(1.08+.32*sin(j*2.15)),baseY+.09,2)
+    for(const h of [.26,.84])box(84.13,baseY+h,14.65,.071,.053,5.32,0x544937,wood)
+    for(let j=0;j<=4;j++)rod(84.13,baseY+.44,12.05+1.3*j,.027,.88,0x554337,wood)
+  }
+  // Palms are rooted below the bridge, between the two facades.
+  for(const [x,z,h] of [[86.42,13.88,5.92],[85.35,16.28,6.7],[86.04,12.93,4.96]]){
+    rod(x,h/2,z,.078,h,0x89664b,wood)
+    for(let j=0;j<16;j++){
+      const span=1.53+.42*cos(3*j+x)
+      part(frond,x,h,z,span,span,span,[0x6b9b38,0x8dad46,0x43833c][j%3],leaves,2.4*j+x,-.8+.091*j)
+    }
+  }
   // Keep the fronds back from the waiting room walls and the low pots.
   for(const [x,z,h,base] of [[88.27,10.31,2.21,bed],[89.55,10.59,2.48,bed],
     [86.56,16.18,2.69,0],[85.89,18.76,2.35,0]]){

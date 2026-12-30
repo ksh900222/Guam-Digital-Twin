@@ -1085,7 +1085,7 @@ export async function entrance(scene, u, kit) {
   flush(scene, false)
   if (lite) await nextStage()
 
-  buildCrossing({...halls,rail,slab,pole,blade,leaves,windscreen:interiorFinish(u,'WINDSCREEN',base,rise)})
+  buildCrossing({...halls,rail,slab,floor,pole,blade,leaves,windscreen:interiorFinish(u,'WINDSCREEN',base,rise)})
   // West stair seen at 11:30. Cut all the way through to a short, enclosed
   // lower landing. No inferred connection beyond the return wall.
   {

@@ -33,9 +33,9 @@ export function slattedBay(box,x,y,z,span,north=false){
 
 // 11:13–27. Two successive openings on each leg, with a solid wall
 // on the right. Local s runs along the walk and v across it from the garden.
-function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,u}){
+function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,floor,u}){
   const {far,nearEdge}=crossing
-  const {corner,firstPier,secondPier,end}=screens
+  const {corner,firstPier,secondPier,end,cutX,cutZ}=screens
   const trim=0xc5b8a3, steel=0xacaeac, teak=0x482b22
   for(const north of [false,true]){
     const origin=north?corner:far, rot=north?pi/2:0
@@ -54,10 +54,10 @@ function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,u}){
       const [x,z]=coords(s,v)
       u.roomLights.add(x,y+2.965,z,.84)
     }
-    const breaks=north?[0,nearEdge-secondPier,nearEdge-end]:[0,firstPier-far,corner-far]
+    const breaks=north?[cutZ,nearEdge-secondPier,nearEdge-end]:[0,firstPier-far,corner-far-cutX]
     const L=breaks[2]
     // Solid cheek with rectangular vents set well behind the piers.
-    const a=north?-2.91:0, b=north?L:L+2.91
+    const a=north?-2.91:0, b=north?L:L+cutX+2.91
     const vents=[a,...(north?[0]:[]),breaks[1],...(north?[]:[L]),b]
     beam((a+b)/2,1.039,2.97,b-a,2.078,.178,cream)
     beam((a+b)/2,.063,2.87,b-a,.126,.038,trim,stone)
@@ -112,7 +112,7 @@ function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,u}){
       strip(s,1.49,w*.716,i===0&& !north?0:i===1?-.318:.237)
     }
     for(const [j,t] of breaks.entries()){
-      if(north&&j===0)continue
+      if(north&&j===0)beam(t,1.522,0,.348,3.044,.384,cream)
       if(j!==0 && !(north&&j===2)){
         for(const v of [0,2.966]){
           beam(t,1.522,v,.348,3.044,.384,cream)
@@ -123,12 +123,32 @@ function screenedWalk({box,part,pole,second:y,glow,metal,wood,stone,u}){
       beam(t,.004,1.484,.118,.009,2.834,0x7e6d59,stone)
     }
     if(!north){
-      strip(L+1.4,1.56,2.67,.741)
+      strip(L+cutX+1.4,1.56,2.67,.741)
       // Return the handrail around the solid corner, not through the opening.
-      beam(L+2.814,1.509,2.83,.311,3.02,.316,cream)
-      beam(L+2.705,.955,2.667,.05,.05,.11,steel,metal)
+      beam(L+cutX+2.814,1.509,2.83,.311,3.02,.316,cream)
+      beam(L+cutX+2.705,.955,2.667,.05,.05,.11,steel,metal)
     }
   }
+  // A short splayed bay gives two changes of direction. The survey
+  // compresses the northward run, so size the slats in built metres.
+  const length=Math.hypot(cutX,cutZ),angle=Math.atan2(cutZ,cutX)
+  const rail=(t,h,w,H,d,c,m,off=0)=>{
+    box(corner-cutX*(1-t)+off*Math.sin(angle),y+h,nearEdge-cutZ*t+off*Math.cos(angle),
+      w,H,d,c,m,angle)
+  }
+  // Fill the triangular corner between the two rectangular decks.
+  for(const [h,H,color,finish] of [[-.118,.236,cream,floor],[3.142,.22,oak,wood]]){
+    box(corner,y+h,nearEdge-cutZ/2,cutX,H,cutZ,color,finish,0,0,0,[-cutX,0])
+  }
+  rail(.5,.287,length,.574,.276,cream)
+  rail(.5,.6,length,.053,.305,trim,stone)
+  rail(.5,.955,length,.047,.059,steel,metal,.143)
+  rail(.5,2.943,length,.204,.286,cream)
+  const count=Math.round(planDistance(corner-cutX,nearEdge,corner,nearEdge-cutZ)/.73)
+  for(let i=1;i<count;i++)rail(i/count,1.73,.078,2.23,.082,teak,wood)
+  for(const h of [.742,1.08,1.401,1.703,2.02,2.343,2.546,2.69,2.81])
+    rail(.5,h,length,.079,.072,teak,wood,.04)
+  rail(.5,2.98,length*.72,.026,.097,0xfff0bc,glow,1.18)
 }
 
 export function buildCrossing(halls){

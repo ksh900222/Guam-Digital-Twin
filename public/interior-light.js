@@ -122,7 +122,9 @@ export function interiorFinish(u, type, floor, rise) {
       bool span=(overDrive||(p.z>95.28&&p.z<98.73&&p.x>78.31&&p.x<104.52))&&p.y>=8.54;
       vec2 crossingUV=overDrive?drive:p.xz;
       float dogleg=${bendNodes[1][0]-bendNodes[0][0]}*max(0.,min((${screens.end}-p.z)/4.816,(p.z-${bendNodes[2][1]})/9.632));
-      bool screenRun=p.y>8.54&&p.y<11.79&&((span&&p.x>89.94)||
+      vec2 cornerOffset=(p.xz-vec2(${screens.corner},95.5))/vec2(${screens.cutX},${screens.cutZ});
+      bool splay=max(cornerOffset.x,cornerOffset.y)<.12&&cornerOffset.x+cornerOffset.y> -1.17;
+      bool screenRun=p.y>8.54&&p.y<11.79&&(splay||(span&&p.x>89.94)||
           (abs(p.x-103.-dogleg)<1.76&&p.z>71.426&&p.z<=95.28));
       bool bay=p.y>8.48&&p.y<11.84&&p.x>90.37&&p.x<102.07&&p.z>8.72&&p.z<${southLink.glazing}+.17;
       bool foyer=p.y>8.48&&p.y<11.84&&p.x>92.77&&p.x<96.65&&p.z>4.43&&p.z<=8.72;
@@ -130,6 +132,7 @@ export function interiorFinish(u, type, floor, rise) {
       float stairBlend=smoothstep(100.38,101.66,p.x)*smoothstep(8.89,10.41,p.z)*(1.-smoothstep(25.4,28.12,p.z));
       bool returnRun=screenRun&&p.z<95.5;
       float across=returnRun?p.x-${screens.corner}-dogleg:p.z-95.5;
+      if(splay)across=max(0.,cornerOffset.x+cornerOffset.y+1.)*1.57;
       float along=returnRun?95.5-p.z:p.x-89.75;
       bool timberCourt=p.x>=78.52&&p.x<90.55&&p.z> -11.16&&p.z<11.92&&(p.x>=82.||p.z> -4.95);
       bool northRoom=p.x>=82.&&p.x<107.74&&p.z< -11.25;

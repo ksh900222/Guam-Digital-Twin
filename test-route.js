@@ -362,7 +362,7 @@ try {
     }
     for(const [x,z] of [[92.88,6.12],[96.51,6.08],[96.6,4.05],[87.99,9.29],[95.88,9.53]])
       if(grounds.allowed(x,z,x,z,false,1))throw Error('Vestibule wall or planter '+[x,z])
-    for(const [x,z] of [[72.85,123.42],[78.61,127.14],balcony.bench,[81.94,135.02],[80.54,141.86],drivePoint(81.55,96),drivePoint(81.55,98),[102,8.818],[90.55,10.66],[105.49,16.29],[103,81.058],[100.44,95.45]]){
+    for(const [x,z] of [[72.85,123.42],[78.61,127.14],balcony.bench,[81.94,135.02],[80.54,141.86],drivePoint(81.55,96),drivePoint(81.55,98),[102,8.818],[90.55,10.66],[105.49,16.29],[103,81.058]]){
       for(const free of [true,false])if(grounds.allowed(x,z,x,z,free,1))throw Error('Lift hall barrier '+[x,z])
     }
     // 10:48–52. The bench backs onto a void. Test both ends of the
@@ -405,11 +405,11 @@ try {
         throw Error('Screen walk origin '+name)
     }
     for(const free of [false,true]){
-      for(const point of [crossing.caution,[95.82,95.63],[101.64,90.68],[103,98.38]]){
+      for(const point of [crossing.caution,[99.25,95.5],[100.44,93.82],[101.52,91.96],[95.82,95.63],[101.64,90.68],[103,98.38]]){
         const [x,z]=point
         if(grounds.allowed(x,z,x+.01,z,free,1))throw Error('Open guard or sign '+point)
       }
-      for(const [x,z] of [[95.82,96.06],[102.2,95.88],[103.77,94.3],[102.89,86.61]])
+      for(const [x,z] of [[95.82,96.06],[100.44,95.45],[101.61,95.36],[102.2,95.88],[103.77,94.3],[102.89,86.61]])
         if(!grounds.allowed(x,z,x,z+.02,free,1))throw Error('Screen elbow '+[x,z])
     }
     // At 11:23–27 the yellow sign enters on the right, before the pier
