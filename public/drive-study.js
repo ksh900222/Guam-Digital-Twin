@@ -891,9 +891,11 @@ function dropoff() {
   b(23.5, 0.17, -4.66, 17, 0.34, 0.5, white)
   // Stepped wall behind the outer canopy post. Return the low part
   // towards the garden, leaving the full turning apron in front.
-  b(-7, 2.46, 10.5, 14, 4.92, 9.52, 0x555459)
-  b(-11.65, 1.83, 5.58, 4.7, 3.66, 0.42, 0x6e6b66)
-  b(-11.65, 3.71, 5.58, 4.74, 0.11, 0.54, stone)
+  // End the enclosed lobby at the white roof edge. The dark strip
+  // beyond that edge is projected shade, not an extension of the wall.
+  b(-1.1, 2.46, 10.5, 2.2, 4.92, 9.52, 0x555459)
+  b(-8.1, 1.23, 5.58, 11.8, 2.46, 0.42, 0x6e6b66)
+  b(-8.1, 2.51, 5.58, 11.84, 0.11, 0.54, stone)
   for (let i = 0; i < 6; i++) {
     const u = -14.9 - i * 1.8
     b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
@@ -915,11 +917,14 @@ function dropoff() {
     const [x, z] = bay(-15 - i * 1.3, 6.65)
     bush(x, z, 2.47 + 0.33 * sin(i))
   }
-  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 6.86, 1.31, 4.3, 0.26, blue, glass)
-  for (let i = 0; i <= 10; i++) b(-14.26 + i * 1.4, 6.9, 6.69, 0.09, 4.46, 0.17, ink)
-  b(-7, 5.25, 6.69, 14, 0.16, 0.17, ink)
-  b(-7, 8.24, 6.69, 14, 0.095, 0.17, ink)
-  b(-7, 8.77, 6.86, 14, 0.26, 0.68, white)
+  b(-1.1, 6.9, 6.86, 2.2, 4.3, 0.26, blue, glass)
+  for (const u of [-2.18, -1.1, 0]) b(u, 6.9, 6.69, 0.09, 4.46, 0.17, ink)
+  for (const y of [5.25, 8.24]) b(-1.1, y, 6.69, 2.2, 0.16, 0.17, ink)
+  for (let i = 0; i < 7; i++) {
+    const [x, z] = bay(-4 - i * 1.6, 7.7)
+    bush(x, z, 2.3 + rand())
+    if (i % 3 === 0) palm(x, z, 6 + i * 0.35)
+  }
   b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
   b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
   b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
@@ -944,13 +949,15 @@ function dropoff() {
   // The G drive is a covered opening in a single podium. Keep all
   // upper floors in one concave solid, including the retail frontage.
   // Short open ends at the far side are joined by inferred returns.
+  // North-up survey: (441,414) to (211,575) on the 1520px basemap.
+  const coastCorner = [-97.65, 59.44]
+  const coastEnd = [-141.63, 128.05]
   const podium = [
     ...wingEdge,
     [-79.37, 67.6],
-    [-110.5, 49.85],
-    [-116.27, 60.28],
-    [-103.25, 67.2],
-    [-141.63, 128.05],
+    bay(-1.8, -5.1),
+    coastCorner,
+    coastEnd,
     [-125.35, 140.18],
     [-110.49, 120.58],
     [-36.11, 165.64],
@@ -969,7 +976,7 @@ function dropoff() {
   // One uninterrupted roof plate over the G-level vehicle opening.
   // The enclosed storey sits behind the overhanging canopy.
   slab(podium, 8.94, 0.45, stone)
-  const upper = [...wingEdge, [-77, 64], bay(-14, 6), [-103.25, 67.2], ...podium.slice(8)]
+  const upper = [...wingEdge, [-77, 64], bay(1, 5.5), bay(-2.23, 5.5), coastEnd, ...podium.slice(8)]
   slab(upper, 9.39, 6.11, white)
   // Outside faces follow the same corner stations as the floor above.
   for (const [a, b] of [
@@ -996,16 +1003,16 @@ function dropoff() {
       b = podium[(i + 1) % podium.length]
     beam(...a, ...b, 9.39, 0.19, 0.18, wood)
   }
-  slab([bay(-12, 7), bay(63, 7), [-37, 104], [-36, 166], [-110, 121], [-125, 140], [-142, 128]], 0, 8.88, white)
+  slab([bay(-2.45, 7), bay(63, 7), [-37, 104], [-36, 166], [-110, 121], [-125, 140], coastEnd], 0, 8.88, white)
   slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
   // The leading edge is above the turning lane, not a wall at grade.
-  const nose = [[-78.98, 67.78], [-110.5, 49.85], [-116.27, 60.28], [-103.25, 67.2], bay(1, 5.15)]
+  const nose = [[-79.37, 67.6], bay(-1.8, -5.1), coastCorner, bay(-2.22, 5.15), bay(1, 5.15)]
   slab(nose, 8.42, 0.5, wood)
   for (let i = 1; i < nose.length; i++) {
     beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
   }
-  for (let j = 0; j < 11; j++) b(-15 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
-  b(-12, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
+  for (let j = 0; j < 2; j++) b(-1.52 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
+  b(3.4, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
   layer = 0
   const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
   park(1, 11.4, 3.05, 0x255055)
