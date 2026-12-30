@@ -377,6 +377,15 @@ function shopRow(start, bend, end, side) {
     }
   }
 }
+// The recessed Sea Grill entry and the adjacent display share a jamb.
+// The depth under the portico is inferred from the passing pillar.
+const entry = {
+  rear: [-40.6, -1.04],
+  jamb: [-32.14, 11.46],
+  left: [-34.38, 4.84],
+  fold: [-35.46, -4.62],
+  right: [-25.96, -10.08],
+}
 function seaGrill() {
   // Local u runs along the front, d runs back under the upper floor.
   const angle = -Math.atan2(8.04, 10.21)
@@ -419,54 +428,126 @@ function seaGrill() {
     0.4,
     stone,
   )
-  panel(0, 0.065, 5.4, 12, 0.13, 11.4, stone)
-  panel(0, 0.139, 4.92, 9.6, 0.015, 10.26, 0x867d70)
+  const back = 9.72
+  const edge = -7.65
+  const cheek = [-22.63, 8.37]
+  panel(-0.8, 0.07, 4.85, 13.4, 0.14, 9.96, stone)
+  panel(-0.8, 0.16, 4.85, 12.6, 0.015, 9.81, 0x655f58)
   panel(0, 0.085, -0.67, 11.95, 0.17, 0.8, 0x85827b)
-  for (const side of [-1, 1]) {
-    panel(side * 5.67, 3.48, 5.44, 0.22, 6.96, 8.66, 0x403e3a)
-    panel(side * 4.99, 6.94, 5.39, 1.79, 0.25, 9.84, 0x514a43)
-    for (let j = 0; j < 3; j++) panel(side * 5.52, 3.75, 3.2 + 2.2 * j, 0.12, 3.52, 1.81, blue, glass)
-  }
-  panel(0, 7.32, 5.4, 11.9, 0.66, 11.4, 0x574e48)
+  // Only the aquarium side has a full-height partition.
+  panel(5.67, 3.48, 5.44, 0.22, 6.96, 8.66, 0x403e3a)
+  for (let j = 0; j < 3; j++) panel(5.52, 3.75, 2.2 + 2.2 * j, 0.12, 3.52, 1.81, blue, glass)
+  panel(-0.8, 7.32, 4.8, 13.1, 0.66, 10.2, 0x37393c)
+  slab([point(-7.34, 0), point(-7.34, back), entry.jamb, cheek], 6.99, 0.66, 0x34363e)
   panel(0, 11, 5.7, 11.9, 7.2, 10.7, white)
   for (const side of [-1, 1]) {
-    panel(5 * side, 11, 0.16, 1.85, 7.4, 0.7, 0xafb7bd)
-    for (const depth of [0.82, 5.9, 10.2]) {
-      panel(side * 5, 3.58, depth, 1.68, 7, 1.7, depth < 1 ? 0xb5b9bd : 0x737676)
-      panel(side * 5, 6.7, depth, 1.9, 0.45, 1.95, 0x697680)
-      panel(side * 5, 3.5, depth - 0.862, 1.67, 6.29, 0.03, depth < 1 ? 0xb0bbc5 : 0x828b94)
-      panel(side * 5, 0.24, depth, 1.86, 0.32, 1.9, 0x596472)
+    const pier = side === 1 ? 5 : -6.06
+    const width = side === 1 ? 1.68 : 3.21
+    panel(pier, 11, 0.16, width + 0.08, 7.4, 0.7, 0xafb7bd)
+    panel(pier, 3.58, 0.82, width, 7, 1.7, 0x8094a3)
+    panel(pier, 0.24, 0.82, width + 0.07, 0.32, 1.9, 0x465362)
+    panel(pier, 1.55, -0.09, width * 0.83, 2.31, 0.1, 0x1f567f)
+    // Underwater poster on the two street-facing columns.
+    for (let i = 0; i < 7; i++) {
+      const [x, z] = point(pier + width * (i - 3) * 0.1, -0.17)
+      put(
+        leaf,
+        x,
+        1.56 + 0.41 * sin(i * 1.9),
+        z,
+        width * 0.16,
+        0.22,
+        0.05,
+        [0x5083ac, 0xbac99d, 0x40a3be][i % 3],
+        angle,
+        base,
+        -0.4,
+      )
     }
-    panel(side * 5, 1.5, -0.07, 1.47, 2.31, 0.14, 0x1f567f)
-    label(side * 5, 1.58, -0.16, 1.36, 0.42, 'AQUARIUM', '#d3e7ed', '#124460')
-    panel(side * 5, 2.74, -0.16, 1.69, 0.11, 0.48, 0x2b4d6e)
-    for (let j = 0; j < 4; j++) panel(side * 3.3, 6.96, 1 + j * 2.4, 0.2, 0.06, 0.2, white)
+    label(pier, 0.66, -0.17, width * 0.74, 0.32, 'AQUARIUM', '#d3e7ed', '#124460')
+    panel(pier, 2.74, -0.16, width * 0.9, 0.11, 0.48, 0x2b4d6e)
+    for (let j = 0; j < 3; j++) panel(side * 3.3, 6.96, 1 + j * 2.4, 0.2, 0.06, 0.2, white)
   }
-  panel(0, 11.12, 0.19, 8.32, 6.9, 0.23, blue, glass)
+  panel(0, 11.12, 0.19, 8.86, 6.9, 0.23, blue, glass)
   for (let k = -3; k <= 3; k++) panel(k * 1.34, 11.14, 0.03, 0.08, 6.9, 0.15, ink)
-  for (let k = 0; k < 5; k++) panel(0, 8 + k * 1.6, 0.03, 8.3, 0.09, 0.15, ink)
+  for (let k = 0; k < 5; k++) panel(0, 8 + k * 1.6, 0.03, 8.86, 0.09, 0.15, ink)
   label(0, 7.7, -0.32, 8.88, 1.42, 'SEA GRILL', '#172532', '#ced0cd')
   label(0, 6.99, -0.33, 5.9, 0.37, 'R E S T A U R A N T', '#ffffff', '#592925')
-  // The doors are at the back of the open colonnade.
-  panel(0, 3.58, 10.87, 9.2, 7.16, 0.3, 0x312f2e)
-  const door = -0.84
-  for (let k = -2; k <= 2; k++) panel(door + k * 1.12, 1.66, 10.6, 1.05, 3.05, 0.14, 0x17212a, glass)
-  for (let k of [-1, 1]) panel(door + k * 0.17, 1.45, 10.47, 0.07, 0.84, 0.08, stone)
-  label(door, 3.79, 10.45, 5.45, 1.26, 'SEA GRILL', '#1f2933', '#b8b1a5')
-  for (let i = -1; i <= 1; i++) {
-    panel(door + i * 1.86, 1.58, 10.16, 0.09, 2.96, 0.12, stone)
-    panel(door + i * 1.86, 2.99, 10.18, 1.88, 0.11, 0.22, stone)
+  // The street-facing glazing and the doors beside SeaTrek share
+  // the shaded entrance. The corner behind the pier is inferred.
+  const glazing = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.08, combine: T.MixOperation })
+  function entranceBay(a, b, hasDoors) {
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      w = Math.hypot(dx, dz)
+    const yaw = Math.atan2(-dz, dx)
+    const at = (s, d) => [a[0] + (dx * s - dz * d) / w, a[1] + (dz * s + dx * d) / w]
+    function part(u, y, d, width, h, thick, c, m) {
+      const [x, z] = at(u, d)
+      box(x, y, z, width, h, thick, c, yaw, m)
+    }
+    const mid = w / 2
+    part(mid, 3.55, 0.16, w, 7.1, 0.32, 0x212732)
+    const span = w - 0.3
+    part(mid, 2.14, -0.04, span, 3.98, 0.08, 0x0c1821, glazing)
+    for (let k = -2; k <= 2; k++) part(mid + (k * span) / 4, 1.64, -0.12, 0.09, 3.04, 0.09, 0xa2b0ae)
+    for (const y of [0.22, 2.61, 3.08]) part(mid, y, -0.12, span, 0.1, 0.12, 0x9ba9ab)
+    if (hasDoors) {
+      for (const k of [-1, 1]) part(mid + k * 0.17, 1.45, -0.22, 0.07, 0.84, 0.08, stone)
+    }
+    const [x, z] = at(mid, -0.16)
+    sign(
+      x,
+      3.96,
+      z,
+      span,
+      1.62,
+      yaw + PI,
+      'SEA GRILL',
+      hasDoors ? '#c2c9c8' : '#1f2933',
+      hasDoors ? '#303841' : '#b8b1a5',
+    )
   }
-  // A second pair of piers frames the recessed entry.
-  for (const k of [-1, 1]) {
-    panel(k * 3.87, 3.52, 6.28, 0.66, 7, 1.44, 0x797068)
-    panel(k * 3.87, 0.34, 6.28, 0.79, 0.58, 1.56, ink)
+  const turn = point(-5.94, back)
+  const gate = [-30.28, 11.46]
+  const corner = [-28.32, 15.68]
+  entranceBay(turn, point(-0.88, back), false)
+  entranceBay(gate, corner, true)
+  slab([point(edge, 0), turn, corner, entry.jamb, [-28.5, 8.64], cheek], 0.15, 0.005, 0x74655b)
+  beam(...corner, ...turn, 3.53, 7.06, 0.49, 0x313c45)
+  beam(...cheek, ...point(-6.48, 7.8), 3.53, 7.06, 0.32, 0x333f4c)
+  beam(...point(edge + 0.06, 0.33), ...cheek, 3.53, 7.06, 0.32, 0x475566)
+  beam(...point(edge + 0.06, 0.33), ...cheek, 8.1, 2.1, 0.62, 0x342f2d)
+  panel(2.46, 3.57, back + 0.2, 6.68, 7.14, 0.4, 0x242734)
+  beam(...entry.jamb, ...gate, 3.55, 7.1, 0.44, 0x465361)
+  panel(3.51, 4.2, 9.63, 3.57, 3.54, 0.14, 0x415364)
+  panel(3.51, 4.33, 9.53, 2.86, 2.52, 0.1, 0x214d65, glazing)
+  panel(3.51, 4.2, 9.45, 2.86, 0.86, 0.08, 0x18665b)
+  for (let k = 0; k < 3; k++) {
+    const [px, pz] = point(0.08 + 0.82 * k, 8.65)
+    put(tube, px, 0.54, pz, 0.44, 0.78, 0.44, 0x454345)
+    for (let n = 0; n < 9; n++) {
+      const a = (2 * PI * n) / 9
+      put(
+        leaf,
+        px + 0.45 * cos(a),
+        1.19 + 0.24 * cos(n * 4),
+        pz + 0.45 * sin(a),
+        0.82,
+        0.18,
+        0.24,
+        n % 2 ? 0x344636 : 0x314e3e,
+        -a,
+        base,
+        0.32,
+      )
+    }
   }
-  // Narrow end bay and side return towards the screened bridge.
-  for (const side of [-1, 1]) {
-    const u = side * 6.21
+  // The narrow bay remains on the aquarium side.
+  {
+    const u = 6.21
     panel(u, 8.79, 5.74, 0.7, 3.5, 11.18, stone)
-    panel(side * 6.35, 3.52, 5.74, 0.54, 7.04, 11.17, stone)
+    panel(6.35, 3.52, 5.74, 0.54, 7.04, 11.17, stone)
     panel(u, 3.51, 10.9, 0.7, 7, 0.54, ink)
     panel(u, 3.64, 0.06, 0.65, 7.12, 0.22, blue, glass)
     for (let j = -1; j <= 1; j++) panel(u + j * 0.3, 3.6, -0.07, 0.062, 7.1, 0.08, ink)
@@ -481,9 +562,8 @@ function seaGrill() {
   label(7.89, 5.68, 0.03, 2.44, 0.67, 'AQUARIUM', '#153253', '#aac8d5')
   for (const y of [2.57, 4.56]) panel(7.89, y, -0.06, 2.34, 0.13, 0.13, ink)
   for (const k of [-1, 1]) panel(7.89 + k * 0.44, 1.32, -0.04, 0.08, 2.36, 0.13, ink)
-  const [x, z] = point(-6.5, 0)
-  beam(x, z, -32.88, 23.09, 7.55, 5.1, 0.48, stone)
-  beam(x, z, -32.88, 23.09, 2.44, 4.88, 0.19, blue, glass)
+  beam(...entry.jamb, ...cheek, 8.33, 2.55, 0.28, 0x504844)
+  for (let j = 0; j < 3; j++) beam(...entry.jamb, ...cheek, 7.68 + 0.62 * j, 0.13, 0.39, 0x725f4f)
 }
 const whiteCSS = '#ffffff'
 street()
@@ -749,15 +829,6 @@ function approach() {
     beam(...kerb[j - 1], ...kerb[j], 0.084, 0.168, 0.125, j < 6 ? 0xe0ba55 : 0x9d4839)
 }
 
-// Shared anchors for the storefront, the directory and the bridge skin.
-const entry = {
-  rear: [-40.6, -1.04],
-  jamb: [-30.42, 9.67],
-  left: [-34.38, 4.84],
-  fold: [-35.46, -4.62],
-  right: [-25.96, -10.08],
-}
-
 // Inferred from the order of occlusion in the drive. The shop window
 // faces the entrance, then a recessed service wall runs to the stairs.
 function passage() {
@@ -771,43 +842,29 @@ function passage() {
   }
   const shopGlass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.16, combine: T.MixOperation })
   // One tall display opening with a continuous sill and two jambs.
-  // This is a storefront, with no change to the gallery deck or roof.
-  panel(3.12, 4.39, 0.38, 6.24, 8.78, 0.7, 0xd6c6a7)
-  panel(3.23, 4.02, -0.04, 3.96, 7.61, 0.12, 0x134762, shopGlass)
-  for (const s of [1.27, 1.76, 4.71, 5.21]) panel(s, 4.02, -0.14, 0.06, 7.61, 0.11, 0xb2bcb7)
-  for (const y of [0.23, 2.63, 3.48, 5.54, 7.82]) panel(3.23, y, -0.14, 4, 0.08, 0.12, ink)
-  panel(3.23, 0.18, -0.12, 4.1, 0.16, 0.32, 0xa19c92)
-  panel(3.23, 4.97, -0.15, 3.95, 0.85, 0.08, 0x26638d)
+  const width = Math.hypot(start[0] - end[0], start[1] - end[1])
+  panel(width / 2, 4.39, 0.38, width, 8.78, 0.7, 0xd6c6a7)
+  const display = 3.75
+  panel(display, 4.02, -0.04, 3.32, 7.61, 0.12, 0x134762, shopGlass)
+  for (const s of [2.09, 2.52, 4.98, 5.41]) panel(s, 4.02, -0.14, 0.06, 7.61, 0.11, 0xb2bcb7)
+  for (const y of [0.23, 2.63, 3.48, 5.54, 7.82]) panel(display, y, -0.14, 3.34, 0.08, 0.12, ink)
+  panel(display, 0.18, -0.12, 3.42, 0.16, 0.32, 0xa19c92)
+  panel(display, 4.97, -0.15, 3.32, 0.85, 0.08, 0x26638d)
   for (let i = 0; i < 11; i++) {
-    const [x, z] = point(1.57 + 0.31 * i, -0.21)
+    const [x, z] = point(display + 0.29 * (i - 5), -0.21)
     put(leaf, x, 4.9 + 0.18 * cos(i), z, 0.3, 0.128, 0.05, i % 2 ? 0x96bed0 : 0x4787a4, angle, base, 0.24)
   }
-  panel(3.23, 3.39, -0.15, 3.95, 0.17, 0.08, 0xd0b27a)
+  panel(display, 3.39, -0.15, 3.32, 0.17, 0.08, 0xd0b27a)
   for (const [s, y, w, h, text, fg, bg] of [
-    [3.23, 4.08, 3.96, 1.04, 'SeaTREK', '#e8ebdc', '#1b3756'],
-    [3.23, 3.04, 3.96, 0.48, 'AQUARIUM', '#f5e4ba', '#316b82'],
-    [0.62, 3.19, 1.13, 0.29, 'DUSIT THANI', '#252624', '#d1c29f'],
-    [0.62, 2.89, 1.13, 0.29, 'BUS', '#252624', '#d1c29f'],
-    [0.62, 2.59, 1.13, 0.29, 'ENTRANCE ↗', '#252624', '#d1c29f'],
+    [display, 4.08, 3.32, 1.04, 'SeaTREK', '#e8ebdc', '#1b3756'],
+    [display, 3.04, 3.32, 0.48, 'AQUARIUM', '#f5e4ba', '#316b82'],
+    [0.99, 3.19, 1.55, 0.29, 'DUSIT THANI', '#252624', '#d1c29f'],
+    [0.99, 2.89, 1.55, 0.29, 'BUS', '#252624', '#d1c29f'],
+    [0.99, 2.59, 1.55, 0.29, 'ENTRANCE ↗', '#252624', '#d1c29f'],
   ]) {
     const [x, z] = point(s, -0.22)
     sign(x, y, z, w, h, angle + PI, text, fg, bg)
   }
-  // Set back the side return of Sea Grill, leaving the tall corner
-  // window framed by the solid pier and the opening under the bridge.
-  beam(...start, -26.03, 12.95, 4.34, 8.68, 0.44, 0x495462)
-  for (const y of [0.49, 3.41, 6.39]) beam(...start, -26.03, 12.95, y, 0.036, 0.48, ink)
-  beam(...start, -26.03, 12.95, 0.26, 0.28, 0.61, ink)
-  beam(-27.21, 11.82, -25.98, 12.74, 1.69, 3.23, 0.23, 0x15242d, shopGlass)
-  for (const k of [0, 0.5, 1]) box(-27.1 + 1.3 * k, 1.64, 11.72 + k, 0.083, 3.28, 0.084, 0xb2b6ae)
-  beam(-26.03, 12.95, -20.62, 8.63, 3.52, 7.04, 0.32, 0x52595c)
-  beam(-26.03, 12.95, -20.62, 8.63, 0.28, 0.3, 0.52, 0x3b3d40)
-  slab(
-    [[-20.72, 8.91], [-25.69, 14.61], [-30.64, 14.9], start, [-28.5, 8.64], [-25.68, 9.58]],
-    0.15,
-    0.015,
-    0x967463,
-  )
   beam(...end, -36.02, 6.43, 2.4, 4.8, 0.25, stone)
   beam(-36.02, 6.43, -41.65, 6.43, 2.4, 4.8, 0.25, stone)
   beam(-41.65, 6.43, -41.65, 6.68, 2.4, 4.8, 0.25, stone)
@@ -862,10 +919,6 @@ function link() {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.3)
     for (let j = 0; j < n; j++)
       box(a[0] + ((b[0] - a[0]) * j) / n, 2.4, a[1] + ((b[1] - a[1]) * j) / n, 0.11, 4.8, 0.12, ink)
-  }
-  for (let i = 0; i < 8; i++) {
-    const t = i / 8
-    box(-20.62 - 12.26 * t, 2.45, 8.63 + 14.46 * t, 0.11, 4.9, 0.11, ink)
   }
   sign(-37.23, 4.15, 16.35, 4.4, 0.78, 2.53, 'DUSIT →', whiteCSS, '#254353')
   slab(
