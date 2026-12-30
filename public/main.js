@@ -32,7 +32,7 @@ import { streetTours, exitLine, toStreet, curbLine, inStreet, cornerYaw, outside
 import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
-  wellWalk,
+  well, wellWalk,
   upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, terraceWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews as existingViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
@@ -706,16 +706,24 @@ function rideMode(active) {
     drive.leave()
   }
 }
+function loadExterior() {
+  return driveLoad ??= import('./drive-arrival.js').then(({ arrival }) =>
+    arrival({ renderer, scene, grounds, camera, sun, hemi, dome, stream, u, sky, draw })
+  ).then(site => drive = site)
+}
+function onBridge() {
+  if (level === 1) return x >= 99.6 && x < 106.2 && z >= 8.82 && z < 51.8 && (x >= 101.5 || z <= 12.84)
+  return level === 0 && x >= well.left && x <= well.right && z >= well.landing && z <= well.head
+}
+let outsideWalk = null
 async function startArrival(seconds = 0, play = true) {
   quiet()
   preparingDrive = true
   free.checked = false
   teleport(driveStart)
   $('loading').hidden = false
-  driveLoad ??= import('./drive-arrival.js').then(({ arrival }) =>
-    arrival({ renderer, scene, grounds, camera, sun, hemi, dome, stream, u, sky, draw }))
   try {
-    drive = await driveLoad
+    await loadExterior()
   } finally {
     preparingDrive = false
   }
@@ -755,6 +763,10 @@ function runArrival(dt, elapsed) {
 }
 function teleport(i) {
   if (riding) rideMode(false)
+  if (outsideWalk) {
+    outsideWalk = null
+    drive.leave()
+  }
   belowArch = false
   aerial(false)
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
@@ -1035,6 +1047,7 @@ if (safe) {
 const startPlace = query.get('place')
 if (startPlace === 'thani-arrival') await startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
 else teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
+if (onBridge()) await loadExterior()
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
 if (initialFov >= 5 && initialFov <= 85) {
   $('fov').value = initialFov
@@ -1204,6 +1217,7 @@ export function state() {
     z: riding ? p.z - shift * deltaZ : z,
     site: riding ? [camera.position.x, camera.position.z] : survey(x,z),
     driveTime: riding ? driveTime : null,
+    bridge: outsideWalk,
     yaw: riding ? camera.rotation.y : yaw,
     pitch: riding ? camera.rotation.x : pitch,
     auto,
@@ -1398,14 +1412,36 @@ function render(now) {
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  // Preserve the hotel controller and its two-way collision checks. At the
+  // gallery carry this same eye onto the driveway mesh, including the landing.
+  const shared = !overhead && onBridge()
+  if (!drive && level === 1 && ((x > 101.5 && x < 106 && z >= 51.8 && z < 69) ||
+      (x > 94 && x < 99.6 && z > 9 && z < 12.84))) loadExterior()
+  if (shared && !drive) {
+    // A direct jump from the menu should never flash the old enclosed stair.
+    $('loading').hidden = false
+    preparingDrive = true
+    loadExterior().finally(() => { preparingDrive = false })
+    return requestAnimationFrame(render)
+  }
+  if (shared) {
+    outsideWalk = drive.walk(x,z,level,camera.position.y-floorY,elapsed,yaw,pitch)
+    return frameReady()
+  }
+  if (outsideWalk) {
+    outsideWalk = null
+    drive.leave()
+  }
   sky.advance(elapsed, camera.position.z, false, camera.position.x)
   if (sound)
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
+  if (!overhead && level === 1) drive?.preview(x,z)
   stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)
+  drive?.closeWindow()
   frameReady()
 }
 function frameReady() {

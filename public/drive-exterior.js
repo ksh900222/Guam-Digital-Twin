@@ -1,3 +1,4 @@
+import { stairPlan, furnishBridge } from './skywalk.js'
 import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
 import { traffic } from './traffic.js'
@@ -1056,14 +1057,7 @@ export async function buildExterior(scene, detail) {
   function gallery() {
     // Inferred from the drive. Use the same local axes for both flights,
     // the landing and the opening cut through the bridge deck.
-    const tread = 0.265,
-      landing = 1.2,
-      mid = 15 * tread,
-      length = 2 * mid + landing,
-      yaw = 0.205
-    function point(s, d) {
-      return [-50.13 - s * cos(yaw) + d * sin(yaw), 8.19 + s * sin(yaw) + d * cos(yaw)]
-    }
+    const { tread, landing, mid, length, angle: yaw, point, deck, bottom } = stairPlan
     function stair(s, y, d, w, h, depth, c, m, tilt) {
       const [x, z] = point(s, d)
       put(cube, x, y, z, w, h, depth, c, yaw, m, tilt)
@@ -1072,7 +1066,7 @@ export async function buildExterior(scene, detail) {
     rail.transparent = true
     rail.opacity = 0.77
     rail.depthWrite = false
-    const rise = (5.42 - 0.14) / 30
+    const rise = (deck - bottom) / 30
     for (let flight = 0; flight < 2; flight++) {
       const offset = flight * (mid + landing)
       for (let j = 0; j < 15; j++) {
@@ -1108,12 +1102,16 @@ export async function buildExterior(scene, detail) {
     layer = 1
     slab(plan, 4.64, 0.78, stone, [slot])
     slab(plan, 9.52, 0.28, stone)
-    // Guard the open sides of the well at deck level.
+    furnishBridge({box,put,tube,beam,slab,plan,slot,edge,scene:levels[layer],detail})
+    // The inclined glass keeps its street reflection. The clear upper
+    // panels let a walker see the actual steps from the level bypass.
+    const guard = rail.clone()
+    guard.opacity = .28
     for (const d of [-1.13, 1.13]) {
-      stair((length - 0.12) / 2, 5.96, d, length + 0.12, 1.08, 0.05, blue, rail)
+      stair((length - 0.12) / 2, 5.96, d, length + 0.12, 1.08, 0.05, blue, guard)
       stair((length - 0.12) / 2, 6.5, d, length + 0.12, 0.06, 0.08, ink)
     }
-    stair(-0.12, 5.96, 0, 0.06, 1.08, 2.26, blue, rail)
+    stair(-0.12, 5.96, 0, 0.06, 1.08, 2.26, blue, guard)
     stair(-0.12, 6.5, 0, 0.08, 0.06, 2.26, ink)
     const pier = [-53.14, 6.52]
     const eave = [-58.22, -1.92]
@@ -1155,14 +1153,6 @@ export async function buildExterior(scene, detail) {
       layer = 1
       run(9.58, 0.25, 0.38, 0x544840)
       run(5.04, 0.82, 0.27, 0x342e2d)
-      run(7.46, 4.08, 0.12, 0x141818, -0.19)
-      for (let j = 0; j < 21; j++) run(4.99 + j * 0.221, 0.069, 0.041, 0xb5afa5, 0.16)
-      const n = Math.ceil(len / 2)
-      for (let j = 0; j < n; j++) {
-        const u = x + ((X - x) * j) / n,
-          v = z + ((Z - z) * j) / n
-        box(u + nx * 0.16, 7.24, v + nz * 0.16, 0.024, 4.56, 0.024, ink)
-      }
     }
   }
   // A freestanding louver screen runs across the entry and turns above

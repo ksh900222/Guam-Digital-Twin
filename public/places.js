@@ -69,7 +69,7 @@ function category(i, key) {
   return ['thani', i <= 88 ? '주요 지점' : i <= 129 ? '홀과 계단' : '로비와 라운지']
 }
 export function locations(menu, views, start) {
-  const featured = [0, -1, 41, 71, 82, 86, 92, 78, 89, 'hyatt-lobby', 'hyatt-pool', 'r14-jp', 'r14-hyatt']
+  const featured = [0, -1, 105, 95, 41, 71, 82, 86, 92, 78, 89, 'hyatt-lobby', 'hyatt-pool', 'r14-jp', 'r14-hyatt']
   const tabs = document.createElement('div'),
     list = document.createElement('div')
   const search = document.createElement('input'),
@@ -103,6 +103,8 @@ export function locations(menu, views, start) {
       const [group, sub] = category(i, key)
       const aliases = groups.find((g) => g[1] === group)[0]
       const short = {
+        105: '로비 → 두짓비치 구름다리',
+        95: '구름다리 계단 왕복',
         71: '미끄럼틀과 야자수',
         82: '두짓타니 로비라운지',
         86: '아쿠아 뷔페',

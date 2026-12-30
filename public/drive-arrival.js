@@ -1,3 +1,6 @@
+import { survey, bearing } from './site-grid.js'
+import { bridgePose } from './skywalk.js'
+import { well } from './hotel-route.js'
 import * as T from './three.module.min.js'
 import { bay, bayAngle, pose } from './drive-path.js'
 import { buildExterior } from './drive-exterior.js'
@@ -100,7 +103,72 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
   view.rotation.y = -Math.PI / 2
   view.layers.mask = camera.layers.mask
   let hotelShadow = -1, streetShadow = -1
+  // Each door has two frames: one on the indoor survey and one on
+  // the drive. Transform the eye, including its lateral offset, through
+  // the opening. The same projection works when returning on foot.
+  const doorway = new T.Mesh(opening.geometry, opening.material)
+  const axis = new T.Vector3(0,1,0), eye = new T.Vector3()
+  function join(x,z,yaw,width) {
+    const p = bridgePose(x,z,1,well)
+    const [a,b] = survey(x,z)
+    return {
+      hotel: new T.Vector3(a,grounds.height(x,z,1),b),
+      walk: new T.Vector3(p.position[0],p.y,p.position[1]).applyMatrix4(root.matrixWorld),
+      hotelYaw: yaw, walkYaw: yaw + p.yaw + bayAngle, width,
+    }
+  }
+  const north = join(103,51.8,bearing(103,51.8,0,-1),2.93)
+  const south = join(99.6,11.33,Math.PI/2,1.84)
+  function windowView(link, fromWalk) {
+    const facing = (link === north) === fromWalk ? Math.PI : 0
+    const fromYaw = (fromWalk ? link.walkYaw : link.hotelYaw) + facing
+    const toYaw = (fromWalk ? link.hotelYaw : link.walkYaw) + facing
+    const from = fromWalk ? link.walk : link.hotel
+    const to = fromWalk ? link.hotel : link.walk
+    eye.copy(camera.position).sub(from).applyAxisAngle(axis,-fromYaw)
+    const {x,y} = eye
+    // Overlap the two door reveals by half a metre. Even when the eye
+    // crosses the jamb, the view stays in front of the camera near plane.
+    const reveal = .48
+    const d = eye.z + reveal
+    if (d <= camera.near || d > 12 || Math.abs(x)>5.6) return
+    if (Math.cos(camera.rotation.y-fromYaw)<-.85 && d>1) return
+    view.position.copy(eye).applyAxisAngle(axis,toYaw).add(to)
+    view.rotation.y=toYaw
+    view.near=d
+    view.far=camera.far
+    const w = d * 1.32 / camera.projectionMatrix.elements[0]
+    const h = d * 1.45 / camera.projectionMatrix.elements[5]
+    const crop = d < 2.4 && Math.cos(camera.rotation.y-fromYaw) > .99
+    const left = Math.max(-link.width/2, crop ? x-w : -Infinity)
+    const right = Math.min(link.width/2, crop ? x+w : Infinity)
+    const top = Math.min(3.1, crop ? y+h : Infinity)
+    const base = Math.max(0, crop ? y-h : -Infinity)
+    if (left>=right || base>=top) return
+    view.projectionMatrix.makePerspective(left-x,right-x,top-y,base-y,d,view.far)
+    view.projectionMatrixInverse.copy(view.projectionMatrix).invert()
+    view.updateMatrixWorld()
+    opening.visible=false
+    renderer.setRenderTarget(target)
+    if (fromWalk) {
+      renderer.shadowMap.needsUpdate = !safe && hotelShadow !== u.shadowVersion
+      hotelShadow = u.shadowVersion
+      stream.update(view,0,0,[])
+      stream.drawVisible(view,()=>renderer.render(scene,view))
+    } else {
+      const refresh = renderer.shadowMap.needsUpdate
+      lightStreet()
+      renderer.render(outside,view)
+      renderer.shadowMap.needsUpdate = refresh
+    }
+    renderer.setRenderTarget(null)
+    doorway.position.set((left+right)/2,(top+base)/2,-reveal).applyAxisAngle(axis,fromYaw).add(from)
+    doorway.scale.set(right-left,top-base,1)
+    doorway.rotation.y=fromYaw
+    ;(fromWalk ? outside : scene).add(doorway)
+  }
   function throughBay(d) {
+    view.rotation.y=-Math.PI/2
     const { y, z } = camera.position
     const w = d < 4 ? d * 1.15 / camera.projectionMatrix.elements[0] : Infinity
     const left = Math.max(100.78, z - w), right = Math.min(108.86, z + w)
@@ -140,6 +208,9 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     }
     opening.visible = t >= 26
     if (opening.visible) throughBay(d)
+    street()
+  }
+  function lightStreet() {
     outside.fog.color.copy(scene.fog.color)
     fill.color.copy(hemi.color)
     fill.groundColor.copy(hemi.groundColor)
@@ -150,10 +221,31 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     key.intensity = sun.intensity
     renderer.shadowMap.needsUpdate = !safe && streetShadow !== u.shadowVersion
     streetShadow = u.shadowVersion
+  }
+  function street() {
+    lightStreet()
     draw(outside)
   }
   return {
     render, floor,
+    preview(x,z) {
+      if (x >= 101.5 && x < 106 && z >= 51.8 && z < 71.43) windowView(north,false)
+      if (x < 99.6 && x > 94 && z > 9 && z <= 12.84) windowView(south,false)
+    },
+    closeWindow() { doorway.removeFromParent() },
+    walk(x, z, level, eye, elapsed, yaw, pitch) {
+      const pose = bridgePose(x, z, level, well)
+      const [a,b] = pose.position
+      camera.position.set(a, pose.y + eye, b).applyMatrix4(root.matrixWorld)
+      camera.rotation.set(pitch, yaw + pose.yaw + bayAngle, 0, 'YXZ')
+      sky.advance(elapsed, camera.position.z, false, camera.position.x)
+      opening.visible = false
+      if (level === 1 && z > 26) windowView(north,true)
+      if (level === 1 && z < 15 && pose.s < 1) windowView(south,true)
+      street()
+      doorway.removeFromParent()
+      return pose
+    },
     leave() {
       target.dispose()
       streetShadow = hotelShadow = -1
