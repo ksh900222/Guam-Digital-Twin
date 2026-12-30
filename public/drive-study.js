@@ -747,7 +747,7 @@ function garden() {
     [-88, 14],
     [-97, 29],
     [-102, 43],
-    [-105, 58],
+    [-103, 49],
   ]
   for (let j = 1; j < edge.length; j++) {
     const [x, z] = edge[j - 1],
@@ -759,7 +759,7 @@ function garden() {
     for (let k = 0; k < l; k += 1.35) {
       const u = x + ((X - x) * k) / l,
         v = z + ((Z - z) * k) / l
-      box(u + 6 * n, -0.036, v + 6 * m, 13, 0.15, 13, 0x627b3e)
+      box(u + 6 * n, -0.036, v + 6 * m, 12, 0.15, 1.5, 0x627b3e, Math.atan2(-m, n))
       bush(u + n * 4, v + m * 4, 1.38 + rand())
       if (k % 5 < 1.35) palm(u + n * 7, v + m * 7, 6 + rand() * 4)
     }
@@ -788,6 +788,8 @@ function garden() {
   // One continuous wall runs from the screened gallery to the canopy.
   arrivalWing()
   // Narrow verge at the approach to the G canopy.
+  beam(-101.85, 49.22, -98.78, 41.92, 0.07, 0.16, 1.85, 0x627b3e)
+  beam(-101.03, 49.56, -97.96, 42.26, 0.1, 0.2, 0.15, stone)
   for (let i = 0; i < 11; i++) bush(-101.8 + i * 0.29, 49 - i * 0.69, 0.87 + i * 0.046)
 }
 const wingEdge = [galleryJamb, [-73.22, 38.8], [-79.32, 49.89], [-74.58, 59.06]]
@@ -889,13 +891,40 @@ function dropoff() {
   }
   slab([bay(15, -5.15), bay(40, -5.15), [-40, 82], [-54, 65], [-74.58, 59.06]], 0, 12.4, stone)
   b(23.5, 0.17, -4.66, 17, 0.34, 0.5, white)
-  // Stepped wall behind the outer canopy post. Return the low part
-  // towards the garden, leaving the full turning apron in front.
-  // End the enclosed lobby at the white roof edge. The dark strip
-  // beyond that edge is projected shade, not an extension of the wall.
-  b(-1.1, 2.46, 10.5, 2.2, 4.92, 9.52, 0x555459)
-  b(-8.1, 1.23, 5.58, 11.8, 2.46, 0.42, 0x6e6b66)
-  b(-8.1, 2.51, 5.58, 11.84, 0.11, 0.54, stone)
+  // Saved ring 65. Reuse all four survey corners for the storey,
+  // the supporting walls and the soffit. The opening alone is inferred.
+  const coastCorner = [-103.248, 67.203]
+  const coastEnd = [-141.63, 128.05]
+  const frontage = [
+    [-78.976, 67.783],
+    [-110.747, 49.785],
+    [-116.165, 60.426],
+    coastCorner,
+  ]
+  const leftJamb = -9
+  const rightJamb = 3.4
+  const frontAt = (s) => bay(s, -5.06)
+  // The end bay and the rear wall wrap around the G-level turning lane.
+  slab([frontAt(leftJamb), frontage[1], frontage[2], coastCorner, bay(leftJamb, 5)], 0, 8.94, stone)
+  slab([bay(leftJamb, 5), coastCorner, bay(0, 7.1), bay(0, 5)], 0, 8.94, stone)
+  b((rightJamb + 15) / 2, 4.47, -5.1, 15 - rightJamb, 8.94, 0.51, stone)
+  for (const y of [0.16, 4.54, 8.29]) {
+    b((leftJamb - 18) / 2, y, -5.08, 18 + leftJamb, 0.12, 0.1, wood)
+    b(leftJamb, y, 0, 0.1, 0.12, 10, wood)
+  }
+  // A recessed band of glass above the stone facing at the turn.
+  for (let j = 0; j < 6; j++) {
+    const u = leftJamb + (j + 0.5) * 1.33
+    b(u, 6.35, 4.96, 1.31, 3.34, 0.1, blue, glass)
+    b(u - 0.65, 6.35, 4.86, 0.08, 3.52, 0.14, ink)
+    for (const y of [4.67, 7.98]) b(u, y, 4.86, 1.33, 0.12, 0.19, ink)
+  }
+  for (let row = 0; row < 6; row++) {
+    for (let j = 0; j < 6; j++) {
+      b(-8.34 + j * 1.33, row * 0.76 + 0.38, 4.96, 1.32, 0.75, 0.13,
+        [0xb5a99b, 0xc5b7a8, 0xbdb0a4][(j + row * row) % 3])
+    }
+  }
   for (let i = 0; i < 6; i++) {
     const u = -14.9 - i * 1.8
     b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
@@ -908,22 +937,14 @@ function dropoff() {
   beam(...outside, ...turn, 2.97, 0.11, 0.78, stone)
   b(-26.95, 1.46, -1.24, 0.65, 2.92, 5.1, 0x696763)
   b(-26.95, 2.97, -1.24, 0.78, 0.11, 5.1, stone)
-  b(-21, 0.03, -1.7, 11.7, 0.12, 12.6, 0x6b803f)
+  b(-22.7, 0.03, -1.7, 8.1, 0.12, 12.6, 0x6b803f)
   for (let j = 0; j < 5; j++) {
-    const [x, z] = bay(-18 - j * 1.55, 3.4)
+    const [x, z] = bay(-19.6 - j * 1.25, 3.4)
     bush(x, z, 1.32 + Math.sin(j) * 0.28)
   }
   for (let i = 0; i < 8; i++) {
-    const [x, z] = bay(-15 - i * 1.3, 6.65)
+    const [x, z] = bay(-19.6 - i * 0.8, 6.65)
     bush(x, z, 2.47 + 0.33 * sin(i))
-  }
-  b(-1.1, 6.9, 6.86, 2.2, 4.3, 0.26, blue, glass)
-  for (const u of [-2.18, -1.1, 0]) b(u, 6.9, 6.69, 0.09, 4.46, 0.17, ink)
-  for (const y of [5.25, 8.24]) b(-1.1, y, 6.69, 2.2, 0.16, 0.17, ink)
-  for (let i = 0; i < 7; i++) {
-    const [x, z] = bay(-4 - i * 1.6, 7.7)
-    bush(x, z, 2.3 + rand())
-    if (i % 3 === 0) palm(x, z, 6 + i * 0.35)
   }
   b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
   b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
@@ -936,29 +957,15 @@ function dropoff() {
 
   for (let s of [6.5, 21, 25.6]) b(s, 3.1, 4.79, 0.34, 6.2, 0.52, stone)
   layer = 1
-  b(16.95, 8.69, 0, 32, 0.47, 10.45, wood)
-  for (let k = 0; k < 18; k++) b(1 + k * 2, 8.41, 0, 0.078, 0.13, 10, stone)
+  b(18.15, 8.69, 0, 29.5, 0.47, 10.45, wood)
+  for (let k = 2; k < 18; k++) b(1 + k * 2, 8.41, 0, 0.078, 0.13, 10, stone)
   for (let j = 0; j < 6; j++) b(27.69, 4.61 + 0.144 * j, 0, 0.12, 0.1, 10.3, wood)
   b(29.55, 4.94, 0, 3.5, 0.86, 10.3, wood)
   b(29.55, 5.48, 0, 3.56, 0.17, 10.34, ink)
   b(27.8, 6.05, 0, 0.1, 1.15, 10.1, blue, glass)
   for (let i = -4; i <= 4; i++) b(27.72, 6.03, i, 0.1, 1.28, 0.056, ink)
   b(27.75, 6.64, 0, 0.11, 0.08, 10.16, ink)
-  // The Porte-cochere is part of the hotel podium. Its back side
-  // continues to the hotel rather than ending in an isolated screen.
-  // The G drive is a covered opening in a single podium. Keep all
-  // upper floors in one concave solid, including the retail frontage.
-  // Short open ends at the far side are joined by inferred returns.
-  // Saved outline 65, north up. Stop the inferred shore edge at
-  // (413,431.4). The return to (380.72,392.89) belongs to the roof.
-  const coastCorner = [-103.248, 67.203]
-  const coastEnd = [-141.63, 128.05]
-  const canopyEdge = [
-    [-78.976, 67.783],
-    [-110.747, 49.785],
-    [-116.165, 60.426],
-    coastCorner,
-  ]
+  // One shared footprint, including the seaward return above the drive.
   const rear = [
     coastEnd,
     [-125.35, 140.18],
@@ -976,12 +983,9 @@ function dropoff() {
     [-41.35, 10.88],
     [-49, 24],
   ]
-  // One uninterrupted roof plate over the G-level vehicle opening.
-  // The enclosed storey sits behind the overhanging canopy.
-  const podium = [...wingEdge, ...canopyEdge, ...rear]
+  const podium = [...wingEdge, ...frontage, ...rear]
   slab(podium, 8.94, 0.45, stone)
-  const upper = [...wingEdge, [-77, 64], bay(1, 5.5), coastCorner, ...rear]
-  slab(upper, 9.39, 6.11, white)
+  slab(podium, 9.39, 6.11, white)
   // Outside faces follow the same corner stations as the floor above.
   for (const [a, b] of [
     [
@@ -1007,18 +1011,17 @@ function dropoff() {
       b = podium[(i + 1) % podium.length]
     beam(...a, ...b, 9.39, 0.19, 0.18, wood)
   }
-  slab([bay(-2.45, 7), bay(63, 7), [-37, 104], [-36, 166], [-110, 121], [-125, 140], coastEnd], 0, 8.88, white)
+  slab([bay(0, 7), bay(63, 7), [-37, 104], ...rear.slice(0, 4).reverse(), coastCorner], 0, 8.88, white)
   slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
   // The leading edge is above the turning lane, not a wall at grade.
-  const nose = [...canopyEdge, bay(1, 5.15)]
+  const nose = [frontAt(rightJamb), frontAt(leftJamb), bay(leftJamb, 5), bay(rightJamb, 5.15)]
   slab(nose, 8.42, 0.5, wood)
   for (let i = 1; i < nose.length; i++) {
     beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
   }
-  for (let j = 0; j < 13; j++) b(-16.92 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
-  b(-17.4, 4.2, -4.55, 0.67, 8.4, 0.67, stone)
-  b(3.4, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
+  for (let j = 0; j < 9; j++) b(-8.52 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
   layer = 0
+  for (const s of [leftJamb, rightJamb]) b(s, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
   const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
   park(1, 11.4, 3.05, 0x255055)
   park(0, 16.9, 1.62, 0xb8c4cd)
