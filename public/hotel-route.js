@@ -221,7 +221,7 @@ export const bendNodes = [[103,85.874],[104.65,81.058],[103,71.426]]
 // C3. First corner and the two clear runs on either side of the cut.
 export const screens={
   corner:101.52, firstPier:95.82, secondPier:90.684, end:bendNodes[0][1],
-  returns:[gardenEdge-.14,93.52,95.31], lane:[91.54,gardenEdge,88.28,91.51],
+  lane:[91.54,gardenEdge,88.28,91.51],
 }
 export function bendX(z){
   const [a,b,c]=bendNodes
@@ -1328,7 +1328,7 @@ export const screenViews=[
   ['slats-handrail', '손잡이와 환기창', 90.97, 96.94, -1.537, -0.149],
   ['slats-strips', '바닥 띠', 92.67, 96.98, -1.416, -0.137],
   ['slats-drive', '기둥 옆 차도', 94.52, 96.72, -0.897, -0.134],
-  ['slats-blocks', '투공 벽', 97.21, 96.54, -0.82, -0.075],
+  ['slats-blocks', '창살 밖 차도', 97.21, 96.38, .16, -.2],
   ['slats-elbow', '모퉁이', 103.17, 95.74, 0.847, -0.035],
   ['slats-trees', '정원 정면', 102.67, 92.82, 0.705, -0.03],
   ['slats-pier', '두 번째 기둥', 102.66, 92.44, 0.454, -0.015],
@@ -1362,7 +1362,7 @@ function screenAim(x,z,end){
 }
 const walkToDoor = [[80,119.87],[80,115.5],[80,112.56],[80.09,110.73],drivePoint(81.11,97)]
 export const crossWalk = [walkToDoor.at(-1),drivePoint(83.32,97),drivePoint(85.64,96.38),
-  [80,100.74],[80,97],[90.2,97],[95.75,97],[101.52,97],[103,96.8],[103,93.94],[103,87.1]]
+  [80,100.74],[80,97],[90.2,97],[95.75,96.38],[101.52,96.38],[103,96.61],[103,93.94],[103,87.1]]
 // 10:45–52. Track the edge of the rug, then arc past the planters.
 // The reverse checks the same opening from beside the art recess.
 const loungePass = [
@@ -2294,10 +2294,16 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   if (level === 2 && dz > 0 && between(z, 126.4, 132.3)) return [71, 130.24, -0.05]
   if(level===1 && between(z,95.9,98.1) && dx>0 && x>=80.08){
     if(x<89.45)return [x+5,97,-.09]
-    if(x>98.26)return [103.2-3.47*ratio(x,98.26,101.94),97-4*ratio(x,98.26,101.8),-.067]
-    return [x+4,97-3.5*Math.sin(Math.PI*ratio(x,92,99)),-.055]
+    // Follow the garden through the corner post before looking north.
+    const glance=ratio(x,92,97.35)
+    if(x<97.35)return [x+4-4.92*glance,97-4*glance,-.055-.155*glance]
+    const turn=ratio(x,97.35,101.94)
+    return [96.43+3.42*turn,93,-.21]
   }
-  if(level===1 && x>=102 && dz<0 && between(z,86.7,96.8))return [103-.95*ratio(z,87,92),z-4,-.071]
+  if(level===1 && x>=102 && dz<0 && between(z,86.7,96.8)){
+    const glance=ratio(z,94.12,95.95)
+    return [103-.95*ratio(z,87,92)-2.79*glance,z-4,-.071-.139*glance]
+  }
   if(level===1 && x>=102 && dz && between(z,70,86.7)){
     const ahead=dz<0?3.8:2.72
     const target=z+Math.sign(dz)*ahead

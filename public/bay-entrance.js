@@ -1,4 +1,4 @@
-import { toWorld } from './site-grid.js'
+import { toWorld, survey, stairSeam } from './site-grid.js'
 import * as T from './three.module.min.js'
 import {southLink as g, landing, baySwing, mall, checkin} from './hotel-route.js'
 
@@ -9,12 +9,28 @@ const white=0xf4efe5, ink=0x221e1e, walnut=0x46281e, chrome=0xc6bdb2
 // The metal cap and safety glass stop at the last masonry pier.
 function endScreens({box,wood,metal,railPane,second:y}){
   function bay(start,end,front){
-    const lo=start+.16,L=end-start-.32,n=front?7:6
+    // The survey compresses the shop end of this opening. Use built
+    // metres and one straight plane between the two masonry jambs.
+    const [x0,a]=survey(g.end,start),[x1,b]=survey(g.end,end)
+    const [,f]=survey(g.end,stairSeam)
+    const lo=start+.16,L=(front?b-a:end-start)-.32,n=front?5:6
     function bar(t,h,d,w,H,D,color,finish){
-      if(front)box(g.end+d,y+h,lo+t,D,H,w,color,finish)
-      else box(lo+t,y+h,g.glazing-d,w,H,D,color,finish)
+      if(!front)return box(lo+t,y+h,g.glazing-d,w,H,D,color,finish)
+      const centre=(x1+x0)/2+d
+      const l=a+.16+t-w/2,r=l+w
+      // Invert each linear segment separately so a slat never bends
+      // at the edge of the stair plateau.
+      if(l<f){
+        const scale=(stairSeam-start)/(f-a), slope=(x1-x0)/(f-a)
+        const len=Math.min(r,f)-l,mid=l+len/2-a
+        box(g.end+centre-x0-mid*slope,y+h,start+mid*scale,D,H,len*scale,color,finish,0,0,0,[-len*slope,0])
+      }
+      if(r>f){
+        const len=r-Math.max(l,f)
+        box(g.end+centre-x1,y+h,end+r-b-len/2,D,H,len,color,finish)
+      }
     }
-    bar(L/2,.061,0,L,.122,.26,0x928674)
+    bar(L/2,.061,0,L,.122,front?.36:.26,0x928674)
     for(let j=0;j<=n;j++)bar(L*j/n,1.5,0,.05,2.81,.079,walnut,wood)
     for(const [i,h] of [.325,.633,1.013,1.378,1.823,2.244,2.547,2.705,2.855].entries()){
       const gap=i>5?0:.08

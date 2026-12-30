@@ -161,11 +161,11 @@ export function buildCrossing(halls){
     box(door+.18,3.245+j*.51,83.1+i*.99,.036,.504,.984,
       [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
   }
-  // Dark glazing fills the waiting bay beside the recessed doors.
-  wall(door+.016,93.21,.32,4.37,0x24343e,0,3,metal)
-  for (const z of [91.13,92.54,93.95,95.36])
-    box(door+.19,1.5,z,.079,3,.065,bronze,metal)
-  box(door+.19,2.46,93.21,.08,.072,4.37,bronze,metal)
+  // Solid stone on both sides of the recessed G doors.
+  wall(door+.016,93.21,.32,4.37,drive,0,3,stone)
+  for(let j=0;j<6;j++)for(let i=0;i<5;i++)
+    box(door+.18,.25+j*.5,91.462+i*.874,.036,.495,.869,
+      [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
   wall(door+.016,84.27,.32,3.38,drive,0,3,stone)
   box(door+.027,3.12,88.48,.476,.159,4.86,bronze,metal)
   for(const z of [86.11,90.85]){
@@ -350,13 +350,8 @@ export function buildCrossing(halls){
   }
   screenedWalk(halls)
   box(103,roof+.11,(nearEdge+screens.end-.035)/2,3.06,.22,nearEdge-screens.end-.035,oak,wood)
-  // The square openings only flank the last bay before the turn.
-  // Beyond them the two views share a drive, a lawn and a row of trees.
-  const [X,A,B]=screens.returns
-  const clay=0xb68c77
-  for(let j=0;j<19;j++)box(X,1.08+j*.358,(A+B)/2,.267,.068,B-A,clay,stone)
-  for(let j=0;j<=5;j++)box(X,4.295,A+(B-A)*j/5,.272,6.51,.067,clay,stone)
-  wall(X,(A+B)/2,.271,B-A,0xc49a7c,0,1.06,stone)
+  // Both legs overlook the same lawn. The grille beyond the first
+  // opening is the perpendicular walk itself, not a second partition.
   const [x0,x1,z0,z1]=screens.lane
   box(95.73,-.165,86.09,11.69,.319,18.8,0x85a658)
   box((x0+x1)/2,-.038,(z0+z1)/2,x1-x0,.113,z1-z0,0x989790,stone)
@@ -365,8 +360,8 @@ export function buildCrossing(halls){
   box(98.29,-.032,82.47,2.87,.098,11.62,0x919294,stone)
   for(const x of [96.86,99.72])box(x,.041,82.47,.104,.112,11.62,0xcabfa9,stone)
   box(93.73,.004,84.15,6.25,.032,.87,0xbfb399,stone)
-  for(const [i,[x,z,h]] of [[91.6,86.67,4.8],[94.64,85.36,4.17],[95.84,86.46,3.7],
-    [92.84,92.85,3.24],[93.53,93.53,2.46],[100.17,83.42,4.78],[94.21,80.41,5.43]].entries()){
+  for(const [i,[x,z,h]] of [[91.6,86.67,3.72],[94.64,85.36,3.21],[95.84,86.46,2.9],
+    [92.84,92.85,2.34],[93.53,93.53,1.7],[100.17,83.42,3.33],[94.21,80.41,3.56]].entries()){
     rod(x,h*.5,z,.093,h,0x755a38,wood)
     for(let j=1;j<8;j++)rod(x,h*j/8,z,.101,.023,0xa78a61,wood)
     crown(x,h,z,1.49+.29*sin(i*1.84),i*1.6)

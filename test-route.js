@@ -1057,6 +1057,11 @@ try {
       const d=distance(a,b)
       if(isFinite(d))throw Error('G drive blocked '+[...a,...b,d])
     }
+    // Look above each parapet from the bridge, then below its cap.
+    for(const [x,z,dx,dz] of [[59.88,98,.55,0],[63.45,109,0,.5],[64.75,109,0,.5]]){
+      const blocked=h=>isFinite(distance(new T.Vector3(x+dx,h,z-dz),new T.Vector3(x-dx,h,z+dz)))
+      if(blocked(floor+1.45)||!blocked(x===64.75?8.44:6.9))throw Error('Apron parapet '+[x,z])
+    }
     console.log('Upper bridge, vehicle roof and shared G arrival doors passed')
     // 11:22. Rays between slats must reach the garden. Raise them 63 mm
     // into a horizontal rail, then lower them into the solid sill.
@@ -1113,6 +1118,12 @@ try {
     for(const z of [11.35,12.65,14.08]){
       if(walkBlocked(liftEye(99.6,z),liftEye(94.4,z)))throw Error('South aisle obstructed '+z)
     }
+    // The front shoe crosses the survey seam but stays on one plane.
+    const shoeFace=[9.95,11.6,12.4,14.39].map(z=>{
+      cast(ray,new T.Vector3(94,floor+.08,z),new T.Vector3(92,floor+.08,z))
+      return ray.intersectObjects(solids,false)[0]?.point.x
+    })
+    if(!(Math.max(...shoeFace)-Math.min(...shoeFace)<.005))throw Error('Kink at end grille '+shoeFace)
     const westGap=z=>distance(liftEye(91.39,z),liftEye(89.73,z))
     if(![9.27,9.81,10.51,11.24,11.72,12.34].every(z=>!isFinite(westGap(z))))throw Error('Wall behind end grille')
     const eastHit=distance(liftEye(94.89,7.24),liftEye(97.9,7.24))

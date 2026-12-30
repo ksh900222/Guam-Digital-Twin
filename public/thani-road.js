@@ -120,11 +120,14 @@ export function thaniRoad(scene, u, kit) {
   sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm: kit.palm, bush, broad })
   // The two portals share the same ground-level court. The upper driveway
   // branches off before this point. Lettering is simulator wayfinding.
-  for (const z of [89.5,93.5,97.5]) {
-    block(100.23,3.89,z,.34,.061,.34,bronze)
-    block(100.23,3.854,z,.26,.018,.26,0xffe6bc,0,lamp)
+  // Return the timber soffit under the L-shaped walk. The garden
+  // side of the drive remains visible through both upper screens.
+  for (const [x,z] of [[101.85,89.5],[101.85,93.5],[100.23,97.5]]) {
+    block(x,3.89,z,.34,.061,.34,bronze)
+    block(x,3.854,z,.26,.018,.26,0xffe6bc,0,lamp)
   }
-  block(100.23,3.98,93.5,4.2,.16,13.96,0x896647)
+  block(101.71,3.98,91.01,1.24,.16,8.98,0x896647)
+  block(100.23,3.98,97.99,4.2,.16,4.98,0x896647)
   for(const x of [93,96]) {
     block(x,4.005,104.88,3,.083,8.24,0x825335)
     for(const z of [102.4,107.4]) post(x,3.954,z,.091,.037,0xffdead,pole,lamp)
@@ -937,15 +940,18 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
     block(x,.061,(z+53.62)/2,1,.13,53.62-z,0x73634c)
     if(j>3)broad(x,.18,z+.83,1.24,j)
   }
-  // The white lift core rises behind the animals. The gallery turns
-  // above the second fork; its shadow leaves two distinct openings.
-  block(94.37,15.1,75,11.5,30.4,7.8,0xf4f0e8)
+  // Keep the service face beside the drive at the elephant island.
+  // Only the narrow core rises above the garden, on the gallery side.
+  // Its depth is inferred from the screened walk at 11:21–22.
+  block(94.37,.59,72.14,11.5,1.38,2.08,0x776f61)
+  block(99.86,15.1,73.14,2.59,30.4,4.08,0xf4f0e8)
   for(let j=0;j<9;j++){
     const y=5.6+j*2.87
-    block(94.37,y-1.2,71.06,11.5,.041,.11,0xc2b9af)
-    block(98.63,y,71.01,2.32,1.92,.22,0x574e44)
-    for(let k=0;k<4;k++)block(98.63,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
-    if(j<2)for(const x of [89.84,92.14,94.44])block(x,y,71.01,.87,.74,.14,0x5b6266)
+    block(99.86,y-1.2,71.06,2.59,.041,.11,0xc2b9af)
+    block(99.86,y,71.01,2.32,1.92,.22,0x574e44)
+    for(let k=0;k<4;k++)block(99.86,y-.83+k*.51,70.82,2.44,.108,.43,ivory)
+    block(99.86,y,75.2,2.48,2.42,.06,0x786659)
+    for(let k=0;k<5;k++)block(99.86,y-.99+k*.49,75.32,2.62,.12,.23,ivory)
   }
   block(109.44,3.875,61,18.34,.2,13.87,0x836f5a)
   block(112.1,6.17,61,13.2,4.04,13.83,0xf4ebd8)

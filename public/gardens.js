@@ -2889,15 +2889,15 @@ export async function gardens(scene, u, kit) {
   for (const [x, z, h] of [
     [86.36,12,9], [80.3,25.8,6], [69.6,50.5,7], [87.1,47.2,6.2],
     [90.19,66.57,7], [98.65,65.45,8.2], [99.75,69.85,9.4],
-    [100.34,84,7.2], [92.78,93.17,8],
+    [100.34,84,5.1], [92.78,93.17,4.75],
   ]) {
     palm(x, z, h, 0.64, true, 2.34, true)
   }
   // Viewed first along, then across the lane through the timber screens.
   // Keep the outside planting independent of the pool's random stream.
-  for(const [x,z,h,r] of [[91.86,85.72,6.26,1.73],[94.66,82.42,7.58,2.21],
-    [97.44,79.2,6.5,1.83],[91.6,93.23,5.39,1.3],[93.59,86.88,5.76,1.24],
-    [91.02,90.19,7.08,2.01],[93.22,80.46,7.37,1.9]]){
+  for(const [x,z,h,r] of [[91.86,85.72,3.88,1.73],[94.66,82.42,4.1,1.62],
+    [95.66,79.2,4.2,1.44],[91.6,93.23,3.12,1.3],[93.59,86.88,2.62,1.1],
+    [90.18,88.19,3.84,1.62],[92.22,80.46,4.14,1.56]]){
     const tree=kit.trees.wood(), root=new V(x,D+.05,z)
     const joint=root.clone().add(new V(.096,h*.53,.14))
     tree.limb([root,root.clone().lerp(joint,.6).add(new V(.18,0,-.08)),joint],.17,.11,.63)

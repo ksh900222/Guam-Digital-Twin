@@ -46,24 +46,23 @@ export function arrivalHall({
     box(x,.785,106.99,.158,.084,.158,0xffda9b,glow)
     u.roomLights.add(x,.83,106.99,.78)
   }
-  // The end of the canopy faces a stone return with a recessed
-  // vertical light. Keep the glazed doors further along the pickup bay.
-  wall(61,109,6,.34,0x807e74,0,H,stone)
-  for(const [x,w] of [[61,6],[66.55,2.1]]){
-    for(let j=0;j<12;j++){
+  // Keep the side door below its lintel. The apron has daylight
+  // between supports above the low stone return (11:10–11).
+  for(const [x,w,h] of [[61,6,3.31],[66.55,2.1,4.48]]){
+    wall(x,109,w,.34,0x807e74,0,h,stone)
+    box(x,h,109,w,.085,.39,0xd2cfc3,stone)
+    for(let j=0;j<Math.floor(h/.64);j++){
       box(x,.64*j+.32,108.817,w,.012,.022,0x4d4841,metal)
       for(let k=1;k<w-1;k+=1.3)
         box(x-w/2+k+.5*(j%2),.64*j+.64,108.817,.012,.63,.022,0x4d4841,metal)
     }
   }
-  wall(66.55,109,2.1,.34,0x807e74,0,H,stone)
-  wall(64.75,109,1.5,.34,0x807e74,3.85,H-3.85,stone)
-  for (let i = 4; i <= 10; i++) {
-    if(i===6)continue
+  wall(64.75,109,1.5,.34,0x807e74,3.85,.63,stone)
+  for(const x of [61.14,64,65.5])wall(x,109,.24,.35,cream,0,7.47)
+  for (let i = 7; i <= 10; i++) {
     const x = 58 + 1.5 * i
     wall(x, 109, 0.12, 0.25, bronze, i === 9 ? 2.8 : 0, i === 9 ? H - 2.8 : H, metal)
     if (i === 10) break
-    if (i === 5) continue
     const start = i === 8 || i === 9 ? 2.81 : 0
     wall(x + 0.75, 109, 1.385, 0.019, 0x88949c, start, H - start, pane)
     wall(x + 0.75, 108.973, 1.385, 0.014, 0x292729, start, H - start, dark)

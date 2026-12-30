@@ -10,7 +10,8 @@ export const deltaX = 8.6, deltaZ = -58.8
 // and both nosings move as one unit. Only the approach and the repeated
 // gallery bays take up the difference in length. Ease back to the
 // original datum before the G landing and pool pickup.
-const start=-15.55, foot=11.9, head=21.4, verge=84
+export const stairSeam=11.9
+const start=-15.55, foot=stairSeam, head=21.4, verge=84
 export const surveyEnd=95
 // The shop windows, kiosk and both ends of the North escalator are one
 // rigid footprint. Keep transitions beyond its doors, not across the shops.

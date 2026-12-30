@@ -99,8 +99,12 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
   }
   slab(plan,deck,.012,0xdfcdb4,[slot],tile)
   slab(plan,deck+3.1,.14,0x885637,[],oak)
-  for (let i=1;i<edge.length;i++) {
-    const [x,z]=edge[i-1], [X,Z]=edge[i]
+  // The outer slab projects beyond the screen. Turn the slats at
+  // the stair and align the last run with the gallery across the join.
+  const side = -3.94+survey(99.6,southLink.glazing)[1]-survey(99.6,southLink.wall)[1]
+  const screen = [point(side,-8.8),point(side,-2.04),...edge.slice(1)]
+  for (let i=1;i<screen.length;i++) {
+    const [x,z]=screen[i-1], [X,Z]=screen[i]
     const L=Math.hypot(X-x,Z-z), n=Math.ceil(L/.84)
     const frame=(t,off)=>[x+(X-x)*t+(Z-z)*off/L,z+(Z-z)*t-(X-x)*off/L]
     const run=(h,H,w,c,m,off=0)=>beam(...frame(0,off),...frame(1,off),deck+h,H,w,c,m)
@@ -110,10 +114,10 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
       run(h,h<2.4?.103:.067,.095,bronze,oak,.015)
     for(let j=0;j<n;j++){
       const [u,v]=frame(j/n,.075)
-      const pillar=j%5===0 && i!==2
+      const pillar=j%5===0 && i!==3
       box(u,deck+1.55,v,pillar?.28:.06,3.1,pillar?.28:.06,pillar?cream:bronze,Math.atan2(z-Z,X-x),pillar?plaster:oak)
     }
-    if(i!==2)run(.97,.059,.064,0xc5bdb1,steel,.21)
+    if(i!==2 && i!==3)run(.97,.059,.064,0xc5bdb1,steel,.21)
   }
   const wall=[[-3.94,-9.2],[-3.94,2.81],[-2.28,4.43],[7.38,4.43],[8.02,8.44],[18.34,13.68],[16.61,15.24]]
   for(let i=1;i<wall.length;i++){
@@ -146,8 +150,6 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
   // This joint is in the open gallery, before the only door at the far end.
   block(-1.98,-4.34,3.01,4.06,.17,.18,cream,plaster)
   for(let j=0;j<4;j++)block(-1.7,-1.05-j*2.23,.017,4.01,.008,.09,0x75563d)
-  // Keep the guard on the lattice side and leave the picture wall clear.
-  for(const h of [.15,.97])block(-.04,-3.2,h,.06,.055,5.96,0xbcb7a9,steel)
   function palm(s,d,h){
     const [x,z]=point(s,d)
     put(tube,x,deck+.35,z,.235,.7,.235,0x48332c)

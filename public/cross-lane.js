@@ -99,11 +99,10 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   // The outer gate is screened by the planting on the far side of the bend.
   for(let j=0;j<10;j++)clump(57.57,D+.06,88.8+.51*j,.86,1.12+.24*cos(2*j))
   frame(0,D,0)
-  // Shaded glazed recess on the right, with a curb clear of the gate.
-  block(59.88,3.71,97.24,.36,7.47,6.82,0xad9d88,0,grit)
-  block(60.076,1.69,97.08,.035,3.3,3.11,0x263942)
-  for(const z of [95.52,96.56,97.6,98.64])block(60.112,1.69,z,.094,3.34,.081,bronze)
-  block(60.11,2.73,97.08,.1,.078,3.16,bronze)
+  // The low return under the canopy continues to the grey parapet.
+  // Above it the lobby bridge looks out to the trees (11:06).
+  block(59.88,1.49,97.24,.36,3.03,6.82,0x989b96,0,grit)
+  block(59.88,3,97.24,.41,.085,6.84,0xc9c9bd,0,grit)
   world()
   for (const [x, z, h] of [
     [60.11, 80.76, 6.86],
