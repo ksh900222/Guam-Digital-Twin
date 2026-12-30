@@ -283,5 +283,5 @@ export function treeKit(put, clock, bark) {
     }
     finish()
   }
-  return { wood, shadeTree, beachTree, clump, floweringCanopy }
+  return { wood, shadeTree, beachTree, clump, floweringCanopy, crown, material }
 }

@@ -747,5 +747,5 @@ export async function shore(scene) {
     renderer.setRenderTarget(null)
     surfaces.forEach((m) => (m.visible = true))
   }
-  return { u, bake }
+  return { u, bake, dome }
 }

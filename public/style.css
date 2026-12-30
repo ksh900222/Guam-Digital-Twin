@@ -589,3 +589,33 @@ a {
   #areaTabs button{height:26px}
   #findPlace{padding:5px 10px}
 }
+
+#arrivalBar:not([hidden]) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 100px;
+  width: min(520px, 94vw);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 7px 3px 17px;
+  border-radius: 28px;
+  background: #07212cdb;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+#driveTime {
+  min-width: 48px;
+  max-width: none;
+  height: 32px;
+  flex: 1;
+}
+#driveStamp { width: 110px; white-space: nowrap; }
+#driveSkip { color: #acffea; padding: 0 9px; font-size: inherit; }
+#hud:has(section:not([hidden])) #arrivalBar { display: none; }
+@media (max-width: 540px) {
+  #arrivalBar:not([hidden]) { bottom: 86px; font-size: 12px; gap: 4px; }
+  #driveStamp { width: 96px; }
+}

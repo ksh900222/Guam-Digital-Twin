@@ -261,6 +261,9 @@ const pickupWalk = [
   [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.35],[69.24,103.84],
   [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
+// Step off the new drive into the existing pedestrian route. Reuse the
+// actual waypoints (including the G landing used by the gaze controller).
+export const fromDropoff = pickupWalk.slice(pickupWalk.findIndex(([x]) => x === 69.24)).concat(back.slice(outward.length - 1))
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),

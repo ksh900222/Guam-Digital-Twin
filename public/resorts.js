@@ -1068,8 +1068,9 @@ async function vegetation(name) {
         a,
         material,
       )
-  return (x, y, z, s, angle) =>
+  const plant = (x, y, z, s, angle) =>
     put(pick(geometries), x, y, z, s, s, s, pick([0xd6dec2, 0xe4e0c6, 0xbdcda8, 0xd8e0ce]), angle, material)
+  return Object.assign(plant, { geometries, material })
 }
 export async function resorts(scene, u) {
   ;[bark.map, bark.normalMap] = await Promise.all(
@@ -1334,5 +1335,6 @@ export async function resorts(scene, u) {
   const result = route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
   // The street is the final static batch. Release the high-water mark.
   if (!used) pages.length = 0
+  result.driveAssets = { bark, leaf, blades, crown: trees.crown, foliage: trees.material, shrub: bush, parked: car.parked }
   return result
 }

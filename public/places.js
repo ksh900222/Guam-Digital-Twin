@@ -69,7 +69,7 @@ function category(i, key) {
   return ['thani', i <= 88 ? '주요 지점' : i <= 129 ? '홀과 계단' : '로비와 라운지']
 }
 export function locations(menu, views, start) {
-  const featured = [0, 41, 71, 82, 86, 92, 78, 89, 'hyatt-lobby', 'hyatt-pool', 'r14-jp', 'r14-hyatt']
+  const featured = [0, -1, 41, 71, 82, 86, 92, 78, 89, 'hyatt-lobby', 'hyatt-pool', 'r14-jp', 'r14-hyatt']
   const tabs = document.createElement('div'),
     list = document.createElement('div')
   const search = document.createElement('input'),
@@ -124,6 +124,14 @@ export function locations(menu, views, start) {
       }
     })
     .sort((a, b) => a.i - b.i)
+  // This guided journey has no single static viewpoint. Keep the numeric
+  // presets and their existing deep links stable.
+  const arrival = document.createElement('button')
+  arrival.id = 'arrivalTour'
+  const title = '두짓타니 · 14번 도로에서 G층까지'
+  arrival.textContent = title
+  items.unshift({ b: arrival, i: -1, key: 'thani-arrival', group: 'road', sub: '두짓타니 진입로',
+    title, alias: '14번 도로 → G층', match: title.toLowerCase() + ' 진입로 승하차장 주행 실내 산책 thani-arrival' })
   const sections = {}
   for (const [name, id] of groups.slice(1, -1)) {
     const section = document.createElement('div')

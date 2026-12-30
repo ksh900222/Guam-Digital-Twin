@@ -107,10 +107,11 @@ export async function traffic(u, put) {
     return { geo, mat, size }
   })
   u.moveTraffic = movingFleet(u, fleet, shadow, shade)
-  return (kind, x, y, z, yaw, color, tilt = 0) => {
+  // A second site can share the decoded fleet while keeping its own instance transforms.
+  const parked = (emit) => (kind, x, y, z, yaw, color, tilt = 0) => {
     const { geo, mat, size } = fleet[kind]
-    put(shadow, x, y + 0.014, z, 3.06, 1, 6.06, 0xffffff, yaw, shade, tilt)
-    put(
+    emit(shadow, x, y + 0.014, z, 3.06, 1, 6.06, 0xffffff, yaw, shade, tilt)
+    emit(
       geo,
       x,
       y,
@@ -124,6 +125,7 @@ export async function traffic(u, put) {
       tilt,
     )
   }
+  return Object.assign(parked(put), { parked })
 }
 
 // Keep moving instances out of the static shadow atlas and district index.

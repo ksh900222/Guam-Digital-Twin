@@ -150,14 +150,14 @@ export function optics(renderer, scene, camera, u) {
    #include <colorspace_fragment>
    gl_FragColor.rgb+=(random(gl_FragCoord.xy)-.5)*.012;
  }`)
-  return () => {
+  return (world = scene) => {
     const { width: w, height: h } = renderer.domElement
     target.setSize(w, h)
     ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
     uniforms.texel.value.set(1 / w, 1 / h)
     uniforms.lens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5])
     renderer.setRenderTarget(target)
-    renderer.render(scene, camera)
+    renderer.render(world, camera)
     renderer.setRenderTarget(ao)
     renderer.render(shadow, passCamera)
     bloom.setSize(Math.ceil(w / 4), Math.ceil(h / 4))

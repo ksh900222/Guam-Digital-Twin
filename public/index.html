@@ -87,6 +87,11 @@
         ><span><kbd>Shift</kbd> 빠르게</span>
       </div>
       <button id="passage" hidden aria-live="polite"></button>
+      <div id="arrivalBar" hidden>
+        <output id="driveStamp" for="driveTime"></output>
+        <input id="driveTime" type="range" aria-label="진입로 주행 위치 (초)" min="0" max="40" step=".05" value="0" />
+        <button id="driveSkip">G층 바로 가기 →</button>
+      </div>
       <footer>
         <section id="places" hidden>
           <div>

@@ -5,7 +5,7 @@ import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
-import { inPickup, approachArea, approachViews, rampHeight, vehicleView, sharedView, inSharedCourt } from './approach-plan.js'
+import { inPickup, approachArea, approachViews, rampHeight, vehicleView, sharedView, fromDropoff, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -87,7 +87,7 @@ sun.shadow.bias = -0.000024
 sun.shadow.normalBias = 0.017
 scene.add(sun, sun.target, hemi)
 scene.fog = new T.FogExp2(0xc3ddee, 0.00042)
-const { u, bake } = await shore(scene)
+const { u, bake, dome } = await shore(scene)
 const gl = renderer.getContext()
 // Half-float color attachments do not require multisampling. Match the
 // color and depth sample counts, allowing a single-sample HDR framebuffer.
@@ -603,7 +603,9 @@ function driveYaw() {
   return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-streetLook-taxiLook-bendLook+exitLook
 }
 let driving = false
+let drive, driveLoad, riding = false, driveTime = 0, preparingDrive = false
 function walk(a) {
+  if (riding) return setMotion(a ? 1 : 0)
   if (a) aerial(false)
   driving = !!a && preset===driveStart
   guide = !!a
@@ -650,8 +652,11 @@ function walk(a) {
     route = swims[preset]?.slice(1) ?? tours[preset]?.slice(1) ?? choices[preset] ?? route
     leaveView()
   }
+  setMotion(a)
+}
+function setMotion(a) {
   auto = a
-  $('auto').lastElementChild.textContent = a ? '산책 정지' : '자동 산책'
+  $('auto').lastElementChild.textContent = riding ? (a ? '주행 정지' : '주행 시작') : (a ? '산책 정지' : '자동 산책')
   $('play').setAttribute('d', a ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 5 19 12 7 19Z')
 }
 // Free movement is an explicit exploration aid. It changes no geometry
@@ -669,6 +674,7 @@ function updatePassage() {
   if (passage.textContent !== label) passage.textContent = label
 }
 function toggleFree(enabled) {
+  if (riding) return
   walk(0)
   quiet()
   free.checked = enabled
@@ -688,7 +694,67 @@ function toggleFree(enabled) {
 }
 free.onchange = () => toggleFree(free.checked)
 passage.onclick = () => toggleFree(!free.checked)
+function rideMode(active) {
+  riding = active
+  $('arrivalBar').hidden = !active
+  $('aerial').disabled = free.disabled = active
+  if (active) {
+    document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
+    $('arrivalTour').setAttribute('aria-current', 'location')
+  } else {
+    $('arrivalTour').removeAttribute('aria-current')
+    drive.leave()
+  }
+}
+async function startArrival(seconds = 0, play = true) {
+  quiet()
+  preparingDrive = true
+  free.checked = false
+  teleport(driveStart)
+  $('loading').hidden = false
+  driveLoad ??= import('./drive-arrival.js').then(({ arrival }) =>
+    arrival({ renderer, scene, grounds, camera, sun, hemi, dome, stream, u, sky, draw }))
+  try {
+    drive = await driveLoad
+  } finally {
+    preparingDrive = false
+  }
+  driveTime = clamp(seconds, 0, 40)
+  preset = -1
+  specialFov = 0
+  $('fov').value = normalFov
+  rideMode(true)
+  walk(+play)
+}
+$('arrivalTour').onclick = () => startArrival()
+$('driveTime').oninput = e => {
+  driveTime = +e.target.value
+  walk(0)
+}
+$('driveSkip').onclick = () => {
+  driveTime = 40
+  walk(1)
+}
+function runArrival(dt, elapsed) {
+  if (auto) driveTime = Math.min(40, driveTime + dt)
+  drive.render(driveTime, elapsed, +$('fov').value)
+  const stage = driveTime < 8 ? '14번 도로' : driveTime < 20 ? '연결교' : driveTime < 30 ? '진입 정원' : '승하차장'
+  $('driveStamp').textContent = stage + ' · ' + driveTime.toFixed(1) + '초'
+  $('driveTime').value = driveTime
+  if (driveTime < 40 || !auto) return
+  rideMode(false)
+  x = safeX = camera.position.x
+  z = safeZ = camera.position.z
+  floorY = drive.floor
+  eyeHeight = camera.position.y - floorY
+  yaw = camera.rotation.y
+  pitch = camera.rotation.x
+  route = fromDropoff.slice()
+  guide = true
+  setMotion(1)
+}
 function teleport(i) {
+  if (riding) rideMode(false)
   belowArch = false
   aerial(false)
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
@@ -967,7 +1033,8 @@ if (safe) {
   $('quality').selectedOptions[0].textContent = '안전 모드'
 }
 const startPlace = query.get('place')
-teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
+if (startPlace === 'thani-arrival') await startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
+else teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
 if (initialFov >= 5 && initialFov <= 85) {
   $('fov').value = initialFov
@@ -1038,7 +1105,7 @@ if (lite) {
   $('phoneMode').onclick = () => {
     const id = Number(document.querySelector('[data-place][aria-current]')?.dataset.place)
     const place = Object.keys(landmarks).find(key => landmarks[key] === id)
-    switchPhoneMode(place, paceFactor)
+    switchPhoneMode(riding ? 'thani-arrival' : place, paceFactor)
   }
 }
 window.onkeydown = (e) => {
@@ -1085,6 +1152,7 @@ if (matchMedia('(pointer: coarse)').matches)
 
 canvas.onpointerdown = (e) => {
   quiet()
+  if (riding) return
   canvas.setPointerCapture(e.pointerId)
   if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.39 && !stick) {
     walk(0)
@@ -1129,12 +1197,15 @@ let travelled = 0,
 let then = performance.now()
 // Export read-only diagnostics for local integration tests.
 export function state() {
+  const p = camera.position
+  const shift = riding ? localOffset(p.x, p.z) : 0
   return {
-    x,
-    z,
-    site: survey(x,z),
-    yaw,
-    pitch,
+    x: riding ? p.x - shift * deltaX : x,
+    z: riding ? p.z - shift * deltaZ : z,
+    site: riding ? [camera.position.x, camera.position.z] : survey(x,z),
+    driveTime: riding ? driveTime : null,
+    yaw: riding ? camera.rotation.y : yaw,
+    pitch: riding ? camera.rotation.x : pitch,
     auto,
     ...sky.state(),
     pace: paceFactor,
@@ -1142,8 +1213,8 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: belowArch ? riverDeck : grounds.height(x, z, level),
-    eyeHeight,
+    height: riding ? drive.floor : belowArch ? riverDeck : grounds.height(x, z, level),
+    eyeHeight: riding ? 1.46 : eyeHeight,
     inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
     frames: renderer.info.render.frame,
@@ -1151,7 +1222,7 @@ export function state() {
   }
 }
 function render(now) {
-  if (lost) {
+  if (lost || preparingDrive) {
     requestAnimationFrame(render)
     return
   }
@@ -1173,6 +1244,10 @@ function render(now) {
   if (f || r) aerial(false)
   const oldX = x, oldZ = z
   const factor = Math.min(8, paceFactor * (key('ShiftLeft', 'ShiftRight') ? 3 : 1))
+  if (riding) {
+    runArrival(dt * factor, elapsed)
+    return frameReady()
+  }
   const bypass = free.checked && !auto
   // Advance the route controller too, including intermediate destinations and
   // level changes. Sky time, drag sensitivity and key rotation stay in real time.
@@ -1331,6 +1406,9 @@ function render(now) {
   stream.update(camera, x - oldX, z - oldZ, auto ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)
+  frameReady()
+}
+function frameReady() {
   if (!lost && !$('loading').hidden) {
     $('loading').hidden = true
     window.dispatchEvent(new Event('tumon-ready'))
