@@ -891,8 +891,7 @@ function dropoff() {
   }
   slab([bay(15, -5.15), bay(40, -5.15), [-40, 82], [-54, 65], [-74.58, 59.06]], 0, 12.4, stone)
   b(23.5, 0.17, -4.66, 17, 0.34, 0.5, white)
-  // Saved ring 65. Reuse all four survey corners for the storey,
-  // the supporting walls and the soffit. The opening alone is inferred.
+  // Ring 65 controls the upper floor only. The G-level arcade is open.
   const coastCorner = [-103.248, 67.203]
   const coastEnd = [-141.63, 128.05]
   const frontage = [
@@ -904,27 +903,20 @@ function dropoff() {
   const leftJamb = -9
   const rightJamb = 3.4
   const frontAt = (s) => bay(s, -5.06)
-  // The end bay and the rear wall wrap around the G-level turning lane.
-  slab([frontAt(leftJamb), frontage[1], frontage[2], coastCorner, bay(leftJamb, 5)], 0, 8.94, stone)
-  slab([bay(leftJamb, 5), coastCorner, bay(0, 7.1), bay(0, 5)], 0, 8.94, stone)
+  // At 26–31 s the sky stays visible between the supports above a
+  // low return. The glazing is set back behind that gap.
   b((rightJamb + 15) / 2, 4.47, -5.1, 15 - rightJamb, 8.94, 0.51, stone)
-  for (const y of [0.16, 4.54, 8.29]) {
-    b((leftJamb - 18) / 2, y, -5.08, 18 + leftJamb, 0.12, 0.1, wood)
-    b(leftJamb, y, 0, 0.1, 0.12, 10, wood)
+  b(-2.1, 4.47, 5.65, 4.2, 8.94, 1.3, stone)
+  b(-9.1, 1.46, 5.67, 9.8, 2.92, 0.65, 0x696763)
+  b(-9.1, 2.97, 5.67, 9.8, 0.11, 0.78, stone)
+  for (const q of [-4.6, 4.8]) b(-17.45, 4.47, q, 0.82, 8.94, 0.82, stone)
+  b(-14.3, 4.47, 5, 0.52, 8.94, 0.54, stone)
+  b(-9, 3.5, 11, 12, 7, 0.36, stone)
+  for (let i = 0; i < 12; i++) {
+    b(-14.5 + i, 4.75, 10.73, 0.98, 3.88, 0.12, blue, glass)
+    b(-15 + i, 4.75, 10.62, 0.07, 4, 0.13, ink)
   }
-  // A recessed band of glass above the stone facing at the turn.
-  for (let j = 0; j < 6; j++) {
-    const u = leftJamb + (j + 0.5) * 1.33
-    b(u, 6.35, 4.96, 1.31, 3.34, 0.1, blue, glass)
-    b(u - 0.65, 6.35, 4.86, 0.08, 3.52, 0.14, ink)
-    for (const y of [4.67, 7.98]) b(u, y, 4.86, 1.33, 0.12, 0.19, ink)
-  }
-  for (let row = 0; row < 6; row++) {
-    for (let j = 0; j < 6; j++) {
-      b(-8.34 + j * 1.33, row * 0.76 + 0.38, 4.96, 1.32, 0.75, 0.13,
-        [0xb5a99b, 0xc5b7a8, 0xbdb0a4][(j + row * row) % 3])
-    }
-  }
+  for (const y of [2.8, 5.6, 6.7]) b(-9, y, 10.62, 12, 0.09, 0.15, ink)
   for (let i = 0; i < 6; i++) {
     const u = -14.9 - i * 1.8
     b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
@@ -1021,7 +1013,7 @@ function dropoff() {
   }
   for (let j = 0; j < 9; j++) b(-8.52 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
   layer = 0
-  for (const s of [leftJamb, rightJamb]) b(s, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
+  b(rightJamb, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
   const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
   park(1, 11.4, 3.05, 0x255055)
   park(0, 16.9, 1.62, 0xb8c4cd)
