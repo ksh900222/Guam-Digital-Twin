@@ -1,3 +1,4 @@
+import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
 import { traffic } from './traffic.js'
 import { bay, bayAngle, bearing, pose, frames } from './drive-path.js'
@@ -157,13 +158,29 @@ function cone(x, z) {
       j === 4 || j === 5 ? white : 0xff6324,
     )
 }
+// Shared ground registration in metres, x across Route 14 and z along it.
+function slab(points, baseY, height, color, holes = [], material = base) {
+  const ring = (pts) => pts.map(([x, z]) => new T.Vector2(x, -z))
+  const shape = new T.Shape(ring(points))
+  shape.holes = holes.map((h) => new T.Path(ring(h)))
+  const geometry = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
+  geometry.rotateX(-PI / 2)
+  if (material.map) {
+    const { position, uv } = geometry.attributes
+    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 440, position.getZ(i) / 440)
+  }
+  put(geometry, 0, baseY, 0, 1, 1, 1, color, 0, material)
+}
 function street() {
-  // Two lanes per direction, with a break at the hotel turn.
+  const surface = new T.MeshStandardMaterial({ map: paving, roughness: 0.84 })
+  for (const [edge, ...holes] of road) slab(edge, -0.04, 0.046, 0x737e89, holes, surface)
+  for (const [edge, ...holes] of walk) slab(edge, -0.03, 0.16, 0xd79b7d, holes, surface)
+  // Median follows the two carriageways on either side of the junction.
   const axis = (z) =>
-    3.04 + Math.max(0, z - 12) * 0.09 + Math.max(0, z - 30) * 0.31 + Math.max(0, -z - 16) ** 2 * 0.008
+    z < 0 ? 4.18 + 0.0119 * (z + 14) ** 2 : 3.14 + 0.0029 * (z + 1) ** 2 + Math.max(0, z - 29) * 0.27
   for (const [start, end] of [
-    [-62, -15],
-    [13, 102],
+    [-62, -14],
+    [18, 100],
   ]) {
     for (let z = start; z < end; z += 1) {
       beam(axis(z), z, axis(z + 1), z + 1, 0.115, 0.23, 1.68, stone)
@@ -173,56 +190,63 @@ function street() {
         for (const k of [-4.16, 4.16]) beam(axis(z) + k, z, axis(z + 1) + k, z + 1, 0.009, 0.01, 0.117, white)
     }
   }
-  for (const z of [-9, 10]) for (let i = 0; i < 17; i++) box(-4 + i * 0.89, 0.012, z, 0.42, 0.012, 2.42, white)
+  for (const edge of [
+    [
+      [-3.65, -14.98],
+      [14.48, -13.64],
+      [14.25, -8.84],
+      [-3.98, -10.45],
+    ],
+    [
+      [-2.65, 15.68],
+      [14.72, 11.37],
+      [15.79, 16.26],
+      [-1.32, 20.47],
+    ],
+  ])
+    slab(edge, 0.007, 0.014, 0xc9937d, [], surface)
+  for (let i = 0; i < 10; i++) {
+    const t = (i + 0.5) / 10
+    beam(-15.32 + 2.12 * t, -1.39 + 8.23 * t, -12.42 + 2.24 * t, -1.96 + 8.5 * t, 0.021, 0.018, 0.4, white)
+  }
   for (let j = 0; j < 30; j++) {
-    const z = 10 + j * 1.9
-    for (const side of [1, -1]) {
-      const x = side > 0 ? axis(z) - 8.14 : -5.1
-      const X = side > 0 ? axis(z + 1.9) - 8.14 : -5.1
-      beam(x, side * z, X, side * (z + 1.9), 0.27, 0.54, 0.55, ink)
-      bush(x - 0.46, side * z, 0.98)
-    }
+    const z = -14 - j * 1.9,
+      x = -4 + 0.0115 * (z + 16) ** 2
+    beam(x, z, -4 + 0.0115 * (z + 14.1) ** 2, z - 1.9, 0.1, 0.2, 0.25, stone)
+    bush(x - 0.68, z, 0.83)
+    const Z = 18 + j * 1.9
+    bush(axis(Z) - 6.6, Z, 0.75)
   }
-  // Continuous asphalt across the throat. Only the two islands rise.
-
-  for (let j = 0; j < 10; j++) bush(-10 + 4.46 * cos(j * 0.17), -10 + 4.46 * sin(j * 0.17), 0.81)
-  // The end of the planter wraps back toward the crossing.
-  beam(-5.1, -10, -4.38, -6.06, 0.26, 0.52, 0.47, ink)
-  beam(-4.38, -6.06, -7.43, -4.78, 0.26, 0.52, 0.47, ink)
-  beam(-7.43, -4.78, -10, -5, 0.26, 0.52, 0.47, ink)
-  for (let j = 0; j < 7; j++) bush(-4.97 - 0.45 * j, -6.64 + 0.22 * j, 0.66)
-  // The crossing meets a raised planting bed, without steps across its nose.
-
-  for (let j = 0; j < 16; j++) {
-    const a = (j * PI) / 32
-    box(-10 + 3.4 * cos(a), 0.215, -10 + 3.4 * sin(a), 2.65, 0.43, 1.14, 0x4e662f, -a)
-  }
-  box(-11, 0.08, -10, 10, 0.16, 8.6, 0x996b56)
-  for (const z of [-6.2, -6.55]) put(tube, -5.65, 2.4, z, 0.058, 4.8, 0.058, ink)
-  box(-5.65, 3.5, -6.2, 0.92, 0.92, 0.085, 0xe5c743, 0, base, PI / 4)
-  sign(-5.65, 3.5, -6.26, 0.68, 0.42, PI, '↖', '#292826', '#e5c743')
+  for (const z of [-6.2, -6.55]) put(tube, -7, 2.4, z, 0.058, 4.8, 0.058, ink)
+  box(-7, 3.5, -6.2, 0.92, 0.92, 0.085, 0xe5c743, 0, base, PI / 4)
+  sign(-7, 3.5, -6.26, 0.68, 0.42, PI, '↖', '#292826', '#e5c743')
   // Opposite frontage follows the road tangent after the crossing.
-  shopRow([13.75, 16], [15.3, 30], [42.1, 97], -1)
-  for (let i = 0; i < 5; i++) {
-    const x = 14.77 + i * 1.72
-    box(x, 2.1, 15.85, 1.61, 4.16, 0.19, blue, 0, glass)
-    box(x, 6.27, 15.85, 1.61, 3.05, 0.19, blue, 0, glass)
-  }
-  box(18.2, 4.47, 15.59, 9, 0.52, 0.84, wood)
-  box(18.2, 8.49, 15.59, 9, 0.75, 0.84, white)
-  // The mall recedes behind the line of sight to the drum.
-  for (let i = 0; i < 9; i++) {
-    const x = -22.5 + i * 0.95,
-      z = -15.2 - i * 2.2
-    box(x, 5, z, 0.24, 10, 2.44, blue, -0.408, glass)
-    box(x + 0.13, 5, z, 0.18, 10, 0.12, ink, -0.408)
-    for (const y of [0.34, 4.5, 9.9]) box(x + 0.11, y, z, 0.32, 0.26, 2.45, stone, -0.408)
-  }
+  shopRow([33.34, -36.46], [24.06, -9.42], [27.42, 26.23], -1)
+  shopRow([27.42, 26.23], [39, 49], [59, 84], -1)
+  slab(
+    [
+      [35, -35],
+      [52, -82],
+      [98, -81],
+      [57, 13],
+      [93, 64],
+      [59, 84],
+      [28, 26],
+      [25, -9],
+    ],
+    0,
+    8.8,
+    white,
+  )
+  shopRow([-21.3, -10.9], [-18.3, -35], [-13.2, -36], 1)
+  shopRow([-13.2, -36], [-13.1, -47], [-2, -54], 1)
+  shopRow([-2, -54], [10, -77], [24, -103], 1)
   for (let j = 0; j < 6; j++) {
-    const z = -12 - 11 * j
-    put(tube, -5.1, 3.5, z, 0.09, 7, 0.09, ink)
-    box(-5.1, 7, z, 0.12, 0.1, 2.25, ink)
-    for (let k of [-1, 1]) put(leaf, -5.1, 6.86, z + k, 0.23, 0.35, 0.23, white)
+    const z = -12 - 11 * j,
+      lampX = -5.1 + 0.0115 * (z + 16) ** 2
+    put(tube, lampX, 3.5, z, 0.09, 7, 0.09, ink)
+    box(lampX, 7, z, 0.12, 0.1, 2.25, ink)
+    for (let k of [-1, 1]) put(leaf, lampX, 6.86, z + k, 0.23, 0.35, 0.23, white)
   }
   for (let j = 0; j < 8; j++)
     car(
@@ -234,19 +258,43 @@ function street() {
       [0xaaaaad, white, 0x23374c][j % 3],
     )
   // Round hotel facade, visible from the approach.
-  for (let j = 0; j < 30; j++) {
-    const a = (j * PI) / 15
-    box(-22 + 5.3 * cos(a), 6, -7.5 + 5.3 * sin(a), 0.21, 12, 1.14, blue, -a, glass)
-    box(-22 + 5.45 * cos(a), 6, -7.5 + 5.45 * sin(a), 0.25, 12, 0.105, ink, -a)
+  const cx = -21.78,
+    cz = -5.64,
+    radius = 5.8
+  for (let i = 0; i < 36; i++) {
+    const a = (i * PI) / 18
+    box(cx + (radius - 0.18) * cos(a), 6, cz + (radius - 0.18) * sin(a), 0.16, 12, 1.02, blue, -a, glass)
+    box(cx + (radius - 0.07) * cos(a), 6, cz + (radius - 0.07) * sin(a), 0.18, 12, 0.09, ink, -a)
   }
-  for (const y of [0.32, 4.5, 9, 12]) put(tube, -22, y, -7.5, 5.6, 0.32, 5.6, ink)
-  box(-30, 7.58, -14, 11, 7.16, 14, white)
-  for (let i = 0; i < 3; i++) box(-25.2 - 4.8 * i, 2, -12.7, 0.6, 4, 0.6, stone)
-  box(-28, 1, -16, 17, 2, 2, 0x546e2c)
-  for (let i = 0; i < 8; i++) bush(-24 - i * 2, -14, 1.6)
+  for (const y of [0.32, 4.5, 9, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
+  // Continuous mall behind the street frontage. Only its southern
+  // overhang above the service lane is open at street level.
+  const mall = [
+    [-65.02, -15.48],
+    [-71, -26],
+    [-76, -26],
+    [-79, -35],
+    [-116, -32],
+    [-120, -41],
+    [-80, -95],
+    [18, -100],
+    [-3, -55],
+    [-14, -47],
+    [-14, -37],
+    [-19, -36],
+    [-22, -11],
+    [-27, -11.45],
+  ]
+  slab(mall, 0, 11.4, stone)
+  for (let j = 0; j < 19; j++) {
+    const x = -64 + j * 2
+    const z = -15.45 + (x + 65) * 0.108
+    box(x, 2.26, z + 0.24, 1.94, 4.52, 0.14, blue, -0.108, glass)
+    box(x - 0.96, 2.3, z + 0.3, 0.11, 4.6, 0.17, ink)
+  }
   for (const z of [-15, -19, -24]) palm(-8, z, 10)
-  for (let i = 0; i < 5; i++) {
-    const x = -36 - i * 8
+  for (let i = 0; i < 3; i++) {
+    const x = -70 - i * 8
     bush(x, -14.7, 2.61)
     palm(x, -16.7, 6.31 + rand() * 2)
   }
@@ -280,7 +328,7 @@ function shopRow(start, bend, end, side) {
       )
     }
     const H = side === 1 ? 10 : 9
-    panel(length / 2, H / 2, -4.5, 8, H, length, white)
+    panel(length / 2, H / 2, -1.15, 1.3, H, length, white)
     panel(length / 2, H - 0.25, 0, 1, 0.5, length, stone)
     panel(length / 2, 3.95, 0, 1.1, 0.38, length, wood)
     panel(length / 2, H - 1.3, -0.17, 0.7, 1.55, length, 0x684236)
@@ -299,8 +347,8 @@ function shopRow(start, bend, end, side) {
 }
 function seaGrill() {
   // Local u runs along the front, d runs back under the upper floor.
-  const angle = -0.82
-  const point = (u, d) => [-18.45 + u * cos(angle) + d * sin(angle), 13.25 - u * sin(angle) + d * cos(angle)]
+  const angle = -Math.atan2(8.04, 10.21)
+  const point = (u, d) => [-15.51 + u * cos(angle) + d * sin(angle), 12.65 - u * sin(angle) + d * cos(angle)]
   function panel(u, y, d, w, h, l, c, m) {
     const [x, z] = point(u, d)
     box(x, y, z, w, h, l, c, angle, m)
@@ -309,7 +357,36 @@ function seaGrill() {
     const [x, z] = point(u, d)
     sign(x, y, z, w, h, angle + PI, txt, fg, bg)
   }
-  shopRow(point(8.92, 0), [-7.6, 33], [18, 97], 1)
+  shopRow(point(6.5, 0), [-16.62, 26.76], [-12, 32], 1)
+  shopRow([-12, 32], [2, 56], [16, 80], 1)
+  // Back the shop bays all the way to the hotel. Leave the Sea Grill
+  // colonnade clear, ending the solid infill at the rear of the doors.
+  const retail = [
+    [-32.88, 23.09],
+    [-29.2, 18.5],
+    [-19.6, 26.3],
+    [-17.6, 27],
+    [-12.8, 32],
+    [15, 79.8],
+    [-4, 91],
+    [-36.76, 96.87],
+    [-40, 86],
+    [-56, 75],
+    [-65, 46],
+  ]
+  slab(retail, 0, 8.95, white)
+  slab(
+    [
+      [-32.88, 23.09],
+      [-20.62, 8.63],
+      [-10.41, 16.67],
+      [-16.62, 26.76],
+      [-21.85, 32.36],
+    ],
+    9.78,
+    0.4,
+    stone,
+  )
   panel(0, 0.065, 5.4, 12, 0.13, 11.4, stone)
   panel(0, 0.139, 4.92, 9.6, 0.015, 10.26, 0x867d70)
   panel(0, 0.085, -0.67, 11.95, 0.17, 0.8, 0x85827b)
@@ -354,92 +431,63 @@ function seaGrill() {
   }
   // Narrow end bay and side return towards the screened bridge.
   for (const side of [-1, 1]) {
-    const u = side * 7.57
-    panel(u, 8.79, 5.74, 3.36, 3.5, 11.18, stone)
-    panel(side * 8.98, 3.52, 5.74, 0.54, 7.04, 11.17, stone)
-    panel(u, 3.51, 10.9, 3.36, 7, 0.54, ink)
-    panel(u, 3.64, 0.06, 2.69, 7.12, 0.22, blue, glass)
-    for (let j = -1; j <= 1; j++) panel(u + j * 0.82, 3.6, -0.07, 0.062, 7.1, 0.08, ink)
-    panel(u, 4.24, -0.07, 2.78, 0.1, 0.09, ink)
-    panel(u, 2.84, -0.08, 2.37, 0.18, 0.1, ink)
-    panel(u, 8.97, 0.02, 3.1, 1.65, 0.29, wood)
-    for (let j = -2; j <= 2; j++) panel(u + j * 0.54, 8.97, -0.16, 0.12, 1.65, 0.17, ink)
+    const u = side * 6.21
+    panel(u, 8.79, 5.74, 0.7, 3.5, 11.18, stone)
+    panel(side * 6.35, 3.52, 5.74, 0.54, 7.04, 11.17, stone)
+    panel(u, 3.51, 10.9, 0.7, 7, 0.54, ink)
+    panel(u, 3.64, 0.06, 0.65, 7.12, 0.22, blue, glass)
+    for (let j = -1; j <= 1; j++) panel(u + j * 0.3, 3.6, -0.07, 0.062, 7.1, 0.08, ink)
+    panel(u, 4.24, -0.07, 0.68, 0.1, 0.09, ink)
+    panel(u, 2.84, -0.08, 0.65, 0.18, 0.1, ink)
+    panel(u, 8.97, 0.02, 0.7, 1.65, 0.29, wood)
+    for (let j = -2; j <= 2; j++) panel(u + j * 0.14, 8.97, -0.16, 0.12, 1.65, 0.17, ink)
   }
-  label(7.4, 6.46, -0.24, 3.6, 1.24, 'AQUARIUM', '#153253', '#aac8d5')
-  const [x, z] = point(-9.12, 0)
-  beam(x, z, -30.7, 6.91, 7.55, 5.1, 0.48, stone)
-  beam(x, z, -30.7, 6.91, 2.44, 4.88, 0.19, blue, glass)
+  label(5.1, 7.86, -0.24, 3.6, 1.24, 'AQUARIUM', '#153253', '#aac8d5')
+  const [x, z] = point(-6.5, 0)
+  beam(x, z, -32.88, 23.09, 7.55, 5.1, 0.48, stone)
+  beam(x, z, -32.88, 23.09, 2.44, 4.88, 0.19, blue, glass)
 }
 const whiteCSS = '#ffffff'
 street()
 function link() {
-  box(-34, 5.45, 11.4, 7, 10.9, 3.24, stone)
-  box(-34, 7.3, 8.5, 7, 5.2, 3.5, stone)
-  box(-36.7, 2.35, 8.33, 0.54, 4.7, 3.4, stone)
-  box(-30.42, 4.95, 11.4, 0.52, 9.9, 3.82, stone)
-  for (let j = 0; j < 4; j++) box(-30.14, 1.97, 10.1 + j * 0.81, 0.07, 3.91, 0.78, blue, 0, glass)
-  sign(-30, 4.8, 11.4, 3.06, 0.68, PI / 2, 'DUSIT →')
-  box(-42.7, 2.47, 7.47, 10.9, 4.94, 0.62, 0xc3ae91)
-  for (let x of [-39, -42, -46]) {
-    box(x, 1.3, 7.11, 1.7, 2.6, 0.16, ink)
-    box(x, 1.23, 7, 1.55, 2.46, 0.08, 0x756d64)
-    box(x, 3, 7.05, 1.1, 0.23, 0.11, ink)
-  }
-  const curve = [
-    [-23, 6.18],
-    [-27, 5.2],
-    [-28, 5.1],
-    [-29, 5.2],
-    [-30, 5.52],
-    [-31, 5.9],
-    [-32, 6.13],
-    [-33, 6.2],
-    [-34, 6.14],
-    [-35, 6.75],
-    [-37, 6.26],
-    [-39, 5.52],
-    [-41, 5.04],
-    [-43, 4.91],
-    [-51, 4.31],
-    [-53, 4.43],
-    [-54, 4.62],
-    [-56, 4.89],
-    [-60, 5.11],
-    [-63, 5.42],
-    [-64, 6],
-    [-64.6, 7.2],
-    [-65, 10],
-    [-65.4, 13.2],
+  // The red apron continues behind the drum. Recess the glazed wall
+  // to the blue strip and keep the ground floor open below the link.
+  const wall = [
+    [-30.5, 19.98],
+    [-32.88, 23.09],
+    [-41.35, 10.88],
+    [-44, 10.88],
   ]
-  const sidewalk = new T.BufferGeometry(),
-    vertices = []
-  for (let i = 1; i < curve.length; i++) {
-    const [x, z] = curve[i - 1],
-      [X, Z] = curve[i]
-    beam(x, z, X, Z, 0.083, 0.166, 0.18, 0xa13e32)
-    vertices.push(x, 0.13, z, X, 0.13, Z, X, 0.13, Z + 4.6, x, 0.13, z, X, 0.13, Z + 4.6, x, 0.13, z + 4.6)
-    if (x <= -39 && x > -49) {
-      beam(x, z + 0.28, X, Z + 0.28, 1, 0.075, 0.078, 0x995328)
-      for (let j = 0; j < Math.ceil((x - X) / 2); j++) box(x - 2 * j, 0.56, z + 0.28, 0.062, 0.9, 0.062, 0xa25d33)
-    }
+  for (let i = 1; i < wall.length; i++) {
+    const a = wall[i - 1],
+      b = wall[i]
+    beam(...a, ...b, 2.4, 4.8, 0.2, blue, glass)
+    beam(...a, ...b, 7.45, 5.3, 0.56, stone)
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.3)
+    for (let j = 0; j < n; j++)
+      box(a[0] + ((b[0] - a[0]) * j) / n, 2.4, a[1] + ((b[1] - a[1]) * j) / n, 0.11, 4.8, 0.12, ink)
   }
-  sidewalk.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  sidewalk.computeVertexNormals()
-  put(sidewalk, 0, 0, 0, 1, 1, 1, 0xc49f88)
-
-  // Glazed return facing arriving cars behind the rounded pavement.
-  for (let i = 0; i < 4; i++) {
-    box(-30.09, 2.39, 7.32 + i * 0.87, 0.14, 4.78, 0.86, blue, 0, glass)
-    box(-29.99, 2.39, 6.89 + i * 0.87, 0.085, 4.78, 0.07, ink)
+  for (let i = 0; i < 8; i++) {
+    const t = i / 8
+    box(-20.62 - 12.26 * t, 2.45, 8.63 + 14.46 * t, 0.11, 4.9, 0.11, ink)
   }
-  box(-30.02, 2.39, 6.48, 0.42, 4.78, 0.89, stone)
-  sign(-29.78, 3, 6.48, 0.84, 0.45, PI / 2, 'DUSIT ↗')
-  sign(-29.96, 2.78, 8.54, 3.2, 1.13, PI / 2, 'SEA GRILL', whiteCSS, '#255583')
-  // Carry the mullions around the corner instead of a blank side wall.
-  for (let i = 0; i < 6; i++) {
-    box(-30.6 - i, 2.29, 6.86, 0.96, 4.5, 0.11, blue, 0, glass)
-    box(-30.1 - i, 2.29, 6.8, 0.07, 4.5, 0.08, ink)
-  }
+  sign(-37.23, 4.15, 16.35, 4.4, 0.78, 2.53, 'DUSIT →', whiteCSS, '#254353')
+  slab(
+    [
+      [-41.35, 10.88],
+      [-32.88, 23.09],
+      [-30, 17],
+      [-37, 15],
+      [-40, 7.7],
+      [-43, 6],
+      [-54, 5],
+      [-54, 11],
+    ],
+    0,
+    0.14,
+    0xc49f88,
+  )
+  for (let j = 0; j < 6; j++) box(-42.3 - j * 2, 2.39, 10.63, 1.8, 4.78, 0.24, 0x756d64)
   // Estimated only from the dashcam. Keep each island's edging,
   // pavers and column footprint in a single local outline.
   function island(points, color) {
@@ -492,21 +540,18 @@ function link() {
   car(1, -43.3, 0.03, -4.55, -1.38, 0xffbd04)
   gallery()
   layer = 1
-  box(-41, 5.1, 1.8, 20, 0.64, 12, stone)
-  box(-51.55, 5.1, 0.65, 1.1, 0.64, 9.7, stone)
-
   // The crossing stops at the stair foot. Beyond this line the
   // gallery runs alongside the road, then turns back into the wing.
   foldedGallery()
   layer = 0
   for (let i = 0; i < 6; i++) bush(-61 + i, -1.22, 1.75)
-  for (let i = 0; i < 5; i++) bush(-64.1, 9.2 + i * 0.82, 1.05)
+
   layer = 1
   finishBridge()
 }
 function gallery() {
   // Keep both stair flights parallel to the through lane.
-  const box = (x, y, z, ...args) => put(cube, x + 2.3, y, z - 0.15, ...args)
+  const box = (x, y, z, ...args) => put(cube, x + 11.55, y, z - 0.15, ...args)
   // Two flights separated by a horizontal landing; the upper edge
   // meets the gallery slab at the same datum as the bridge.
   const tread = 0.295,
@@ -544,7 +589,7 @@ function gallery() {
   // The upper run rises through a slot in the bridge floor. Carry
   // the outside fascia and roof past the slot, not behind the glass rail.
   const head = stairX(2 * mid + landing)
-  const end = -66.9,
+  const end = -67.65,
     front = 5.65,
     back = 14.6
   const span = (lo, hi, y, z, h, d, c) => box((lo + hi) / 2, y, z, hi - lo, h, d, c)
@@ -574,19 +619,28 @@ function gallery() {
 }
 // The street-facing louvers turn back into the building here.
 // The landing, roof and upper wall must share the same return.
-const galleryTip = [-69.65, 24.4],
-  galleryJamb = [-65.85, 26.1]
+const galleryJamb = [-56.63, 29.04]
 function foldedGallery() {
-  const edge = [[-64.6, 5.5], [-65.08, 11.3], [-68.94, 19.6], galleryTip, galleryJamb]
+  const edge = [[-55.13, -1.92], [-56.59, 15.07], [-62.02, 18.31], galleryJamb]
   const plan = new T.Shape(
-    [...edge, [-61.9, 25.7], [-61.9, 14.45], [-64.6, 14.45]].map(([x, z]) => new T.Vector2(x, -z)),
+    [...edge, [-49, 24], [-41.35, 10.88], [-40.6, -1.04]].map(([x, z]) => new T.Vector2(x, -z)),
   )
-  // Carry the recessed lower wall through the elbow into the jamb.
-  beam(-67.48, 24.23, ...galleryJamb, 2.34, 4.68, 0.4, 0x3b4344)
+  // Leave the slot over the stair open in the lower deck.
+  plan.holes.push(
+    new T.Path(
+      [
+        [-53, 6.65],
+        [-41.92, 6.65],
+        [-41.92, 9.36],
+        [-53, 9.36],
+      ].map(([x, z]) => new T.Vector2(x, -z)),
+    ),
+  )
   for (const [y, h, c] of [
     [4.64, 0.78, stone],
     [9.52, 0.28, stone],
   ]) {
+    if (y > 9) plan.holes = []
     const g = new T.ExtrudeGeometry(plan, { depth: h, bevelEnabled: false })
     g.rotateX(-PI / 2)
     put(g, 0, y, 0, 1, 1, 1, c)
@@ -624,42 +678,62 @@ function foldedGallery() {
   }
 }
 function finishBridge() {
-  box(-37.3, 5.1, -7.6, 13, 0.64, 7, stone)
-  for (let j = 0; j < 14; j++) {
-    let x = -33.55 - j * 1.31
-    box(x, 4.64, 1.76, 0.36, 0.42, 9.71, 0xa57c53)
-    for (let z of [-0.36, 5.37]) {
-      box(x, 4.42, z, 0.63, 0.16, 0.63, stone)
-      put(tube, x, 4.32, z, 0.105, 0.1, 0.105, ink)
-    }
-  }
-  // A short return from the shop leads to a glazed screen across the
-  // taxi lane. The final bay turns back into the circular stair tower.
-  const screen = [
-    [-30.81, 7.76],
-    [-30.81, -2.16],
-    [-26.21, -11.25],
+  // Recessed canopy cast over the red approach apron.
+  const forecourt = [
+    [-41.35, 10.88],
+    [-32.88, 23.09],
+    [-30.6, 19.85],
+    [-37.7, 12.6],
+    [-37.35, 7.8],
+    [-40.8, 1.5],
   ]
-  for (let i = 1; i < screen.length; i++) {
-    const [x, z] = screen[i - 1],
-      [X, Z] = screen[i]
-    const len = Math.hypot(X - x, Z - z),
-      dx = (z - Z) / len,
-      dz = (X - x) / len
-    beam(x - 0.17 * dx, z - 0.17 * dz, X - 0.17 * dx, Z - 0.17 * dz, 7.48, 4.23, 0.14, 0x385269, glass)
-    for (let j = 0; j < 18; j++) beam(x, z, X, Z, 5.58 + j * 0.237, 0.092, 0.13, 0x777778)
-    for (let j = 0; j <= 6; j++) {
-      const t = j / 6
-      box(x + t * (X - x) + dx * 0.04, 7.47, z + t * (Z - z) + dz * 0.04, 0.115, 4.43, 0.115, ink)
+  slab(forecourt, 4.8, 0.58, stone)
+  slab(forecourt, 9.46, 0.36, stone)
+  for (const [start, end] of [
+    [forecourt[2], forecourt[3]],
+    [forecourt[3], forecourt[4]],
+    [forecourt[4], forecourt[5]],
+  ]) {
+    for (let i = 0; i < 18; i++) beam(...start, ...end, 5.5 + i * 0.224, 0.11, 0.17, 0x82776d)
+    box(start[0], 7.4, start[1], 0.18, 4.15, 0.18, ink)
+  }
+  const a = [-40.6, -1.04],
+    b = [-41.35, 10.88]
+  beam(...a, ...b, 7.47, 4.24, 0.12, blue, glass)
+  for (let j = 0; j < 18; j++) beam(...a, ...b, 5.58 + j * 0.237, 0.092, 0.23, 0x777778)
+  for (let j = 0; j <= 8; j++) box(a[0] - (0.75 * j) / 8, 7.47, a[1] + (11.92 * j) / 8, 0.12, 4.4, 0.12, ink)
+  for (let j = 0; j < 7; j++) {
+    const x = -30 - j * 2.5
+    put(tube, x, 4.89, -0.93 + (x + 30) * 0.054, 0.13, 0.12, 0.13, 0xffe3b6)
+  }
+  for (let j = 0; j < 10; j++) {
+    const x = -41.7 - j * 1.35
+    box(x, 4.64, 2.16, 0.36, 0.42, 6.55, wood)
+    for (const z of [0.4, 4.8]) {
+      box(x, 4.37, z, 0.55, 0.15, 0.53, stone)
+      put(tube, x, 4.27, z, 0.11, 0.08, 0.11, white)
     }
   }
-  for (let j = 0; j < 45; j++) {
-    const width = (j + 0.5) * 0.102
-    for (const y of [5.1, 9.77])
-      box(-30.83 + width, y, -6.68 - width * 0.99, 0.115, y < 6 ? 0.64 : 0.37, 9.12 - width * 1.98, stone)
+  // North frontage steps down towards the rotunda.
+  const fascia = [
+    [-65.02, -2.31],
+    [-55.13, -1.92],
+    [-27.43, -0.5],
+  ]
+  for (let i = 1; i < fascia.length; i++) {
+    beam(...fascia[i - 1], ...fascia[i], 7.65, 5.3, 0.31, stone)
+    beam(...fascia[i - 1], ...fascia[i], 5.14, 0.36, 0.45, ink)
   }
-  box(-41.4, 9.77, 1.8, 21.4, 0.37, 12.37, white)
-  box(-37.34, 9.77, -7.66, 13.4, 0.37, 7.29, white)
+  const arcade = [...fascia, [-27.43, -11.45], [-65.02, -15.48]]
+  slab(arcade, 9.92, 0.4, white)
+  slab(arcade, 4.81, 0.32, stone)
+  for (let j = 0; j < 16; j++) {
+    const x = -64 + j * 2.25
+    box(x, 7.52, -13.73 + j * 0.24, 2.32, 4.86, 0.18, blue, -0.106, glass)
+    box(x, 7.52, -13.55 + j * 0.24, 0.12, 4.96, 0.21, ink)
+  }
+  beam(-65, -2.31, -65, -14, 7.56, 5.35, 0.32, stone)
+
   layer = 0
 }
 link()
@@ -716,9 +790,10 @@ function garden() {
   // Narrow verge at the approach to the G canopy.
   for (let i = 0; i < 11; i++) bush(-101.8 + i * 0.29, 49 - i * 0.69, 0.87 + i * 0.046)
 }
+const wingEdge = [galleryJamb, [-73.22, 38.8], [-79.32, 49.89], [-74.58, 59.06]]
 function arrivalWing() {
   // End of gallery, the recessed service wall and the near canopy jamb.
-  const corners = [[-61.5, 13], galleryJamb, [-71.5, 31.8], [-77, 46], bay(7, -11), bay(7, -5.1)]
+  const corners = [...wingEdge, [-79.37, 67.6]]
   const wall = 0xc3c6c4
   for (let i = 1; i < corners.length; i++) {
     const [x, z] = corners[i - 1],
@@ -731,7 +806,7 @@ function arrivalWing() {
     }
 
     run(-0.012, 0.41, 0.82, 0.055, 0x827365)
-    for (const y of [3.2, 6.5, 9.8, 13.1, 15.45]) run(-0.025, y, 0.056, 0.061, 0x898986)
+    for (const y of [3.2, 6.5, 9.8, 13.1]) run(-0.025, y, 0.056, 0.061, 0x898986)
     for (let j = 1; j < len - 1; j += 6) {
       const t = j / len
       box(
@@ -754,13 +829,13 @@ function arrivalWing() {
     }
   }
   const outline = new T.Shape(
-    [...corners, bay(31, -5.1), [-48, 54], [-48, 25], [-60, 25]].map(([x, z]) => new T.Vector2(x, -z)),
+    [...corners, [-48, 80], [-31, 44], [-32.88, 23.09], [-41.35, 10.88], [-49, 24]].map(
+      ([x, z]) => new T.Vector2(x, -z),
+    ),
   )
-  const wing = new T.ExtrudeGeometry(outline, { depth: 15.5, bevelEnabled: false })
+  const wing = new T.ExtrudeGeometry(outline, { depth: 8.94, bevelEnabled: false })
   wing.rotateX(-PI / 2)
   put(wing, 0, 0, 0, 1, 1, 1, wall)
-
-  for (let j = 0; j < 7; j++) bush(-82.5 - j * 0.72, 47 + j * 0.64, 1.8 + 0.68 * rand())
 }
 garden()
 function dropoff() {
@@ -799,8 +874,21 @@ function dropoff() {
   b(15.6, 2.67, 5.83, 6, 0.12, 0.17, ink)
   b(15.6, 3.5, 5.38, 6.2, 0.23, 1.3, wood)
   b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
-  b(19.5, 4.47, -5.1, 25, 8.94, 0.51, stone)
-  b(19.5, 0.17, -4.66, 25, 0.34, 0.5, white)
+  b(23.5, 4.47, -5.1, 17, 8.94, 0.51, stone)
+  for (let row = 0; row < 11; row++) {
+    for (let k = 0; k < 13; k++)
+      b(
+        15.62 + 1.26 * k,
+        0.42 + 0.8 * row,
+        -4.81,
+        1.25,
+        0.79,
+        0.09,
+        [0xb4a99b, 0xc5b7a8, 0xbfb4a9][(k * 7 + row * 2 + Math.floor(k / 3)) % 3],
+      )
+  }
+  slab([bay(15, -5.15), bay(40, -5.15), [-40, 82], [-54, 65], [-74.58, 59.06]], 0, 12.4, stone)
+  b(23.5, 0.17, -4.66, 17, 0.34, 0.5, white)
   // Stepped wall behind the outer canopy post. Return the low part
   // towards the garden, leaving the full turning apron in front.
   b(-7, 2.46, 10.5, 14, 4.92, 9.52, 0x555459)
@@ -827,11 +915,11 @@ function dropoff() {
     const [x, z] = bay(-15 - i * 1.3, 6.65)
     bush(x, z, 2.47 + 0.33 * sin(i))
   }
-  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 15.1, 1.31, 4.3, 0.26, blue, glass)
-  for (let i = 0; i <= 10; i++) b(-14.26 + i * 1.4, 6.9, 14.91, 0.09, 4.46, 0.17, ink)
-  b(-7, 5.25, 14.91, 14, 0.16, 0.17, ink)
-  b(-7, 8.24, 14.91, 14, 0.095, 0.17, ink)
-  b(-7, 9.13, 15.1, 14, 0.26, 0.68, white)
+  for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 6.86, 1.31, 4.3, 0.26, blue, glass)
+  for (let i = 0; i <= 10; i++) b(-14.26 + i * 1.4, 6.9, 6.69, 0.09, 4.46, 0.17, ink)
+  b(-7, 5.25, 6.69, 14, 0.16, 0.17, ink)
+  b(-7, 8.24, 6.69, 14, 0.095, 0.17, ink)
+  b(-7, 8.77, 6.86, 14, 0.26, 0.68, white)
   b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
   b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
   b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
@@ -840,7 +928,6 @@ function dropoff() {
   b(32.1, 5.75, 0, 0.48, 3.5, 10.5, wood)
   for (let side of [-1, 1]) b(32.1, 2, side * 4, 0.53, 4, 2.2, stone)
   b(45, 2.4, 0, 0.89, 4.8, 14, 0x94867b)
-  b(42, 5, 0, 7, 0.45, 14, wood)
 
   for (let s of [6.5, 21, 25.6]) b(s, 3.1, 4.79, 0.34, 6.2, 0.52, stone)
   layer = 1
@@ -852,18 +939,73 @@ function dropoff() {
   b(27.8, 6.05, 0, 0.1, 1.15, 10.1, blue, glass)
   for (let i = -4; i <= 4; i++) b(27.72, 6.03, i, 0.1, 1.28, 0.056, ink)
   b(27.75, 6.64, 0, 0.11, 0.08, 10.16, ink)
-  b(-6.65, 8.57, -7.92, 9.36, 0.53, 6.3, stone)
-  b(-1.78, 8.57, -4.56, 5.6, 0.53, 1.12, stone)
-  b(-1.78, 8.57, -0.03, 5.6, 0.53, 8.15, wood)
-  for (let j = 0; j < 11; j++) b(-10.8 + j * 1.64, 8.24, -7.92, 0.105, 0.15, 6.23, wood)
-  b(-2, 8.68, -11.08, 18.7, 0.28, 0.16, wood)
-  b(-11.28, 8.68, -7.92, 0.16, 0.28, 6.4, wood)
-  b(-10.1, 4.15, -8.15, 0.66, 8.3, 0.68, stone)
-  b(-7, 4.15, -4.96, 0.66, 8.3, 0.68, stone)
-  b(1.5, 8.57, -7.92, 7, 0.53, 6.3, stone)
-  b(5.9, 8.57, -7.92, 2.1, 0.53, 6.3, stone)
-  b(7, 4.15, -8.08, 0.39, 8.3, 5.95, stone)
-  b(7.31, 4.12, -6.75, 0.11, 8.2, 4.02, wood)
+  // The Porte-cochere is part of the hotel podium. Its back side
+  // continues to the hotel rather than ending in an isolated screen.
+  // The G drive is a covered opening in a single podium. Keep all
+  // upper floors in one concave solid, including the retail frontage.
+  // Short open ends at the far side are joined by inferred returns.
+  const podium = [
+    ...wingEdge,
+    [-79.37, 67.6],
+    [-110.5, 49.85],
+    [-116.27, 60.28],
+    [-103.25, 67.2],
+    [-141.63, 128.05],
+    [-125.35, 140.18],
+    [-110.49, 120.58],
+    [-36.11, 165.64],
+    [-3.32, 116.39],
+    [-36.76, 96.87],
+    [-4.2, 91.33],
+    [15.91, 79.93],
+    [-11.66, 31.94],
+    [-17.47, 27.74],
+    [-10.41, 16.67],
+    [-20.62, 8.63],
+    [-32.88, 23.09],
+    [-41.35, 10.88],
+    [-49, 24],
+  ]
+  // One uninterrupted roof plate over the G-level vehicle opening.
+  // The enclosed storey sits behind the overhanging canopy.
+  slab(podium, 8.94, 0.45, stone)
+  const upper = [...wingEdge, [-77, 64], bay(-14, 6), [-103.25, 67.2], ...podium.slice(8)]
+  slab(upper, 9.39, 6.11, white)
+  // Outside faces follow the same corner stations as the floor above.
+  for (const [a, b] of [
+    [
+      [-20.62, 8.63],
+      [-10.41, 16.67],
+    ],
+    [
+      [-41.35, 10.88],
+      [-32.88, 23.09],
+    ],
+  ]) {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.36)
+    const at = (t) => [a[0] + (b[0] - a[0]) * t + 0.21, a[1] + (b[1] - a[1]) * t - 0.25]
+    beam(...at(0.12), ...at(0.88), 12.38, 5.35, 0.29, blue, glass)
+    for (let j = 0; j <= n; j++) {
+      const [x, z] = at(0.12 + (0.76 * j) / n)
+      box(x, 12.38, z, 0.36, 5.4, 0.36, ink)
+    }
+    for (const y of [9.76, 12.3, 14.99]) beam(...at(0.12), ...at(0.88), y, 0.13, 0.44, ink)
+  }
+  for (let i = 0; i < podium.length; i++) {
+    const a = podium[i],
+      b = podium[(i + 1) % podium.length]
+    beam(...a, ...b, 9.39, 0.19, 0.18, wood)
+  }
+  slab([bay(-12, 7), bay(63, 7), [-37, 104], [-36, 166], [-110, 121], [-125, 140], [-142, 128]], 0, 8.88, white)
+  slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
+  // The leading edge is above the turning lane, not a wall at grade.
+  const nose = [[-78.98, 67.78], [-110.5, 49.85], [-116.27, 60.28], [-103.25, 67.2], bay(1, 5.15)]
+  slab(nose, 8.42, 0.5, wood)
+  for (let i = 1; i < nose.length; i++) {
+    beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
+  }
+  for (let j = 0; j < 11; j++) b(-15 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
+  b(-12, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
   layer = 0
   const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
   park(1, 11.4, 3.05, 0x255055)

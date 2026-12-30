@@ -2,11 +2,11 @@
 // z along Route 14. North-up vector of +x is (cos bearing, sin bearing)
 // in image coordinates. The two floors share the same transform.
 export const bearing = 0.39
-export const bayAngle = 0.23
+export const bayAngle = Math.atan2(17.99, 31.77)
 export function bay(s, q) {
   const a = Math.cos(bayAngle),
     b = Math.sin(bayAngle)
-  return [-95 + s * a - q * b, 62 + s * b + q * a]
+  return [-97.47 + s * a - q * b, 63.12 + s * b + q * a]
 }
 export const frames = [
   0, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 27, 28, 29, 30, 31, 34, 36,
@@ -36,13 +36,13 @@ const points = [
   [28, -89.7, 39, 44],
   [29, -91.7, 43.6, 25],
   [30, -93.2, 48, 6],
-  [31, -94.3, 52.2, 9],
-  [32, -95, 56, -30],
-  [33, -94.7, 59.2, -56],
-  [34, ...bay(2, -0.7), -75],
-  [36, ...bay(7, -0.9), -77],
-  [38, ...bay(11, -1), -77],
-  [40, ...bay(13, -1), -77],
+  [31, -95.2, 52.2, 18],
+  [32, -96.7, 56.3, 10],
+  [33, -97.6, 59.8, -17],
+  [34, ...bay(2, -0.7), -53],
+  [36, ...bay(7, -0.9), -60],
+  [38, ...bay(11, -1), -60],
+  [40, ...bay(13, -1), -60],
 ]
 export function pose(t) {
   t = Math.min(40, Math.max(0, t))
