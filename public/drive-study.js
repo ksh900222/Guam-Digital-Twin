@@ -299,8 +299,8 @@ function shopRow(start, bend, end, side) {
 }
 function seaGrill() {
   // Local u runs along the front, d runs back under the upper floor.
-  const angle = -0.68
-  const point = (u, d) => [-18.45 + u * cos(angle) + d * sin(angle), 12.35 - u * sin(angle) + d * cos(angle)]
+  const angle = -0.82
+  const point = (u, d) => [-18.45 + u * cos(angle) + d * sin(angle), 13.25 - u * sin(angle) + d * cos(angle)]
   function panel(u, y, d, w, h, l, c, m) {
     const [x, z] = point(u, d)
     box(x, y, z, w, h, l, c, angle, m)
@@ -311,7 +311,14 @@ function seaGrill() {
   }
   shopRow(point(8.92, 0), [-7.6, 33], [18, 97], 1)
   panel(0, 0.065, 5.4, 12, 0.13, 11.4, stone)
-  panel(0, 7.32, 5.4, 11.9, 0.66, 11.4, 0x847a70)
+  panel(0, 0.139, 4.92, 9.6, 0.015, 10.26, 0x867d70)
+  panel(0, 0.085, -0.67, 11.95, 0.17, 0.8, 0x85827b)
+  for (const side of [-1, 1]) {
+    panel(side * 5.67, 3.48, 5.44, 0.22, 6.96, 8.66, 0x403e3a)
+    panel(side * 4.99, 6.94, 5.39, 1.79, 0.25, 9.84, 0x514a43)
+    for (let j = 0; j < 3; j++) panel(side * 5.52, 3.75, 3.2 + 2.2 * j, 0.12, 3.52, 1.81, blue, glass)
+  }
+  panel(0, 7.32, 5.4, 11.9, 0.66, 11.4, 0x574e48)
   panel(0, 11, 5.7, 11.9, 7.2, 10.7, white)
   for (const side of [-1, 1]) {
     panel(5 * side, 11, 0.16, 1.85, 7.4, 0.7, 0xafb7bd)
@@ -332,12 +339,13 @@ function seaGrill() {
   label(0, 6.99, -0.33, 5.9, 0.37, 'R E S T A U R A N T', '#ffffff', '#592925')
   // The doors are at the back of the open colonnade.
   panel(0, 3.58, 10.87, 9.2, 7.16, 0.3, 0x312f2e)
-  for (let k = -2; k <= 2; k++) panel(k * 1.35, 1.66, 10.6, 1.28, 3.05, 0.14, blue, glass)
-  for (let k of [-1, 1]) panel(k * 0.17, 1.45, 10.47, 0.07, 0.84, 0.08, stone)
-  label(0, 3.79, 10.45, 5.65, 1.26, 'SEA GRILL')
+  const door = -0.84
+  for (let k = -2; k <= 2; k++) panel(door + k * 1.12, 1.66, 10.6, 1.05, 3.05, 0.14, 0x17212a, glass)
+  for (let k of [-1, 1]) panel(door + k * 0.17, 1.45, 10.47, 0.07, 0.84, 0.08, stone)
+  label(door, 3.79, 10.45, 5.45, 1.26, 'SEA GRILL', '#1f2933', '#b8b1a5')
   for (let i = -1; i <= 1; i++) {
-    panel(i * 2.28, 1.58, 10.16, 0.09, 2.96, 0.12, stone)
-    panel(i * 2.28, 2.99, 10.18, 2.3, 0.11, 0.22, stone)
+    panel(door + i * 1.86, 1.58, 10.16, 0.09, 2.96, 0.12, stone)
+    panel(door + i * 1.86, 2.99, 10.18, 1.88, 0.11, 0.22, stone)
   }
   // A second pair of piers frames the recessed entry.
   for (const k of [-1, 1]) {
@@ -564,17 +572,17 @@ function gallery() {
   box(-53.5, 7.44, 9.6, 0.52, 4.2, 9.28, stone)
   layer = 0
 }
+// The street-facing louvers turn back into the building here.
+// The landing, roof and upper wall must share the same return.
+const galleryTip = [-69.65, 24.4],
+  galleryJamb = [-65.85, 26.1]
 function foldedGallery() {
-  const edge = [
-    [-64.6, 5.5],
-    [-65.08, 11.3],
-    [-70.6, 21.1],
-    [-71.7, 26.8],
-    [-67.8, 29],
-  ]
+  const edge = [[-64.6, 5.5], [-65.08, 11.3], [-68.94, 19.6], galleryTip, galleryJamb]
   const plan = new T.Shape(
-    [...edge, [-61, 31], [-61, 14.45], [-64.6, 14.45]].map(([x, z]) => new T.Vector2(x, -z)),
+    [...edge, [-61.9, 25.7], [-61.9, 14.45], [-64.6, 14.45]].map(([x, z]) => new T.Vector2(x, -z)),
   )
+  // Carry the recessed lower wall through the elbow into the jamb.
+  beam(-67.48, 24.23, ...galleryJamb, 2.34, 4.68, 0.4, 0x3b4344)
   for (const [y, h, c] of [
     [4.64, 0.78, stone],
     [9.52, 0.28, stone],
@@ -590,7 +598,7 @@ function foldedGallery() {
     const nx = (z - Z) / len,
       nz = (X - x) / len
     const run = (y, h, w, c, d = 0) => beam(x + nx * d, z + nz * d, X + nx * d, Z + nz * d, y, h, w, c)
-    if (i > 1 && i <= 3) {
+    if (i > 1) {
       run(2.32, 4.64, 0.2, 0x33454a, -2.12)
       run(0.12, 0.24, 0.18, 0x9b4137, 0.25)
       for (let j = 0; j < len; j += 1.38)
@@ -598,6 +606,7 @@ function foldedGallery() {
       run(3.7, 0.12, 0.32, ink, -1.99)
       run(0.52, 1.04, 0.36, 0x796151, -1.99)
     }
+    run(9.58, 0.25, 0.38, 0x544840)
     run(5.04, 0.82, 0.27, 0x635041)
     run(7.46, 4.08, 0.12, ink, -0.19)
     for (let j = 0; j < 19; j++) run(5.49 + j * 0.221, 0.108, 0.24, 0x807770, 0.07)
@@ -624,14 +633,25 @@ function finishBridge() {
       put(tube, x, 4.32, z, 0.105, 0.1, 0.105, ink)
     }
   }
-  for (let j = 0; j < 18; j++) {
-    box(-30.81, 5.58 + j * 0.237, 2.8, 0.13, 0.111, 9.92, wood)
-    beam(-30.81, -2.16, -26.21, -11.25, 5.58 + j * 0.237, 0.111, 0.13, wood)
-  }
-  // Fold the bridge towards the rotunda above the outer carriageway.
-  for (let j = 0; j <= 5; j++) {
-    box(-30.91, 7.47, -2.16 + j * 1.97, 0.18, 4.43, 0.123, ink)
-    box(-30.91 + j * 0.92, 7.47, -2.16 - j * 1.818, 0.18, 4.43, 0.123, ink)
+  // A short return from the shop leads to a glazed screen across the
+  // taxi lane. The final bay turns back into the circular stair tower.
+  const screen = [
+    [-30.81, 7.76],
+    [-30.81, -2.16],
+    [-26.21, -11.25],
+  ]
+  for (let i = 1; i < screen.length; i++) {
+    const [x, z] = screen[i - 1],
+      [X, Z] = screen[i]
+    const len = Math.hypot(X - x, Z - z),
+      dx = (z - Z) / len,
+      dz = (X - x) / len
+    beam(x - 0.17 * dx, z - 0.17 * dz, X - 0.17 * dx, Z - 0.17 * dz, 7.48, 4.23, 0.14, 0x385269, glass)
+    for (let j = 0; j < 18; j++) beam(x, z, X, Z, 5.58 + j * 0.237, 0.092, 0.13, 0x777778)
+    for (let j = 0; j <= 6; j++) {
+      const t = j / 6
+      box(x + t * (X - x) + dx * 0.04, 7.47, z + t * (Z - z) + dz * 0.04, 0.115, 4.43, 0.115, ink)
+    }
   }
   for (let j = 0; j < 45; j++) {
     const width = (j + 0.5) * 0.102
@@ -698,7 +718,7 @@ function garden() {
 }
 function arrivalWing() {
   // End of gallery, the recessed service wall and the near canopy jamb.
-  const corners = [[-61.5, 13], [-65, 27], [-70, 32], [-77, 46], bay(7, -11), bay(7, -5.1)]
+  const corners = [[-61.5, 13], galleryJamb, [-71.5, 31.8], [-77, 46], bay(7, -11), bay(7, -5.1)]
   const wall = 0xc3c6c4
   for (let i = 1; i < corners.length; i++) {
     const [x, z] = corners[i - 1],
@@ -781,7 +801,32 @@ function dropoff() {
   b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
   b(19.5, 4.47, -5.1, 25, 8.94, 0.51, stone)
   b(19.5, 0.17, -4.66, 25, 0.34, 0.5, white)
+  // Stepped wall behind the outer canopy post. Return the low part
+  // towards the garden, leaving the full turning apron in front.
   b(-7, 2.46, 10.5, 14, 4.92, 9.52, 0x555459)
+  b(-11.65, 1.83, 5.58, 4.7, 3.66, 0.42, 0x6e6b66)
+  b(-11.65, 3.71, 5.58, 4.74, 0.11, 0.54, stone)
+  for (let i = 0; i < 6; i++) {
+    const u = -14.9 - i * 1.8
+    b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
+    b(u, 2.97, 5.67, 1.8, 0.11, 0.78, stone)
+    b(u, 1.1, 5.31, 1.79, 0.18, 0.08, 0x494740)
+  }
+  const outside = bay(-24.8, 5.67),
+    turn = bay(-27, 1.25)
+  beam(...outside, ...turn, 1.46, 2.92, 0.65, 0x696763)
+  beam(...outside, ...turn, 2.97, 0.11, 0.78, stone)
+  b(-26.95, 1.46, -1.24, 0.65, 2.92, 5.1, 0x696763)
+  b(-26.95, 2.97, -1.24, 0.78, 0.11, 5.1, stone)
+  b(-21, 0.03, -1.7, 11.7, 0.12, 12.6, 0x6b803f)
+  for (let j = 0; j < 5; j++) {
+    const [x, z] = bay(-18 - j * 1.55, 3.4)
+    bush(x, z, 1.32 + Math.sin(j) * 0.28)
+  }
+  for (let i = 0; i < 8; i++) {
+    const [x, z] = bay(-15 - i * 1.3, 6.65)
+    bush(x, z, 2.47 + 0.33 * sin(i))
+  }
   for (let i = 0; i < 10; i++) b(-13.56 + i * 1.4, 6.9, 15.1, 1.31, 4.3, 0.26, blue, glass)
   for (let i = 0; i <= 10; i++) b(-14.26 + i * 1.4, 6.9, 14.91, 0.09, 4.46, 0.17, ink)
   b(-7, 5.25, 14.91, 14, 0.16, 0.17, ink)
