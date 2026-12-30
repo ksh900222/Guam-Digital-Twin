@@ -163,7 +163,7 @@ export function interiorFinish(u, type, floor, rise) {
       if(reading)dz=0.;
       float dist=length(vec2(max(0.,p.x-windowX),dz*2.));
       bool oceanHall=level>1.5&&p.x<57.36&&p.z>134.4&&p.z<145.88;
-      if(oceanHall)dist=max(0.,min(p.x-${dining.wing.front},min(p.z-${dining.wing.near},${dining.wing.far}-p.z)));
+      if(oceanHall)dist=max(0.,min(p.x-${dining.wing.front.toFixed(2)},min(p.z-${dining.wing.near},${dining.wing.far}-p.z)));
       bool oceanRoom=level==1. && p.z>=${(ocean.side-.08).toFixed(2)} && p.z<${(ocean.far+.14).toFixed(2)} && p.x<57.44;
       if(oceanRoom)dist=max(0.,min(p.x-${ocean.glass},length(vec2(max(0.,p.x-${ocean.rear}),p.z-${ocean.side}.))));
       float sky=exp(-dist*.141)*dayLight;

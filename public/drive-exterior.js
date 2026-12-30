@@ -1,4 +1,4 @@
-import { stairPlan, furnishBridge } from './skywalk.js'
+import { stairPlan, furnishBridge, galleryPost } from './skywalk.js'
 import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
 import { traffic } from './traffic.js'
@@ -1097,7 +1097,7 @@ export async function buildExterior(scene, detail) {
     }
     const slot = [point(-0.12, -1.13), point(length, -1.13), point(length, 1.13), point(-0.12, 1.13)]
     const crossing = point(.08,-9.36)
-    const edge = [crossing, ...walkEdge, galleryJamb]
+    const edge = [crossing, ...walkEdge.slice(0,-1), galleryPost(), walkEdge.at(-1), galleryJamb]
     const plan = [...edge, [-49, 24], [-41.35, 10.88], entry.rear]
     layer = 1
     slab(plan, 4.64, 0.78, stone, [slot])

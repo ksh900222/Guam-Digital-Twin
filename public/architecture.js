@@ -668,13 +668,15 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     flush(scene, true)
   }
 
-  function glazedWing() {
-    // Outer facade above Tasi, the two exposed elevations share mullion spacing.
+  function aquaRoof() {
+    // The dining room in entrance.js is the top glazed storey.
+    // Carry its roof directly on the piers, with no second glass box.
     frame(45, 0, 146, -PI / 2)
-    slab(0, 18.93, 0, 23, 5.62, 26, 0x3b3b41)
-    // Perimeter piers carry the overhang past the recessed Aqua windows.
     const soffit = 15.85
-    const pier = (x,z,foot) => slab(x,(foot+soffit)/2,z,.72,soffit-foot,.72,0xeadac3)
+    const pier = (x,z,foot) => {
+      const top = x < 0 && z > 0 ? 12.39 : soffit
+      slab(x,(foot+top)/2,z,.72,top-foot,.72,0xeadac3)
+    }
     for (let k of [-1, 1])
       for (let j of [-1, 1]) {
         if (k < 0 && j < 0) {
@@ -687,24 +689,12 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
           pier(k < 0 ? -8.98 : 10.96,j*12.42,4.15)
         }
       }
-    // The occupied lower bay, including its soffit, is in entrance.js.
-    slab(0, 21.99, 0, 23.71, 0.68, 26.6, 0xe4cba9)
-    for (const [x, z, a, w] of [
-      [32, 146, -PI / 2, 23],
-      [45, 134.5, PI, 26],
-      [45, 157.5, 0, 26],
-    ]) {
-      frame(x, 0, z, a)
-      window(0, 18.94, 0.06, w, 5.61, lobby, 11, bronze)
-      for (let h of [16.05, 19.31, 20.88]) block(0, h, 0.17, w, 0.12, 0.13, bronze)
-      rail(0, 22.31, -0.34, w, 0, 12, 1.08)
-    }
-    // Grass-covered upper slab and roof vents behind the two round lights.
-    frame(45, 0, 146, -PI / 2)
-    slab(0, 22.39, 0, 22.97, 0.13, 25.94, 0x687c3a)
+    const roof = soffit + .23
+    slab(0, roof+.17, 0, 23.42, .34, 26.42, 0xe4cba9)
+    slab(0, roof+.39, 0, 23.04, .1, 26.04, 0x687c3a)
     for (let i = -1; i <= 1; i++) {
-      slab(i * 6.91, 22.53, 0.25, 1.35, 0.23, 0.96, 0xd8d3c0)
-      slab(i * 6.91, 22.69, 0.25, 1.04, 0.12, 0.64, 0x918a78)
+      slab(i * 6.91, roof+.55, .25, 1.35, .23, .96, 0xd8d3c0)
+      slab(i * 6.91, roof+.72, .25, 1.04, .12, .64, 0x918a78)
     }
     frame(40, 0, 141.55, PI)
     window(0, 6.21, 0, 19, 3.96, lobby, 10, bronze)
@@ -733,6 +723,6 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
   tower(null)
   thani()
   terrace()
-  glazedWing()
+  aquaRoof()
   frame(0, 0, 0)
 }

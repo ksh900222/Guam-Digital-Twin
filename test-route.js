@@ -473,6 +473,7 @@ try {
       [104.74, 44.94],
       [105.3, 44.938],
       [105.3, 49.754],
+      [102.05,52.162],[103.95,52.162],
       [104.16, 16.12],
       [103, 63],
       [73.65, 6],
@@ -695,6 +696,7 @@ try {
           [103, 44.938],
           [103, 49.754],
           [105.3, 49.754],
+          [103,49.754],[102.05,52.162],[103.95,52.162],[103,54],
         ],
         1,
         1,
@@ -836,6 +838,7 @@ try {
       [mall.exhibit.screen,2.86,1], [mall.exhibit.end-.04,5.62,1], [112.19,3.56,1], [...mall.dais.slice(0,2),1], ...mall.cases.map(pt=>[...pt,1]), [103.8,.78,1],
       [105.49, 46.468, 1],
       [104.43, 47.444, 1],
+      [104.38,52.162,1],[101.71,52.162,1],
       [102, 6.62, 1],
     ]) {
       if (grounds.allowed(x, z, x, z - 0.04, false, l)) throw Error('Missing solid or railing ' + [x, z, l])
@@ -1791,11 +1794,11 @@ try {
         throw Error('Expected one lounge side window at '+x+' got '+hits.map(h=>h.point.z))
     }
     await terraceView('aqua-hall')
-    // A larger upper storey and the open lounge terrace below must not
-    // introduce a second floor or parapet outside the dining room.
+    // The dining slab runs out over the terrace to the sea edge.
     const wing=diningPlan.wing
+    if (wing.front!==loungePlan.front) throw Error('Recessed Aqua facade')
     for (const z of [wing.near+.6,diningPlan.buffetZ,wing.far-.6]) {
-      for (const x of [wing.front-.2,(wing.front+loungePlan.front)/2,loungePlan.front+.07]) {
+      for (const x of [wing.front-.2,wing.front-.55]) {
         if (isFinite(distance(point(x,z,.82),point(x,z,-.89)))) throw Error('Aqua ledge '+[x,z])
       }
     }
@@ -1805,8 +1808,10 @@ try {
       }
     }
     const deckX=(loungePlan.front+loungePlan.glass)/2
-    const deckHit=distance(point(deckX,midZ,0),point(deckX,midZ,-rise-.1))
-    if (!(Math.abs(deckHit-rise)<.04)) throw Error('Expected open lounge deck below Aqua '+deckHit)
+    const floorHit=distance(point(deckX,midZ,.52),point(deckX,midZ,-.22))
+    if(!(Math.abs(floorHit-.52)<.04))throw Error('Missing Aqua extension '+floorHit)
+    const deckHit=distance(point(deckX,midZ,-.65),point(deckX,midZ,-rise-.1))+.65
+    if (!(Math.abs(deckHit-rise)<.04)) throw Error('Expected lounge deck below Aqua '+deckHit)
     // The adjoining restaurant divider and the outside glass remain.
     const outline = aquaOutline()
     if (outline.length !== 6 || outline.some(([x,z],i) => {

@@ -965,13 +965,12 @@ export async function entrance(scene, u, kit) {
   // panes before its floor beam and line the recess on the dining side.
   facade(57.36, 109, diningPlan.windowEnd, third, 2.94)
   const wing = diningPlan.wing
-  // The floor ends at all three panes. The larger storey above supplies
-  // the soffit, but its footprint must not be used for the dining floor.
+  // Aqua projects over the lounge terrace. Its glass, floor and roof
+  // terminate together at the sea edge, independent of the lounge doors.
   slab(wing.front,wing.back,wing.near,wing.far,third)
   const span=wing.back-wing.front, count=Math.ceil(span/1.64)
   // Only the room ceiling receives the indoor window wash.
   box(wing.front+span/2,third+3.045,(wing.near+wing.far)/2,span,.23,wing.far-wing.near,cream)
-  box((32+wing.front)/2,third+3.045,146,wing.front-32,.23,23,cream,kit.matte)
   box(wing.front+span/2,third+3.045,(wing.far+157.5)/2,span,.23,157.5-wing.far,cream,kit.matte)
   // Close only the lower lounge bar beyond the side window. Its ceiling
   // sits below the sill and stops at the bar wall, clear of the terrace.

@@ -32,7 +32,7 @@ import { streetTours, exitLine, toStreet, curbLine, inStreet, cornerYaw, outside
 import { regions } from './regions.js'
 import {
   flights,lobbyEsc,receptionTours,stairView,turnView,
-  well, wellWalk, southLink,
+  well, wellWalk, southLink, galleryJoin,
   upperWalk, agencyVisit, upperLoop, coffeeWalk, coffeeBack, coffeeRise, sideAisle, courtLoop, shopLine, shopSteps, shopReturn, shopBranch, northClimb, directoryWalk, plazaWalk, deskWalk, deskReturn, deskCross, palmWalk, terraceWalk, fanWalk, proaWalk, fanReturn, shopfrontWalk, shopfrontBack, shopfrontCorner, shopWalk, southTour, aquariumReturn, northWalk, landingWalk, courtWalk, seatsWalk,
   hotelViews as existingViews, toAquariumDoor,fromAquariumDoor,
   windowWalk, returnWalk, counterWalk, spaWalk, poolLobby, lobbyPool, hostWalk,
@@ -712,7 +712,7 @@ function loadExterior() {
   ).then(site => drive = site)
 }
 function onBridge() {
-  if (level === 1) return x >= 99.6 && x < 106.2 && z >= 8.82 && z < 51.8 && (x >= southLink.junction || z <= southLink.glazing)
+  if (level === 1) return x >= 99.6 && x < 106.2 && z >= 8.82 && z < galleryJoin.z && (x >= southLink.junction || z <= southLink.glazing)
   return level === 0 && x >= well.left && x <= well.right && z >= well.landing && z <= well.head
 }
 let outsideWalk = null
@@ -1415,7 +1415,7 @@ function render(now) {
   // Preserve the hotel controller and its two-way collision checks. At the
   // gallery carry this same eye onto the driveway mesh, including the landing.
   const shared = !overhead && onBridge()
-  if (!drive && level === 1 && ((x > 101.5 && x < 106 && z >= 51.8 && z < 69) ||
+  if (!drive && level === 1 && ((x > 101.5 && x < 106 && z >= galleryJoin.z && z < 73) ||
       (x > 94 && x < 99.6 && z > 9 && z < southLink.glazing))) loadExterior()
   if (shared && !drive) {
     // A direct jump from the menu should never flash the old enclosed stair.

@@ -1,6 +1,6 @@
-import { survey, bearing } from './site-grid.js'
+import { survey } from './site-grid.js'
 import { bridgePose } from './skywalk.js'
-import { well, southLink } from './hotel-route.js'
+import { well, southLink, galleryJoin } from './hotel-route.js'
 import * as T from './three.module.min.js'
 import { bay, bayAngle, pose } from './drive-path.js'
 import { buildExterior } from './drive-exterior.js'
@@ -107,7 +107,7 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
   // the drive. Transform the eye, including its lateral offset, through
   // the opening. The same projection works when returning on foot.
   const doorway = new T.Mesh(opening.geometry, opening.material)
-  const axis = new T.Vector3(0,1,0), eye = new T.Vector3()
+  const axis = new T.Vector3(0,1,0), eye = new T.Vector3(), corner = new T.Vector3()
   function join(x,z,yaw,width) {
     const p = bridgePose(x,z,1,well)
     const [a,b] = survey(x,z)
@@ -117,7 +117,45 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
       hotelYaw: yaw, walkYaw: yaw + p.yaw + bayAngle, width,
     }
   }
-  const north = join(103,51.8,bearing(103,51.8,0,-1),2.93)
+  // The switch is a constant-z cross-section, not the tangent to
+  // the compressed approach. Register the whole width, not just the centre.
+  const north = join(galleryJoin.x,galleryJoin.z,0,galleryJoin.width)
+  // A common structural bay spans both reveal planes. Without these
+  // returns the two different grilles meet in mid-air on an oblique view.
+  const surround = new T.Group()
+  const block = new T.BoxGeometry()
+  const stone = new T.MeshStandardMaterial({color:0xeee1cd,emissive:0x92877b})
+  const trim = new T.MeshStandardMaterial({color:0x755243,emissive:0x3d281c})
+  const steel = new T.MeshStandardMaterial({color:0xc3bbb3,emissive:0x786f65})
+  function member(x,y,w,h,depth,material) {
+    const part = new T.Mesh(block,material)
+    part.position.set(x,y,0)
+    part.scale.set(w,h,depth)
+    surround.add(part)
+    return part
+  }
+  const {width:span,height,depth} = galleryJoin
+  for(const sign of [-1,1]){
+    const inner=sign*span/2
+    const thickness=sign<0 ? .68 : 1.75
+    member(inner+sign*thickness/2,1.53,thickness,3.12,depth,stone)
+    member(inner+sign*.39,.079,.82,.158,depth+.016,trim)
+    member(inner-sign*.025,.955,.054,.058,depth+.04,steel)
+    for(const side of [-1,1]){
+      const cap = member(inner+sign*.122,.955,.35,.058,.054,steel)
+      cap.position.z=side*(depth/2+.024)
+    }
+  }
+  member(0,height+.16,span,.32,depth,stone)
+  member(0,height-.017,span,.034,.12,trim)
+  member(0,.001,span,.038,depth,stone)
+  member(0,.02,span,.006,.105,trim)
+  surround.position.copy(north.hotel)
+  scene.add(surround)
+  const returnBay=surround.clone()
+  returnBay.position.copy(north.walk)
+  returnBay.rotation.y=north.walkYaw
+  outside.add(returnBay)
   // The hotel grid is compressed here. Match both sides at their
   // surveyed width, without putting a second doorway in the gallery.
   const width = survey(99.6,southLink.glazing)[1] - survey(99.6,southLink.wall)[1]
@@ -130,9 +168,9 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     const to = fromWalk ? link.hotel : link.walk
     eye.copy(camera.position).sub(from).applyAxisAngle(axis,-fromYaw)
     const {x,y} = eye
-    // Overlap the two door reveals by half a metre. Even when the eye
+    // Keep the projection inside the shared frame. Even when the eye
     // crosses the jamb, the view stays in front of the camera near plane.
-    const reveal = .48
+    const reveal = link===north ? galleryJoin.depth/3 : .48
     const d = eye.z + reveal
     if (d <= camera.near || d > 12 || Math.abs(x)>5.6) return
     if (Math.cos(camera.rotation.y-fromYaw)<-.85 && d>1) return
@@ -140,13 +178,30 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     view.rotation.y=toYaw
     view.near=d
     view.far=camera.far
-    const w = d * 1.32 / camera.projectionMatrix.elements[0]
-    const h = d * 1.45 / camera.projectionMatrix.elements[5]
-    const crop = d < 2.4 && Math.cos(camera.rotation.y-fromYaw) > .99
-    const left = Math.max(-link.width/2, crop ? x-w : -Infinity)
-    const right = Math.min(link.width/2, crop ? x+w : Infinity)
-    const top = Math.min(3.1, crop ? y+h : Infinity)
-    const base = Math.max(0, crop ? y-h : -Infinity)
+    // Project all four screen corners onto the opening. A symmetric
+    // crop leaves most of the texture unused when walking at an angle.
+    let left=-link.width/2, right=-left, base=0, top=link===north ? height+.04 : 3.1
+    if(d<3){
+      let xMin=Infinity,xMax=-Infinity,yMin=Infinity,yMax=-Infinity
+      for(const i of [-1,1])for(const j of [-1,1]){
+        corner.set(i*1.02,j*1.02,-1).applyMatrix4(camera.projectionMatrixInverse)
+          .applyQuaternion(camera.quaternion).applyAxisAngle(axis,-fromYaw)
+        if(corner.z>=0){
+          xMin=yMin=-Infinity
+          xMax=yMax=Infinity
+          break
+        }
+        corner.multiplyScalar(-d/corner.z)
+        xMin=Math.min(xMin,x+corner.x)
+        xMax=Math.max(xMax,x+corner.x)
+        yMin=Math.min(yMin,y+corner.y)
+        yMax=Math.max(yMax,y+corner.y)
+      }
+      left=Math.max(left,xMin)
+      right=Math.min(right,xMax)
+      base=Math.max(base,yMin)
+      top=Math.min(top,yMax)
+    }
     if (left>=right || base>=top) return
     view.projectionMatrix.makePerspective(left-x,right-x,top-y,base-y,d,view.far)
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert()
@@ -232,7 +287,7 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
   return {
     render, floor,
     preview(x,z) {
-      if (x >= 101.5 && x < 106 && z >= 51.8 && z < 71.43) windowView(north,false)
+      if (x >= 101.5 && x < 106 && z >= galleryJoin.z && z < 71.43) windowView(north,false)
       if (x < 99.6 && x > 94 && z > 9 && z <= southLink.glazing) windowView(south,false)
     },
     closeWindow() { doorway.removeFromParent() },

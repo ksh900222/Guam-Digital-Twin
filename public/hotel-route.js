@@ -210,6 +210,9 @@ export const mallFlights = [
   {low:mall.left, high:mall.right, axis:mall.axis},
   {low:mall.returnX, high:127.42, axis:4.35},
 ]
+// Centre line of the last narrow gallery bay. Both renderers use the
+// same cross-section at this transition, including its walking clearance.
+export const galleryJoin = { x:103, z:52.162, width:2.46, height:2.83, depth:.78 }
 export const gallery = Array.from({ length: 19 }, (_, i) => ({
   z: 6.41 + i * 4.816,
   wide: i < 4 || i === 8 || i === 9,
@@ -345,10 +348,10 @@ export const diningPlan = {
   stools: [133.02, 133.66, 134.3],
   buffetX:49, buffetZ:140.13,
   // The three glazed walls define the slab edge. The terrace is one level below.
-  wing: { front:37.3, back:57.35, near:134.5, far:145.77 },
+  wing: { front:ocean.front, back:57.35, near:134.5, far:145.77 },
   rows:[135.82,144.46],
-  bays:[39.18,42.94,46.7,50.46,54.22],
-  seaX:39.18, seaTables:[138.23,140.13,142.03],
+  bays:[33.88,37.27,40.66,44.05,47.44,50.83,54.22],
+  seaX:ocean.front+1.88, seaTables:[138.23,140.13,142.03],
   sideTables: [138.12, 140.96, 143.82],
   leftTables: [61.12, 63.32, 65.59, 67.91, 70.19],
 }
@@ -371,7 +374,7 @@ export const aquaTurn = [
   [69.07, 132.02],
   [69.07, 135.35],
 ]
-export const aquaWindow = [41.62, 140.13]
+export const aquaWindow = [diningPlan.seaX+2.44, diningPlan.buffetZ]
 export const aquaAisle = [[55.38, 140.13], [55.38, 137.27], [aquaWindow[0], 137.27], aquaWindow]
 export const aquaApproach = [[72.63, 130.61], [71.12, 130.98], ...aquaTurn]
 export const aquaHall = [[69.07, 142.98], [55.38, 142.98], [aquaWindow[0], 142.98], aquaWindow]
@@ -988,6 +991,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
         return z >= w.head && between(x, w.left + 0.21, w.right - 0.21)
       }
       if(between(z,bendNodes[2][1],bendNodes[0][1])) return Math.abs(x-bendX(z))<.97
+      if (Math.abs(z-galleryJoin.z)<1.9 && Math.abs(x-galleryJoin.x)>galleryJoin.width/2-.22) return false
       const bay = gallery[Math.round((z - 6.41) / 4.816)]
       if (bay?.wide && z < 95.5) {
         if (!between(x, 101.99, 105.63)) return false

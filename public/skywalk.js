@@ -1,7 +1,7 @@
 // Local axes of the stair seen from the driveway. s increases uphill,
 // d points towards the art wall. Both cameras use this same survey.
 import { travelPrint } from './travel-print.js'
-import { southLink } from './hotel-route.js'
+import { southLink, galleryJoin, well as hotelWell } from './hotel-route.js'
 import { survey } from './site-grid.js'
 import * as T from './three.module.min.js'
 
@@ -54,9 +54,23 @@ export function bridgePose(x, z, level, well) {
     s = lerp(s,u - across*sin(theta),f)
     d = lerp(d,v + across*cos(theta),f)
     turn = theta*f - .1982*smoothstep(z,21,24)
+    // A lateral step at the joint must be exactly one hotel metre,
+    // even when the camera crosses at the very edge of the gallery.
+    const match = smoothstep(z,galleryJoin.z-5,galleryJoin.z)
+    const lateral = x-galleryJoin.x
+    s = lerp(s,u-lateral*sin(turn),match)
+    d = lerp(d,v+lateral*cos(turn),match)
   }
   if (!stair && z < well.foot && x >= 102.2) s = Math.max(-3.32,s)
   return { position: point(s,d), y, yaw: angle - PI/2 + turn, s, d }
+}
+
+// Turn the deck, railing and roof together into the same outer pier.
+// A straight line across this corner clips the inside handrail.
+export function galleryPost() {
+  const joint = bridgePose(galleryJoin.x,galleryJoin.z,1,hotelWell)
+  const inset = galleryJoin.width/2 + .34
+  return [joint.position[0]-inset*cos(joint.yaw),joint.position[1]+inset*sin(joint.yaw)]
 }
 
 // Finish the inside of the existing ring, leaving the full slot open.

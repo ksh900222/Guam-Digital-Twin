@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { bridgePose, stairPlan } from '../public/skywalk.js'
-import { well } from '../public/hotel-route.js'
+import { well, galleryJoin } from '../public/hotel-route.js'
 
 const { length, mid, landing, deck, bottom, point } = stairPlan
 const center = (well.left + well.right)/2
@@ -15,6 +15,15 @@ for (let i=0; i<=200; i++) {
   if (s >= mid && s <= mid+landing) assert(Math.abs(p.y-(deck+bottom)/2)<1e-6)
   const bypass = bridgePose(104.24, well.foot + s/length*(well.head-well.foot), 1, well)
   assert(bypass.d>1.4 && bypass.y===deck)
+}
+// Check centre and off-centre crossings against the same plane in
+// both frames. A lateral offset must not move the eye through the join.
+const joint=bridgePose(galleryJoin.x,galleryJoin.z,1,well)
+for(const offset of [-1,-.45,0,.45,1]){
+  const p=bridgePose(galleryJoin.x+offset,galleryJoin.z,1,well)
+  const dx=p.position[0]-joint.position[0], dz=p.position[1]-joint.position[1]
+  assert(Math.abs(dx-offset*Math.cos(joint.yaw))<1e-6)
+  assert(Math.abs(dz+offset*Math.sin(joint.yaw))<1e-6)
 }
 assert.deepEqual(point(0,0), [-50.13,8.19])
 assert(Math.abs(sample(length).y-deck)<1e-6)
