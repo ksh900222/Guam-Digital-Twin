@@ -984,7 +984,7 @@ try {
     }
 
     // 10:57–11:03. Two recessed doors, right-hand corridor, single pair of moving leaves.
-    const {liftHall: lh,crossWalk,southWalk,screenTours,wellTours,well,southLink} = await import('./hotel-route.js')
+    const {liftHall: lh,crossWalk,southWalk,bendNodes,screenTours,wellTours,well,southLink} = await import('./hotel-route.js')
     const selectLobby = async key => {
       window.selectView(73+hotelViews.findIndex(v=>v[0]===key))
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
@@ -1105,6 +1105,14 @@ try {
     await selectLobby('bay-screen')
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent&&!o.parent.userData.bayLeaf)solids.push(o)})
+    // The last grille ends at the door jamb. Check the built width
+    // after survey compression, not just the drawing in hotel units.
+    const g=southLink
+    const width=toWorld(liftEye(98,g.glazing)).z-toWorld(liftEye(98,g.wall)).z
+    if(width<3.6 || Math.abs(g.door-g.radius-g.end)>.33)throw Error('South gallery width or jamb '+width)
+    for(const z of [11.35,12.65,14.08]){
+      if(walkBlocked(liftEye(99.6,z),liftEye(94.4,z)))throw Error('South aisle obstructed '+z)
+    }
     const westGap=z=>distance(liftEye(91.39,z),liftEye(89.73,z))
     if(![9.27,9.81,10.51,11.24,11.72,12.34].every(z=>!isFinite(westGap(z))))throw Error('Wall behind end grille')
     const eastHit=distance(liftEye(94.89,7.24),liftEye(97.9,7.24))
@@ -1112,7 +1120,7 @@ try {
     const westHit=distance(liftEye(94.4,6.31),liftEye(91.17,6.31))
     if(Math.abs(westHit-1.425)>.03)throw Error('Missing west return '+westHit)
     // Also test render geometry. Random foliage isn't part of the navigation mask.
-    for(const [key,path] of [['link',crossWalk],['slats-sill',screenTours[0]],['slats-reverse',screenTours.at(-1)],['link-well',southWalk],['well-mat',wellTours[0]],['bay-turn',entranceWalks[0]],['bay-back',entranceWalks.at(-1)]]){
+    for(const [key,path] of [['link',crossWalk],['slats-sill',screenTours[0]],['slats-reverse',screenTours.at(-1)],['slats-reverse',bendNodes],['link-well',southWalk],['well-mat',wellTours[0]],['bay-turn',entranceWalks[0]],['bay-back',entranceWalks.at(-1)]]){
       await selectLobby(key)
       solids.length=0
       window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent&&!o.parent.userData.bayLeaf)solids.push(o)})

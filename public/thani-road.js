@@ -216,11 +216,13 @@ export function thaniRoad(scene, u, kit) {
   )
   // The white service wing steps up behind the screen. Its horizontal
   // return joins the angled bay above the G opening, not the traffic island.
-  block(117.4, 8.72, 80.39, 24.86, 9.4, 6.47, 0xf4f0e4)
+  // Leave the west end open for the screened elbow. The centreline
+  // reaches x=104.65 and the outer handrail is another 1.28 m east.
+  block(118.99, 8.72, 80.39, 21.68, 9.4, 6.47, 0xf4f0e4)
   block(115.8, 13.45, 80.42, 22.01, .27, 6.78, ivory)
   block(124.56, 13.19, 79.62, 3.74, 4.67, 7.66, 0xf5f2e8)
   block(125.8, 2.17, 81.29, 7.91, 4.38, 5.76, 0xece7d9)
-  for (let i=0; i<7; i++) {
+  for (let i=1; i<7; i++) {
     const x = 107.02 + 3.27*i
     block(x, 11.18, 83.71, 1.74, 1.55, .14, 0x37474c, 0, metal)
     block(x, 11.18, 83.8, .061, 1.55, .093, bronze)
@@ -1046,16 +1048,16 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for(const z of [45,47.54]) post(119.4,3.88,z,.026,.48,black)
   // Return face visible from the Beach side of the link. Carry the
   // louvres and the high service windows around the same wing.
-  for(let i=0;i<6;i++){
+  for(let i=1;i<6;i++){
     const x=106.66+i*3.32
     block(x,10.84,77.09,1.36,1.53,.16,0x354654)
     block(x,10.84,76.99,.063,1.54,.071,bronze)
     block(x,10.84,76.99,1.36,.063,.071,bronze)
   }
-  for(let i=0;i<38;i++) block(105.15+i*.545,5.94,77.04,.102,3.88,.16,bronze)
-  for(let j=0;j<16;j++) block(115.24,4.19+j*.24,76.95,20.28,.079,.116,0x8c573d)
-  block(115.24,4.09,77,20.56,.22,.31,bronze)
-  block(115.24,7.94,77,20.56,.16,.31,bronze)
+  for(let i=6;i<38;i++) block(105.15+i*.545,5.94,77.04,.102,3.88,.16,bronze)
+  for(let j=0;j<16;j++) block(116.85,4.19+j*.24,76.95,17.06,.079,.116,0x8c573d)
+  block(116.85,4.09,77,17.34,.22,.31,bronze)
+  block(116.85,7.94,77,17.34,.16,.31,bronze)
   // Short, lighted soffits, open in the middle. The destination blade is
   // simulator guidance, distinct from the bus sign at the aquarium.
   block(104,3.92,-8.38,10.98,.24,5.62,ivory)

@@ -186,7 +186,27 @@ export function buildCrossing(halls){
   for(let i=-3;i<=3;i++)box(mid+i*1.112,.001,87,.015,.008,18.71,0x615c53,stone)
   // The open end faces the drive. Greenery stands back along the
   // outside of the turn, not across it. Continue the timber canopy.
-  wall(mid,77.14,8.59,.23,0x9b907e,-.25,7.71,stone)
+  // Looking out from the lobby rail at 11:07 and 11:11. Keep daylight
+  // above the planted screen and step down at the grey return. Heights
+  // are estimates from the two cars and the columns below the canopy.
+  const hedgeEnd = 87.07
+  wall(84.18,77.14,5.78,.27,0x315634,-.25,4.27)
+  wall(88.51,77.19,2.88,.32,0x989b96,-.25,3.23,stone)
+  box(88.51,3,77.19,2.92,.085,.39,0xc9c9bd,stone)
+  for(const [z,h,d] of [[80.22,4.48,2.54],[78.18,3.31,1.54]]){
+    wall(81.78,z,.31,d,0xa19e91,0,h,stone)
+    box(81.78,h,z,.355,.085,d+.035,0xd2cfc3,stone)
+  }
+  wall(hedgeEnd,77.68,.34,.41,cream,0,7.47)
+  for(let j=0;j<26;j++){
+    const x=81.42+j*.218
+    for(let k=0;k<18;k++){
+      const y=.12+.222*k+.062*sin(j*43+k)
+      part(blade,x+.06*sin(k*13+j),y,77.34+.073*cos(2*j+k),.35,.45,.27,
+        [0x285334,0x638641,0x477935,0x346131,0x486927][(j*3+k*2)%5],leaves,
+        .77*sin(j*7+k),.68+.21*sin(k*6),.7*cos(j+3*k))
+    }
+  }
   for(let i=0;i<6;i++)box(mid,7.36,77.64+i*.92,w,.06,.064,bronze)
   // Reuse one bent, pinnate frond. The leaflets hang progressively
   // lower towards the tip, leaving the stems and vehicle lane visible.
@@ -221,6 +241,17 @@ export function buildCrossing(halls){
       part(frond,x,y+.04*sin(i),z,r,r,r,[0x537631,0x365925,0x61792f,0x2b5529][i%4],leaves,
         i*2.4+phase,.53-i*.148,.22*cos(i*4+phase))
     }
+  }
+  for(let i=0;i<5;i++){
+    const X=82.3+1.57*i,H=4.56+.88*sin(i*7)
+    rod(X,H/2,75.78,.09,H,0x62432a,wood)
+    crown(X,H,75.78,1.38,i)
+  }
+  for(let i=0;i<5;i++){
+    const z=86.45+i*1.69,h=2.63+.42*cos(i*4)
+    rod(far-.34,h/2,z,.064,h,0x665139,wood)
+    crown(far-.33,h,z,.96,i)
+    crown(far-.42,h-.71,z,.72,i*1.2)
   }
   box(door+.17,3.56,79.72,.39,7.63,.45,cream)
   box(door+.17,3.56,82.76,.44,7.63,.51,cream)
@@ -365,7 +396,7 @@ export function buildCrossing(halls){
 
 // The slab, soffit, guards, lights and posts are sheared by the same
 // amount. A rectangular slab would leave a visible ledge at each bend.
-export function offsetGallery({part,box,second:y,floor,wood,metal,plaster,glow,u}){
+export function offsetGallery({box,second:y,floor,wood,metal,plaster,glow,u}){
   for(let i=1;i<bendNodes.length;i++){
     const [x1,z1]=bendNodes[i-1], [x2,z2]=bendNodes[i]
     const z=(z1+z2)/2,d=z1-z2,dx=x1-x2,slope=dx/d
@@ -374,9 +405,9 @@ export function offsetGallery({part,box,second:y,floor,wood,metal,plaster,glow,u
       box(bendX(t)+off,y+h,t,w,H,D,c,m,a)
     }
     for(const [h,H,c,m] of [[-.118,.236,cream,floor],[3.15,.22,oak,wood]]){
-      const g=new T.BoxGeometry(3.06,H,d)
-      g.applyMatrix4(new T.Matrix4().makeShear(0,0,0,0,slope,0))
-      part(g,(x1+x2)/2,y+h,z,1,1,1,c,m)
+      // Supply the shear before the survey transform. A pre-sheared
+      // mesh with unit instance dimensions leaves wedges at the mitre.
+      box((x1+x2)/2,y+h,z,3.06,H,d,c,m,0,0,0,[dx,0])
     }
     along(-1.48,.29,z,.21,.58,len,cream)
     along(1.48,1.118,z,.194,2.236,len,cream)
@@ -467,7 +498,7 @@ export function southGallery({box,wall,slab,second:y,wood,metal,glow,railPane,
   wall(mid,(back+glazing)/2,junction-end,glazing-back,oak,y+3.025,.26,wood)
   for(const k of [0,1]){
     box(101.53+k*4.36,y+2.954,16.16,.61,.177,14.45,cream)
-    box(mid,y+2.954,8.99+k*3.69,10.96,.177,.52,cream)
+    box(mid,y+2.954,k?glazing-.16:back+.16,junction-end,.177,.52,cream)
   }
   for(const z of [23.17,well.head,13.0]){
     box(103.82,y+2.94,z,4.78,.185,.26,cream)
@@ -482,11 +513,11 @@ export function southGallery({box,wall,slab,second:y,wood,metal,glow,railPane,
   trim(-1.707,2.944,1.986,.23,.17,3.97,cream)
   trim(1.707,2.944,1.946,.23,.17,3.89,cream)
   for(const x of [101.55,southLink.pier]){
-    box(x,y+2.94,10.85,.265,.18,3.99,cream)
-    box(x,y+.004,10.84,.108,.009,3.71,bronze)
+    box(x,y+2.94,(glazing+back)/2,.265,.18,glazing-back,cream)
+    box(x,y+.004,(glazing+back)/2,.108,.009,glazing-back-.25,bronze)
   }
   for(const [x,z,a] of [[103.49,21.88,0],[103.51,16.65,.16],[103.6,11.77,.78],
-    [98.73,10.87,1.24],[93.34,10.87,1.94]]){
+    [99.53,12.82,1.26],[95.3,12.82,1.87]]){
     box(x,y+2.893,z,.158,.035,3.09,bronze,metal,a)
     box(x,y+2.869,z,.095,.022,3.03,0xffedbe,glow,a)
     u.roomLights.add(x,y+2.98,z,.81)

@@ -1105,14 +1105,24 @@ export async function buildExterior(scene, detail) {
     furnishBridge({box,put,tube,beam,slab,plan,slot,edge,scene:levels[layer],detail})
     // The inclined glass keeps its street reflection. The clear upper
     // panels let a walker see the actual steps from the level bypass.
-    const guard = rail.clone()
-    guard.opacity = .28
-    for (const d of [-1.13, 1.13]) {
-      stair((length - 0.12) / 2, 5.96, d, length + 0.12, 1.08, 0.05, blue, guard)
-      stair((length - 0.12) / 2, 6.5, d, length + 0.12, 0.06, 0.08, ink)
+    const guard = new T.MeshBasicMaterial({ transparent:true, opacity:.13, depthWrite:false })
+    const cap = new T.MeshStandardMaterial({ metalness:.38, roughness:.3, emissive:0x535548 })
+    // Separate clear panes, a narrow stainless cap and a recessed shoe.
+    // The inclined handrails remain visible through the level guard.
+    function guardRun(s,d,len,n,across=false) {
+      function piece(t,h,w,H,D,c,m) {
+        stair(s+(across?0:t),deck+h,d+(across?t:0),across?D:w,H,across?w:D,c,m)
+      }
+      piece(0,.055,len,.11,.084,0x827969,cap)
+      piece(0,1.044,len,.038,.052,0xd4cab6,cap)
+      for(let j=0;j<n;j++){
+        const pitch=len/n, t=(j+.5)*pitch-len/2
+        piece(t,.563,pitch-.011,.925,.016,0x87bfae,guard)
+        piece(t-pitch/2,.563,.013,.925,.016,0x5a786c,cap)
+      }
     }
-    stair(-0.12, 5.96, 0, 0.06, 1.08, 2.26, blue, guard)
-    stair(-0.12, 6.5, 0, 0.08, 0.06, 2.26, ink)
+    for (const d of [-1.13,1.13]) guardRun((length-.12)/2,d,length+.12,8)
+    guardRun(-.12,0,2.26,2,true)
     const pier = [-53.14, 6.52]
     const eave = [-58.22, -1.92]
     const corner = [-56.64, 4.15]

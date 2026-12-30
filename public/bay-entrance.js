@@ -1,6 +1,6 @@
 import { toWorld } from './site-grid.js'
 import * as T from './three.module.min.js'
-import {southLink as g, baySwing, mall, checkin} from './hotel-route.js'
+import {southLink as g, landing, baySwing, mall, checkin} from './hotel-route.js'
 
 const {sin,cos,PI}=Math
 const white=0xf4efe5, ink=0x221e1e, walnut=0x46281e, chrome=0xc6bdb2
@@ -9,7 +9,7 @@ const white=0xf4efe5, ink=0x221e1e, walnut=0x46281e, chrome=0xc6bdb2
 // The metal cap and safety glass stop at the last masonry pier.
 function endScreens({box,wood,metal,railPane,second:y}){
   function bay(start,end,front){
-    const lo=start+.16,L=end-start-.32,n=front?6:7
+    const lo=start+.16,L=end-start-.32,n=front?7:6
     function bar(t,h,d,w,H,D,color,finish){
       if(front)box(g.end+d,y+h,lo+t,D,H,w,color,finish)
       else box(lo+t,y+h,g.glazing-d,w,H,D,color,finish)
@@ -33,8 +33,8 @@ function endScreens({box,wood,metal,railPane,second:y}){
   bay(g.end,mid,false)
   bay(mid,g.junction,false)
   bay(g.wall,g.glazing,true)
-  for(const [x,z,w] of [[99.52,11.77,1.73],[98.12,9.78,1.71],[96.98,11.89,1.41],
-    [94.64,12.03,1.32],[92.17,9.86,1.71]]){
+  for(const [x,z,w] of [[99.52,13.68,2.18],[98.12,10.98,4.08],[96.98,13.66,2.21],
+    [94.64,13.68,2.18]]){
     box(x,y+.004,z,.097,.009,w,0x876e57)
   }
   for(const x of [96.36,100.84]){
@@ -84,7 +84,7 @@ function vestibule({box,wall,rod,panel,lettering,planter,stone,metal,wood,second
   }
   // Continue the jamb behind the planter. The west window is visible
   // past this corner before the teal chairs, as in the first indoor pan.
-  wall((west+g.end)/2,reveal,west-g.end,.18,white,y,3.086)
+  wall((west+landing.outer)/2,reveal,west-landing.outer,.18,white,y,3.086)
   wall(97.39,4.54,2.218,.19,white,y,3.086)
   wall(97.02,4.04,2.25,.823,0xccbda9,y,.62,stone)
   wall(97.02,4.04,2.26,.833,0x988e7f,y+.61,.045,metal)

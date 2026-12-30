@@ -171,7 +171,7 @@ export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing
 // C4–C5. Clear passage to the right of the stair bends around its foot.
 // The landing below the same floor remains independent.
 export const southLink = {
-  end:90.55, junction:101.5, glazing:12.84, wall:8.818, door:94.4,
+  end:92.88, junction:101.5, glazing:14.84, wall:8.818, door:94.4,
   // The display wall runs from the pier after the bag to the one
   // before the short pots. Its inside face follows x - z = bevel.
   bevel:92.75, east:106.11,
@@ -217,7 +217,7 @@ export const gallery = Array.from({ length: 19 }, (_, i) => ({
 }))
 // At the caution sign (11:27) the screen turns across the line of travel.
 // Return gradually to the known stair alignment beyond the cut.
-export const bendNodes = [[103,85.874],[106.13,81.058],[103,71.426]]
+export const bendNodes = [[103,85.874],[104.65,81.058],[103,71.426]]
 // C3. First corner and the two clear runs on either side of the cut.
 export const screens={
   corner:101.52, firstPier:95.82, secondPier:90.684, end:bendNodes[0][1],
@@ -975,8 +975,9 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       if(z<g.wall+.37)return Math.abs(x-g.door)<=g.radius-.35
       if(x-z>g.bevel-.46)return false
       if(g.palms.some(([a,b])=>Math.hypot(x-a,z-b)<.575))return false
-      if(z<=g.glazing+.001)return rect(g.end+.39,105.63,g.wall+.369,g.glazing-.33) ||
-        rect(103.81,105.63,g.glazing-.34,g.glazing+.01)
+      if(x<=g.junction)return rect(g.end+.39,g.junction,g.wall+.369,g.glazing-.33) &&
+        (z<well.foot-.33 || x<g.junction-.33)
+      if(z<well.foot-.33)return x<g.east-.39
     }
     if (z >= 8.818 && level === 1 && x > 101.5) {
       if (rect(w.left - 0.3, w.right + 0.26, w.foot - 0.26, w.head + 0.23)) {
@@ -1383,7 +1384,7 @@ export const liftReturn = [drivePoint(83.75,97),...walkToDoor.slice().reverse(),
 export const sideWalk = [[79.96,125.75],[80.51,127.69],[80.53,131.82],[80.54,138.84]]
 export const southWalk = [
   [103,24],[104.16,22.21],[104.29,15.15],[104.24,12.56],[102.04,11.56],
-  [98.65,11.18],[95.17,11.13],[94.4,10.47],[94.4,7.27],[94.4,4.94],
+  [98.65,12.7],[95.17,12.67],[94.4,11.82],[94.4,7.27],[94.4,4.94],
 ]
 export const landingWalk = [
   [89.31,-4.69],[89.31,-3.73],[89.31,-.73],[89.31,1.75],[87.26,1.62],
@@ -2256,8 +2257,8 @@ export function hotelLook(x, z, level, dx, dz, destination) {
     if (x>=78.27 && x<79.57 && dx>0 && z>125.25 && z<126.16) return [82.47,125.77+ratio(x,78.27,79.57)*2.32,-.089]
     if (x>=79.51 && x<81 && z>=125.3 && dz>0) return [80.55,135.7,-.07]
     if (x>=78.93 && x<81 && z>97.2 && z<127.8 && dz<0){
-      const glance=ratio(108.05-z,0,2.94)*(1-ratio(104.77-z,0,3.18))
-      return [80+4*ratio(101-z,0,3)-6.45*glance,Math.max(97,z-4)+4.92*glance,-.081-.34*glance]
+      const glance=ratio(108.18-z,0,1.95)*(1-ratio(103.1-z,0,1.94))
+      return [80+4*ratio(101-z,0,3)-6.45*glance,Math.max(97,z-4)+(4+.32*(104.9-z))*glance,-.081-.204*glance]
     }
     if (x>=79.5 && x<81 && z<125.3 && dz>0 && dx<=0) return [80,Math.min(130.1,z+4),-.09]
   }
@@ -2293,18 +2294,22 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   if (level === 2 && dz > 0 && between(z, 126.4, 132.3)) return [71, 130.24, -0.05]
   if(level===1 && between(z,95.9,98.1) && dx>0 && x>=80.08){
     if(x<89.45)return [x+5,97,-.09]
-    if(x>99.62)return [103.2,97-4*ratio(x,99.62,103),-.067]
+    if(x>98.26)return [103.2-3.47*ratio(x,98.26,101.94),97-4*ratio(x,98.26,101.8),-.067]
     return [x+4,97-3.5*Math.sin(Math.PI*ratio(x,92,99)),-.055]
   }
   if(level===1 && x>=102 && dz<0 && between(z,86.7,96.8))return [103-.95*ratio(z,87,92),z-4,-.071]
-  if(level===1 && x>=102 && dz && between(z,70,86.7))return [bendX(z+Math.sign(dz)*2.72),z+Math.sign(dz)*2.72,-.085]
+  if(level===1 && x>=102 && dz && between(z,70,86.7)){
+    const ahead=dz<0?3.8:2.72
+    const target=z+Math.sign(dz)*ahead
+    return [bendX(target),target,-.085]
+  }
   if(level===1 && x>102 && dz>0 && between(z,94,97.1))return [103-4*ratio(z,94,97),97,-.071]
   // Let the automatic walk glance through the slats, then follow the
   // balcony into the hall before looking down the fan staircase.
   if (level === 1 && dz < 0 && x > 102 && between(z, 63.2, 68.9)) return [98.2, z - 2.38, -0.053]
   if(level===1 && x>90 && z>4 && z<27){
     if(x>103.8 && dz<0 && z>11.75)return [102.51-2.7*ratio(15-z,0,3.25),z-3.18,-.079-.207*ratio(z-12,0,6)]
-    if(dx<0 && z>=10.39 && z<12.3)return [Math.max(94.38,x-4),11-3.84*ratio(98-x,0,3.5),-.068]
+    if(dx<0 && z>=10.39 && z<13)return [Math.max(94.38,x-4),12.42-4.3*ratio(96.7-x,0,2.2),-.068]
     if(x<96 && dz<0)return [94.34,z-4,-.07]
     if(z<7 && dx>0 && x<103.84)return [104.6,5.34,-.069]
     if(z>10 && z<12.3 && dx>0)return [104.4,11.3+4*ratio(x-101,0,3),-.074]

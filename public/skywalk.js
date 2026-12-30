@@ -1,6 +1,7 @@
 // Local axes of the stair seen from the driveway. s increases uphill,
 // d points towards the art wall. Both cameras use this same survey.
 import { travelPrint } from './travel-print.js'
+import { southLink } from './hotel-route.js'
 import { survey } from './site-grid.js'
 import * as T from './three.module.min.js'
 
@@ -39,9 +40,10 @@ export function bridgePose(x, z, level, well) {
       turn = -1.22*smoothstep(-run,.25,1.44)
     }
     y = bottom + (deck-bottom)*climb/(2*mid)
-  } else if (x < 102.2 && z < well.foot) {
+  } else if (x < 102.2 && (z < well.foot || x <= southLink.junction)) {
     const f = smoothstep(102.2-x,0,2.5)
-    s = lerp(Math.max(-3.32,s),-1.9 + survey(x,z)[1]-survey(x,11.33)[1],f)
+    // Preserve transverse metres across the full opening into the hall.
+    s = lerp(Math.max(-3.32,s),-3.94 + survey(x,z)[1]-survey(x,southLink.wall)[1],f)
     d = lerp(d,-3.86 + x-99.6,f)
   } else if (z > well.head) {
     // Swing around the head. Leave space to turn onto the top step.
@@ -53,7 +55,7 @@ export function bridgePose(x, z, level, well) {
     d = lerp(d,v + across*cos(theta),f)
     turn = theta*f - .1982*smoothstep(z,21,24)
   }
-  if (!stair && z < well.foot) s = Math.max(-3.32,s)
+  if (!stair && z < well.foot && x >= 102.2) s = Math.max(-3.32,s)
   return { position: point(s,d), y, yaw: angle - PI/2 + turn, s, d }
 }
 
@@ -141,15 +143,11 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
     line([8.08+j*2.81,8.52+j*1.38],[9.97+j*2.81,5.55+j*1.29],3.02,.165,.19,cream,plaster)
     line([8.08+j*2.81,8.52+j*1.38],[9.97+j*2.81,5.55+j*1.29],.015,.006,.12,0x72533c)
   }
-  // Line the opening with the same timber carried above the south door.
-  for(const side of [-1,1]) {
-    block(-1.9+side*1.47,-4.43,1.55,1.18,3.1,.15,cream,plaster)
-    block(-1.9+side*.94,-4.31,1.55,.112,3.1,.15,bronze,oak)
-  }
-  block(-1.9,-4.31,3.01,4.06,.17,.18,bronze,oak)
+  // This joint is in the open gallery, before the only door at the far end.
+  block(-1.98,-4.34,3.01,4.06,.17,.18,cream,plaster)
   for(let j=0;j<4;j++)block(-1.7,-1.05-j*2.23,.017,4.01,.008,.09,0x75563d)
-  // Clear glass guard and a continuous rail on the open side of the turn.
-  for(const h of [.15,.97])block(-3.79,-3.2,h,.06,.055,9.1,0xbcb7a9,steel)
+  // Keep the guard on the lattice side and leave the picture wall clear.
+  for(const h of [.15,.97])block(-.04,-3.2,h,.06,.055,5.96,0xbcb7a9,steel)
   function palm(s,d,h){
     const [x,z]=point(s,d)
     put(tube,x,deck+.35,z,.235,.7,.235,0x48332c)
@@ -158,7 +156,7 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
     if(detail) for(let i=0;i<12;i++)
       put(detail.blades[i%5],x,deck+.66+h*.61,z,.34,.59*h,.61*h,i%2?0x9cc747:0x659347,i*2.4,detail.leaf)
   }
-  for(const [s,d,h] of [[-.45,3.87,1.52],[4.08,3.97,1.41],[7.06,3.85,1.75],[-3.42,.86,1.53],[-3.41,-3.31,1.32],[12,9.81,1.35]])palm(s,d,h)
+  for(const [s,d,h] of [[-.45,3.87,1.52],[4.08,3.97,1.41],[7.06,3.85,1.75],[-3.42,.86,1.53],[12,9.81,1.35]])palm(s,d,h)
   // Reuse the lobby gallery artwork on the surveyed return.
   for(const [i,s] of [1.71,5.81,-1.47].entries()){
     const el=document.createElement('canvas')

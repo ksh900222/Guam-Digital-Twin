@@ -1,6 +1,6 @@
 import { survey, bearing } from './site-grid.js'
 import { bridgePose } from './skywalk.js'
-import { well } from './hotel-route.js'
+import { well, southLink } from './hotel-route.js'
 import * as T from './three.module.min.js'
 import { bay, bayAngle, pose } from './drive-path.js'
 import { buildExterior } from './drive-exterior.js'
@@ -118,7 +118,10 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     }
   }
   const north = join(103,51.8,bearing(103,51.8,0,-1),2.93)
-  const south = join(99.6,11.33,Math.PI/2,1.84)
+  // The hotel grid is compressed here. Match both sides at their
+  // surveyed width, without putting a second doorway in the gallery.
+  const width = survey(99.6,southLink.glazing)[1] - survey(99.6,southLink.wall)[1]
+  const south = join(99.6,southLink.glazing-width/2,Math.PI/2,width)
   function windowView(link, fromWalk) {
     const facing = (link === north) === fromWalk ? Math.PI : 0
     const fromYaw = (fromWalk ? link.walkYaw : link.hotelYaw) + facing
@@ -230,7 +233,7 @@ export async function arrival({ renderer, scene, grounds, camera, sun, hemi, dom
     render, floor,
     preview(x,z) {
       if (x >= 101.5 && x < 106 && z >= 51.8 && z < 71.43) windowView(north,false)
-      if (x < 99.6 && x > 94 && z > 9 && z <= 12.84) windowView(south,false)
+      if (x < 99.6 && x > 94 && z > 9 && z <= southLink.glazing) windowView(south,false)
     },
     closeWindow() { doorway.removeFromParent() },
     walk(x, z, level, eye, elapsed, yaw, pitch) {

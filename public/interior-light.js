@@ -121,10 +121,10 @@ export function interiorFinish(u, type, floor, rise) {
       bool overDrive=p.x>78.32&&p.x<81.72&&p.z>98.49&&p.z<109.;
       bool span=(overDrive||(p.z>95.28&&p.z<98.73&&p.x>78.31&&p.x<104.52))&&p.y>=8.54;
       vec2 crossingUV=overDrive?drive:p.xz;
-      float dogleg=3.13*max(0.,min((${screens.end}-p.z)/4.816,(p.z-${bendNodes[2][1]})/9.632));
+      float dogleg=${bendNodes[1][0]-bendNodes[0][0]}*max(0.,min((${screens.end}-p.z)/4.816,(p.z-${bendNodes[2][1]})/9.632));
       bool screenRun=p.y>8.54&&p.y<11.79&&((span&&p.x>89.94)||
           (abs(p.x-103.-dogleg)<1.76&&p.z>71.426&&p.z<=95.28));
-      bool bay=p.y>8.48&&p.y<11.84&&p.x>90.37&&p.x<102.07&&p.z>8.72&&p.z<13.;
+      bool bay=p.y>8.48&&p.y<11.84&&p.x>90.37&&p.x<102.07&&p.z>8.72&&p.z<${southLink.glazing}+.17;
       bool foyer=p.y>8.48&&p.y<11.84&&p.x>92.77&&p.x<96.65&&p.z>4.43&&p.z<=8.72;
       bool stairSide=p.x>100.38&&p.x<106.47&&p.z>8.89&&p.z<28.12;
       float stairBlend=smoothstep(100.38,101.66,p.x)*smoothstep(8.89,10.41,p.z)*(1.-smoothstep(25.4,28.12,p.z));
@@ -679,11 +679,11 @@ export function interiorFinish(u, type, floor, rise) {
       if(bay){
         // The end screen looks onto a recessed roof garden. Shade
         // the opening at each pier, including the last one by the door.
-        float pier=min(abs(p.x-96.025),abs(p.x-101.5));
-        float sideLight=exp(-.358*abs(p.z-12.84))*(.67+.38*n.y+.51*n.z);
-        float westLight=exp(-.364*abs(p.x-90.55))*(.71+.34*n.y-.47*n.x);
-        float sideShade=mix(.57,1.,smoothstep(.06,.46+.32*abs(12.84-p.z),pier));
-        float slats=abs(fract((p.x-.34*(12.84-p.z)-90.68)/.736)-.5);
+        float pier=min(abs(p.x-${(southLink.end+southLink.junction)/2}),abs(p.x-101.5));
+        float sideLight=exp(-.358*abs(p.z-${southLink.glazing}))*(.67+.38*n.y+.51*n.z);
+        float westLight=exp(-.364*abs(p.x-${southLink.end}))*(.71+.34*n.y-.47*n.x);
+        float sideShade=mix(.57,1.,smoothstep(.06,.46+.32*abs(${southLink.glazing}-p.z),pier));
+        float slats=abs(fract((p.x-.34*(${southLink.glazing}-p.z)-${southLink.end})/.736)-.5);
         float daylight=dayLight*(sideLight*sideShade*(.87+.13*smoothstep(.02,.32,slats))+westLight);
         vec3 daylightWash=vec3(.985,.978,.942)*daylight*1.11;
         light=mix(light,vec3(.135,.103,.08)+daylightWash+vec3(1.,.76,.51)*spot*.92,

@@ -70,8 +70,8 @@ export async function entrance(scene, u, kit) {
   }
   const cloth = interiorFinish(u, 'CLOTH', base, rise)
   const rug = interiorFinish(u, 'RUG', base, rise)
-  const box = (x, y, z, w, h, d, c, m = plaster, a = 0, t = 0, r = 0) =>
-    block(x, base + y, z, w, h, d, c, a, m, t, r)
+  const box = (x, y, z, w, h, d, c, m = plaster, a = 0, t = 0, r = 0, grade) =>
+    block(x, base + y, z, w, h, d, c, a, m, t, r, grade)
   const part = (g, x, y, z, w, h, d, c, m = plaster, a = 0, t = 0, r = 0) =>
     put(g, x, base + y, z, w, h, d, c, a, m, t, r)
   const rod = (x, y, z, r, h, c, m = metal) => part(pole, x, y, z, r, h, r, c, m)
