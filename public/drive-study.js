@@ -8,7 +8,7 @@ const $ = (s) => document.querySelector(s),
 const r = new T.WebGLRenderer({ canvas, antialias: true })
 r.setSize(1440, 810, false)
 const scene = new T.Scene(),
-  eye = new T.PerspectiveCamera(53, 16 / 9, 0.08, 430)
+  eye = new T.PerspectiveCamera(49, 16 / 9, 0.08, 430)
 const map = new T.OrthographicCamera(-112, 112, 63, -63, 1, 400)
 const { sin, cos, PI } = Math
 map.up.set(-sin(bearing), 0, -cos(bearing))
@@ -536,7 +536,8 @@ function link() {
     [1.4, 'PARKING'],
   ])
     sign(-36.15, y, -6.74, 1.25, 0.46, PI / 2, name, whiteCSS, '#254353')
-  for (let j = 0; j < 3; j++) cone(-35.7 - j * 0.41, -7.39 - j * 0.11)
+  // The cone taper guides arrivals left of the taxi island (09:43–09:47).
+  for (let j = 0; j < 5; j++) cone(-35.35 + j * 1.82, -5.45 + j * 1.19)
   car(1, -43.3, 0.03, -4.55, -1.38, 0xffbd04)
   gallery()
   layer = 1
@@ -1060,8 +1061,9 @@ function draw() {
   const [x, z, h] = pose(t),
     a = (h * PI) / 180
   scene.fog = mode ? null : haze
-  eye.position.set(x, 1.46, z)
-  eye.lookAt(x - sin(a), 1.48, z + cos(a))
+  const height = 1.46
+  eye.position.set(x, height, z)
+  eye.lookAt(x - sin(a), height + 0.045, z + cos(a))
   marker.position.set(x, 0.64, z)
   marker.rotation.set(PI / 2, -a, 0, 'YXZ')
   overlay.visible = mode !== 0

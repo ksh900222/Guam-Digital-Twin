@@ -65,7 +65,14 @@
       color: #abc4cc;
     }
     nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+      gap: 5px;
       padding-top: 0;
+    }
+    nav button {
+      padding: 8px 0;
+      font-variant-numeric: tabular-nums;
     }
     #stamp {
       font-variant-numeric: tabular-nums;
