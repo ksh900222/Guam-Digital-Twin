@@ -171,8 +171,8 @@ function slab(points, baseY, height, color, holes = [], material = base) {
   }
   put(geometry, 0, baseY, 0, 1, 1, 1, color, 0, material)
 }
+const surface = new T.MeshStandardMaterial({ map: paving, roughness: 0.84 })
 function street() {
-  const surface = new T.MeshStandardMaterial({ map: paving, roughness: 0.84 })
   for (const [edge, ...holes] of road) slab(edge, -0.04, 0.046, 0x737e89, holes, surface)
   for (const [edge, ...holes] of walk) slab(edge, -0.03, 0.16, 0xd79b7d, holes, surface)
   // Median follows the two carriageways on either side of the junction.
@@ -207,7 +207,17 @@ function street() {
     slab(edge, 0.007, 0.014, 0xc9937d, [], surface)
   for (let i = 0; i < 10; i++) {
     const t = (i + 0.5) / 10
-    beam(-15.32 + 2.12 * t, -1.39 + 8.23 * t, -12.42 + 2.24 * t, -1.96 + 8.5 * t, 0.021, 0.018, 0.4, white)
+    beam(
+      -15.32 + 2.12 * t,
+      -1.39 + 8.23 * t,
+      -12.42 + 2.24 * t,
+      -1.96 + 8.5 * t,
+      0.021,
+      0.018,
+      0.34,
+      0xbeb8a8,
+      surface,
+    )
   }
   for (let j = 0; j < 30; j++) {
     const z = -14 - j * 1.9,
@@ -217,9 +227,6 @@ function street() {
     const Z = 18 + j * 1.9
     bush(axis(Z) - 6.6, Z, 0.75)
   }
-  for (const z of [-6.2, -6.55]) put(tube, -7, 2.4, z, 0.058, 4.8, 0.058, ink)
-  box(-7, 3.5, -6.2, 0.92, 0.92, 0.085, 0xe5c743, 0, base, PI / 4)
-  sign(-7, 3.5, -6.26, 0.68, 0.42, PI, '↖', '#292826', '#e5c743')
   // Opposite frontage follows the road tangent after the crossing.
   shopRow([33.34, -36.46], [24.06, -9.42], [27.42, 26.23], -1)
   shopRow([27.42, 26.23], [39, 49], [59, 84], -1)
@@ -260,13 +267,20 @@ function street() {
   // Round hotel facade, visible from the approach.
   const cx = -21.78,
     cz = -5.64,
-    radius = 5.8
+    radius = 5.8,
+    innerRadius = radius - 2.6
   for (let i = 0; i < 36; i++) {
     const a = (i * PI) / 18
-    box(cx + (radius - 0.18) * cos(a), 6, cz + (radius - 0.18) * sin(a), 0.16, 12, 1.02, blue, -a, glass)
-    box(cx + (radius - 0.07) * cos(a), 6, cz + (radius - 0.07) * sin(a), 0.18, 12, 0.09, ink, -a)
+    // Only the upper drum follows the roof circle. Recess the ground
+    // glazing so the taxi bay opens up on the inside of the turn.
+    const r = innerRadius
+    box(cx + (r - 0.18) * cos(a), 2.25, cz + (r - 0.18) * sin(a), 0.16, 4.5, 0.55, blue, -a, glass)
+    box(cx + (radius - 0.18) * cos(a), 8.25, cz + (radius - 0.18) * sin(a), 0.16, 7.5, 1.02, blue, -a, glass)
+    box(cx + (r - 0.07) * cos(a), 2.25, cz + (r - 0.07) * sin(a), 0.18, 4.5, 0.09, ink, -a)
+    box(cx + (radius - 0.07) * cos(a), 8.25, cz + (radius - 0.07) * sin(a), 0.18, 7.5, 0.09, ink, -a)
   }
-  for (const y of [0.32, 4.5, 9, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
+  put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, ink)
+  for (const y of [4.5, 9, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
   // Continuous mall behind the street frontage. Only its southern
   // overhang above the service lane is open at street level.
   const mall = [
@@ -406,7 +420,8 @@ function seaGrill() {
       panel(side * 5, 0.24, depth, 1.86, 0.32, 1.9, 0x596472)
     }
     panel(side * 5, 1.5, -0.07, 1.47, 2.31, 0.14, 0x1f567f)
-    for (let j = 0; j < 3; j++) panel(side * 5, 1 + j * 0.35, -0.15, 1.15, 0.062, 0.03, white)
+    label(side * 5, 1.58, -0.16, 1.36, 0.42, 'AQUARIUM', '#d3e7ed', '#124460')
+    panel(side * 5, 2.74, -0.16, 1.69, 0.11, 0.48, 0x2b4d6e)
     for (let j = 0; j < 4; j++) panel(side * 3.3, 6.96, 1 + j * 2.4, 0.2, 0.06, 0.2, white)
   }
   panel(0, 11.12, 0.19, 8.32, 6.9, 0.23, blue, glass)
@@ -442,13 +457,235 @@ function seaGrill() {
     panel(u, 8.97, 0.02, 0.7, 1.65, 0.29, wood)
     for (let j = -2; j <= 2; j++) panel(u + j * 0.14, 8.97, -0.16, 0.12, 1.65, 0.17, ink)
   }
-  label(5.1, 7.86, -0.24, 3.6, 1.24, 'AQUARIUM', '#153253', '#aac8d5')
+  // Aquarium frontage sits beside the main arch.
+  panel(7.89, 3.76, 0.47, 2.57, 7.52, 0.74, 0x9cb1bb)
+  panel(7.89, 2.44, 0.06, 2.34, 4.6, 0.19, blue, glass)
+  label(7.89, 5.68, 0.03, 2.44, 0.67, 'AQUARIUM', '#153253', '#aac8d5')
+  for (const y of [2.57, 4.56]) panel(7.89, y, -0.06, 2.34, 0.13, 0.13, ink)
+  for (const k of [-1, 1]) panel(7.89 + k * 0.44, 1.32, -0.04, 0.08, 2.36, 0.13, ink)
   const [x, z] = point(-6.5, 0)
   beam(x, z, -32.88, 23.09, 7.55, 5.1, 0.48, stone)
   beam(x, z, -32.88, 23.09, 2.44, 4.88, 0.19, blue, glass)
 }
 const whiteCSS = '#ffffff'
 street()
+// Route 14 wraps around the two landscaped corners. Keep the crossing
+// flush with the forecourt and end the kerbs at the pedestrian ramps.
+function approach() {
+  const near = [
+    [-3.91, -14.87],
+    [-3.78, -12.2],
+    [-4.12, -10],
+    [-4.94, -8.13],
+    [-6.25, -6.1],
+    [-7.72, -4.92],
+    [-9.37, -4.14],
+    [-11.9, -3.29],
+  ]
+  const far = [
+    [-10.07, 6.81],
+    [-8.46, 6.14],
+    [-7.02, 6.95],
+    [-6.15, 7.77],
+    [-5.13, 9.27],
+    [-4.31, 10.81],
+    [-3.42, 13.32],
+    [-2.91, 15.43],
+  ]
+  for (const [edge, back] of [
+    [
+      near,
+      [
+        [-10.18, -7.07],
+        [-6.84, -13.07],
+        [-6.72, -14.91],
+      ],
+    ],
+    [
+      far,
+      [
+        [-5.6, 16.01],
+        [-6.15, 12.2],
+        [-7.58, 9.57],
+      ],
+    ],
+  ]) {
+    slab([...edge, ...back], 0, 0.39, 0x434640)
+    slab([...edge, ...back], 0.39, 0.03, 0x667b3b)
+    for (let j = 1; j < edge.length; j++) {
+      beam(...edge[j - 1], ...edge[j], 0.21, 0.42, 0.17, ink)
+      beam(...edge[j - 1], ...edge[j], 0.425, 0.035, 0.2, stone)
+    }
+  }
+  for (const [x, z] of [
+    [-5, -11],
+    [-5.6, -9.36],
+    [-6.45, -8.2],
+    [-7.8, -6.66],
+    [-8.97, -5.6],
+    [-9.82, -5.15],
+    [-8.32, 7.85],
+    [-7.11, 8.73],
+    [-6.45, 9.85],
+    [-5.82, 11.15],
+    [-5.28, 12.47],
+    [-4.89, 13.9],
+    [-4.5, 15.27],
+  ])
+    bush(x, z, 1.12)
+  palm(-5.12, 14.01, 7.5)
+  put(tube, -7, 2.17, -6.55, 0.069, 4.34, 0.069, stone)
+  box(-7, 3.58, -6.55, 1.05, 1.05, 0.085, 0xdbc92a, -0.46, base, PI / 4)
+  box(-7, 2.65, -6.55, 0.99, 0.46, 0.075, 0xdbc92a, -0.46)
+  // Walking figure on the face pointing towards traffic.
+  const facing = PI - 0.46
+  const mark = (u, y, w, h, tilt) =>
+    box(-6.946 + cos(facing) * u, y, -6.652 - sin(facing) * u, w, h, 0.023, ink, facing, base, tilt)
+  mark(0, 2.65, 0.7, 0.078, 0.34)
+  mark(-0.23, 2.66, 0.07, 0.27, -0.24)
+  mark(-0.17, 2.55, 0.27, 0.07, -0.24)
+  mark(-0.06, 3.95, 0.135, 0.135, 0)
+  mark(0, 3.66, 0.16, 0.38, -0.26)
+  mark(-0.16, 3.68, 0.085, 0.32, -0.85)
+  mark(0.17, 3.69, 0.08, 0.29, 0.74)
+  for (const k of [-1, 1]) mark(k * 0.13, 3.34, 0.094, 0.4, k * 0.51)
+  // Brick-coloured drive between the two footways.
+  slab(
+    [
+      [-11.16, 6.66],
+      [-14.32, -1.73],
+      [-18, -2.5],
+      [-23.08, -1.8],
+      [-28, -0.75],
+      [-34.6, -3.45],
+      [-55, -2.5],
+      [-57, 1.8],
+      [-56, 6.4],
+      [-32, 12],
+      [-21, 8],
+      [-16, 6.78],
+    ],
+    0.008,
+    0.008,
+    0xbea19a,
+    [],
+    surface,
+  )
+  beam(-17.36, 6.87, -33.68, -3.02, 0.021, 0.009, 0.64, 0x504b49)
+  const kerb = [
+    [-10.07, 6.81],
+    [-13.55, 6.96],
+    [-16.55, 6.8],
+    [-19.01, 7.24],
+    [-20.46, 7.97],
+    [-20.82, 8.09],
+    [-21.51, 7.98],
+    [-22.57, 7.84],
+    [-24.12, 7.69],
+    [-27.6, 7.35],
+    [-31.59, 5.16],
+    [-33.09, 4.52],
+    [-34.46, 4.25],
+    [-35.3, 4.39],
+    [-37.4, 5.44],
+    [-42.9, 5.75],
+    [-47.9, 5.31],
+    [-53.9, 4.96],
+  ]
+  slab(
+    [...kerb, [-54, 10], [-40, 10], [-32, 15], [-25, 13], [-20, 9.5], [-12.3, 15.5]],
+    0.01,
+    0.14,
+    0xb89883,
+    [],
+    surface,
+  )
+  for (let j = 1; j < kerb.length; j++)
+    beam(...kerb[j - 1], ...kerb[j], 0.084, 0.168, 0.125, j < 6 ? 0xe0ba55 : 0x9d4839)
+}
+
+// Inferred from the order of occlusion in the drive. The shop window
+// faces the entrance, then a recessed service wall runs to the stairs.
+function passage() {
+  const end = [-34.38, 4.78],
+    start = [-30.42, 9.61]
+  const angle = -Math.atan2(start[1] - end[1], start[0] - end[0])
+  const point = (s, d) => [end[0] + s * cos(angle) + d * sin(angle), end[1] - s * sin(angle) + d * cos(angle)]
+  function panel(s, y, d, w, h, depth, c, m) {
+    const [x, z] = point(s, d)
+    box(x, y, z, w, h, depth, c, angle, m)
+  }
+  const shopGlass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.16, combine: T.MixOperation })
+  panel(3.12, 2.4, 0.31, 6.24, 4.8, 0.6, stone)
+  panel(3.24, 2.37, -0.04, 3.93, 4.26, 0.1, 0x163749, shopGlass)
+  for (let j = 0; j <= 4; j++) panel(1.28 + j * 0.98, 2.38, -0.14, 0.065, 4.34, 0.12, ink)
+  for (const y of [0.22, 2.64, 4.55]) panel(3.24, y, -0.14, 4, 0.09, 0.12, ink)
+  for (const [s, y, w, h, text, fg, bg] of [
+    [3.24, 3.23, 3.93, 1.05, 'SeaTREK', '#e0e7e8', '#244563'],
+    [3.24, 2.41, 3.93, 0.4, 'AQUARIUM', '#f4dfaa', '#286b87'],
+    [0.64, 2.18, 1.14, 0.34, 'DUSIT THANI', '#252624', '#c7bdaa'],
+    [0.64, 1.84, 1.14, 0.31, 'ENTRANCE ↗', '#252624', '#c7bdaa'],
+  ]) {
+    const [x, z] = point(s, -0.22)
+    sign(x, y, z, w, h, angle + PI, text, fg, bg)
+  }
+  // Set the inner storefront back from the glazed corner to leave a
+  // sheltered footway alongside the restaurant.
+  beam(-29.84, 9.86, -24.54, 9.24, 2.26, 4.49, 0.14, 0x17242c, shopGlass)
+  for (let j = 0; j < 5; j++) box(-29.75 + j * 1.27, 2.26, 9.75 - j * 0.15, 0.11, 4.52, 0.14, ink)
+  slab([start, [-30.64, 14.9], [-25.69, 14.61], [-20.62, 8.63], [-24.56, 8.55]], 4.48, 0.16, 0x776452)
+  beam(-20.62, 8.63, -24.56, 8.55, 2.39, 4.78, 0.4, stone)
+  beam(-21.02, 8.36, -23.99, 8.29, 2.28, 4.19, 0.13, 0x103347, shopGlass)
+  for (let i = 0; i <= 3; i++) box(-21.02 - i * 0.99, 2.34, 8.25 - i * 0.024, 0.075, 4.38, 0.11, ink)
+  for (const y of [2.04, 3.15]) beam(-21.02, 8.22, -23.99, 8.15, y, 0.08, 0.15, ink)
+  beam(-24.56, 8.55, -30.42, 9.61, 4.45, 0.62, 0.41, wood)
+  for (const [x, z] of [
+    [-24.39, 8.62],
+    [-29.94, 9.7],
+  ]) {
+    box(x, 2.25, z, 0.38, 4.5, 0.41, 0x65594d)
+    box(x, 0.42, z, 0.47, 0.4, 0.48, ink)
+  }
+  slab(
+    [[-20.72, 8.91], [-25.69, 14.61], [-30.64, 14.9], start, [-28.5, 8.64], [-25.68, 9.58]],
+    0.15,
+    0.015,
+    0x967463,
+  )
+  beam(...end, -36.02, 7.97, 2.4, 4.8, 0.25, stone)
+  beam(-36.02, 7.97, -41.65, 7.97, 2.4, 4.8, 0.25, stone)
+  beam(-41.65, 7.97, -41.65, 6.68, 2.4, 4.8, 0.25, stone)
+  beam(-41.65, 6.68, -43.83, 6.68, 2.34, 4.68, 0.25, stone)
+  for (const x of [-37.6, -40.2, -42.95]) {
+    const z = x < -41 ? 6.52 : 7.8
+    box(x, 1.32, z, 1.37, 2.53, 0.1, ink)
+    for (const k of [-1, 1]) box(x + k * 0.32, 1.32, z - 0.065, 0.62, 2.43, 0.05, 0x686660)
+    box(x, 3.63, z, 0.83, 0.37, 0.11, ink)
+    for (const k of [-1, 1]) put(tube, x + k * 0.62, 0.6, 5.98, 0.038, 0.93, 0.038, 0xb0673a)
+    box(x, 1.06, 5.98, 1.31, 0.072, 0.074, 0xb0673a)
+  }
+  for (let j = 0; j < 9; j++) {
+    const x = -45 - j
+    box(x, 0.22, 6.44, 1, 0.32, 0.64, 0x934639)
+    put(leaf, x, 0.59, 6.44, 0.73, 0.42, 0.4, j % 2 ? 0x668541 : 0x466333)
+  }
+  // Wayfinding board just inside the cone line.
+  box(-27.82, 0.05, -1.13, 0.54, 0.07, 0.6, ink)
+  put(tube, -27.82, 0.48, -1.13, 0.036, 0.96, 0.036, ink)
+  box(-27.82, 1.14, -1.13, 0.08, 0.75, 0.67, blue)
+  sign(-27.77, 1.19, -1.13, 0.64, 0.25, PI / 2, '← HOTEL', whiteCSS, '#29536f')
+  // Underside of the entrance canopy stops short of the stair opening.
+  slab([start, end, [-35.69, -4.4], [-41, -4.4], [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
+  for (let j = 0; j < 6; j++) {
+    const x = -35.4 - j * 1.02
+    box(x, 4.32, 2.47, 0.35, 0.32, 9.44, 0xb49979)
+    for (const z of [0.63, 4.03]) {
+      box(x, 4.13, z, 0.53, 0.09, 0.5, stone)
+      put(tube, x, 4.06, z, 0.095, 0.05, 0.095, white)
+    }
+  }
+}
+
 function link() {
   // The red apron continues behind the drum. Recess the glazed wall
   // to the blue strip and keep the ground floor open below the link.
@@ -518,27 +755,29 @@ function link() {
   for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
   island(
     [
-      [-35, -6.1],
-      [-35.5, -5.81],
-      [-39, -6.48],
+      [-33.58, -3.36],
+      [-34.65, -3.14],
+      [-39, -5.89],
       [-48, -8.39],
       [-48, -9.44],
-      [-36, -7.46],
-      [-35, -6.7],
+      [-35, -5.34],
+      [-33.58, -4.53],
     ],
     0xae5139,
   )
   for (let j = 0; j < 9; j++) bush(-38 - j, -7.25 - j * 0.19, 0.81)
-  box(-36.7, 2.42, -6.74, 1.04, 4.84, 1.35, 0x30495a)
+  box(-35.46, 2.24, -4.39, 1.04, 4.48, 1.14, 0x30495a)
   for (const [y, name] of [
     [3.7, '← DUSIT'],
     [2.5, 'TAXI'],
     [1.4, 'PARKING'],
   ])
-    sign(-36.15, y, -6.74, 1.25, 0.46, PI / 2, name, whiteCSS, '#254353')
+    sign(-34.91, y, -4.39, 1.04, 0.46, PI / 2, name, whiteCSS, '#254353')
+  for (const x of [-40, -45, -50, -55]) box(x, 2.4, -6.9 + (x + 40) * 0.21, 0.44, 4.8, 0.44, stone)
   // The cone taper guides arrivals left of the taxi island (09:43–09:47).
-  for (let j = 0; j < 5; j++) cone(-35.35 + j * 1.82, -5.45 + j * 1.19)
+  for (let j = 0; j < 5; j++) cone(-33.45 + j * 1.72, -3.02 + j * 0.52)
   car(1, -43.3, 0.03, -4.55, -1.38, 0xffbd04)
+  passage()
   gallery()
   layer = 1
   // The crossing stops at the stair foot. Beyond this line the
@@ -564,6 +803,7 @@ function gallery() {
     const offset = flight * (mid + landing)
     for (let j = 0; j < 15; j++) {
       const h = (j + 1 + 15 * flight) * rise
+      if (!flight) box(stairX((j + 0.5) * tread), h / 2, 8.02, tread, h, 1.84, 0x97806a)
       box(stairX(offset + (j + 0.5) * tread), h - 0.115, 8.02, tread + 0.01, 0.23, 1.89, 0x877c6e)
       box(stairX(offset + j * tread), h - 0.014, 8.02, 0.052, 0.03, 1.89, white)
     }
@@ -1021,6 +1261,7 @@ function dropoff() {
   park(2, 20.3, -1.52, white)
 }
 dropoff()
+approach()
 for (const { layer, g, m, list } of batches) {
   const mesh = new T.InstancedMesh(g, m, list.length)
   list.forEach(([matrix, color], i) => {
