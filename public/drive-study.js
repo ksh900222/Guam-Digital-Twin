@@ -842,12 +842,10 @@ function approach() {
     [-34.46, 4.25],
     [-35.3, 4.39],
     [-37.4, 5.16],
-    [-42.9, 5.31],
-    [-47.9, 5.31],
-    [-53.9, 4.96],
+    [-41, 5.07],
   ]
   slab(
-    [...kerb, [-54, 10], [-40, 10], [-32, 15], [-25, 13], [-20, 9.5], [-12.3, 15.5]],
+    [...kerb, [-41, 10], [-32, 15], [-25, 13], [-20, 9.5], [-12.3, 15.5]],
     0.01,
     0.14,
     0xb89883,
@@ -895,21 +893,19 @@ function passage() {
     sign(x, y, z, w, h, angle + PI, text, fg, bg)
   }
   beam(...end, -36.02, 6.43, 2.4, 4.8, 0.25, stone)
-  beam(-36.02, 6.43, -41.65, 6.43, 2.4, 4.8, 0.25, stone)
-  beam(-41.65, 6.43, -41.65, 6.68, 2.4, 4.8, 0.25, stone)
-  beam(-41.65, 6.68, -43.83, 6.68, 2.34, 4.68, 0.25, stone)
-  for (const x of [-37.6, -40.2, -42.95]) {
-    const z = x < -41 ? 6.52 : 6.26
-    box(x, 1.32, z, 1.37, 2.53, 0.1, ink)
-    for (const k of [-1, 1]) box(x + k * 0.32, 1.32, z - 0.065, 0.62, 2.43, 0.05, 0x686660)
-    box(x, 3.63, z, 0.83, 0.37, 0.11, ink)
-    for (const k of [-1, 1]) put(tube, x + k * 0.62, 0.6, 5.98, 0.038, 0.93, 0.038, 0xb0673a)
-    box(x, 1.06, 5.98, 1.31, 0.072, 0.074, 0xb0673a)
+  beam(-36.02, 6.43, -48.9, 8.22, 2.38, 4.76, 0.25, stone)
+  beam(-48.9, 8.22, -48.9, 10.05, 2.38, 4.76, 0.25, stone)
+  box(-48.9, 2.37, 8.19, 0.31, 4.74, 0.34, 0x4c4034)
+  const yaw = Math.atan2(1.79, 12.88)
+  for (const x of [-39.6, -44.7, -47.36]) {
+    const z = 6.43 + (-36.02 - x) * Math.tan(yaw) - 0.18
+    box(x, 1.32, z, 1.58, 2.53, 0.1, ink, yaw)
+    for (const k of [-1, 1])
+      box(x + k * 0.37, 1.32, z - 0.07 - k * 0.37 * Math.tan(yaw), 0.72, 2.43, 0.05, 0x514e48, yaw)
   }
-  for (let j = 0; j < 9; j++) {
-    const x = -45 - j
-    box(x, 0.22, 6.44, 1, 0.32, 0.64, 0x934639)
-    put(leaf, x, 0.59, 6.44, 0.73, 0.42, 0.4, j % 2 ? 0x668541 : 0x466333)
+  for (const x of [-40.2, -43.6, -45.87]) {
+    for (const k of [-1, 1]) put(tube, x + k * 0.83, 0.6, 5.42, 0.038, 0.93, 0.038, 0xca602b)
+    box(x, 1.06, 5.42, 1.73, 0.072, 0.074, 0xca602b)
   }
   // Wayfinding board just inside the cone line.
   box(-27.97, 0.05, -2.86, 0.54, 0.07, 0.6, ink)
@@ -957,15 +953,17 @@ function link() {
       [-30, 17],
       [-37, 15],
       [-40, 7.7],
-      [-43, 6],
-      [-54, 5],
-      [-54, 11],
+      [-41, 5.07],
+      [-50.2, 5.07],
+      [-54.64, 5.88],
+      ...walkEdge.slice(1),
+      galleryJamb,
+      [-49, 24],
     ],
     0,
     0.14,
-    0xc49f88,
+    0x987d6a,
   )
-  for (let j = 0; j < 6; j++) box(-42.3 - j * 2, 2.39, 10.63, 1.8, 4.78, 0.24, 0x756d64)
   // Estimated only from the dashcam. Keep each island's edging,
   // pavers and column footprint in a single local outline.
   function island(points, color) {
@@ -1039,112 +1037,97 @@ function link() {
   car(1, -42, 0.03, -5.83, -1.94, 0xffbd04)
   passage()
   gallery()
-  layer = 1
-  // The crossing stops at the stair foot. Beyond this line the
-  // gallery runs alongside the road, then turns back into the wing.
-  foldedGallery()
   layer = 0
   for (let i = 0; i < 6; i++) bush(-61 + i, -1.22, 1.75)
 
   layer = 1
   finishBridge()
 }
+// The crossing ends over the first flight. Its screened side follows
+// the inside of the bend, then returns to the existing arrival wing.
+const galleryJamb = [-56.63, 29.04]
+const walkEdge = [[-51.25, 6.34], [-60.18, 8.22], [-60.72, 16.85], [-70.35, 23.92]]
 function gallery() {
-  // Keep both stair flights parallel to the through lane.
-  const box = (x, y, z, ...args) => put(cube, x + 11.55, y, z - 0.15, ...args)
-  // Two flights separated by a horizontal landing; the upper edge
-  // meets the gallery slab at the same datum as the bridge.
-  const tread = 0.295,
-    rise = 5.42 / 30,
-    landing = 1.88,
-    mid = 15 * tread
-  const stairX = (d) => -53.6 - d
+  // Inferred from the drive. Use the same local axes for both flights,
+  // the landing and the opening cut through the bridge deck.
+  const tread = 0.265,
+    landing = 1.2,
+    mid = 15 * tread,
+    length = 2 * mid + landing,
+    yaw = 0.205
+  function point(s, d) {
+    return [-50.13 - s * cos(yaw) + d * sin(yaw), 8.19 + s * sin(yaw) + d * cos(yaw)]
+  }
+  function stair(s, y, d, w, h, depth, c, m, tilt) {
+    const [x, z] = point(s, d)
+    put(cube, x, y, z, w, h, depth, c, yaw, m, tilt)
+  }
+  const rail = glass.clone()
+  rail.transparent = true
+  rail.opacity = 0.77
+  rail.depthWrite = false
+  const rise = (5.42 - 0.14) / 30
   for (let flight = 0; flight < 2; flight++) {
     const offset = flight * (mid + landing)
     for (let j = 0; j < 15; j++) {
-      const h = (j + 1 + 15 * flight) * rise
-      if (!flight) box(stairX((j + 0.5) * tread), h / 2, 8.02, tread, h, 1.84, 0x97806a)
-      box(stairX(offset + (j + 0.5) * tread), h - 0.115, 8.02, tread + 0.01, 0.23, 1.89, 0x877c6e)
-      box(stairX(offset + j * tread), h - 0.014, 8.02, 0.052, 0.03, 1.89, white)
+      const h = 0.14 + (j + 1 + 15 * flight) * rise
+      const s = offset + (j + 0.5) * tread
+      stair(s, h - 0.115, 0, tread, 0.23, 1.89, 0x433c37)
+      stair(s - tread / 2, h - 0.014, 0, 0.052, 0.03, 1.89, white)
     }
-    for (const z of [7.06, 8.98]) {
-      const x = stairX(offset + mid / 2),
-        h = (flight + 0.5) * 2.71
-      const angle = -Math.atan2(2.71, mid),
-        len = Math.hypot(mid, 2.71)
-      for (const [dy, depth, width, c, m] of [
-        [-0.12, 0.39, 0.19, stone, base],
-        [0.55, 0.8, 0.05, blue, glass],
-        [1.08, 0.085, 0.09, ink, base],
-      ])
-        box(x, h + dy, z, len, depth, width, c, 0, m, angle)
+    const run = offset + mid / 2,
+      y = 0.14 + (flight + 0.5) * 15 * rise,
+      angle = -Math.atan2(15 * rise, mid),
+      len = Math.hypot(mid, 15 * rise)
+    stair(run, y - 0.17, 0, len, 0.28, 1.89, stone, base, angle)
+    for (const d of [-0.96, 0.96]) {
+      stair(run, y - 0.08, d, len, 0.41, 0.19, white, base, angle)
+      stair(run, y + 0.57, d, len, 0.81, 0.05, 0x458878, rail, angle)
+      stair(run, y + 1.08, d, len, 0.054, 0.053, 0x53615c, base, angle)
       for (let j = 0; j <= 3; j++)
-        box(stairX(offset + (mid * j) / 3), flight * 2.71 + (2.71 * j) / 3 + 0.51, z, 0.062, 1.12, 0.07, ink)
+        stair(offset + (mid * j) / 3, 0.68 + (flight * 15 + j * 5) * rise, d, 0.04, 1.1, 0.05, ink)
     }
   }
-  box(stairX(mid + landing / 2), 2.57, 8.02, landing, 0.28, 2.05, stone)
-  for (const z of [7.06, 8.98]) {
-    box(stairX(mid + landing / 2), 3.26, z, landing, 0.84, 0.055, blue, 0, glass)
-    box(stairX(mid + landing / 2), 3.79, z, landing, 0.085, 0.09, ink)
+  const center = mid + landing / 2
+  stair(center, 2.64, 0, landing, 0.28, 2.05, stone)
+  stair(center, 1.39, 0.54, 0.46, 2.78, 0.46, stone)
+  for (const d of [-0.96, 0.96]) {
+    stair(center, 3.35, d, landing, 0.94, 0.055, 0x458878, rail)
+    stair(center, 3.86, d, landing, 0.054, 0.053, 0x53615c)
   }
-  // The upper run rises through a slot in the bridge floor. Carry
-  // the outside fascia and roof past the slot, not behind the glass rail.
-  const head = stairX(2 * mid + landing)
-  const end = -67.65,
-    front = 5.65,
-    back = 14.6
-  const span = (lo, hi, y, z, h, d, c) => box((lo + hi) / 2, y, z, hi - lo, h, d, c)
-  for (const x of [-55.3, -59.6, -63.6]) {
-    box(x, 2.36, front + 0.38, 0.46, 4.72, 0.51, 0x58453b)
-    box(x, 0.12, front + 0.38, 0.62, 0.24, 0.63, 0x58453b)
-    box(x, 4.57, front + 0.38, 0.68, 0.32, 0.68, wood)
-  }
-  box(-59, 1.22, 9.56, 0.54, 2.44, 0.53, stone)
-  span(end, -52.4, 0.055, 8.46, 0.11, 4.1, stone)
-  span(head + 0.24, -53, 2.39, 10.8, 4.78, 0.38, 0xaf9c84)
-
+  const slot = [point(-0.12, -1.13), point(length, -1.13), point(length, 1.13), point(-0.12, 1.13)]
+  const crossing = [-55.13, -1.92]
+  const edge = [crossing, ...walkEdge, galleryJamb]
+  const plan = [...edge, [-49, 24], [-41.35, 10.88], entry.rear]
   layer = 1
-  span(end, -53, 5.03, (9.38 + back) / 2, 0.78, back - 9.38, stone)
-  span(end, -53, 5.03, (front + 6.7) / 2, 0.78, 6.7 - front, stone)
-  span(end, head, 5.03, 8.04, 0.78, 2.68, stone)
-  span(end, -53, 9.66, (front + back) / 2, 0.28, back - front, stone)
-  span(end, -53, 7.48, back - 0.25, 4.16, 0.5, stone)
-  span(end, -53, 5.04, front, 0.82, 0.27, 0x635041)
-  span(end, -53, 7.46, front + 0.19, 4.08, 0.12, ink)
-  for (let j = 0; j < 19; j++) span(end, -53, 5.49 + j * 0.221, front - 0.07, 0.108, 0.24, 0x807770)
-  for (let j = 0; j < 9; j++) box(end + 0.2 + j * 1.68, 7.47, front - 0.15, 0.068, 4.23, 0.06, ink)
-  span(end, -53, 4.64, front + 0.15, 0.12, 0.62, wood)
-  box(-53.46, 5.1, 9.6, 1.04, 0.64, 9.28, stone)
-  box(-53.5, 7.44, 9.6, 0.52, 4.2, 9.28, stone)
+  slab(plan, 4.64, 0.78, stone, [slot])
+  slab(plan, 9.52, 0.28, stone)
+  // Guard the open sides of the well at deck level.
+  for (const d of [-1.13, 1.13]) {
+    stair((length - 0.12) / 2, 5.96, d, length + 0.12, 1.08, 0.05, blue, rail)
+    stair((length - 0.12) / 2, 6.5, d, length + 0.12, 0.06, 0.08, ink)
+  }
+  stair(-0.12, 5.96, 0, 0.06, 1.08, 2.26, blue, rail)
+  stair(-0.12, 6.5, 0, 0.08, 0.06, 2.26, ink)
+  const pier = [-53.14, 6.52]
+  const eave = [-58.22, -1.92]
+  const corner = [-56.64, 4.15]
+  slab([crossing, eave, corner, pier, walkEdge[0]], 4.49, 0.15, 0x947d65)
+  beam(...eave, ...corner, 4.43, 0.28, 0.36, wood)
+  beam(...corner, ...pier, 4.43, 0.28, 0.36, wood)
+  beam(...pier, ...walkEdge[1], 4.5, 0.28, 0.36, wood)
+  // A recessed ground floor leaves the stairs open between the piers.
   layer = 0
-}
-// The street-facing louvers turn back into the building here.
-// The landing, roof and upper wall must share the same return.
-const galleryJamb = [-56.63, 29.04]
-function foldedGallery() {
-  const edge = [[-55.13, -1.92], [-56.59, 15.07], [-62.02, 18.31], galleryJamb]
-  const plan = new T.Shape(
-    [...edge, [-49, 24], [-41.35, 10.88], entry.rear].map(([x, z]) => new T.Vector2(x, -z)),
-  )
-  // Leave the slot over the stair open in the lower deck.
-  plan.holes.push(
-    new T.Path(
-      [
-        [-53, 6.65],
-        [-41.92, 6.65],
-        [-41.92, 9.36],
-        [-53, 9.36],
-      ].map(([x, z]) => new T.Vector2(x, -z)),
-    ),
-  )
-  for (const [y, h, c] of [
-    [4.64, 0.78, stone],
-    [9.52, 0.28, stone],
-  ]) {
-    if (y > 9) plan.holes = []
-    const g = new T.ExtrudeGeometry(plan, { depth: h, bevelEnabled: false })
-    g.rotateX(-PI / 2)
-    put(g, 0, y, 0, 1, 1, 1, c)
+  beam(-48.9, 10.05, -58.84, 12.13, 2.38, 4.76, 0.24, 0x9b8c7e)
+  beam(-58.84, 12.13, -58.84, 18.02, 2.38, 4.76, 0.25, 0x85715c)
+  beam(-58.84, 18.02, -67.84, 24.52, 2.38, 4.76, 0.25, 0x14292c, glass)
+  beam(-67.84, 24.52, ...galleryJamb, 2.38, 4.76, 0.25, 0x465356)
+  beam(-41, 5.07, -50.2, 5.07, 0.11, 0.22, 0.16, 0xa54538)
+  beam(-50.2, 5.07, -54.64, 5.88, 0.11, 0.22, 0.16, 0xa54538)
+  const columns = [pier, [-56.73, 7.8], [-59.76, 8.63], [-60.42, 17.25], [-64.9, 20.54], [-69, 23.7]]
+  for (const [x, z] of columns) {
+    box(x, 2.39, z, 0.29, 4.78, 0.29, 0x53443a)
+    box(x, 4.55, z, 0.64, 0.28, 0.68, wood)
   }
   for (let i = 1; i < edge.length; i++) {
     const [x, z] = edge[i - 1],
@@ -1153,28 +1136,26 @@ function foldedGallery() {
     const nx = (z - Z) / len,
       nz = (X - x) / len
     const run = (y, h, w, c, d = 0) => beam(x + nx * d, z + nz * d, X + nx * d, Z + nz * d, y, h, w, c)
-    if (i > 1) {
-      run(2.32, 4.64, 0.2, 0x33454a, -2.12)
-      run(0.12, 0.24, 0.18, 0x9b4137, 0.25)
-      for (let j = 0; j < len; j += 1.38)
-        bush(x + ((X - x) * j) / len - nx * 0.7, z + ((Z - z) * j) / len - nz * 0.7, 0.8 + rand() * 0.48)
-      run(3.7, 0.12, 0.32, ink, -1.99)
-      run(0.52, 1.04, 0.36, 0x796151, -1.99)
+    if (i > 1 && i < edge.length - 1) {
+      layer = 0
+      if (i === 2) beam(-54.64, 5.88, X, Z, 0.12, 0.24, 0.18, 0xa54538)
+      else run(0.12, 0.24, 0.18, 0xa54538)
+      const count = Math.ceil(len / 2.33)
+      for (let j = 0; j < count; j++) {
+        const u = i === 2 ? 0.39 + (0.58 * j) / count : (j + 0.5) / count
+        bush(x + (X - x) * u - nx * 0.61, z + (Z - z) * u - nz * 0.61, 0.8 + rand() * 0.48)
+      }
     }
+    layer = 1
     run(9.58, 0.25, 0.38, 0x544840)
-    run(5.04, 0.82, 0.27, 0x635041)
-    run(7.46, 4.08, 0.12, ink, -0.19)
-    for (let j = 0; j < 19; j++) run(5.49 + j * 0.221, 0.108, 0.24, 0x807770, 0.07)
+    run(5.04, 0.82, 0.27, 0x342e2d)
+    run(7.46, 4.08, 0.12, 0x141818, -0.19)
+    for (let j = 0; j < 21; j++) run(4.99 + j * 0.221, 0.069, 0.041, 0xb5afa5, 0.16)
     const n = Math.ceil(len / 2)
     for (let j = 0; j < n; j++) {
       const u = x + ((X - x) * j) / n,
         v = z + ((Z - z) * j) / n
-      box(u + nx * 0.16, 7.47, v + nz * 0.16, 0.09, 4.23, 0.09, ink)
-      if (j % 3 === 0 && i > 1 && i < 5) {
-        layer = 0
-        box(u - nx * 0.53, 2.34, v - nz * 0.53, 0.32, 4.68, 0.32, wood)
-        layer = 1
-      }
+      box(u + nx * 0.16, 7.24, v + nz * 0.16, 0.024, 4.56, 0.024, ink)
     }
   }
 }
@@ -1267,10 +1248,10 @@ function finishBridge() {
   beam(...left, ...jamb, 9.27, 1.03, 0.35, 0xbbaa93)
   beam(...jamb, -30.6, 19.85, 7.26, 4.94, 0.27, stone)
   for (let j = 0; j < 10; j++) {
-    const x = -41.7 - j * 1.35
-    box(x, 4.64, 2.16, 0.36, 0.42, 6.55, wood)
+    const x = -41.7 - j * 1.05
+    box(x, 4.64, 2.16, 0.24, 0.42, 7.88, 0x957352)
     for (const z of [0.4, 4.8]) {
-      box(x, 4.37, z, 0.55, 0.15, 0.53, stone)
+      box(x, 4.37, z, 0.4, 0.15, 0.46, stone)
       put(tube, x, 4.27, z, 0.11, 0.08, 0.11, white)
     }
   }
