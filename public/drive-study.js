@@ -949,14 +949,17 @@ function dropoff() {
   // The G drive is a covered opening in a single podium. Keep all
   // upper floors in one concave solid, including the retail frontage.
   // Short open ends at the far side are joined by inferred returns.
-  // North-up survey: (441,414) to (211,575) on the 1520px basemap.
-  const coastCorner = [-97.65, 59.44]
+  // Saved outline 65, north up. Stop the inferred shore edge at
+  // (413,431.4). The return to (380.72,392.89) belongs to the roof.
+  const coastCorner = [-103.248, 67.203]
   const coastEnd = [-141.63, 128.05]
-  const podium = [
-    ...wingEdge,
-    [-79.37, 67.6],
-    bay(-1.8, -5.1),
+  const canopyEdge = [
+    [-78.976, 67.783],
+    [-110.747, 49.785],
+    [-116.165, 60.426],
     coastCorner,
+  ]
+  const rear = [
     coastEnd,
     [-125.35, 140.18],
     [-110.49, 120.58],
@@ -975,8 +978,9 @@ function dropoff() {
   ]
   // One uninterrupted roof plate over the G-level vehicle opening.
   // The enclosed storey sits behind the overhanging canopy.
+  const podium = [...wingEdge, ...canopyEdge, ...rear]
   slab(podium, 8.94, 0.45, stone)
-  const upper = [...wingEdge, [-77, 64], bay(1, 5.5), bay(-2.23, 5.5), coastEnd, ...podium.slice(8)]
+  const upper = [...wingEdge, [-77, 64], bay(1, 5.5), coastCorner, ...rear]
   slab(upper, 9.39, 6.11, white)
   // Outside faces follow the same corner stations as the floor above.
   for (const [a, b] of [
@@ -1006,12 +1010,13 @@ function dropoff() {
   slab([bay(-2.45, 7), bay(63, 7), [-37, 104], [-36, 166], [-110, 121], [-125, 140], coastEnd], 0, 8.88, white)
   slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
   // The leading edge is above the turning lane, not a wall at grade.
-  const nose = [[-79.37, 67.6], bay(-1.8, -5.1), coastCorner, bay(-2.22, 5.15), bay(1, 5.15)]
+  const nose = [...canopyEdge, bay(1, 5.15)]
   slab(nose, 8.42, 0.5, wood)
   for (let i = 1; i < nose.length; i++) {
     beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
   }
-  for (let j = 0; j < 2; j++) b(-1.52 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
+  for (let j = 0; j < 13; j++) b(-16.92 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
+  b(-17.4, 4.2, -4.55, 0.67, 8.4, 0.67, stone)
   b(3.4, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
   layer = 0
   const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
@@ -1029,9 +1034,10 @@ for (const { layer, g, m, list } of batches) {
   mesh.castShadow = mesh.receiveShadow = true
   levels[layer].add(mesh)
 }
+// Draw on the driving surface so roofs and bridges occlude the route in the upper plan.
 const line = Array.from({ length: 401 }, (_, i) => {
   const [x, z] = pose(i / 10)
-  return new T.Vector3(x, 20, z)
+  return new T.Vector3(x, 0.3, z)
 })
 const overlay = new T.Group()
 overlay.add(
@@ -1041,6 +1047,7 @@ overlay.add(
   ),
 )
 const marker = new T.Mesh(new T.ConeGeometry(1.7, 4, 3), new T.MeshBasicMaterial({ color: 0xf64926 }))
+marker.scale.z = 0.12
 overlay.add(marker)
 scene.add(overlay)
 const params = new URLSearchParams(location.search)
@@ -1060,7 +1067,7 @@ function draw() {
   scene.fog = mode ? null : haze
   eye.position.set(x, 1.46, z)
   eye.lookAt(x - sin(a), 1.48, z + cos(a))
-  marker.position.set(x, 21, z)
+  marker.position.set(x, 0.64, z)
   marker.rotation.set(PI / 2, -a, 0, 'YXZ')
   overlay.visible = mode !== 0
   levels[1].visible = mode !== 1
@@ -1070,7 +1077,7 @@ function draw() {
   $('#play').textContent = playing ? '정지' : '재생'
   buttons.forEach((el, i) => el.setAttribute('aria-pressed', Math.abs(t - frames[i]) < 0.25))
   info.textContent =
-    ['운전석', '지상 · 북쪽 ↑', '상층 포함 · 북쪽 ↑'][mode] +
+    ['운전석', '지상 · 북쪽 ↑', '상층 · 지붕 아래 경로 가림 ↑'][mode] +
     '　/　' +
     (t < 8 ? '14번 도로 우회전' : t < 18 ? '연결교 · 외부 계단' : t < 30 ? '정원 진입부' : 'G층 승하차장')
 }
