@@ -481,7 +481,8 @@ export function buildCourt(scene, k, stone, blue, surface) {
     for (const x of [-43, -36, -30]) clump(x, deck, s * 27.82, 3.3, 6.5, s * x)
     for (let i = 0; i < 9; i++)
       clump(-31 - 2.61 * i, deck - 0.13, s * (26.5 + sin(i)), 2.82, 4.9 + 1.2 * cos(i * 3.4), i)
-    for (const x of [-45.35, -43.82, -27.5, -25, -23.65])
+    // Leave the north pool gate open where the stair walk crosses this bed.
+    for (const x of s < 0 ? [-27.5, -25, -23.65] : [-45.35, -43.82, -27.5, -25, -23.65])
       clump(x, court - 0.09, s * 6.25, 1.52, 1.62 + 0.6 * sin(x), x)
     for (const v of [5.61, 7.38, 9.3, 11.32]) clump(-47.48, deck - 0.05, s * v, 1.64, 2.77 + 0.33 * sin(v), v)
   }

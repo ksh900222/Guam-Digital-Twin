@@ -310,7 +310,8 @@ function street(scene, r, k) {
       const x = off + s * (W + 1.05)
       if ((i + (s > 0 ? 1 : 0)) % 2) {
         B(x, h + 0.075, t, 1.45, 0.19, 1.81, 0x897b5d, Math.atan(slope))
-        palm(x, t, 6.8 + 1.2 * Math.sin(t), 0.86, !!k.display, h - 0.37, true, 1, false, 1, 1, 0.2)
+        // Allow for the folded tips of the lowest fronds above the footway.
+        palm(x, t, 8.45 + 0.85 * Math.sin(t), 0.86, !!k.display, h - 0.37, true, 1, false, 1, 1, 0.2)
         for (let j = -1; j <= 1; j++) plant(x, h + 0.15, t + j * 0.57, 0.51, 0.65, j, 0x87a134)
       } else {
         lantern(k, x, h, t, s, slope)

@@ -1,5 +1,6 @@
 import { drivewayCanopy } from './drive-fixtures.js'
 import {arrivalDoors,streetHall,pickup,gallery} from './beach-arrival.js'
+import { inParcel } from './drive-grid.js'
 import { survey } from './site-grid.js'
 import { courtCars } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
@@ -248,8 +249,16 @@ export function beachCourt(scene, kit, panel, u) {
   flush(scene, true)
   frame(0, 0, 0)
   for(const s of [20,38,55,66,80])kit.streetPalm(183,-s,8.4+Math.cos(s),.65,true,base+roadside(s),true,1,true)
-  for(const s of [35.8,45.7,57.6])kit.streetPalm(161.97,-s,7.8+.8*cos(s),.66,true,base+roadside(s)+.37,true,1,true)
-  for(const [x,s,h] of palmRow)kit.streetPalm(x,-s,h,.72,true,base+(s>70?terraceRise:s>55?1.63:0),true,1,true)
+  // Choose the tree by its planting point. A fragment cut through the old
+  // approach would keep the tips of palms whose trunks no longer exist.
+  for (const s of [35.8, 45.7, 57.6]) {
+    if (inParcel(...survey(161.97, -s))) continue
+    kit.streetPalm(161.97, -s, 7.8 + .8 * cos(s), .66, true, base + roadside(s) + .37, true, 1, true)
+  }
+  for (const [x, s, h] of palmRow) {
+    if (inParcel(...survey(x, -s))) continue
+    kit.streetPalm(x, -s, h, .72, true, base + (s > 70 ? terraceRise : s > 55 ? 1.63 : 0), true, 1, true)
+  }
   for (const [x, z, y] of [
     [105.27, -19.47, 5.247],
     [108.73, -19.12, 6.64],

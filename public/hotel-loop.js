@@ -95,12 +95,21 @@ export function hotelLoop(outer) {
     outer.merging.push(car)
   }
   const intersection = outer.startSouth + 104 - 78
+  const [crossX, crossZ] = station(south, -12.4, 102)
   function step(dt, time, viewer) {
+    // Look along the sidewalk in both directions before entering the crosswalk.
+    // The forward bumper check alone can stop a turning SUV on the stripes.
+    let crossing = false
+    if (viewer && Math.abs(viewer.y - 5.56) < 2.3) {
+      const dx = viewer.x - crossX, dz = viewer.z - crossZ
+      crossing = Math.abs(0.6 * dx + 0.8 * dz) < 13 && Math.abs(0.8 * dx - 0.6 * dz) < 3
+    }
     for (const car of cars) {
       let gap = length,
         target = car.speed
       for (const other of cars)
         if (other !== car) gap = Math.min(gap, ((other.s - car.s + length) % length) - 6.65)
+      if (crossing && car.s <= merge - 3.75) gap = Math.min(gap, merge - 3.75 - car.s)
       for (const other of outer.cars) {
         if (other.s > car.roadS) gap = Math.min(gap, other.s - car.roadS - 6.65)
         if (car.s <= yieldLine && other.s > intersection - 24 && other.s < intersection + 8)

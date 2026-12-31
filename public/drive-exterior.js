@@ -168,11 +168,15 @@ export async function buildExterior(scene, detail) {
   }
   function palm(x, z, h) {
     if (detail) {
-      put(tube, x, h / 2, z, 0.19, h, 0.19, 0xc2b7aa, 0, detail.bark)
+      const site = detail.palmSite?.(x, z)
+      if (site !== null) put(tube, x, h / 2, z, 0.19, h, 0.19, 0xc2b7aa, 0, site?.trunk ?? detail.bark)
       for (let j = 0; j < 15; j++) {
+        // Consume the same samples even outside the connected parcel.
         const length = 2.5 + rand() * 1.4
+        const tilt = (rand() - 0.5) * 0.3
+        if (site === null) continue
         put(detail.blades[Math.floor(j / 3)], x, h, z, 1.3, length, length,
-          j % 2 ? 0x99bf56 : 0xc6da87, j * 2.4, detail.leaf, (rand() - 0.5) * 0.3)
+          j % 2 ? 0x99bf56 : 0xc6da87, j * 2.4, site?.leaves ?? detail.leaf, tilt)
       }
       return
     }

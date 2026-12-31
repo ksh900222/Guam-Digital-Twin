@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { apron, limits, obstacles, driveLocal } from './drive-grid.js'
+import { apron, limits, obstacles, driveLocal, point, inParcel } from './drive-grid.js'
 import { bay } from './drive-path.js'
 import { driveRoot, section, returnSection, crossingSection } from './drive-arrival.js'
 import { buildExterior } from './drive-exterior.js'
@@ -289,7 +289,17 @@ export async function arrivalSite({scene,grounds}) {
   const { geometries, material } = grounds.driveAssets.shrub
   const [masonry,timber]=await Promise.all([finish('coral_stone_wall'),finish('brown_planks_04')])
   const barriers=obstacles()
+  // Keep the whole roadside palm, including the shadow of its overhang.
+  // Other foliage shares the original leaf material and still needs the cut.
+  const palmLeaves = grounds.driveAssets.leaf.clone()
+  palmLeaves.onBeforeCompile = grounds.driveAssets.leaf.onBeforeCompile
+  const palmTrunk = grounds.driveAssets.bark.clone()
   await buildExterior(root,{
+    palmSite(x, z) {
+      const [X, Z] = point(x, z)
+      if (!inParcel(X, Z)) return null
+      return X > 137 ? { leaves: palmLeaves, trunk: palmTrunk } : undefined
+    },
     barriers,
     ...grounds.driveAssets, connected:true, masonry,timber,threshold,
     paving:(safe?'s-':'m-')+'gravel_concrete_02',
@@ -310,6 +320,7 @@ export async function arrivalSite({scene,grounds}) {
   root.traverse(o=>{
     if(!o.isMesh)return
     const m=o.material
+    if (m === palmLeaves || m === palmTrunk) return
     if(!shell.has(m)){
       const c=m.clone()
       c.onBeforeCompile=m.onBeforeCompile

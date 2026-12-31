@@ -810,10 +810,11 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
     for (let i = 0; i < 8; i++) {
       const terrace = s === 19.5 && i > 3
       kit.trees.clump(
-        terrace ? 22.946 : 23.34,
-        0.5,
+        // Keep the low sprays behind the stone face, even at full sway.
+        terrace ? 23.04 : 23.76,
+        terrace ? 1.12 : 0.78,
         s - 4.25 + 1.81 * i,
-        terrace ? 1.08 : 1.81,
+        terrace ? 0.81 : 1.28,
         (terrace ? 1.01 : flagship ? 1.94 : 1.66) + 0.38 * sin(i + s),
         s + i,
       )

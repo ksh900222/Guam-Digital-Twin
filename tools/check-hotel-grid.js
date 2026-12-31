@@ -1,5 +1,6 @@
 // Fast geometric checks, independent of lighting and render profile.
 import assert from 'node:assert/strict'
+import { feeder } from '../public/approach-plan.js'
 import { marata } from '../public/marata-plan.js'
 import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
 import { hotelViews, linkWalk, galleryJoin, southWalk } from '../public/hotel-route.js'
@@ -56,6 +57,20 @@ for (const r of marata) {
     const [u,v]=r.at(side), [p,q]=survey(u,v), shift=localOffset(p,q)
     assert(Math.hypot(p-deltaX*shift-u,q-deltaZ*shift-v)<1e-6, 'Marata inverse at '+r.s)
   }
+}
+// Measure across the fitted street, not along the skewed plan's Z axis.
+for (let x = 162; x < 222; x += .5) {
+  const z = feeder(x)
+  const [a,b] = survey(x, z - 4.68)
+  const [c,d] = survey(x + .5, feeder(x + .5) - 4.68)
+  function normal(offset) {
+    const [p,q] = survey(x, z + offset)
+    const shift = localOffset(p,q)
+    assert(Math.hypot(p - deltaX * shift - x, q - deltaZ * shift - z - offset) < 1e-6, 'Feeder inverse at ' + x)
+    return ((p-a)*(b-d) + (q-b)*(c-a)) / Math.hypot(a-c,b-d)
+  }
+  assert(normal(-3.735) - normal(-5.625) > 1.1, 'Feeder sidewalk at ' + x)
+  assert(normal(3.68) - normal(-3.68) > 3.8, 'Feeder road at ' + x)
 }
 // No parcel cut across the four through lanes, median or opposite sidewalk.
 for(let d=-9;d<=12;d+=.5){

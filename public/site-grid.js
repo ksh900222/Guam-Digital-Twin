@@ -52,7 +52,9 @@ planes.push(
 // gradient down Marata collapsed both pavements into the planted verge.
 // The first plane carries the bend along Marata. The second tapers it
 // towards the car park without crossing the hotel plate west of x=146.
-planes.push([1,.12,-153-.12*surveyEnd,85], [1,-.45,.45*surveyEnd-146,51])
+// Use the same gentle gradient across the feeder and both its footways.
+// The previous corner gradient put the outer hedge inside the walk.
+planes.push([1,.18,-147-.18*90,69], [1,-.42,.42*surveyEnd-146,39])
 export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ

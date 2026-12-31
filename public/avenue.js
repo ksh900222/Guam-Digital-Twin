@@ -183,15 +183,17 @@ export function roadside(scene, k) {
     verge(north, t, d)
     for (let j = -2; j <= 2; j++)
       trees.clump(
-        0.63 * sin(t + j),
+        // Keep the seaward hedge inside the narrow strip between
+        // the hotel glazing and the pedestrian line at d = -12.
+        d < 0 ? -0.16 + 0.13 * sin(t + j) : 0.63 * sin(t + j),
         -0.57,
         j * 1.17,
-        1.84 + 0.43 * cos(j),
-        1.67 + 0.4 * cos(t + j * 3),
+        d < 0 ? 1.17 : 1.84 + 0.43 * cos(j),
+        (d < 0 ? 1.22 : 1.67) + 0.4 * cos(t + j * 3),
         j + t,
       )
     if (d > 0) rainTree(k, 0, -0.31, 0, 7.5 + 0.81 * cos(t), 4.03, t)
-    else k.palm(0, 0, 6.81 + 1.7 * sin(t), 0.91, true, -0.27, true)
+    else k.palm(0, 0, 8.6 + 0.6 * sin(t), 0.86, true, -0.27, true)
   }
   flush(scene, true)
   // Continue the verge past the last detailed kerb. Reuse the existing

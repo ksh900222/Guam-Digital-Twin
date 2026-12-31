@@ -90,6 +90,32 @@ try {
   })
   await p.goto(base + '/?place=r14-jp&time=13:00&speed=0')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
+  // Palm crowns either belong to the approach or to the boulevard as a
+  // whole. Reject leftover tips even when they appear above the camera.
+  const roadside = await p.evaluate(async () => {
+    const { scene, T, grounds } = window.pavement
+    const { inParcel } = await import('./drive-grid.js')
+    const m = new T.Matrix4()
+    const crowns = new Map()
+    let orphaned = 0
+    scene.updateMatrixWorld()
+    scene.traverse(o => {
+      if (!o.isInstancedMesh || !o.instanceMatrix?.array) return
+      const blade = grounds.driveAssets.blades.includes(o.geometry)
+      // Foxtails have 288 four-vertex leaflets and 25 pairs along the stem.
+      if (!blade && o.geometry.attributes.position.count !== 288 * 4 + 25 * 2) return
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m)
+        m.premultiply(o.matrixWorld)
+        const [x,y,z] = m.elements.slice(12,15)
+        if (x < 137 || x > 155 || y < 7 || z < 16 || z > 53 || !inParcel(x,z)) continue
+        if (!blade || o.material.customProgramCacheKey().endsWith('-approach')) orphaned++
+        else crowns.set(x, (crowns.get(x) || 0) + 1)
+      }
+    })
+    return { orphaned, crowns: [...crowns.values()] }
+  })
+  assert.deepEqual(roadside, { orphaned: 0, crowns: [15,15] })
   // Keep Guam time frozen. Traffic must still advance in the actual WebGL batches.
   // Visible batches can be empty for a frame during the proxy handover.
   // Poll the same mesh instead of comparing two independent timeouts.
