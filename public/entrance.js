@@ -1548,6 +1548,7 @@ export async function entrance(scene, u, kit) {
     updateTerrace(visitor)
     updateLinkDoor(visitor)
     updateBay(visitor)
+    if (!renderer) return
     reflectShell(renderer,camera)
     polish(renderer, camera)
   }

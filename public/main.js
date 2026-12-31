@@ -1,4 +1,4 @@
-import { arrivalSample } from './drive-arrival.js'
+import { arrivalSample, walkPlacement, galleryPace, endZ } from './drive-arrival.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
@@ -71,7 +71,10 @@ window.addEventListener('error', fail)
 window.addEventListener('unhandledrejection', fail)
 // Geometry is multisampled in the HDR target below. The canvas only
 // receives a full-screen colour pass with depth testing disabled.
-const renderer = new T.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' })
+// The orthographic study plan draws directly to the canvas. It needs
+// depth testing there so the route is visible below the roof cut.
+const studyMode = new URLSearchParams(location.search).get('study') === '1'
+const renderer = new T.WebGLRenderer({ canvas, antialias: false, depth: studyMode, powerPreference: 'high-performance' })
 canvas.addEventListener('webglcontextrestored', () => {
   lost = false
   renderer.shadowMap.needsUpdate = !safe
@@ -605,6 +608,19 @@ function driveYaw() {
 }
 let driving = false
 let riding = false, driveTime = 0
+let joined=false, entranceSite, siteLoad
+function connectArrival(active) {
+  joined=active
+  if (active && !siteLoad) {
+    siteLoad=import('./arrival-site.js').then(({arrivalSite})=>
+      arrivalSite({scene,grounds,renderer,sun,hemi,dome})
+    ).then(site=>{entranceSite=site;return site})
+  }
+  if(active&&!entranceSite)$('loading').hidden=false
+  camera.layers.mask=active ? 1<<4 : 7
+  sun.shadow.camera.layers.mask=active ? 1<<4 : 1
+  renderer.shadowMap.needsUpdate=!safe
+}
 function walk(a) {
   if (riding) return setMotion(a ? 1 : 0)
   if (a) aerial(false)
@@ -715,6 +731,7 @@ function startArrival(seconds = 0, play = true) {
   quiet()
   free.checked = false
   teleport(driveStart)
+  connectArrival(true)
   driveTime = clamp(seconds, 0, 40)
   preset = -1
   specialFov = 0
@@ -738,7 +755,7 @@ function runArrival(dt) {
   z = safeZ = pose.z
   yaw = pose.yaw
   pitch = .045
-  floorY = grounds.height(x,z,level)
+  floorY = grounds.height(71.5,109,0)
   eyeHeight = 1.46
   camera.position.set(x, floorY + eyeHeight, z)
   toWorld(camera.position)
@@ -762,6 +779,8 @@ function teleport(i) {
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
   document.querySelector('[data-place="' + i + '"]').setAttribute('aria-current', 'location')
   preset = i
+  const key=hotelViews[i-hotelStart]?.[0] || ''
+  connectArrival(/^(link($|-)|well-|bay-|slats-|desk-view$|drive$|arrival$|place-entry$)/.test(key))
   walk(0)
   let d
   ;[d, z, yaw, pitch] = [
@@ -1035,11 +1054,12 @@ if (safe) {
   $('quality').selectedOptions[0].textContent = '안전 모드'
 }
 const startPlace = query.get('place')
-const plan = query.get('study') === '1' && startPlace === 'thani-arrival'
+const plan = studyMode && startPlace === 'thani-arrival'
   ? (await import('./arrival-map.js')).studyPlan({scene, renderer, grounds, stream}) : null
 if (plan) $('hud').hidden = true
-if (startPlace === 'thani-arrival') startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
+if (startPlace === 'thani-arrival' || startPlace === 'thani-drive') startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
 else teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
+if (joined) await siteLoad
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
 if (initialFov >= 5 && initialFov <= 85) {
   $('fov').value = initialFov
@@ -1053,7 +1073,8 @@ if (lookAt === 'sun') $('findSun').click()
 for (const b of document.querySelectorAll('[data-place]'))
   b.onclick = () => {
     quiet()
-    teleport(+b.dataset.place)
+    if (+b.dataset.place===driveStart) startArrival(0,false)
+    else teleport(+b.dataset.place)
   }
 $('auto').onclick = () => {
   quiet()
@@ -1204,12 +1225,13 @@ let then = performance.now()
 export function state() {
   return {
     x, z,
-    site: survey(x,z),
+    site: joined && !riding ? walkPlacement(x,z,level).site : survey(x,z),
+    joined,
     camera: camera.position.toArray(),
     driveTime: riding ? driveTime : null,
     bridge: onBridge() ? {
       s: z - well.foot, d: x - (well.left+well.right)/2,
-      y: floorY - grounds.height(well.left,well.foot,0),
+      y: joined ? 4.33+walkPlacement(x,z,level).rise : floorY - grounds.height(well.left,well.foot,0),
     } : null,
     yaw, pitch,
     auto,
@@ -1219,7 +1241,8 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: belowArch ? riverDeck : grounds.height(x, z, level),
+    height: joined && !riding ? joinedFloor(walkPlacement(x,z,level)) :
+      riding ? floorY : belowArch ? riverDeck : grounds.height(x, z, level),
     eyeHeight,
     inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
@@ -1227,8 +1250,11 @@ export function state() {
     district: stream.stats.world && { ...stream.stats.world },
   }
 }
+function joinedFloor(p) {
+  return (z<galleryJoin.z && x>=99.6 ? grounds.height(71.5,109,0)+4.33 : floorY)+p.rise
+}
 function render(now) {
-  if (lost) {
+  if (lost || (joined && !entranceSite)) {
     requestAnimationFrame(render)
     return
   }
@@ -1264,7 +1290,8 @@ function render(now) {
   const ticks = Math.max(1, Math.ceil(dt * factor / .05))
   let requested = 0
   for (let tick = 0; tick < ticks; tick++) {
-    const seconds = dt * factor / ticks
+    const onSpan=joined && level===1 && x>=99.6 && z>galleryJoin.z && z<endZ
+    const seconds = dt * factor / ticks * (onSpan ? galleryPace : 1)
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
@@ -1407,7 +1434,15 @@ function render(now) {
   if (preset === 58) camera.position.set(59, 63, 101.66)
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
-  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  let turn=0
+  if(joined && !overhead) {
+    grounds.updateDoors(null,camera)
+    const placement=walkPlacement(x,z,level)
+    const [X,Z]=placement.site
+    camera.position.set(X,joinedFloor(placement)+camera.position.y-floorY,Z)
+    turn=placement.turn
+  }
+  camera.rotation.set(pitch, yaw+turn, 0, 'YXZ')
   renderSite(elapsed, oldX, oldZ)
 }
 function renderSite(elapsed, oldX, oldZ) {
@@ -1416,6 +1451,11 @@ function renderSite(elapsed, oldX, oldZ) {
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
+  if (joined) {
+    if(riding) grounds.updateDoors(null,camera)
+    draw()
+    return frameReady()
+  }
   stream.update(camera, x - oldX, z - oldZ, auto && !riding ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)

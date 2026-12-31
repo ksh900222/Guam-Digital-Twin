@@ -1,19 +1,20 @@
 import * as T from './three.module.min.js'
-import { arrivalSample } from './drive-arrival.js'
+import { arrivalSample, driveRoot } from './drive-arrival.js'
 import { survey } from './site-grid.js'
 
 // The plan is a second lens on the live hotel. A horizontal near plane
 // cuts below the bridge in ground mode without hiding any scene objects.
-export function studyPlan({ scene, renderer, grounds, stream }) {
-  const north = .39
+export function studyPlan({ scene, renderer, grounds }) {
+  const north = .39 + Math.atan2(driveRoot.elements[8],driveRoot.elements[0])
   const map = new T.OrthographicCamera(-108,108,60.75,-60.75,1,400)
   map.up.set(-Math.sin(north),0,-Math.cos(north))
-  map.position.set(112,180,51)
-  map.lookAt(112,0,51)
+  map.layers.set(4)
+  map.position.set(-42,180,17).applyMatrix4(driveRoot)
+  map.lookAt(map.position.x,0,map.position.z)
   const points = Array.from({length:401}, (_,i) => {
     const { x,z } = arrivalSample(i/10)
     const [X,Z] = survey(x,z)
-    return new T.Vector3(X,grounds.height(x,z,0)+.25,Z)
+    return new T.Vector3(X,grounds.height(71.5,109,0)+.25,Z)
   })
   const overlay = new T.Group()
   overlay.add(new T.Mesh(
@@ -24,6 +25,7 @@ export function studyPlan({ scene, renderer, grounds, stream }) {
   marker.scale.z = .12
   overlay.add(marker)
   overlay.visible = false
+  overlay.traverse(o=>o.layers.set(4))
   scene.add(overlay)
   return (mode,eye) => {
     map.near = mode === 1 ? map.position.y - points[0].y - 2.6 : 1
@@ -34,8 +36,7 @@ export function studyPlan({ scene, renderer, grounds, stream }) {
     scene.fog = null
     overlay.visible = true
     try {
-      stream.update(map,0,0,[])
-      stream.drawVisible(map, () => renderer.render(scene,map))
+      renderer.render(scene,map)
     } finally {
       scene.fog = fog
       overlay.visible = false

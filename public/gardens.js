@@ -2955,6 +2955,7 @@ export async function gardens(scene, u, kit) {
     caustics: water.patch.map,
     allowed,
     height,
+    updateDoors,
     reflect(renderer, camera) {
       updateDoors(renderer, camera)
       // The hotel podium hides both pools from Route 14 and the Hyatt garden.

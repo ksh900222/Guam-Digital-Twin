@@ -858,6 +858,7 @@ try {
     })
     const ray = new T.Raycaster()
     ray.layers.enableAll()
+    ray.layers.disable(4) // These rays use the original hotel survey, before assembly.
     const {toWorld,localOffset,deltaX,deltaZ} = await import('./site-grid.js')
     // Cast against the built scene, then measure the hit in the same
     // local floor plan as the dimension and clearance assertions.
@@ -1166,6 +1167,7 @@ try {
       const ray=new T.Raycaster()
       cast(ray,p,q)
       ray.layers.enableAll()
+      ray.layers.disable(4)
       window.testScene.traverseVisible(o=>{
         if(!o.isInstancedMesh||!o.material.transparent)return
         for(const hit of ray.intersectObject(o,false))panes.add(o.id+'/'+hit.instanceId)
@@ -1194,6 +1196,7 @@ try {
         const ray=new T.Raycaster()
         cast(ray,origin,origin.clone().addScaledVector(dir,.22))
         ray.layers.enableAll()
+        ray.layers.disable(4)
         const faces=new Set(ray.intersectObjects(panes,false).map(q=>q.object.id+'/'+q.instanceId))
         if(faces.size!==1)throw Error('Display depth '+[i,faces.size])
       }
