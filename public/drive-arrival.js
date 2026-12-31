@@ -1,53 +1,77 @@
-// One survey for the street, the covered lane, the stair and G. The time
-// keys register footage landmarks to stations along the walkable road.
-// Interpolate in metres, then undo the site grid for the normal floor query.
-import { vehicleView } from './approach-plan.js'
-import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
+import { point, station, driveLocal } from './drive-grid.js'
+import { survey } from './site-grid.js'
+import { bridgePose, stairPlan } from './skywalk.js'
+import { galleryJoin, well, bendX } from './hotel-route.js'
+import * as T from './three.module.min.js'
+export { arrivalSample } from './drive-grid.js'
 
-const path = vehicleView[7].map(([x,z])=>survey(x,z))
-const distance = [0]
-for(let i=1;i<path.length;i++){
-  const [x,z]=path[i], [a,b]=path[i-1]
-  distance.push(distance[i-1]+Math.hypot(x-a,z-b))
+export const driveRoot = new T.Matrix4().makeTranslation(point(0,0)[0],0,point(0,0)[1])
+const south=99.6
+function gallery(x,z,level) {
+  const p=bridgePose(x,z,level,well)
+  return {site:point(...p.position),turn:p.yaw,rise:p.y-4.33}
 }
-function station(x) {
-  const index=vehicleView[7].findIndex(p=>p[0]===x)
-  if(index<0)throw Error('Missing driveway station '+x)
-  return distance[index]
+const start=gallery(galleryJoin.x,galleryJoin.z,1)
+export const endZ=92.6
+const stop=survey(103,endZ)
+const A=new T.Vector3(start.site[0],start.rise,start.site[1])
+const B=new T.Vector3(stop[0],0,stop[1])
+// Connect the original gallery to the detailed lobby crossing. The full
+// ribbon, its handrails and the eye use the same continuous stationing.
+const spine=new T.CatmullRomCurve3([
+  A,A.clone().add(new T.Vector3(3*Math.sin(start.turn),0,3*Math.cos(start.turn))),
+  new T.Vector3(89,1.09,61),new T.Vector3(92,.78,70),new T.Vector3(100,.21,81),
+  new T.Vector3(102.1,0,90.5), B,
+])
+const length=spine.getLength()
+export function section(t,lateral=0) {
+  const p=spine.getPointAt(t),d=spine.getTangentAt(t)
+  const tangent=Math.atan2(d.x,d.z)
+  const turn=T.MathUtils.lerp(start.turn,tangent,T.MathUtils.smoothstep(t,0,.02)) *
+    (1-T.MathUtils.smoothstep(t,.96,1))
+  return {site:[p.x+lateral*Math.cos(turn),p.z-lateral*Math.sin(turn)],turn,rise:p.y}
 }
-// Seconds from 09:34, distance, heading in degrees from local -Z.
-// The driver looks into the turn before the wheels reach the corner.
-const keys=[
-  [0,0,163],[5,station(164.71),154],[6,station(164.12),146],
-  [7,station(162.4),136],[8,station(159),122],[9.1,station(154.5),110],
-  [10.55,station(148),98],[11.93,station(141),91],
-  // From the directory to the stair, the shared road spans about 35 m.
-  [13,station(135.35),88],[14.7,station(120),87],[15.55,station(112.7),107],
-  [17,station(100.95),177],[17.81,station(97.6),182],[18.28,station(96.32),172],
-  [20.5,station(91.12),143],[22.5,station(84.23),137],[24,station(80.15),137],
-  [26,station(72.8),142],[27.5,station(68.9),148],[28.7,station(67),154],
-  [30,station(64.56),164],[31,station(63.7),178],[32,station(63.96),198],
-  [33,station(64.81),215],[34,station(65.89),250],
-  [37,station(67.7),269],[40,station(69.72),270],
-]
-function stationAt(t,k) {
-  const i=keys.findIndex(p=>p[0]>t)
-  if(i<0)return keys.at(-1)[k]
-  const b=keys[i-1], c=keys[i], a=keys[i-2]||b, d=keys[i+1]||c
-  const dt=c[0]-b[0], u=(t-b[0])/dt
-  const tangent=(a,b,c)=>(b[k]-a[k])*(c[k]-b[k])<=0 ? 0 : (c[k]-a[k])/(c[0]-a[0])
-  const start=a===b?(c[k]-b[k])/dt:tangent(a,b,c)
-  return b[k]+(c[k]-b[k])*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*start-u*tangent(b,c,d))
-}
-export function arrivalSample(seconds) {
-  const t=Math.max(0,Math.min(40,seconds)), s=stationAt(t,1)
-  const i=distance.findIndex(d=>d>s)
-  if(i<0){
-    const [x,z]=vehicleView[7].at(-1)
-    return {x,z,yaw:stationAt(t,2)*Math.PI/180}
+const seam=gallery(south,12.3,1)
+export const beachRoot=new T.Matrix4().makeRotationY(seam.turn)
+const [u,v]=survey(south,12.3)
+beachRoot.setPosition(new T.Vector3(u,0,v).applyMatrix4(beachRoot).negate()
+  .add(new T.Vector3(seam.site[0],seam.rise,seam.site[1])))
+export function walkPlacement(x,z,level) {
+  if (z>=endZ) return {site:survey(x,z),turn:0,rise:0}
+  if (x<south+1.5) {
+    const [X,Z]=survey(x,z)
+    const p=new T.Vector3(X,0,Z).applyMatrix4(beachRoot)
+    if(x<=south) return {site:[p.x,p.z],turn:seam.turn,rise:p.y}
+    // Survey compression starts on the door side of the stair. Ease the
+    // lateral correction over the return instead of stepping at its edge.
+    const q=gallery(x,z,level)
+    const f=T.MathUtils.smoothstep(x,south,south+1.5)
+    q.site[0]=T.MathUtils.lerp(p.x,q.site[0],f)
+    q.site[1]=T.MathUtils.lerp(p.z,q.site[1],f)
+    return q
   }
-  const [a,b]=path[i-1], [c,d]=path[i]
-  const f=(s-distance[i-1])/(distance[i]-distance[i-1])
-  const X=a+(c-a)*f, Z=b+(d-b)*f, k=localOffset(X,Z)
-  return {x:X-deltaX*k,z:Z-deltaZ*k,yaw:stationAt(t,2)*Math.PI/180}
+  if (z<galleryJoin.z) return gallery(x,z,level)
+  const t=(z-galleryJoin.z)/(endZ-galleryJoin.z)
+  return section(t,x-bendX(z))
+}
+export const galleryPace = (endZ-galleryJoin.z)*.43/length
+
+// Convert only at the landing. Height, facing and horizontal position
+// remain continuous as a walker crosses from the road to the local stair.
+const mid=(well.left+well.right)/2
+const c=Math.cos(stairPlan.angle), s=Math.sin(stairPlan.angle)
+export function stairCoordinates(x,z){
+  const [a,b]=driveLocal(...survey(x,z)),[u,v]=stairPlan.point(0,0)
+  return [mid+((a-u)*s+(b-v)*c)/1.24, well.foot-(a-u)*c+(b-v)*s]
+}
+export const stairExit=(x,z)=>station(...stairPlan.point(z-well.foot,(x-mid)*1.24))
+export const stairTurn=stairPlan.angle-Math.PI/2
+export function onGallery(x,z,level){
+  // The Beach desk changes local floor number at the terrace door.
+  // The two sides of the threshold still belong to the same wing.
+  if(!level && x>=54 && x<=59.55 && z>=-6.3 && z<23.266)return true
+  if(level!==1 || z>=endZ)return false
+  if(z>=23.266)return x>=99.6 && x<107
+  if(z>=8.82 && x>=99.6 && x<106.2)return true
+  return x>=54 && x<99.6 && z>=-23 && z<23.266
 }

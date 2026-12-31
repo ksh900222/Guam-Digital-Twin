@@ -1,6 +1,7 @@
 // Run with the local server, or set SIMULATOR_URL to the Pages root.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { stairPlan } from '../public/skywalk.js'
 import { well, galleryJoin, rise as deck, hotelHeight } from '../public/hotel-route.js'
 import { planDistance, survey } from '../public/site-grid.js'
 const center = (well.left + well.right)/2
@@ -55,7 +56,7 @@ try {
   assert(result[1].some(([,z])=>z>galleryJoin.z-1.2))
   assert(result[1].some(([x])=>x<100.8))
   const walk = result[1].filter(([,z])=>z>=well.foot && z<=well.head)
-  assert(walk.length>6 && walk.every(([, ,level,,d,y])=>level===1 && d>1.4 && Math.abs(y-deck)<1e-6))
+  assert(walk.length>6 && walk.every(([, ,level,,d,y])=>level===1 && d>1.4 && Math.abs(y-stairPlan.deck)<1e-6))
   await p.click('#place')
   await p.click('[data-place="95"]')
   await p.waitForFunction(()=>walkState().bridge && document.querySelector('#loading').hidden)
@@ -63,7 +64,7 @@ try {
   await p.waitForFunction(()=>walkState().level===0 && walkState().bridge?.y<.25)
   await p.waitForFunction(()=>!walkState().auto)
   const s = await p.evaluate(()=>walkState())
-  assert(s.level===1 && Math.abs(s.bridge.y-deck)<1e-6 && !s.free)
+  assert(s.level===1 && Math.abs(s.bridge.y-stairPlan.deck)<1e-6 && !s.free)
   await p.keyboard.press('Home')
   await p.waitForFunction(()=>!walkState().bridge && walkState().z===70)
   assert.deepEqual(errors,[])

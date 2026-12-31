@@ -11,7 +11,7 @@ export function studyPlan({ scene, renderer, grounds, stream }) {
   const points = Array.from({length:401}, (_,i) => {
     const { x,z } = arrivalSample(i/10)
     const [X,Z] = survey(x,z)
-    return new T.Vector3(X,grounds.height(x,z,0)+.25,Z)
+    return new T.Vector3(X,grounds.height(71.5,109,0)+.25,Z)
   })
   // Fit the actual north-up road, including both ends, with the active
   // viewport aspect. Rotate around the road, never the scene.

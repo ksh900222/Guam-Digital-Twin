@@ -22,10 +22,10 @@ export function reflections(u, grounds) {
   let last = -1,
     shadow,
     night
-  function reflect(renderer, main) {
+  function reflect(renderer, main, wingVisitor) {
     blend.value = 0
     planeImage.value = null
-    grounds.reflect(renderer, main)
+    grounds.reflect(renderer, main, wingVisitor)
     const { x, y, z } = main.position
     if (z < 149 || z > 304 || x < 9 || x > 201 || y > 51 || (!lite && !u.rt.value)) {
       planeY.value = 0

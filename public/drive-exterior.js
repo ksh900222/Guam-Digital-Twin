@@ -84,6 +84,11 @@ export async function buildExterior(scene, detail) {
     levels = [new T.Group(), new T.Group(), new T.Group()]
   scene.add(...levels)
   function put(g, x, y, z, w, h, d, color, a = 0, m = base, tilt = 0) {
+    if(detail?.barriers && layer===0 && !tilt && typeof a==='number' &&
+       y-h/2<1.68 && y+h/2>.48 && (g===cube || g===tube)){
+      if(g===cube)detail.barriers.add(x,z,w,d,a)
+      else detail.barriers.add(x,z,2*w,2*d)
+    }
     // Keep the survey crown positions and random sequence intact. Use
     // the hotel's leaf clusters in place of the solid planting volumes.
     if (detail && g === leaf && w > .6 && h > .2) {
@@ -197,6 +202,7 @@ export async function buildExterior(scene, detail) {
     }
   }
   function cone(x, z) {
+    detail?.barriers.add(x,z,.42,.42)
     box(x, 0.04, z, 0.4, 0.08, 0.4, ink)
     for (let j = 0; j < 7; j++)
       put(
@@ -299,8 +305,25 @@ export async function buildExterior(scene, detail) {
       white,
     )
     shopRow([-21.3, -10.9], [-18.3, -35], [-13.2, -36], 1)
-    shopRow([-13.2, -36], [-13.1, -47], [-2, -54], 1)
-    shopRow([-2, -54], [10, -77], [24, -103], 1)
+    if (detail?.barriers) {
+      // Continue the last shop to the uphill sidewalk behind the first
+      // camera position. The study has no uphill street beyond this edge.
+      shopRow([-15.8,-36],[-15.7,-47],[-16.2,-59.1],1)
+      for (const [x,h] of detail.sidewalks) {
+        const run=detail.rampLength
+        const geometry=new T.BoxGeometry(2.8,1,run)
+        const v=geometry.attributes.position
+        for(let i=0;i<v.count;i++){
+          const y=.14+h*(.5-v.getZ(i)/run)
+          v.setY(i,v.getY(i)>0 ? y : -.02)
+        }
+        geometry.computeVertexNormals()
+        put(geometry,x,0,detail.rampStart+run/2,1,1,1,0xd79b7d,0,surface)
+      }
+    } else {
+      shopRow([-13.2, -36], [-13.1, -47], [-2, -54], 1)
+      shopRow([-2, -54], [10, -77], [24, -103], 1)
+    }
     for (let j = 0; j < 6; j++) {
       const z = -12 - 11 * j,
         lampX = -5.1 + 0.0115 * (z + 16) ** 2
@@ -1090,6 +1113,7 @@ export async function buildExterior(scene, detail) {
     // The road is continuous behind the barrier. Close the mouth from
     // the directory back to the round corner, not the lane beside the taxi.
     for (let j = 0; j < 6; j++) cone(-33.48 + j * 1.75, -3.37 + j * 0.31)
+    detail?.barriers.add(-42,-5.83,2.18,4.8,-1.94)
     car(1, -42, 0.03, -5.83, -1.94, 0xffbd04)
     passage()
     gallery()
@@ -1538,9 +1562,9 @@ export async function buildExterior(scene, detail) {
       }
     }
     b(15.6, 6.02, 5.4, 6, 5.08, 0.5, stone)
-    b(15.6, 1.74, 6.03, 6.1, 3.47, 0.16, 0x403326)
-    for (let j = 0; j < 6; j++) b(13.1 + j, 1.73, 5.92, 0.92, 3.37, 0.04, 0x82674c, glass)
-    for (let j = 0; j <= 6; j++) b(12.6 + j, 1.75, 5.85, 0.09, 3.5, 0.17, ink)
+    // The full-height central opening continues into the real lobby.
+    for (let j = 0; j < 6; j++) if(j<1 || j>4) b(13.1 + j, 1.73, 5.92, 0.92, 3.37, 0.04, 0x82674c, glass)
+    for (let j = 0; j <= 6; j++) if(j<=1 || j>=5) b(12.6 + j, 1.75, 5.85, 0.09, 3.5, 0.17, ink)
     b(15.6, 2.67, 5.83, 6, 0.12, 0.17, ink)
     b(15.6, 3.5, 5.38, 6.2, 0.23, 1.3, wood)
     b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
@@ -1697,10 +1721,14 @@ export async function buildExterior(scene, detail) {
     layer = 0
     b(rightJamb, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
     const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)
-    // In the continuous drive the hotel supplies both vehicles beyond
-    // the joint. Keep the near SUV and its full shadow on the approach.
+    // Keep the vehicles on the same grid as the pickup bay. Stop short
+    // of the clear passage from the passenger side to the hotel door.
     if (detail) {
       park(1, 8.48, 2.62, 0x255055)
+      park(0, 17.1, 1.61, 0xb8c4cd)
+      park(2, 20.3, -1.52, white)
+      for(const [s,q] of [[8.48,2.62],[17.1,1.61],[20.3,-1.52]])
+        detail.barriers.add(...bay(s,q),4.85,2.14,-bayAngle)
       detail.threshold(b, beam)
       return
     }

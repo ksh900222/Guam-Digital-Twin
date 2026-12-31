@@ -47,9 +47,10 @@ try {
       for (const [i,view] of arrivalViews.entries()){
         teleport(arrivalStart+i)
         window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
-        for(const [a,b] of view[7].slice(1)){
+        for(const target of view[7].slice(1)){
           let tries=0
-          while(planDistance(x,z,a,b)>.036){
+          while(walkTarget(target)!==target || planDistance(x,z,...target)>.036){
+            const [a,b]=walkTarget(target)
             yaw=bearing(x,z,a-x,b-z)
             render(then+34)
             if(++tries>750)throw Error('Blocked '+[view[0],x,z,level,a,b])
@@ -61,7 +62,7 @@ try {
       window.fastWalk=false
       then=performance.now()
     }
-    window.pass=(x,z)=>grounds.allowed(x,z,x,z,false,0)
+    window.pass=(x,z)=>onApproach(x,z,0) && streetPass(x,z)
     `
     await r.fulfill({ response, body })
   })
@@ -73,31 +74,16 @@ try {
     assert.ok(row.n > 20 && row.distance < 0.01 && row.step < 0.13, row.key)
     assert.equal(row.level, ['db-exit', 'db-pickup'].includes(row.key) ? 0 : 1, row.key)
   }
-  await p.evaluate(() => {
-    for (const point of [
-      [135.9, -26.5],
-      [149, -26.5],
-      [127,-19.3],
-      [114.3,-10.05],
-      [130.8, -17.72],
-      [131, -28.87],
-      [156.21, -26],
-      [86, -11],
-    ]) {
-      if (pass(...point)) throw Error('Expected solid ' + point)
-    }
-    for (const point of [
-      [136.14, -28.48],
-      [136.14, -24.52],
-      [134.3, -26.5],
-      [134.3, -17.72],
-      [155.75, -14.4],
-      [151.16,-17.13],
-      [86.82, -10.97],
-      [81.95, -12.31],
-    ]) {
-      if (!pass(...point)) throw Error('Blocked ' + point)
-    }
+  await p.evaluate(async () => {
+    const {station}=await import('./drive-grid.js')
+    const {pose}=await import('./drive-path.js')
+    const a=-Math.atan2(8.04,10.21)
+    const grill=(u,d)=>[-15.51+u*Math.cos(a)+d*Math.sin(a),12.65-u*Math.sin(a)+d*Math.cos(a)]
+    for(const p of [grill(-6.06,.82),grill(5,.82),[-42,-5.83],[-72,6],
+      ...Array.from({length:6},(_,i)=>[-33.48+i*1.75,-3.37+i*.31])])
+      if(pass(...station(...p)))throw Error('Missing pier, taxi or cone '+p)
+    for(const p of [grill(0,.82),grill(0,3),...Array.from({length:10},(_,i)=>pose(8+i))])
+      if(!pass(...station(...p)))throw Error('Blocked portico or drive '+p)
   })
   await p.evaluate(() => manual())
   console.log('Regular keyboard walking passed')

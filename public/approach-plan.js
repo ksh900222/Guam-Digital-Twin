@@ -1,3 +1,5 @@
+import { pose, bay } from './drive-path.js'
+import { station } from './drive-grid.js'
 import { offset, deltaX, deltaZ } from './site-grid.js'
 // Metres relative to the G landing. The overhead link, not the canopy
 // silhouette, fixes the two openings and the turn into the covered drive.
@@ -126,8 +128,9 @@ export function approachPass(x, z) {
 }
 const outward = [
   [71.5, 111.4],
-  [71.5, 107.94],
-  [76.52, 107.94],
+  // Pedestrian strip behind the parked sedan, clear of its rear corner.
+  [71.5, 108.68],
+  [78.4, 108.68],
   [85, 107.94],
   [89, 106.7],
   [91.5, 102.58],
@@ -249,49 +252,19 @@ export const feederHeight = (x) => (thaniApron - 4.26 - 0.073) * Math.min(1, Mat
 const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, feeder(x) - 4.51])
 // One walkable G-level connection. Keep the turn to the lobby road and
 // the south feeder separate. This is not a claim about signed traffic flow.
-const through = [
-  [142.29,-25.67], [142.2,-21], [142.2,-17.3], [134.23,-17.3], [134.23,-12.72],
-  [120,-15.18],[116,-14.99],[112.7,-14.56],[111,-14.21],
-  [109.5,-13.8],[108,-13.1],[106,-11.91],[104,-9.19],[102.4,-5.9],
-  // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
-  // outside the screened link. Fit the sweep in world metres because
-  // the two survey grids compress the approach by different amounts.
-  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[93.2,15.4],[91.12,18.2],
-  [87.93,22.72],[84.23,29],[80.15,36.49],
-]
-// One left bend remains, under the canopy. Exit on foot from the moving
-// lane toward the G door without a reverse turn in front of the shuttle.
-const pickupWalk = [
-  [76.02,50.07],[72.8,61.77],[70.56,70.27],[68.9,77.47],
-  [68,81.87],[67,84.54],[65.73,87.7],[64.56,90],[63.93,92.5],[63.7,94.5],[63.68,96],
-  [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.08],[69.72,103.15],
-  [70.35,103.18],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
-]
-// Step off the new drive into the existing pedestrian route. Reuse the
-// actual waypoints (including the G landing used by the gaze controller).
-const dropoff = pickupWalk.findIndex(([x]) => x===70.35)
-export const fromDropoff = pickupWalk.slice(dropoff).concat(back.slice(outward.length - 1))
+// Both tours sample the same metre grid as the exterior builder. Sample
+// densely across the hotel grid seams where local interpolation is nonlinear.
+const driveIn=Array.from({length:161},(_,i)=>station(...pose(i/4)))
+const through=driveIn.slice(11*4)
+export const fromDropoff=[station(...bay(13.65,.82)),[71.5,106.82],[71.5,108.68],...back.slice(outward.length-1)]
 export const sharedView = [
-  'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
-  through.concat(pickupWalk, back.slice(outward.length-1)),
-]
-// Driver's view, 09:34–10:14. South-west along Route 14 with the rotunda
-// on the right, right turn between it and the grill, under the link and
-// on to the G canopy. The Route 14 lane position is estimated.
-const driveIn = [
-  // Run inside the kerb lane, not over the dashed divider at x=166.65.
-  [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
-  [159,-18.43],[154.5,-17.39],[148,-16.98],[141,-16.86],[135.35,-16.55],[134.2,-16.49],[127,-16.08],
-  [120,-15.47],[116,-15.02],
-  ...through.slice(through.findIndex(([x]) => x===112.7)), ...pickupWalk.slice(0,dropoff),
-  // Remain parallel to the loading curb, alongside the parked van.
-  [71.3,102.745],[74.8,102.745],
+  'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 1.5, .063, 0,
+  through.concat(fromDropoff),
 ]
 export const vehicleView = [
-  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 2.801, .02, 0, driveIn,
+  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 2.705, .02, 0, driveIn,
 ]
-// Start where the elephant is about 23 m ahead, left of the open lawn.
-const signStart = through.length - 3
+const signStart = (23-11)*4
 approachViews.splice(1, 0, [
   'thani-sign', '두짓타니 · 코끼리 조형물', ...sharedView[7][signStart], 3.39, .036, 0,
   sharedView[7].slice(signStart),

@@ -82,7 +82,7 @@ try {
       then=performance.now()
       return results
     }
-    window.pavement={T,scene,grounds,avenueViews}
+    window.pavement={T,scene,grounds,avenueViews,entranceSite}
     window.read=state
     window.pass=(x,z,wade,level=0)=>grounds.allowed(x,z,x,z,wade,level)
     `
@@ -204,7 +204,10 @@ try {
   // actual opaque instances, including both sides of each station break.
   const counts = await p.evaluate(async () => {
     const { survey } = await import('./site-grid.js')
-    const { T, scene, grounds, avenueViews } = window.pavement
+    const { T, scene, grounds, avenueViews, entranceSite } = window.pavement
+    const { onApproach, pavementRise } = await import('./drive-grid.js')
+    const exterior=new Set()
+    entranceSite.site.traverse(o=>exterior.add(o))
     const mesh = new T.Mesh(undefined, new T.MeshBasicMaterial({ side: T.DoubleSide }))
     const ray = new T.Raycaster()
     ray.ray.direction.set(0, -1, 0)
@@ -212,6 +215,11 @@ try {
     const slabs = []
     scene.updateMatrixWorld()
     scene.traverse((o) => {
+      if (exterior.has(o) && o.isMesh && !o.isInstancedMesh && !o.material.transparent) {
+        const g=o.geometry
+        if(!g.boundingBox)g.computeBoundingBox()
+        slabs.push({box:g.boundingBox.clone().applyMatrix4(o.matrixWorld),g,m:o.matrixWorld,filmed:true})
+      }
       if (!o.isInstancedMesh || !o.instanceMatrix?.array || o.material.transparent) return
       const g = o.geometry
       if (!g.boundingBox) g.computeBoundingBox()
@@ -222,14 +230,16 @@ try {
         const box = g.boundingBox.clone().applyMatrix4(m)
         if (box.max.x < 126 || box.max.y < 3 || box.min.y > 21) continue
         if (box.max.x - box.min.x < 0.2 || box.max.z - box.min.z < 0.2) continue
-        slabs.push({ box, g, m })
+        slabs.push({ box, g, m, filmed:exterior.has(o) })
       }
     })
     const supported = (u, v) => {
-      const y = grounds.height(u, v, 0)
+      const inside=onApproach(u,v,0)
+      const y = inside ? entranceSite.floor+pavementRise(u,v) : grounds.height(u, v, 0)
       const [x,z] = survey(u,v)
       ray.ray.origin.set(x, y + 0.2, z)
-      for (const { box, g, m } of slabs) {
+      for (const { box, g, m, filmed } of slabs) {
+        if(filmed!==inside)continue
         if (
           x < box.min.x ||
           x > box.max.x ||

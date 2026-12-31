@@ -1513,7 +1513,7 @@ export async function entrance(scene, u, kit) {
   const updateStreet=street(scene,kit,panel,u)
   const updateCourt=beachCourt(scene,kit,panel,u)
   const visitor = new T.Vector3()
-  return (renderer, camera) => {
+  return (renderer, camera, wingVisitor) => {
     const t=localOffset(camera.position.x,camera.position.z)
     visitor.copy(camera.position)
     visitor.x-=deltaX*t
@@ -1534,7 +1534,7 @@ export async function entrance(scene, u, kit) {
     }
     updateTerrace(visitor)
     updateLinkDoor(visitor)
-    updateBay(visitor)
+    updateBay(wingVisitor ?? visitor)
     if (!renderer) return
     reflectShell(renderer,camera)
     polish(renderer, camera)

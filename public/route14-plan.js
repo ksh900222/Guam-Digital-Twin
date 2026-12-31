@@ -1,3 +1,4 @@
+import { station as filmed } from './drive-grid.js'
 // Metres along the two end tangents of the existing shopping district.
 // Each control point is [station, lateral correction, sidewalk elevation].
 // Road-axis samples from NOAA NGS Guam 2020 DEM (InPort 64812, 1 m,
@@ -535,12 +536,7 @@ function through(sea) {
   if (sea) {
     path.push(
       [154.68, -89],
-      [154.58, -83],
-      [154.32, -70],
-      [153.3, -66],
-      [153.3, -63.2],
-      [153.3, -55],
-      [152, -52],
+      ...[[-12.25,-59],[-12.25,-39],[-10.8,-36],[-11,-34],[-15,-28]].map(p=>filmed(...p)),
       [151, -38],
       [151, -32],
       [158.98, -31],
@@ -549,8 +545,7 @@ function through(sea) {
       [155.75, -20.42],
       [155.75, -17.73],
       [155.75, -11.24],
-      [155.95, -9.27],
-      [159.1, -7],
+      filmed(-7.1,14), filmed(-6.2,19), filmed(-7.4,21.2),
     )
   } else
     path.push(
@@ -572,7 +567,7 @@ function through(sea) {
       southAt(-5.05, 70),
       southAt(-3, 75),
     )
-  else path.push(southAt(20.57, 4), southAt(20.66, 73))
+  else path.push(southAt(20.57, 4), filmed(30.7,42), filmed(33.1,45.5), southAt(20.66, 73))
   leg(south, 78, 294, side * 12)
   return path
 }

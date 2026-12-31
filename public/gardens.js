@@ -2956,8 +2956,8 @@ export async function gardens(scene, u, kit) {
     allowed,
     height,
     updateDoors,
-    reflect(renderer, camera) {
-      updateDoors(renderer, camera)
+    reflect(renderer, camera, wingVisitor) {
+      updateDoors(renderer, camera, wingVisitor)
       // The hotel podium hides both pools from Route 14 and the Hyatt garden.
       // Pass zero to clear the mirror weights, including after a teleport.
       if (!u.streetLevel) light(renderer, camera)

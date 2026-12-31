@@ -1,8 +1,10 @@
-import { arrivalSample } from './drive-arrival.js'
+import { onApproach, pavementRise } from './drive-grid.js'
+import { arrivalSample, walkPlacement, onGallery, endZ, galleryPace, stairCoordinates, stairExit, stairTurn } from './drive-arrival.js'
+import { arrivalSite } from './arrival-site.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
-import {arrivalViews,arrivalLook} from './beach-arrival-tours.js'
+import {arrivalViews,apron,firstStep} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
@@ -116,6 +118,41 @@ lightThroughClouds(scene, u)
 camera.layers.enable(2)
 const draw = optics(renderer, scene, camera, u)
 const stream = (u.stream = regions(scene, renderer, u, grounds))
+const entranceSite = await arrivalSite({scene,grounds,renderer})
+// Keep the assembled geometry addressable independently for survey
+// raycasts. All views, including the plan, always include this layer.
+entranceSite.site.traverse(o=>{if(o.isMesh)o.layers.set(4)})
+camera.layers.enable(4)
+// The same entrance is present from the initial beach view onwards.
+// Ground walkers use the filmed pavement. The stair carries its own
+// local axes until the landing, independently of the selected tour.
+let onStair=false
+function placement(){
+  if(!riding && (onStair || onGallery(x,z,level))){
+    const p=walkPlacement(x,z,level)
+    const base=x>=99.6 ? entranceSite.floor+4.33 : grounds.height(x,z,level)
+    return {...p,height:base+p.rise}
+  }
+  const site=survey(x,z)
+  if(!onApproach(x,z,level))return {site,turn:0,height:grounds.height(x,z,level)}
+  // Ease the 14 cm apron curb over the last half metre of the approach.
+  const [u,v]=stairCoordinates(x,z)
+  const curb=.14*T.MathUtils.smoothstep(v,well.foot-.56,well.foot)*
+    (1-T.MathUtils.smoothstep(v,well.foot,well.foot+.3))*
+    (1-T.MathUtils.smoothstep(Math.abs(u-firstStep[0]),.75,1.2))
+  return {site,turn:0,height:entranceSite.floor+pavementRise(x,z)+curb}
+}
+function walkTarget(target){
+  if(target===firstStep && !level && !onStair)return stairExit(firstStep[0],well.foot+.08)
+  if(target===apron && onStair)return [firstStep[0],well.foot-.08]
+  return target
+}
+function streetPass(a,b){
+  const [u,v]=stairCoordinates(a,b)
+  if(v>=well.foot && v<=well.head && u>well.left-.14 && u<well.right+.14)
+    return v<well.foot+.18 && u>=well.left+.26 && u<=well.right-.26
+  return entranceSite.barriers.clear(a,b)
+}
 let specialFov = 0,
   x,
   z,
@@ -572,6 +609,12 @@ function aerial(enable) {
     } else if (boulevard || street || south || court) {
       toWorld(overhead.position)
     }
+    if(riding || onStair || onGallery(x,z,level) || onApproach(x,z,level)){
+      const [X,Z]=placement().site
+      overhead.position.set(X,Math.max(62,14+46/camera.aspect),Z)
+      yaw=.39
+      pitch=-Math.PI/2
+    }
     specialFov = camera.aspect < 0.95 ? 80 : 61
     $('fov').value = specialFov
   } else {
@@ -584,50 +627,12 @@ function aerial(enable) {
   resize()
 }
 $('aerial').onclick = () => aerial(!overhead)
-// Continuous speed in scene metres per second. Ease off before the
-// canopy and crawl along the loading curb.
-function driveSpeed() {
-  const ease=T.MathUtils.smoothstep
-  const covered = ease(x,112,126)*(1-ease(x,132,151))
-  const garden = ease(z,3,30)*(1-ease(z,78,91))
-  // 09:47 directory, 09:51 stair, 09:54 garden. Slow before
-  // entering the covered lane and accelerate into the open apron.
-  return 5.55 + 1.28*(1-ease(x,139,161)) - 2.17*covered
-    - .54*ease(x,129,140)*(1-ease(x,156,165)) + 1.11*garden
-    - 3.45*ease(z,12,51)
-    - 0.46*ease(z,75,90) - 1.28*ease(z,97,102)
-}
-// Look across the next bend, including the transition between survey grids.
-function driveYaw() {
-  const [X,Z] = survey(x,z)
-  let a=X, b=Z, ahead=5+3.5*T.MathUtils.smoothstep(x,150,159)
-  for (const point of route) {
-    const [c,d]=survey(...point)
-    const distance=Math.hypot(c-a,d-b)
-    if (distance>ahead) {
-      a+=(c-a)*ahead/distance
-      b+=(d-b)*ahead/distance
-      break
-    }
-    ahead-=distance
-    a=c
-    b=d
-  }
-  // The view opens onto the right-hand taxi bay before following the
-  // left bend. Blend over both ends so there is no jump at a waypoint.
-  const streetLook=.298*T.MathUtils.smoothstep(x,153,164)*(1-T.MathUtils.smoothstep(z,-34,-22))
-  const taxiLook=.157*T.MathUtils.smoothstep(x,114,126)*(1-T.MathUtils.smoothstep(x,127,139))
-  // Follow the outside of the sweeping bend, then settle on the loading lane.
-  const bendLook=.11*T.MathUtils.smoothstep(z,2,24)*(1-T.MathUtils.smoothstep(z,76,94))
-  const exitLook=.16*T.MathUtils.smoothstep(x,99,108)*(1-T.MathUtils.smoothstep(x,110,118))
-  return Math.hypot(a-X,b-Z)<.05 ? yaw : Math.atan2(X-a,Z-b)-streetLook-taxiLook-bendLook+exitLook
-}
-let driving = false
+// The drive menu and the automatic visit share one clock and curve.
 let riding = false, driveTime = 0
 function walk(a) {
   if (a) aerial(false)
   if (riding) return setMotion(a ? 1 : 0)
-  driving = !!a && preset===driveStart
+  if(a && preset===driveStart)return startArrival(0,true)
   guide = !!a
   if (a) {
     route = []
@@ -728,7 +733,7 @@ function rideMode(active) {
 // Diagnostic region only. Walking never switches the active scene or camera.
 function onBridge() {
   if (level === 1) return x >= 99.6 && x < 106.2 && z >= 8.82 && z < galleryJoin.z && (x >= southLink.junction || z <= southLink.glazing)
-  return level === 0 && x >= well.left && x <= well.right && z >= well.landing && z <= well.head
+  return onStair
 }
 function startArrival(seconds = 0, play = true) {
   quiet()
@@ -736,6 +741,7 @@ function startArrival(seconds = 0, play = true) {
   teleport(driveStart)
   driveTime = clamp(seconds, 0, 40)
   preset = -1
+  onStair=false
   specialFov = 0
   $('fov').value = normalFov
   rideMode(true)
@@ -765,7 +771,7 @@ function runArrival(dt) {
   z = safeZ = pose.z
   yaw = pose.yaw
   pitch = .045
-  floorY = grounds.height(x,z,level)
+  floorY = grounds.height(71.5,109,0)
   eyeHeight = 1.46
   camera.position.set(x, floorY + eyeHeight, z)
   toWorld(camera.position)
@@ -784,6 +790,7 @@ function runArrival(dt) {
 }
 function teleport(i) {
   if (riding) rideMode(false)
+  onStair=false
   belowArch = false
   aerial(false)
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
@@ -966,9 +973,12 @@ function teleport(i) {
   resize()
   x = i < 6 ? coast(z) + d : d
   yaw = bearing(x,z,-Math.sin(yaw),-Math.cos(yaw))
+  onStair = level===0 && x>=well.left && x<=well.right && z>=well.landing && z<=well.head
+  if(i===driveStart)yaw=arrivalSample(0).yaw
+  if(i===sharedStart)yaw=arrivalSample(11).yaw
   safeX = x
   safeZ = z
-  floorY = grounds.height(x, z, level)
+  floorY = placement().height
   blockedTime = hintUntil = 0
   updatePassage()
   sky.advance(0, survey(x,z)[1], true,survey(x,z)[0])
@@ -1230,14 +1240,15 @@ let travelled = 0,
 let then = performance.now()
 // Export read-only diagnostics for local integration tests.
 export function state() {
+  const pose=placement()
   return {
     x, z,
-    site: survey(x,z),
+    site: pose.site,
     camera: camera.position.toArray(),
     driveTime: riding ? driveTime : null,
     bridge: onBridge() ? {
       s: z - well.foot, d: x - (well.left+well.right)/2,
-      y: floorY - grounds.height(well.left,well.foot,0),
+      y: pose.height - entranceSite.floor,
     } : null,
     yaw, pitch,
     auto,
@@ -1247,7 +1258,7 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: belowArch ? riverDeck : grounds.height(x, z, level),
+    height: belowArch ? riverDeck : pose.height,
     eyeHeight,
     inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
@@ -1293,7 +1304,8 @@ function render(now) {
   const ticks = Math.max(1, Math.ceil(dt * factor / .05))
   let requested = 0
   for (let tick = 0; tick < ticks; tick++) {
-    const seconds = dt * factor / ticks
+    const span=level===1 && onGallery(x,z,level) && z>galleryJoin.z && z<endZ
+    const seconds = dt * factor / ticks * (span ? galleryPace : 1)
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
@@ -1308,14 +1320,16 @@ function render(now) {
     // Only enter the lower passage from water. A deck walker cannot
     // fall through the bridge or emerge through a balustrade.
     const pass = (a, b) => {
+      if(!onStair && !level && onApproach(a,b,0))return bypass || streetPass(a,b)
       if (belowArch) return underArch(a,b) || (Math.abs(b-209)>=2.16 && grounds.inPool(a,b))
       if (underArch(a,b) && grounds.inPool(x,z)) return true
       return bypass ? grounds.explorable(a,b,level,x,z) : grounds.allowed(a,b,x,z,wading,level)
     }
     if (auto && route.length) {
-      const [a, b] = route[0],
+      const target=walkTarget(route[0])
+      const [a, b] = target,
         d = planDistance(x,z,a,b)
-      const pace = driving ? driveSpeed() : (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
+      const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
       // Local metres vary across the survey seams. Cap a step by the
       // distance travelled on the built floor, preserving its plan segment.
       const budget=pace*seconds
@@ -1331,13 +1345,8 @@ function render(now) {
       }
       dx = (a - x) * move
       dz = (b - z) * move
-      if (guide && driving) {
-        const turn=driveYaw()-yaw
-        const bridge=T.MathUtils.smoothstep(z,98,102)*T.MathUtils.smoothstep(x,66,74)
-        pitch=T.MathUtils.damp(pitch,.02+.15*bridge,4,seconds)
-        yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,seconds*5)
-      } else if (guide) {
-        const look = arrivalViews.some(v=>v[7].at(-1)===route.at(-1)) ? arrivalLook(x,z,dx,dz) : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
+      if (guide) {
+        const look = !onStair && onApproach(x,z,level) ? null : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
         const turn = (look ? bearing(x,z,look[0]-x,look[1]-z) : bearing(x,z,dx,dz)) - yaw
         yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, seconds * 3.5)
         pitch +=
@@ -1356,7 +1365,7 @@ function render(now) {
             pitch) *
           Math.min(1, seconds * 2)
       }
-      if (move === 1) {
+      if (move === 1 && target===route[0]) {
         route.shift()
         if (!route.length) walk(0)
       }
@@ -1395,8 +1404,24 @@ function render(now) {
         else if (a && pass(x + a, z)) x += a
         else break
       }
+      if(!level && !onStair && onApproach(x,z,0)){
+        const [u,v]=stairCoordinates(x,z)
+        if((!auto || route[0]===firstStep) && u>=well.left+.26 && u<=well.right-.26 && v>=well.foot && v<well.foot+.18 &&
+            stairCoordinates(lastX,lastZ)[1]<well.foot){
+          x=u; z=v; yaw-=stairTurn; onStair=true
+          break
+        }
+        continue
+      }
       belowArch = underArch(x,z) && (belowArch || grounds.inPool(lastX,lastZ))
+      if(level===1 && lastZ>=well.head && z<well.head && x>=well.left && x<=well.right)onStair=true
       level = centralLevel(x, z, advanceFloor(x, z, level, lastX, lastZ))
+      if(onStair && z>=well.head){level=1;onStair=false}
+      if(onStair && z<well.foot && (!auto || route[0]===apron) && z<lastZ){
+        ;[x,z]=stairExit(x,z)
+        yaw+=stairTurn; level=0; onStair=false
+        break
+      }
     }
     requested += planDistance(x,z,x-dx,z-dz)
   }
@@ -1428,19 +1453,21 @@ function render(now) {
     travelled = 0
   }
   phase += stride * 4.15
-  const swimming = belowArch || grounds.inPool(x, z)
+  const swimming = belowArch || (!onApproach(x,z,level) && grounds.inPool(x, z))
   if (preset !== 36 && preset !== 65) {
     const waterEye = z>166 ? .52 : inSplash(x, z) ? 1.37 : entryEye(x, z)
-    eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : driving || preset===driveStart ? 1.33 : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
+    eyeHeight = T.MathUtils.damp(eyeHeight, swimming ? waterEye : preset===driveStart ? 1.33 : preset===seaPlace ? seaView[8] : railEyes[preset-railStart] ?? 1.64, 5, dt)
   }
-  const floor = belowArch ? riverDeck : grounds.height(x, z, level)
+  const view=placement()
+  const floor = belowArch ? riverDeck : view.height
   floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
     x,
-    floorY + eyeHeight + (!swimming && !driving && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),
+    floorY + eyeHeight + (!swimming && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),
     z,
   )
-  toWorld(camera.position)
+  camera.position.x=view.site[0]
+  camera.position.z=view.site[1]
   if (preset === 38 || preset === 39) camera.position.set(59, 68, 120)
   if (preset === 41) camera.position.set(53, 83, 136)
   if (preset === 56) camera.position.set(67.76, 65.61, 101.31)
@@ -1448,7 +1475,7 @@ function render(now) {
   if (preset === 58) camera.position.set(59, 63, 101.66)
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
-  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  camera.rotation.set(pitch, yaw+(overhead?0:view.turn), 0, 'YXZ')
   renderSite(elapsed, oldX, oldZ)
 }
 function renderSite(elapsed, oldX, oldZ) {
@@ -1458,7 +1485,7 @@ function renderSite(elapsed, oldX, oldZ) {
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
   stream.update(camera, x - oldX, z - oldZ, auto && !riding ? route : [])
-  grounds.reflect(renderer, camera)
+  grounds.reflect(renderer, camera, !overhead && onGallery(x,z,level) ? {x,y:grounds.height(x,z,level)+eyeHeight,z} : null)
   stream.drawVisible(camera, draw)
   frameReady()
 }

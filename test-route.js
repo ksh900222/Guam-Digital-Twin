@@ -16,7 +16,7 @@ try {
     const res = await route.fetch()
     await route.fulfill({
       response: res,
-      body: (await res.text()) + '\nwindow.grounds=grounds; window.readScene=state; window.testScene=scene; window.selectView=teleport;',
+      body: (await res.text()) + '\nwindow.grounds=grounds; window.walkable=(x,z,l)=>onApproach(x,z,l) ? streetPass(x,z) : grounds.allowed(x,z,x,z,false,l); window.readScene=state; window.testScene=scene; window.selectView=teleport;',
     })
   })
   await p.goto(base + '/?place=bay&time=night&look=moon&speed=0')
@@ -344,7 +344,7 @@ try {
     if(!returnLook || returnLook[0]>=endOfAscent[0] || returnLook[1]>=endOfAscent[1])
       throw Error('Aquarium return should face the gallery from the upper landing')
     for (const [key, , x, z, , , level] of hotelViews) {
-      if (!grounds.allowed(x, z, x, z, false, level)) throw Error('Invalid hotel position ' + key)
+      if (!walkable(x, z, level)) throw Error('Invalid hotel position ' + key)
     }
     // Sample off-centre door approaches on both sides of the hinges.
     // The centre of a walker must stay clear even when only one leaf opens.
