@@ -8,7 +8,7 @@ import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
 import { boulevard } from './boulevard.js'
 import { glazing } from './glazing.js'
 import * as T from './three.module.min.js'
-import { portalAngle, portalPoint, rotunda, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
+import { entry, throughIsland, taxiIsland, closure, taxi, forkPoint, grillPiers, portalAngle, portalPoint, rotunda, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
 
 const { sin, cos, PI } = Math
 const white = 0xfdf8ec,
@@ -309,7 +309,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, 
     s.fragmentShader =
       'uniform float night; varying vec2 paving;\n' +
       s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      vec2 q=paving-vec2(${survey(130.8,-19.13)});
+      vec2 q=paving-vec2(${survey(...forkPoint(...entry.fold))});
       float outer=step(0.,q.y);
       vec2 row=vec2(-.56-outer*2.04,mix(-3.125,3.55,outer));
       vec2 delta=q-row;
@@ -322,7 +322,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, 
     float seed=fract(sin(dot(floor(paving*93.),vec2(4.749,12.837)))*317.71);
     float lane=abs(sin(.49*paving.y+.34*cos(.46*paving.x)));
     diffuseColor.rgb*=(.77+.17*seed+.14*lane);
-    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(130.8,-19.13)})));`,
+    diffuseColor.rgb*=.71+.29*smoothstep(.58,1.38,distance(paving,vec2(${survey(...forkPoint(...entry.fold))})));`,
       )
   }
   box(133, -0.31, -16.84, 57, 0.396, 14.68, 0xb7a597, concrete)
@@ -343,86 +343,144 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, 
     box(114 + i * 3.25, -0.11, -15.67, 0.012, 0.008, 6.1, 0x725e52)
     box(114 + i * 3.25, -0.11, -18.67, 3.25, 0.008, 0.013, 0x725e52)
   }
-  for (const [a, b, x, h] of [
-    [-24, -19.1, 131.57, 4.05],
-    [-19.1, -10.65, 129.53, 4.14],
-  ]) {
-    const d = b - a,
-      z = (a + b) / 2
-    box(x - 4.37, h + 0.03, z, 9.06, 0.52, d, 0xdab594,soffit)
-    box(x - 4.37, 8.504, z, 9.17, 0.36, d, white)
-    box(x - 5.02, 6.33, z, 7.82, 4.06, d, white)
-    box(x - 0.895, 6.317, z, 0.202, 2.301, d - 0.81, 0x7296ab,panes)
-    for (const y of [5.04,7.56])box(x-.864,y,z,.38,.26,d-.25,pearl)
-    for (let j = -2; j <= 2; j++) box(x - 0.782, 6.31, z + j * 0.982, 0.066, 2.4, 0.064, bronze, metal)
-    for (let j = 0; j <= 12; j++) box(x, 6.21, a + (d * j) / 12, 0.135, 5.39, 0.107, wood)
-    for (let i = 0; i < 27; i++) {
-      const y = i < 7 ? 3.67 + i * 0.108 : i < 21 ? 4.46 + (i - 7) * 0.228 : 7.79 + (i - 21) * 0.162
-      box(x + 0.061, y, z, 0.116, i < 7 ? 0.05 : 0.068, d + 0.076, i % 3 ? 0x79604e : 0xa08a74)
+  // The canopy folds above the directory, with the taxi bay behind it.
+  // Its footprint leaves the traffic island and both side lanes open.
+  const [X,Z]=forkPoint(0,0)
+  const profile=(x,y,z,w,h,d,c,a,m)=>box(X+x,y-.56,Z+z,w,h,d,c,m,a)
+  function screenBay(from, to, wing, cladding) {
+    const dx = to[0] - from[0],
+      dz = to[1] - from[1]
+    const length = Math.hypot(dx, dz),
+      yaw = Math.atan2(-dz, dx)
+    // Positive depth runs into the building, behind the screen.
+    function panel(u, y, d, w, h, thickness, c, m) {
+      profile(
+        from[0] + (dx * u + dz * d) / length,
+        y,
+        from[1] + (dz * u - dx * d) / length,
+        w,
+        h,
+        thickness,
+        c,
+        yaw,
+        m,
+      )
     }
-    // The other row is part of the shared stair canopy.
-    if (a === -24) for (const side of [-1,1]) for (let i=0;i<6;i++) {
-      const u=x-1.33-i*2.14, v=z+side*1.49
-      const bottom=u<x-8.9?4.014:h-.23
-      cyl(u,bottom-.015,v,.139,.035,bronze)
-      lamp(u,bottom-.038,v,.099)
+    const span = (y, h, d, t, c, m) => panel(length / 2, y, d, length, h, t, c, m)
+    const top = wing ? 10.69 : 9.44
+    const frame = 0x373c42
+    const pane = new T.MeshPhongMaterial({
+      reflectivity: 0.2,
+      combine: T.MixOperation,
+      emissive: wing ? 0x338bcd : 0x132930,
+    })
+    // Two recessed openings in the bridge and a long ribbon on the return.
+    span(7.04, 4.88, 1.14, 0.22, 0xc0c2c7, cladding)
+    if (wing) span(9.84, 0.76, 1.14, 0.22, 0xc2c7ca, cladding)
+    const openings = wing
+      ? [[2.42, length - 0.32]]
+      : [
+          [1.24, 3.48, true],
+          [5.12, 7.18],
+        ]
+    for (const [left, right, transom] of openings) {
+      const mid = (left + right) / 2,
+        w = right - left
+      panel(mid, 6.81, 0.97, w, 2.44, 0.21, frame)
+      panel(mid, 6.81, 0.83, w - 0.17, 2.28, 0.1, 0x25415a, pane)
+      if (transom)
+        panel(mid, 6.54, 0.76, w - 0.28, 1.66, 0.03, 0x1f6487, new T.MeshPhongMaterial({ emissive: 0x1c5274 }))
+      if (!wing) panel(mid, 7.68, 0.75, w, 0.14, 0.08, ink)
+      const count = Math.ceil(w / 1.26)
+      for (let j = 1; j < count; j++) panel(left + (w * j) / count, 6.81, 0.76, 0.06, 2.33, 0.08, ink)
+      for (const y of [5.61, 8.01]) panel(mid, y, 0.89, w + 0.12, 0.1, 0.48, 0x535357)
     }
-    if(a!==-24)box(127,h/2-.11,-19.3,.69,h,.81,0x303237)
-    if(a===-24)box(x - 0.353, h * 0.5 - 0.11, a, 0.807, h, 0.913, pearl)
+    // Keep the openings legible between the dense sill and header bands.
+    span(4.62, 0.29, 0.05, 0.32, 0x504a4b)
+    for (const [low, high, n, h] of [
+      [4.8, 5.71, 9, 0.046],
+      [5.71, 7.78, 9, 0.073],
+      [7.78, 8.72, 10, 0.048],
+      [8.72, top, wing ? 8 : 3, 0.077],
+    ]) {
+      const pitch = (high - low) / n
+      for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.069, 0x61656a)
+    }
+    const bays = Math.round(length / 0.64)
+    // The first upright of the return is shared by both screens.
+    for (let j = 0; j < (wing ? bays + 1 : bays); j++) {
+      const u = (j * length) / bays
+      panel(u, (4.57 + top) / 2, -0.07, 0.047, top - 4.45, 0.09, frame)
+      for (const y of [5.68, 7.8, 8.72, top - 0.08]) panel(u, y, 0.36, 0.064, 0.061, 0.91, frame)
+    }
+    span(top, 0.07, -0.01, 0.1, frame)
   }
-  // The upper screen changes direction above the directory.
-  for (let j=0;j<19;j++)box(130.58,4.485+j*.219,-19.15,1.96,.07,.108,0x826956)
-  // The central support is an island shared between the spans.
-  box(130.48, 6.3, -19.13, 2.12, 4.78, 0.18, wood)
-
-  box(130.8, 1.877, -19.13, 1.47, 3.78, 1.36, pearl)
-  box(131.568, 1.72, -19.1, 0.067, 3.37, 1.09, 0x284d60)
+  screenBay(entry.left,entry.fold,false,panes)
+  screenBay(entry.fold,entry.right,true,panes)
+  const deck=[entry.left,entry.fold,entry.right,[-32,-10.1],[-43,-10.1],[-43,4.84]]
+  function slab(outline,y,h,c,m){
+    const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)))
+    const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false})
+    geo.rotateX(-PI/2)
+    put(geo,0,y,0,1,1,1,c,0,m)
+  }
+  for(const y of [3.89,8.58])slab(deck.map(p=>forkPoint(...p)),y,.24,pearl,soffit)
+  // The upper floor is enclosed behind the blades, above all three lanes.
+  box(119.12,6.35,-18.93,8.09,4.49,15.27,pearl)
+  box(113.24,4.03,-19.02,6.25,.24,15.19,pearl,soffit)
+  box(113.24,6.37,-19.02,6.25,4.45,15.19,pearl)
+  // The taxi apron slopes down to the through lane. Continue that
+  // slope under the cones so the paving has no step across the turn.
+  box(119.855,-.179,-24.76,27.89,.34,12.14,0xc1afa0,concrete)
+  box(119.855,-.113,-18.084,27.89,.104,1.252,0xc1afa0,concrete,0,Math.atan2(.103,1.24))
+  function beam(a,b,y,h,w,c,m){
+    const [x,z]=a,[u,v]=b
+    box((x+u)/2,y,(z+v)/2,Math.hypot(x-u,z-v),h,w,c,m,Math.atan2(z-v,u-x))
+  }
+  for(const [points,color] of [[throughIsland,0xf3bc42],[taxiIsland,0xb0473c]]){
+    slab(points,-.015,.16,0x988b7c,soft)
+    points.forEach((p,i)=>beam(p,points[(i+1)%points.length],.077,.19,.15,color))
+  }
+  for (const x of [-40.98,-46.61,-53.8]){
+    const [a,b]=forkPoint(x,-1.9+(x+40.98)*.083)
+    box(a,2,b,.98,4.04,.95,0x343941)
+    box(a,.3,b,1.25,.34,1.35,0x383737)
+    box(a,1.77,b+.48,.122,.49,.055,0xffe4ba,light)
+  }
+  beam(forkPoint(-41,-1.61),forkPoint(-55,-2.84),1.99,4,.58,0x444345)
+  beam(forkPoint(-41,-1.61),forkPoint(-55,-2.84),.28,.56,.65,0x393635)
+  for(const [x,z] of [[-38.66,-9.16],[-43.73,-9.54]]){
+    box(X+x,1.99,Z+z,.46,3.98,.51,0xb3936e)
+    box(X+x,.37,Z+z,.63,.53,.67,0x988c79)
+  }
+  const [dx,dz]=forkPoint(...entry.fold)
+  box(dx,1.99,dz,.96,3.99,1.01,0x345364)
+  panel(dx+.49,2.01,dz,.92,2.87,PI/2,c=>{
+    c.fillStyle='#274659';c.fillRect(0,0,768,768)
+    c.textAlign='center';c.scale(1,.32);c.font='bold 145px sans-serif'
+    for(const [i,name] of ['← DUSIT','TAXI','PARKING'].entries()){
+      c.fillStyle=i===1?'#ffe2a1':'white';c.fillText(name,384,542+i*606,735)
+    }
+  },true)
+  for(let j=0;j<9;j++){
+    const [x,z]=forkPoint(-36.22-j*.88,-6.05-Math.min(j,3)*.76-j*.13)
+    put(ball,x,.34,z,.52,.31,.42,j%2?0x587139:0x88953e,0,soft)
+  }
+  for(const [x,z] of closure){
+    box(x,.022,z,.37,.058,.37,ink)
+    for(let j=0;j<7;j++)cyl(x,.096+j*.101,z,.155-.019*j,.11,j===3||j===4?white:0xff570e)
+  }
+  car(1,taxi[0],.01,taxi[1],taxi[2],0xffbd04)
   // Entrance plaque alongside the service doors.
-  panel(130.21,2.52,-12.04,1.46,.86,PI/2,c=>{
+  panel(130.21,2.52,-12.31,1.16,.86,PI/2,c=>{
     c.fillStyle='#e5d4ad';c.fillRect(0,0,768,768)
     c.fillStyle='#453721';c.textAlign='center';c.scale(1,1.7)
     c.font='bold 93px sans-serif'
     c.fillText('DUSIT THANI',384,174,720);c.fillText('ENTRANCE ↗',384,309,720)
   })
-  box(130.08,1.97,-12.04,.19,3.97,1.56,pearl)
-  // Blue directory on the pier, against the two open bays.
-  // Direct panels bypass the instanced placement used by the pier.
-  panel(131.611,1.91,-19.1,.85,2.82,PI/2,(c)=>{
-    c.fillStyle='#214050'
-    c.fillRect(0,0,768,768)
-    c.textAlign='center'
-    for(const [j,t] of ['DUSIT','BEACH','•','DUSIT','THANI','↗'].entries()){
-      c.fillStyle=j===5?'#f2d68c':'#f1ece5'
-      c.font='bold 94px sans-serif'
-      c.save()
-      c.scale(1,.44)
-      c.fillText(t,384,(192+83*j)/.44)
-      c.restore()
-    }
-  },true)
-  cyl(131.22, 0.05, -19.14, 0.98, 0.317, 0x978874)
-  cyl(131.22,.215,-19.14,.877,.055,0x483629)
-  for(let j=0;j<22;j++){
-    const a=j*2.4,r=.47+.27*sin(7*j)
-    put(ball,131.22+r*cos(a),.34+.08*cos(j),-19.14+r*sin(a),
-      .2,.18,.17,[0x779438,0x465f23,0x96a844][j%3],a,soft)
-  }
-  // A short central pier leaves a view through to the taxi lane.
-  box(112.78,1.87,-19.33,2.41,3.94,.64,0x35373c)
-  for (const x of [119, 123]) {
-    box(x, 4.16, -17.34, 4.04, 0.292, 13.22, white,soffit)
-    box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
-    box(x, 1.93, -19.3, 0.71, 4.17, 0.81, 0x303237)
-  }
+  box(130.08,1.97,-12.31,.19,3.97,1.32,pearl)
   bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft})
-  // Daylight and planting beyond the short double portal. Keep the
-  // pedestrian strip continuous through the opening to the lobby.
-  box(109.2,-.05,-19.54,12.86,.25,1.44,pearl)
-  box(109.2,.078,-19.54,12.56,.055,1.24,0x594f32)
   for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
-  // Foreground taxis are parked clear of the ramp. Long glazing and
-  // inset wheels preserve the sightline under the link from the kerb.
-  car(1,122.5,-.088,-21.18,-PI/2-.037,0xffbf1e)
 }
 // 09:46–09:52. The ribbed soffit stops at the garden. The adjacent
 // taxi bay has a continuous ceiling and a separate line of dark piers.
@@ -444,7 +502,7 @@ function bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft}) {
   soffit=fixed(soffit)
   metal=fixed(metal)
   light=fixed(light)
-  const X=164.6, Z=-17.36, Y=-.61
+  const [X,Z]=forkPoint(0,0), Y=-.61
   const part=(x,y,z,w,h,d,c,a=0,m=matte)=>box(X+x,Y+y,Z+z,w,h,d,c,m,a)
   const beam=(x,z,u,v,y,h,d,c,m)=>
     part((x+u)/2,y,(z+v)/2,Math.hypot(u-x,v-z),h,d,c,Math.atan2(z-v,u-x),m)
@@ -466,18 +524,10 @@ function bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft}) {
   box(121.05,4.065,-11.65,6.1,.235,3.2,0xe1cab0,soffit)
   box(X+pier[0],1.91,Z+pier[1],.29,3.97,.29,0x53443a,matte)
   box(X+pier[0],3.74,Z+pier[1],.58,.24,.59,wood,matte)
-  box(111.2,1.94,-19.3,.71,4.07,.81,0x303237)
-  box(123.32,3.71,-19.31,13.51,.62,.83,0x494440,soft)
-  box(123.53,-.06,-19.31,13.69,.29,1.25,0x867969)
-  box(123.53,.013,-18.68,13.69,.145,.09,0xeab438)
-  for(const [x,z] of [[132.4,-19.98],[132.89,-20.6],[133.42,-21.22],[133.95,-21.84],[134.48,-22.46],[135.01,-23.08]]) {
-    box(x,.018,z,.33,.058,.33,ink)
-    for(let j=0;j<6;j++)cyl(x,.094+j*.101,z,.136-.019*j,.11,j===3||j===4?white:0xff570e)
-  }
 }
 // The driveway passes a recessed service bay before reaching the actual
 // glazed stair at the bend. Keep the sightline under the upper grille.
-function exitGallery({box,metal,trees}) {
+function exitGallery({box,metal}) {
   box(114.24,1.98,-9.04,7.46,3.96,.19,pearl)
   for (const x of [112.25,115.88]) {
     box(x,1.18,-9.16,1.37,2.36,.12,0x463f39,metal)
@@ -491,15 +541,6 @@ function exitGallery({box,metal,trees}) {
   for(let i=0;i<7;i++)box(114.24,4.95+i*.17,-11.45,7.84,.085,.154,wood)
   box(117.64,2.74,-10.99,.31,5.57,.27,0x534d44)
   box(114.39,.041,-11.24,7.24,.19,.16,0xac4933)
-  for (let j=0;j<16;j++) {
-    trees.clump(102.15+.42*cos(j),.03,-19.1+.13*j,.7,.44+.21*sin(j*2),j+102)
-    trees.clump(115.35-j*.63,.09,-19.22,.85,.58+.31*cos(j)**2,j+141)
-  }
-  for (let k=0;k<4;k++) {
-    const x=107.2+2.74*k
-    box(x,3.81,-19.35,.25,7.76,.25,0x3a3932,metal)
-    box(x,4.35,-18.94,2.76,.23,1.07,0x5f5143)
-  }
   // Keep the planting low at the point of the turn, not behind a glass screen.
   box(101.76,.11,-18.17,1.97,.23,2.17,0x82755f)
 }
@@ -542,17 +583,21 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   for(const h of [8.3,10.05,11.74]) bay(0,h,.39,6,.06,.08,ink,metal)
   bay(0,2.44,-3.8,6,.08,.08,pearl)
   bay(0,5,-3.93,6,2.4,.16,ink)
-  // Deep shaded entry bay. Keep the landing open to the rear doors.
-  bay(0,.012,-1.7,5.97,.075,4.27,0x6a5a4c,soft)
+  // Open on the SeaTREK side. One continuous ceiling and tile apron
+  // behind the independent piers, with a return to the recessed doors.
+  bay(0,.012,-1.7,9.41,.075,4.27,0x6a5a4c,soft)
   for(const side of [-1,1]){
-    bay(side*2.91,3.03,-1.76,.15,6.06,4.06,0x343539)
     bay(side*.11,1.19,-3.68,.035,.69,.056,pearl,metal)
   }
-  for(let i=0;i<10;i++)bay(0,6.11,.31-i*.41,5.93,.14,.16,0x473126)
-  for(const k of [-1,1]) {
-    bay(3.82*k,5.92,-1.86,1.79,11.84,4.62,0xbfcad2)
-    bay(3.82*k,1.75,.51,1.55,1.95,.19,0x123358,metal)
-    display(3.82*k,1.75,.62,1.39,1.78,c=>{
+  bay(4.56,3.03,-1.76,.18,6.06,4.06,0x343539)
+  for(const k of [-1,1])bay(3.79*k,3.04,-3.93,1.64,6.08,.24,0x253743)
+  for(let j=0;j<10;j++)bay(0,6.11,.31-j*.41,9.41,.14,.16,0x473126)
+  for(const [pier,width] of grillPiers){
+    bay(pier,3.09,-.39,width,6.18,1.7,0x8094a3)
+    bay(pier,.22,-.39,width+.07,.32,1.9,0x465362)
+    bay(pier,9.0,.11,width,5.84,.7,0xbfcad2)
+    bay(pier,1.75,.51,width*.88,1.95,.19,0x123358,metal)
+    display(pier,1.75,.62,width*.83,1.78,c=>{
       const g=c.createLinearGradient(0,0,0,768)
       g.addColorStop(0,'#79d8ed');g.addColorStop(1,'#042153')
       c.fillStyle=g;c.fillRect(0,0,768,768)
@@ -564,7 +609,7 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
       }
       c.fillStyle='white';c.font='bold 58px sans-serif';c.textAlign='center';c.fillText('UNDERWATER WORLD',384,707,701)
     })
-    const [x,z]=portalPoint(k*2.4,-.49)
+    const [x,z]=portalPoint(pier*.62,-.49)
     lamp(x,6.13,z)
   }
   function name(c) {
@@ -588,15 +633,11 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   // glazing bars remain legible on the oblique approach.
   for(let i=-2;i<=2;i++)bay(1.19*i,9.73,.41,.039,4.1,.053,0xb4bcc2,metal)
   for(const h of [8.32,10.08,11.74])bay(0,h,.44,5.93,.032,.045,0xb4bcc2,metal)
-  for(const side of [-1,1]){
-    bay(3.82*side,2.83,.62,1.62,.13,.3,0x234061,metal)
-    for(const h of [.69,2.7])bay(3.82*side,h,.625,1.56,.064,.07,0x2b4563,metal)
-  }
-  // Column joints and the projecting metal surround catch the low sun.
-  for(const side of [-1,1]){
-    for(const y of [2.77,5.92,8.94])bay(side*3.82,y,.458,1.76,.023,.018,0x79838b)
-    for(const u of [-.67,.67])bay(side*3.82+u,5.13,.464,.048,.048,.032,bronze,metal)
-    bay(side*2.58,6.02,.28,.22,.16,.24,ink,metal)
+  for(const [pier,w] of grillPiers){
+    bay(pier,2.83,.62,w*.91,.13,.3,0x234061,metal)
+    for(const h of [.69,2.7])bay(pier,h,.625,w*.87,.064,.07,0x2b4563,metal)
+    for(const y of [2.77,5.92,8.94])bay(pier,y,.47,w,.023,.018,0x79838b)
+    for(const u of [-.38,.38])bay(pier+u*w,5.13,.478,.048,.048,.032,bronze,metal)
   }
   // Shop window on the return facing the driver beside the link.
   for (const z of [-10.66,-9.65,-8.64]) {

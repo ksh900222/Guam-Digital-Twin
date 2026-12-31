@@ -468,7 +468,7 @@ try {
       [73.61, 126.3],
       [75.66, 125.94],
       // Pass just inside the diagonal display wall and clear its pot.
-      [103.19, 11.91],
+      [103.19, 11.69],
       [104.74, 12.69],
       [104.74, 44.94],
       [105.3, 44.938],
@@ -612,7 +612,7 @@ try {
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[146.02,-6.23,0],[68.53,106.09,0],[65.4,106.99,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],
-      ...[...pillars,...pots,[135.9,-26.5],[116.91,32],[116.43,38.2],[134,54.56],[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[139,-4.91],[127,-19.3],[114.3,-10.05],[142.04,-4.8]].map(p=>[...p,0]),
+      ...[...pillars,...pots,[135.9,-26.5],[116.91,32],[116.43,38.2],[134,54.56],[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[139,-4.91],[124.04,-21.1],[118.52,-18.38],[117.5,-22.31],[126.02,-19.85],[114.3,-10.05],[142.04,-4.8]].map(p=>[...p,0]),
       ...[[1.6,0],[3.08,3.77],blocks.bin,...blocks.tables.map(s=>[s,9.31]),[-16.34,4.6],[-.63,14.36]].map(a=>[...outside(...a),1]),
       [...upperCourt.lounge,2], [...upperCourt.heart,2], [99.12,-27.25,2], [100.61,-24.59,2],
       ...upperCourt.tables.map(x=>[x,upperCourt.tableZ,2]),
@@ -1240,15 +1240,23 @@ try {
     const {boulevardTours}=await import('./boulevard-plan.js')
     const {courtTours}=await import('./rotunda-plan.js')
     const {toAquariumDoor,fromAquariumDoor}=await import('./hotel-route.js')
-    // 20:32. The two screens step back above open traffic lanes.
+    // The two angled screens share a directory over three open traffic lanes.
     await selectLobby('court-fork')
     solids.length=0
     window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&!o.material.transparent)solids.push(o)})
     const kerb=grounds.height(143.4,-19.27,0)
-    for(const [z,h,x] of [[-21.5,6.284,131.69],[-14.1,6.284,129.65],[-19.13,2.5,131.6],[-17.72,2.5,null],[-21,2.5,null]]){
+    // Ray across each screen, then through the directory and both islands.
+    for(const [z,h,x] of [[-23.2,6.185,127.69],[-14.1,6.185,124.91],[-21.1,2.5,124.52]]){
       const rayPoint=a=>new T.Vector3(a,kerb+h,z)
-      const hit=distance(rayPoint(135),rayPoint(127))
-      if(x===null ? isFinite(hit) : Math.abs(135-hit-x)>.18)throw Error('Vehicle bridge '+[z,h,hit])
+      const hit=distance(rayPoint(130),rayPoint(119))
+      if(!Number.isFinite(hit)||Math.abs(130-hit-x)>.52)throw Error('Vehicle bridge '+[z,h,hit])
+    }
+    // A filled shop plinth used to obstruct the road behind the cones.
+    for(const [a,b,z,end=z] of [[131,112,-15.25],[126,120.65,-17.45,-21.25],[126,110,-28.76]]){
+      for(const h of [.5,1.6,2.03]){
+        const hit=distance(new T.Vector3(a,kerb+h,z),new T.Vector3(b,kerb+h,end))
+        if(isFinite(hit))throw Error('Blocked fork '+[a,b,z,h,hit])
+      }
     }
     // The two sliding panels must clear the centre without moving the fixed sidelights.
     for(const key of ['street-walkout','street-threshold']){

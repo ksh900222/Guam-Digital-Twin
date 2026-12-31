@@ -168,6 +168,7 @@ const between = (x, a, b) => x >= a && x <= b
 export { well }
 // Both flights and the level return use the same stations as the mesh.
 export function wellRise(z) {
+  if (z >= well.head) return rise
   const s = z - well.foot
   return rise/2 * (ratio(s,0,well.run) + ratio(s-well.run-well.rest,0,well.run))
 }
@@ -181,7 +182,7 @@ export const southLink = {
   // The last straight run has three displays, each between two palms.
   pier:95.94, radius:1.235, west:92.88, eastHall:96.51, reveal:5.34,
   courtX:87.57, courtZ:8.82,
-  palms:[[105.49,16.29],[102.9,11.1],
+  palms:[[105.49,16.29],[101.88,10.08],
     [101.01,9.39],[99.44,9.37],[97.77,9.38],[95.88,9.53]],
 }
 // South 2F. The gallery enters towards -Z. Turn right (+X) for the
@@ -1395,8 +1396,8 @@ export const liftExit = [[80.51,127.69],[80,125.2],...walkToDoor,...crossWalk.sl
 export const liftReturn = [drivePoint(83.75,97),...walkToDoor.slice().reverse(),[80,125.2],...liftWalk.slice(0,7).reverse()]
 export const sideWalk = [[79.96,125.75],[80.51,127.69],[80.53,131.82],[80.54,138.84]]
 export const southWalk = [
-  [103,24],[104.16,22.21],[104.29,15.15],[104.24,12.56],[102.04,11.56],
-  [98.65,12.7],[95.17,12.67],[94.4,11.82],[94.4,7.27],[94.4,4.94],
+  [103,24],[104.16,22.21],[104.29,15.15],[104.2,12.12],[103.92,11.69],[101.14,11.69],
+  [98.65,11.58],[95.17,11.55],[94.4,11.38],[94.4,7.27],[94.4,4.94],
 ]
 export const landingWalk = [
   [89.31,-4.69],[89.31,-3.73],[89.31,-.73],[89.31,1.75],[87.26,1.62],
@@ -1463,7 +1464,7 @@ export const linkWalk = [
 ]
 export const wellWalk = [
   [103.61, 22.05],
-  [102.65, 21.26],
+  [102.65, 21.66],
   [102.65, 11.22],
 ]
 // C4. 11:28–36 follows the level bypass. The two extra views inspect the
@@ -1481,7 +1482,7 @@ export const wellViews=[
   ["well-up", "하층에서 복귀", 102.65, 11.64, 3.14159, 0.264, 0],
 ]
 const wellStops=wellViews.map(v=>v.slice(2,4))
-const besideWell=[...wellStops.slice(0,8),[104.12,12.64],[101.39,11.46],[98.65,11.18]]
+const besideWell=[...wellStops.slice(0,8),[104.2,12.12],[103.92,11.69],[101.39,11.69],[98.65,11.18]]
 const stairBottom=wellStops[9], stairTop=wellStops[8]
 export const wellTours=wellStops.map(p=>p===stairBottom?[p,stairTop,...wellWalk.slice(0,2).reverse()]:
   p===stairTop?[p,stairBottom]:besideWell.slice(besideWell.indexOf(p)))
@@ -1643,7 +1644,7 @@ function hallAim(x,z,target){
   return [x+4*Math.sin(turn),z-4*Math.cos(turn),-.034+.111*ratio(x,96.09,96.46)*(1-ratio(x,97,98.85))]
 }
 export const bayViews=[
-  ["bay-turn", "기둥 돌기", 102.24, 11.85, 1.019, -0.07, 1],
+  ["bay-turn", "기둥 돌기", 102.24, 11.62, 1.019, -0.07, 1],
   ["bay-prints", "세 액자", 101.35, 11.19, 1.17, -0.075, 1],
   ["bay-palms", "화분 사이", 99.92, 11.13, 1.157, -0.099, 1],
   ["bay-pier", "마지막 기둥", 98.39, 11.17, 1.36, -0.067, 1],
@@ -1826,7 +1827,7 @@ export const hotelViews = [
   ['link-back','연결로 · 승강기 홀 방향',103.18,93.94,.386,-.061,1],
   ['link-well','연결로 · 계단 위 갈림길',103.61,26.31,.146,-.219,1],
   ['link-rail','연결로 · 하행 계단 오른쪽',104.46,19.05,.31,-.22,1],
-  ['link-poster','연결로 · 액자와 화분',103.19,11.91,1.59,-.068,1],
+  ['link-poster','연결로 · 액자와 화분',103.19,11.69,1.59,-.068,1],
   ['link-end','연결로 · 남관 출입문',96.04,11.52,1.16,-.044,1],
 
   ['south-seats','남관 · 청록 라운지',94.56,4.85,.28,-.153,1],

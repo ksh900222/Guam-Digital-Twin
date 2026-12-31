@@ -434,7 +434,9 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     // The angled podium returns behind the street passage.
     podium(89, 2, 4.68, 22, 4.45, 0xbe936a, [-28.9,46.3])
     slab(38.3,5.755,9.05,12.4,11.51,13.9,0x433d37)
-    slab(38.3,3.26,18.995,12.4,6.52,5.99,0x433d37)
+    // Only the foundation continues underneath the third vehicle lane.
+    // The occupied upper shop floor is drawn by the street gallery.
+    slab(38.3,1.99,18.995,12.4,3.98,5.99,0x433d37)
     slab(38.3,11.51,13,12.4,.61,22,light)
     // Join the skew podium to the orthogonal public wings. Keep the
     // exterior cap separate from the indoor ceiling and its light field.

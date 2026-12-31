@@ -114,7 +114,11 @@ function passage(kit, light) {
   }
   ribbon(2.12, -0.23, 0.23, 0xc4b9ad, floor)
   ribbon(2.25, 3.57, 0.23, white, satin)
-  ribbon(2.15, -6.3, 6, 0x998779)
+  // The outer driveway runs BELOW the North shops. Stop the plinth at
+  // the outside lane and retain the floor and the return beside the lift.
+  shell([[101.05,-31.15],[109,-31.15],[109,-26.85],[101.05,-26.85]],-6.3,6,0x998779)
+  shell([[123.85,-31.15],...aisleEdge(-2.15).slice(2),...aisleEdge(2.15).slice(2).reverse(),
+    [128.15,-31.15]],-6.3,6,0x998779)
   for (const [j, path] of edges.entries())
     for (let i = 0; i < 3; i++) {
       const [x, z] = j && i===1 ? [path[i][0],-30.57] : path[i],

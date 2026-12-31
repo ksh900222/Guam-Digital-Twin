@@ -2,11 +2,24 @@
 // only during accelerated walking, never during initialisation or UI checks.
 import { chromium, devices, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { rotunda } from '../public/rotunda-plan.js'
+import { arrivalPass } from '../public/beach-arrival-plan.js'
+import { rotunda, closure, grillPiers, portalPoint, portalSolid } from '../public/rotunda-plan.js'
 import { offset, localOffset, survey, planDistance } from '../public/site-grid.js'
 import { hotelPass, hotelHeight, crossing, drivePoint, well } from '../public/hotel-route.js'
 import { approachViews, vehicleView, sharedView, parkingAxis, monument, stopPier } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
+// Sample the left lane, diagonal taxi approach and the outer lane
+// behind the cone line independently of the camera path.
+for (const [x,z,u,v] of [[131,-15.25,112,-15.25],[126,-17.45,120.65,-21.25],[126,-28.76,110,-28.76]]) {
+  for (let j=0;j<=100;j++) {
+    const a=x+(u-x)*j/100, b=z+(v-z)*j/100
+    assert.equal(arrivalPass(a,b,0,a,b),true,'Blocked lane '+[a,b])
+  }
+}
+assert.equal(closure.length,6)
+for(const [x,z] of closure)assert.equal(arrivalPass(x,z,0,x,z),false)
+for(const [u] of grillPiers)assert(portalSolid(...portalPoint(u,0)))
+for(const d of [0,-1,-2,-3])assert(!portalSolid(...portalPoint(0,d)))
 // Compare like landmarks. Way 831548022 ends on the upper landing.
 // The G door below it and the indoor escalator are distinct endpoints.
 const hub = [rotunda.x,rotunda.z]
@@ -22,13 +35,15 @@ for (const x of [well.left,well.right]) {
   for (let flight=0; flight<2; flight++) for (let j=0; j<well.steps; j++) {
     const z = well.foot + flight*(well.run+well.rest) + well.run*j/well.steps
     const [u,v]=survey(x,z), [a,b]=survey(x,z+well.run/well.steps)
-    assert(Math.abs(a-u)<1e-8 && Math.abs(b-v-.26)<1e-8, 'Stair tread '+[x,j])
+    assert(Math.abs(a-u)<1e-8 && Math.abs(b-v-.265)<1e-8, 'Stair tread '+[x,j])
   }
 }
 assert(planDistance(100,2,100,26)>14, 'Taxi approach depth')
 for(let z=-117;z<=111;z+=.7) for(let x=48;x<=166;x+=.7){
   assert(Math.abs(localOffset(...survey(x,z))-offset(x,z))<1e-9, 'Site inverse '+[x,z])
 }
+assert.equal(well.steps,15)
+assert(Math.abs(well.head-well.foot-9.15)<1e-8)
 // The straight auto walk can miss an exposed side edge of the incline.
 // Sample across both directions of travel, including the merge at the foot.
 for (let x = 96; x < 162; x += 0.1) {
@@ -134,7 +149,7 @@ try {
       then=performance.now()
       return planDistance(x,z,...points[0])
     }
-    // Start on the actual car lane. Approach the lower door, ascend
+    // Start on the actual car lane. Approach the open foot, ascend
     // both flights and descend back to the same apron without teleporting.
     window.stairFromRoad=()=>{
       startArrival(17,false)

@@ -18,11 +18,11 @@ function station(x) {
 // Seconds from 09:34, distance, heading in degrees from local -Z.
 // The driver looks into the turn before the wheels reach the corner.
 const keys=[
-  [0,0,163],[5,station(164.71),149],[6,station(164.12),146],
-  [7,station(162.4),136],[8,station(159),124],[9.1,station(154.5),112],
-  [11,station(148),101],[12.47,station(141),91],
-  // From the directory to the stair, the shared road spans about 38 m.
-  [13,station(137.45),88],[14.12,station(127),86],[15.54,station(112.7),105],
+  [0,0,163],[5,station(164.71),154],[6,station(164.12),146],
+  [7,station(162.4),136],[8,station(159),122],[9.1,station(154.5),110],
+  [10.55,station(148),98],[11.93,station(141),91],
+  // From the directory to the stair, the shared road spans about 35 m.
+  [13,station(135.35),88],[14.7,station(120),87],[15.55,station(112.7),107],
   [17,station(100.95),177],[17.81,station(97.6),182],[18.28,station(96.32),172],
   [20.5,station(91.12),143],[22.5,station(84.23),137],[24,station(80.15),137],
   [26,station(72.8),142],[27.5,station(68.9),148],[28.7,station(67),154],

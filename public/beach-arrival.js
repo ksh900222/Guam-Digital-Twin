@@ -253,11 +253,6 @@ export function pickup(ctx) {
   for (const z of [-21.32, -14.59]) {
     for (const x of [118.84, 122.7]) box(x, 3.98, z, 3.29, 0.057, 0.078, 0xffdda8, light)
   }
-  for (const x of [119, 123, 127]) {
-    box(x, 0.24, -19.3, 0.764, 0.788, 0.903, 0x37393c, stone)
-    box(x, 0.647, -19.3, 0.78, 0.047, 0.91, bronze, metal)
-    box(x, 1.689, -18.84, 0.115, 0.592, 0.074, 0xffdfa7, light)
-  }
   // Service doors face the inbound lane. Keep the curb clear at the bend.
   for (const x of [119.45,123.24,125.42]) {
     box(x,1.19,-11.32,1.23,2.41,.09,black,metal)
@@ -272,11 +267,6 @@ export function pickup(ctx) {
   }
   for(const x of [118.43,120.7,122.97])box(x,.44,-11.8,.052,.9,.052,0xa14026,metal)
   box(120.7,.88,-11.8,4.59,.062,.064,0xb4512a,metal)
-  for (const x of [108.1, 114.4, 117.8, 121.2, 124.6, 128]) {
-    trees.clump(x, -0.088, -22.85, 1.25, 1.06, 12 + x)
-    box(x,.36,-23.73,3.49,.84,.32,0xb8a68e,soft)
-    trees.clump(x,.34,-23.59,2.03,1.29,x)
-  }
   // The garden occupies the recess beneath the arcade, not the drive.
   box(88.82, -.06, -17.79, 23.4, .19, 6.32, 0x789052, soft)
   for (let j=0;j<10;j++)

@@ -80,7 +80,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#loading').hidden)
   assert.equal(await page.evaluate(() => readArrival().driveTime), 18)
   await page.evaluate(()=>window.driveRayTest())
-  const anchors = new Map([[0,[164.83,-62]],[5,[164.71,-28]],[13,[137.45,-16.67]],[17,[100.95,-2.5]],
+  const anchors = new Map([[0,[164.83,-62]],[5,[164.71,-28]],[13,[135.35,-16.55]],[17,[100.95,-2.5]],
     [18,[97.04425,9.46698]],[26,[72.8,61.77]],[33,[64.81,100.08]],[40,[69.72,103.15]]])
   for (const t of [0, 5, 13, 17, 18, 23, 26, 31, 33, 34, 36, 37.45, 37.5, 38, 40]) {
     const s = await page.locator('#driveTime').evaluate(async (slider, t) => {

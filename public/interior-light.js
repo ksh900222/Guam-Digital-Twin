@@ -706,7 +706,7 @@ export function interiorFinish(u, type, floor, rise) {
         float opening=exp(-.37*max(0.,p.x-101.5))*smoothstep(11.47,13.41,p.z);
         float pier=min(abs(p.z-20.8),abs(p.z-12.84));
         float shaft=dayLight*(.127+.236*transom+.85*transom*opening*smoothstep(.06,.52,pier));
-        float planter=min(distance(p.xz,vec2(105.49,16.29)),distance(p.xz,vec2(102.9,11.1)));
+        float planter=min(distance(p.xz,vec2(105.49,16.29)),distance(p.xz,vec2(${southLink.palms[1]})));
         float edge=min(106.11-p.x,.707*(92.75-p.x+p.z));
         float footShade=1.-(.63*exp(-6.*max(0.,planter-.23))+.38*exp(-9.*abs(edge)))*max(n.y,0.);
         vec3 cove=vec3(.117,.094,.071)+vec3(.965,.964,.952)*shaft*(.9+.42*n.y-.53*n.x)

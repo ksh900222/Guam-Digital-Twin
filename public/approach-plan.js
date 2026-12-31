@@ -82,9 +82,12 @@ function onRibbon(x,z,rows) {
 }
 // All boundaries in model metres. The ramp interpolation is for the
 // walker's eye only. Individual treads are built to the same extents.
-export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing: 10.65,
-  steps: 13, rest: 1.04 }
-well.run = (well.head - well.foot - well.rest)/2
+// exterior-9ff6a87. Fit the original 9.15 m opening on the rigid stair
+// plate. Only the vertical rise changes to meet the occupied hotel floor.
+export const well = {left:101.705,right:103.625,foot:12.05,landing:10.65,
+  steps:15,tread:.265,rest:1.2}
+well.run=well.steps*well.tread
+well.head=well.foot+2*well.run+well.rest
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
@@ -92,7 +95,7 @@ export function inSharedCourt(x, z) {
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>110.74 && x<118 && z< -8.94) return false // service bay behind the kerb
   // Stair stringers and the planted return.
-  if (z>12.74 && z<20.89 && x>101 && x<well.left) return false
+  if (z>well.foot-.3 && z<well.head+.09 && x>101 && x<well.left) return false
   if (z>=well.landing-.22 && z<=well.head && x>=well.left-.12 && x<=105.3) return false
   if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
@@ -247,7 +250,7 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // One walkable G-level connection. Keep the turn to the lobby road and
 // the south feeder separate. This is not a claim about signed traffic flow.
 const through = [
-  [142.29,-25.67], [142.2,-21], [142.2,-18.78], [134.23,-18.78], [134.23,-12.72],
+  [142.29,-25.67], [142.2,-21], [142.2,-17.3], [134.23,-17.3], [134.23,-12.72],
   [120,-15.18],[116,-14.99],[112.7,-14.56],[111,-14.21],
   [109.5,-13.8],[108,-13.1],[106,-11.91],[104,-9.19],[102.4,-5.9],
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
@@ -278,7 +281,7 @@ export const sharedView = [
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
   [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
-  [159,-18.25],[154.5,-17.39],[148,-16.98],[141,-16.86],[137.45,-16.67],[134.2,-16.49],[127,-16.08],
+  [159,-18.43],[154.5,-17.39],[148,-16.98],[141,-16.86],[135.35,-16.55],[134.2,-16.49],[127,-16.08],
   [120,-15.47],[116,-15.02],
   ...through.slice(through.findIndex(([x]) => x===112.7)), ...pickupWalk.slice(0,dropoff),
   // Remain parallel to the loading curb, alongside the parked van.

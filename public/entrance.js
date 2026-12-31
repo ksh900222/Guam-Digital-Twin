@@ -1099,76 +1099,53 @@ export async function entrance(scene, u, kit) {
   }
   // The west stair, its glass guards and the lower landing are visible
   // from the drive as well as the level bypass.
-  const stairDoors=[]
   {
-    const { left, right, head, foot, landing, steps, rest, run } = well
-    const mid = (left + right) / 2,
-      width = right - left,
-      tread = run/steps, half = second/2
-    slab(101.5, 104.5, 8.818, foot, second, false)
-    slab(101.5, left, foot, head, second, false)
-    slab(right, 104.5, foot, head, second, false)
+    const {left,right,head,foot,landing,steps,rest,run,tread}=well
+    const mid=(left+right)/2
+    slab(101.5,104.5,8.818,foot,second,false)
+    slab(101.5,left,foot,head,second,false)
+    slab(right,104.5,foot,head,second,false)
     slab(101.5,104.5,head,71.426,second,false)
     offsetGallery({...halls,floor})
     slab(101.5,104.5,85.874,98.5,second,false)
-    slab(left, right, landing, head, 0, false)
+    slab(left,right,landing,foot,0,false)
     stairGuard(halls,well)
-    const centre = (head+foot)/2
-    box(mid,half-.13,centre,width,.26,rest,cream)
-    box(mid+.43,half/2-.13,centre,.36,half-.26,.4,cream)
-    for (const side of [left,right]) {
-      const inside = side===left ? 1 : -1
-      const rail = side + inside*.135
-      box(side,half+.52,centre,.028,1.02,rest,0x64968f,railPane)
-      box(rail,half+1.03,centre,.055,.06,rest,0x938978,metal)
-      for (const z of [landing,head]) wall(side,z,.16,.18,cream,0,second)
-      box(side,.5,(landing+foot)/2,.04,1,foot-landing,0x64968f,railPane)
-      box(rail,1.03,(landing+foot)/2,.055,.06,foot-landing,bronze,metal)
-    }
-    for (let flight=0; flight<2; flight++) {
-      const start = foot+flight*(run+rest), base = flight*half
-      const span = Math.hypot(run,half), slope = -Math.atan2(half,run)
-      for (let j=0; j<steps; j++) {
-        const z = start+(j+.5)*tread, h = base+(j+1)*half/steps
-        box(mid,h-.105,z,width,.21,tread+.001,0x83786b,stone)
-        box(mid,h+.003,z-tread/2+.022,width,.009,.039,0xd4c5ac,metal)
+    // The drive model's s axis runs uphill, d towards the artwork.
+    // Register that entire assembly to the real opening, including the
+    // stringers, glass, half landing and the eccentric supporting post.
+    const stair=(s,y,d,w,h,depth,c,m=stone,tilt=0)=>
+      box(mid+d,y,foot+s,depth,h,w,c,m,0,tilt)
+    const rise=second/(steps*2)
+    for(let flight=0;flight<2;flight++){
+      const offset=flight*(run+rest)
+      for(let j=0;j<steps;j++){
+        const h=(j+1+steps*flight)*rise
+        const s=offset+(j+.5)*tread
+        stair(s,h-.115,0,tread,.23,1.89,0x51483f)
+        stair(s-tread/2,h-.014,0,.052,.03,1.89,cream,metal)
       }
-      const y = base+half/2, z = start+run/2
-      box(mid,y-.215,z,width,.17,span,cream,stone,0,slope)
-      for (const side of [left,right]) {
-        const inward = side===left ? 1 : -1
-        box(side,y-.02,z,.15,.26,span,cream,stone,0,slope)
-        box(side,y+.55,z,.026,.84,span,0x61938c,railPane,0,slope)
-        box(side+inward*.135,y+1.03,z,.055,.06,span,0x938978,metal,0,slope)
-        for(let i=0;i<=4;i++) {
-          const Z=start+run*i/4, H=base+half*i/4
-          box(side,H+.56,Z,.035,.98,.034,bronze,metal)
-          box(side+inward*.067,H+1.03,Z,.16,.047,.052,bronze,metal)
-        }
+      const center=offset+run/2, y=(flight+.5)*second/2
+      const angle=-Math.atan2(second/2,run),len=Math.hypot(run,second/2)
+      stair(center,y-.17,0,len,.28,1.89,cream,stone,angle)
+      for(const d of [-.96,.96]){
+        stair(center,y-.08,d,len,.41,.19,cream,stone,angle)
+        stair(center,y+.57,d,len,.81,.05,0x458878,railPane,angle)
+        stair(center,y+1.08,d,len,.054,.053,0x53615c,metal,angle)
+        for(let j=0;j<=3;j++)
+          stair(offset+run*j/3,.54+(flight*steps+j*5)*rise,d,.04,1.1,.05,bronze,metal)
       }
     }
-    // Split the glass at the same surveyed threshold used by ground
-    // collision. Both sliding leaves retract before the first tread.
-    wall(mid,landing,width,.136,cream,2.78,second-2.78)
-    for(const x of [left+.093,right-.093])wall(x,landing+.12,.068,.13,bronze,0,2.82,metal)
-    box(mid,2.74,landing+.121,width,.114,.11,bronze,metal)
-    flush(scene,false)
-    for(const side of [-1,1]){
-      const leaf=new T.Group(), w=width/2-.093, x=mid+side*w/2
-      wall(x,landing+.078,w-.035,.042,0x89abb1,.015,2.72,railPane)
-      wall(mid+side*.017,landing+.12,.034,.13,bronze,0,2.72,metal)
-      box(x,.11,landing+.121,w,.114,.11,bronze,metal)
-      rod(mid+side*.091,1.04,landing+.225,.016,.51,0xaea799,metal)
-      flush(leaf,false)
-      scene.add(leaf)
-      stairDoors.push([leaf,side*w])
+    const center=run+rest/2, half=second/2
+    stair(center,half-.14,0,rest,.28,2.05,cream)
+    stair(center,(half-.28)/2,.54,.46,half-.28,.46,cream)
+    for(const d of [-.96,.96]){
+      stair(center,half+.57,d,rest,.94,.055,0x458878,railPane)
+      stair(center,half+1.08,d,rest,.054,.053,0x53615c,metal)
     }
-    for(let i=0;i<4;i++)for(let j=0;j<5;j++)
-      box(left+width*(i+.5)/4,.004,landing+(foot-landing)*(j+.5)/5,width/4-.004,.013,
-        (foot-landing)/5-.004,(i+j)%2?0xbd7f68:0xb57864,stone)
-    box(mid,second-.391,foot-.07,width,.31,.19,cream)
-    box(mid, second - 0.28, 11.85, 0.09, 0.04, 1.34, silk, glow)
-    u.roomLights.add(mid, second - 0.28, 11.85)
+    // Open apron below the bridge. The stair has no glazed lobby doors.
+    box(mid,second-.39,foot-.07,right-left,.31,.19,cream)
+    box(mid,second-.28,11.22,.09,.04,1.34,silk,glow)
+    u.roomLights.add(mid,second-.28,11.22)
   }
   // Open west lattice, solid east parapet with clerestory. Two wider
   // galleries alternate with the narrower framed spans of the bridge.
@@ -1558,10 +1535,6 @@ export async function entrance(scene, u, kit) {
     updateTerrace(visitor)
     updateLinkDoor(visitor)
     updateBay(visitor)
-    const gap=Math.hypot(visitor.x-(well.left+well.right)/2,
-      visitor.y-base-1.64, visitor.z-well.landing)
-    for(const [leaf,travel] of stairDoors)
-      leaf.position.x=travel*(1-T.MathUtils.smoothstep(gap,1.18,2.55))
     if (!renderer) return
     reflectShell(renderer,camera)
     polish(renderer, camera)

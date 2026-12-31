@@ -6,7 +6,7 @@
 // Beach rotunda as origin, OSM 831548022's hotel landing lies 53.65 m
 // seaward and 76.7 m south. This is the upper link, not the door below it.
 export const deltaX = 8.6, deltaZ = -58.8
-// Register the two ends independently of the 26-tread stair. The stair
+// Register the two ends independently of the 30-tread stair. The stair
 // and both nosings move as one unit. Only the approach and the repeated
 // gallery bays take up the difference in length. Ease back to the
 // original datum before the G landing and pool pickup.

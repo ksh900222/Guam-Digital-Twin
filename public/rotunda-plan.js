@@ -1,3 +1,48 @@
+// exterior-9ff6a87, drive-study.js. Retain both curb polygons in the
+// filmed grid. Translate the fork as a unit below the existing shop walk.
+export const forkPoint=(x,z)=>[159.5+x,-16.48+z]
+export const entry = {
+  left: [-34.38,4.84], fold: [-35.46,-4.62], right: [-25.96,-10.08],
+}
+export const throughIsland = [
+  [-39.93, -1.61],[-40.22, -1.14],[-40.87, -0.93],[-55, -1.78],
+  [-55, -4.4],[-49, -3.88],[-40.69, -2.97],[-40.12, -2.74],
+].map(p=>forkPoint(...p))
+export const taxiIsland = [
+  [-33.58, -3.87],[-34.05, -3.4],[-35.17, -3.52],[-37.97, -7.39],
+  [-42, -8.52],[-44.41, -8.91],[-44.67, -9.38],[-44.46, -9.81],
+  [-43.84, -10.11],[-40.6, -10.27],[-38.16, -9.83],[-34.11, -4.97],
+].map(p=>forkPoint(...p))
+export const closure = Array.from({length:6},(_,j)=>forkPoint(-33.48+j*1.75,-3.37+j*.31))
+export const taxi = [...forkPoint(-42,-5.83),-1.94]
+// Fit the original unequal pier widths to the opening between the shops.
+const grillScale=9.42/(6.06+3.21/2+5+1.68/2)
+export const grillPiers=[[-6.06,3.21],[5,1.68]].map(([u,w])=>[(u+.9125)*grillScale,w*grillScale])
+
+function onIsland(points,x,z){
+  let inside=false
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const [a,b]=points[j],[c,d]=points[i],u=c-a,v=d-b
+    const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)))
+    if((x-a-u*t)**2+(z-b-v*t)**2<.34**2)return true
+    if((b>z)!==(d>z) && x<a+(z-b)*u/v)inside=!inside
+  }
+  return inside
+}
+export function forkPass(x,z){
+  if(x<104.5 || x>135.1 || z< -30.8 || z> -17)return
+  if(onIsland(throughIsland,x,z)||onIsland(taxiIsland,x,z))return false
+  if(closure.some(([a,b])=>(x-a)**2+(z-b)**2<.42**2))return false
+  const [a,b,angle]=taxi,dx=x-a,dz=z-b
+  if(Math.abs(dx*Math.cos(angle)-dz*Math.sin(angle))<1.36 &&
+     Math.abs(dx*Math.sin(angle)+dz*Math.cos(angle))<2.71)return false
+  // The outer lane runs below the upper shop floor and turns behind
+  // the directory. Its throat ends beside the existing elevator.
+  if(x<109.5 && z< -19.5)return false
+  if(x<127.74 || z> -22.08 && x<133.12 ||
+    x<130.07 && z> -26.64)return true
+}
+
 // N7. Centre and bearings fitted to the circular roof and vehicle gap.
 // Local angles run from the hotel (-X) towards the Hard Rock end (-Z).
 export const rotunda = { x: 142.25, z: -26.5, r: 6.75, n: 10 }
@@ -20,7 +65,9 @@ export function portalSolid(x,z) {
   if(x>152.44 && x<154.24 && z>-4.76 && z<-.06)return true
   if(x>148 && x<152.52 && z>-7 && z< -1.9)return true
   // Clear approach between the poster piers up to the recessed glazing.
-  return Math.abs(u)<4.99 && d<.74 && d>-5.45 && (Math.abs(u)>2.58 || d< -3.45)
+  if(d> -1.72 && d<.89 && grillPiers.some(([a,w])=>Math.abs(u-a)<w/2+.22))return true
+  if(u>4.19 && u<4.99 && d<0 && d> -4.18)return true
+  return Math.abs(u)<4.99 && d< -3.45 && d> -5.45
 }
 export const inCourt = (x, z) => x > 133.1 && x < 154 && z < -1 && z > -37
 export const portico = (x, z) => x > 134 && x < 153 && z < -18.9 && z > -36

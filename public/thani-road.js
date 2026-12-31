@@ -2,7 +2,7 @@ import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { stopPier, cones, apronCones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { well, stopPier, cones, apronCones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -852,12 +852,15 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   for(let i=0;i<8;i++) bush(96.6+i*.88,0,65+i*1.1,7.3,i)
   // The only stair below the gallery is the walkable flight in entrance.js.
   // Kerb, fascia and supporting posts follow the flank of the actual stair.
-  block(101.46,.095,16.82,.31,.19,7.51,0x9f412e)
-  block(101.58,4.03,18.17,.53,.31,14.9,0x4d362a)
-  for(const z of [13.15,16.89,20.58]){
-    block(101.66,1.96,z,.19,3.92,.21,0x49372c)
-    block(101.66,.24,z,.29,.48,.31,0x776558)
-    bush(101.43,.085,z,3.1,z)
+  const edgeX=well.left-.36
+  block(edgeX,.095,(well.foot+well.head)/2,.31,.19,well.head-well.foot,0xa54538)
+  block(edgeX,4.04,17.25,.38,.42,14.7,0x342e2d)
+  for(const z of [well.foot-.11,well.foot+well.run+.31,well.head-.28]){
+    block(edgeX,1.99,z,.29,4.02,.29,0x53443a)
+    block(edgeX,.24,z,.346,.23,.346,0x393331)
+    block(edgeX,.38,z,.327,.052,.327,0xaa8f70)
+    block(edgeX,3.83,z,.64,.28,.68,0x78503a)
+    bush(edgeX-.27,.085,z,3.1,z)
   }
   for(const z of [12.5,16,22.5,28,33,38,75,80]){
     const x=gardenKerb(z)-1.55
