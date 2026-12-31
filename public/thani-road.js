@@ -851,6 +851,26 @@ function sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm,
   }
   for(let i=0;i<8;i++) bush(96.6+i*.88,0,65+i*1.1,7.3,i)
   // The only stair below the gallery is the walkable flight in entrance.js.
+  // Kerb, fascia and supporting posts follow the flank of the actual stair.
+  block(101.46,.095,16.82,.31,.19,7.51,0x9f412e)
+  block(101.58,4.03,18.17,.53,.31,14.9,0x4d362a)
+  for(const z of [13.15,16.89,20.58]){
+    block(101.66,1.96,z,.19,3.92,.21,0x49372c)
+    block(101.66,.24,z,.29,.48,.31,0x776558)
+    bush(101.43,.085,z,3.1,z)
+  }
+  for(const z of [12.5,16,22.5,28,33,38,75,80]){
+    const x=gardenKerb(z)-1.55
+    for(let i=-1;i<=1;i++){
+      plant(x,.04,z+i,1.6,1.23+.39*cos(i+z),i+z,0x42672c)
+      broad(x-.42,.025,z+i,1.85+.51*cos(z),i)
+    }
+  }
+  for(const z of [3,4.5,6,7.5,9,10.5,12]){
+    const x=gardenKerb(z)-1.14
+    broad(x,0,z,1.84,z)
+    bush(x,.06,z,5.3,z)
+  }
   block(104.77,1.96,38.64,.36,4.08,10.38,0xe5ded0)
   block(102.18,1.95,39.04,.33,4.06,10.18,0xb5916a)
   for(const z of cones){

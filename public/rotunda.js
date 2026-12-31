@@ -262,6 +262,25 @@ export function beachCourt(scene, kit, panel, u) {
 }
 
 function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, light },car,night) {
+  // Route 14 crossing at the near corner, facing approaching traffic.
+  cyl(161.85,1.47,-25.5,.042,3.1,0x69665a,metal)
+  panel(161.85,2.32,-25.56,1.01,1.01,PI,c=>{
+    c.clearRect(0,0,768,768)
+    c.translate(384,384);c.rotate(PI/4)
+    c.fillStyle='#dada21';c.fillRect(-264,-264,528,528)
+    c.strokeStyle=c.fillStyle='#171916';c.lineWidth=13;c.strokeRect(-247,-247,494,494)
+    c.rotate(-PI/4);c.beginPath();c.arc(31,-163,42,0,2*PI);c.fill()
+    c.lineWidth=46;c.lineJoin=c.lineCap='round'
+    c.beginPath();c.moveTo(-102,175);c.lineTo(7,19);c.lineTo(21,-93)
+    c.lineTo(-64,-14);c.lineTo(-119,7);c.moveTo(8,18);c.lineTo(96,168)
+    c.moveTo(24,-89);c.lineTo(104,-36);c.lineTo(112,29);c.stroke()
+  },true)
+  panel(161.85,1.67,-25.56,.74,.28,PI,c=>{
+    c.fillStyle='#dada21';c.fillRect(0,0,768,768)
+    c.fillStyle='#191915';c.beginPath();c.moveTo(95,644);c.lineTo(202,151)
+    c.lineTo(270,268);c.lineTo(621,81);c.lineTo(686,245);c.lineTo(331,433)
+    c.lineTo(406,577);c.fill()
+  })
   // Pink concrete court with the dark curved gutter returning past the
   // projecting island. Both lanes pass under the two dogleg spans.
   const concrete = new T.MeshLambertMaterial({ emissive: 0x281811 })
@@ -358,6 +377,14 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, 
 
   box(130.8, 1.877, -19.13, 1.47, 3.78, 1.36, pearl)
   box(131.568, 1.72, -19.1, 0.067, 3.37, 1.09, 0x284d60)
+  // Entrance plaque alongside the service doors.
+  panel(130.21,2.52,-12.04,1.46,.86,PI/2,c=>{
+    c.fillStyle='#e5d4ad';c.fillRect(0,0,768,768)
+    c.fillStyle='#453721';c.textAlign='center';c.scale(1,1.7)
+    c.font='bold 93px sans-serif'
+    c.fillText('DUSIT THANI',384,174,720);c.fillText('ENTRANCE ↗',384,309,720)
+  })
+  box(130.08,1.97,-12.04,.19,3.97,1.56,pearl)
   // Blue directory on the pier, against the two open bays.
   // Direct panels bypass the instanced placement used by the pier.
   panel(131.611,1.91,-19.1,.85,2.82,PI/2,(c)=>{
@@ -395,7 +422,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, 
   for (const [x,z,c] of courtCars) car(0,x,.01,z,0,c)
   // Foreground taxis are parked clear of the ramp. Long glazing and
   // inset wheels preserve the sightline under the link from the kerb.
-  car(1,120.05,-.088,-21.36,-PI/2-.037,0xffbf1e)
+  car(1,122.5,-.088,-21.18,-PI/2-.037,0xffbf1e)
 }
 // 09:46–09:52. The ribbed soffit stops at the garden. The adjacent
 // taxi bay has a continuous ceiling and a separate line of dark piers.
@@ -443,7 +470,7 @@ function bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft}) {
   box(123.32,3.71,-19.31,13.51,.62,.83,0x494440,soft)
   box(123.53,-.06,-19.31,13.69,.29,1.25,0x867969)
   box(123.53,.013,-18.68,13.69,.145,.09,0xeab438)
-  for(const [x,z] of [[132.4,-19.98],[132.89,-20.6],[133.12,-21.1]]) {
+  for(const [x,z] of [[132.4,-19.98],[132.89,-20.6],[133.42,-21.22],[133.95,-21.84],[134.48,-22.46],[135.01,-23.08]]) {
     box(x,.018,z,.33,.058,.33,ink)
     for(let j=0;j<6;j++)cyl(x,.094+j*.101,z,.136-.019*j,.11,j===3||j===4?white:0xff570e)
   }
@@ -515,21 +542,13 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   for(const h of [8.3,10.05,11.74]) bay(0,h,.39,6,.06,.08,ink,metal)
   bay(0,2.44,-3.8,6,.08,.08,pearl)
   bay(0,5,-3.93,6,2.4,.16,ink)
-  bay(0,.22,-.22,6,.44,1.18,0x655e58)
-  bay(0,.46,-.22,6,.059,1.26,pearl)
-  // Marine display behind the continuous stone sill.
-  const [poolX,poolZ]=portalPoint(0,-1.66)
-  cyl(poolX,.17,poolZ,1.47,.54,0x585757,soft)
-  cyl(poolX,.45,poolZ,1.39,.06,0x245664,glass)
-  for (const k of [-1,1]) {
-    const [x,z]=portalPoint(.58*k,-1.65)
-    const y=1.46+.21*k
-    cyl(x,(y+.4)/2,z,.042,y-.4,bronze,metal)
-    put(ball,x,y,z,.93,.22,.214,0x436068,-portalAngle,metal,0,.26*k)
-    const [tx,tz]=portalPoint(-.21*k,-1.65)
-    for(const side of [-1,1])
-      put(ball,tx, y-.22+side*.16,tz,.23,.074,.054,0x526970,-portalAngle,metal,0,-side*k*.84)
+  // Deep shaded entry bay. Keep the landing open to the rear doors.
+  bay(0,.012,-1.7,5.97,.075,4.27,0x6a5a4c,soft)
+  for(const side of [-1,1]){
+    bay(side*2.91,3.03,-1.76,.15,6.06,4.06,0x343539)
+    bay(side*.11,1.19,-3.68,.035,.69,.056,pearl,metal)
   }
+  for(let i=0;i<10;i++)bay(0,6.11,.31-i*.41,5.93,.14,.16,0x473126)
   for(const k of [-1,1]) {
     bay(3.82*k,5.92,-1.86,1.79,11.84,4.62,0xbfcad2)
     bay(3.82*k,1.75,.51,1.55,1.95,.19,0x123358,metal)
@@ -587,7 +606,15 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     box(136.53,3.8,z-.485,.061,7.4,.04,bronze,metal)
   }
   for(const h of [2.12,3.8,6.18])box(136.54,h,-9.65,.061,.055,3.02,bronze,metal)
-  panel(137.19,3.21,-10.09,2.93,1.21,PI/2,c=>{
+  // The return faces the street. The end of the pier used to hide both signs.
+  box(138.68,3.24,-10.04,.16,6.45,3.19,0x223748)
+  for(const j of [-1,1])box(138.78,3.24,-10.05+1.55*j,.12,6.48,.16,pearl)
+  panel(138.78,4.56,-10.05,2.93,1.19,PI/2,c=>{
+    c.fillStyle='#132f48';c.fillRect(0,0,768,768)
+    c.fillStyle='#fcf8ed';c.textAlign='center';c.scale(1,2.4)
+    c.font='bold 143px Georgia';c.fillText('SeaTREK',384,211,709)
+  })
+  panel(138.78,3.21,-10.05,2.93,1.21,PI/2,c=>{
     const g=c.createLinearGradient(0,0,768,768)
     g.addColorStop(0,'#3289a8');g.addColorStop(1,'#0a1c45')
     c.fillStyle=g;c.fillRect(0,0,768,768)
@@ -686,18 +713,6 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   box(132.77, 8.72, -11.611, 4.32, 1.624, 0.13, 0xa58b62)
   for (let j = -5; j <= 5; j++) box(132.77 + 0.407 * j, 8.72, -11.753, 0.061, 1.779, 0.18, gold)
   for (let j = -2; j <= 2; j++) box(132.77, 8.72 + 0.384 * j, -11.77, 4.32, 0.055, 0.19, gold)
-  box(130.71, 2.093, -11.67, 1.147, .83, .18, gold)
-  panel(130.71,2.093,-11.77,1.12,.8,PI,(c)=>{
-    c.fillStyle='#efce89'
-    c.fillRect(0,0,768,768)
-    c.fillStyle='#35291e'
-    c.textAlign='center'
-    c.font='bold 99px sans-serif'
-    c.fillText('DUSIT THANI',384,190)
-    c.fillText('BUS ENTRANCE',384,383,732)
-    c.font='bold 294px sans-serif'
-    c.fillText('↗',384,669)
-  })
   panel(132.99, 1.7, -11.733, 2.14, 2.966, PI, (c) => {
     const fill = c.createLinearGradient(0, 0, 0, 768)
     fill.addColorStop(0, '#173552')

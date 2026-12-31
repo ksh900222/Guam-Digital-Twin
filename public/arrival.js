@@ -42,14 +42,14 @@ export function arrivalHall({
   for(const x of [62.41,65.19,67.97,70.75,73.53,76.31]){
     box(x,.011,107.96,.016,.008,2.02,bronze,metal)
   }
-  for(const x of [68.16,73.25]){
+  for(const x of [65.4,73.25]){
     box(x,.421,106.99,.154,.84,.154,bronze,metal)
     box(x,.785,106.99,.158,.084,.158,0xffda9b,glow)
     u.roomLights.add(x,.83,106.99,.78)
   }
   // Keep the side door below its lintel. The apron has daylight
   // between supports above the low stone return (11:10–11).
-  for(const [x,w,h] of [[61,6,3.31],[66.55,2.1,4.48]]){
+  for(const [x,w,h] of [[61,6,2.55],[66.55,2.1,4.48]]){
     wall(x,109,w,.34,0x807e74,0,h,stone)
     box(x,h,109,w,.085,.39,0xd2cfc3,stone)
     for(let j=0;j<Math.floor(h/.64);j++){
@@ -58,13 +58,27 @@ export function arrivalHall({
         box(x-w/2+k+.5*(j%2),.64*j+.64,108.817,.012,.63,.022,0x4d4841,metal)
     }
   }
+  // 10:00–10:05. A single glazed return on the low wall beside the G
+  // door. The sightline from the upper walkway passes through the panes.
+  const tint=new T.MeshPhongMaterial({transparent:true,opacity:.81,
+    shininess:55,depthWrite:false,side:T.DoubleSide})
+  for(let i=0;i<6;i++){
+    const x=58.5+i
+    box(x,4.61,108.66,.98,4.04,.036,0x304c60,tint)
+    box(x-.5,4.61,108.63,.049,4.14,.127,bronze,metal)
+  }
+  for(const h of [2.61,5.24,6.67])box(61,h,108.63,6,.078,.132,bronze,metal)
+  box(64.75,4.88,108.64,1.55,.82,.22,0x877f71,stone)
+  box(64.75,6.04,108.66,1.42,1.5,.036,0x304c60,tint)
+  box(64.75,6.8,108.63,1.52,.08,.132,bronze,metal)
+  box(64.75,3.89,108.53,1.7,.115,.46,oak,wood)
   wall(64.75,109,1.5,.34,0x807e74,3.85,.63,stone)
   // Fit the transom beneath the existing lintel, between its stone jambs.
   pickupSideDoor((s,y,q,w,h,d,c,m)=>
     box(64.75+(s-1.92)*.63,y*.86,108.68+(q-4.99),w*.63,h*.86,d,c,m),
     { glass:new T.MeshPhongMaterial({emissive:0x24322c,shininess:55}),
       masonry:stone, metal, lamp:glow, wood:0x78503a })
-  for(const x of [61.14,64,65.5])wall(x,109,.24,.35,cream,0,7.47)
+  for(const x of [64,65.5])wall(x,108.81,.24,.53,0x948874,0,7.47,stone)
   for (let i = 7; i <= 10; i++) {
     const x = 58 + 1.5 * i
     wall(x, 109, 0.12, 0.25, bronze, i === 9 ? 2.8 : 0, i === 9 ? H - 2.8 : H, metal)

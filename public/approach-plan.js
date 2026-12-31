@@ -56,18 +56,15 @@ export const inPickup = (x,z) => x>=60.2 && x<=monument[0] && onRibbon(x,z,picku
 export const parkingRows = [
   [31.5,104.9,119.6],[32,104.9,119.6],[37,105.7,119.5],[41,108.6,118.7],
 ]
-// One car under the return. Two cars separated by five plan units
-// overlapped once this wing was registered to the satellite image. The
-// yellow taxi waits on the right below the link (09:44–09:51), not here.
-const waiting = [99.87,22.73]
-export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56],[...waiting,0xb9bdc0]]
+// Leave the stair frontage clear. Both cars are in the side bay.
+export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56]]
 // Vehicles stay rigid even where the two paving grids meet.
 export const shuttle = [119.7,88.21]
 function parked(x,z,[a,b],w,d) {
   const t=offset(x,z)-offset(a,b)
   return Math.abs(x-a+t*deltaX)<w && Math.abs(z-b+t*deltaZ)<d
 }
-export const apronCones = [24,26,28,30,32].map(z => [gardenKerb(z)+.28,z])
+export const apronCones = [16,18.5,21,23.5,26,29,32].map(z => [gardenKerb(z)+.34,z])
 export const cones = [36,38.6,41.4,44]
 // OSM ways 831547140 / 831547141 (© OpenStreetMap contributors).
 // The bend inside the covered section is interpolated.
@@ -91,10 +88,11 @@ well.run = (well.head - well.foot - well.rest)/2
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
-  if (z>=23.5 && z<=32.5 && apronCones.some(([a,b])=>Math.abs(x-a)<.42 && Math.abs(z-b)<.42))return false
+  if (z>=15.5 && z<=32.5 && apronCones.some(([a,b])=>Math.abs(x-a)<.42 && Math.abs(z-b)<.42))return false
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>110.74 && x<118 && z< -8.94) return false // service bay behind the kerb
   // Stair stringers and the planted return.
+  if (z>12.74 && z<20.89 && x>101 && x<well.left) return false
   if (z>=well.landing-.22 && z<=well.head && x>=well.left-.12 && x<=105.3) return false
   if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
@@ -255,20 +253,21 @@ const through = [
   // ENrdGG_cBxw 03:28. From the Beach terrace the through lane is
   // outside the screened link. Fit the sweep in world metres because
   // the two survey grids compress the approach by different amounts.
-  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[93.2,15.4],[90.35,18.2],
-  [86.95,22.72],[83.66,29],[80.15,36.49],
+  [100.95,-2.5],[99.3,2],[97.6,7.6],[96.32,11.9],[93.2,15.4],[91.12,18.2],
+  [87.93,22.72],[84.23,29],[80.15,36.49],
 ]
 // One left bend remains, under the canopy. Exit on foot from the moving
 // lane toward the G door without a reverse turn in front of the shuttle.
 const pickupWalk = [
   [76.02,50.07],[72.8,61.77],[70.56,70.27],[68.9,77.47],
   [68,81.87],[67,84.54],[65.73,87.7],[64.56,90],[63.93,92.5],[63.7,94.5],[63.68,96],
-  [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.35],[69.24,103.84],
-  [70.35,103.97],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
+  [63.96,98.12],[64.81,100.08],[65.89,101.84],[67.7,103.08],[69.72,103.15],
+  [70.35,103.18],[71.02,104.06],[71.45,105.16],[71.5,106.82],[71.5,108.68],
 ]
 // Step off the new drive into the existing pedestrian route. Reuse the
 // actual waypoints (including the G landing used by the gaze controller).
-export const fromDropoff = pickupWalk.slice(pickupWalk.findIndex(([x]) => x === 70.35)).concat(back.slice(outward.length - 1))
+const dropoff = pickupWalk.findIndex(([x]) => x===70.35)
+export const fromDropoff = pickupWalk.slice(dropoff).concat(back.slice(outward.length - 1))
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),
@@ -276,15 +275,14 @@ export const sharedView = [
 // Driver's view, 09:34–10:14. South-west along Route 14 with the rotunda
 // on the right, right turn between it and the grill, under the link and
 // on to the G canopy. The Route 14 lane position is estimated.
-const canopy = pickupWalk.findIndex(([,z]) => z>101)
 const driveIn = [
   // Run inside the kerb lane, not over the dashed divider at x=166.65.
   [164.83,-62],[164.82,-48],[164.82,-36],[164.71,-28],[164.12,-23.5],[162.4,-20.18],
-  [159,-18.25],[154.5,-17.39],[148,-16.98],[141,-16.86],[134.2,-16.49],[127,-16.08],
+  [159,-18.25],[154.5,-17.39],[148,-16.98],[141,-16.86],[137.45,-16.67],[134.2,-16.49],[127,-16.08],
   [120,-15.47],[116,-15.02],
-  ...through.slice(through.findIndex(([x]) => x===112.7)), ...pickupWalk.slice(0,canopy+1),
+  ...through.slice(through.findIndex(([x]) => x===112.7)), ...pickupWalk.slice(0,dropoff),
   // Remain parallel to the loading curb, alongside the parked van.
-  [67.7,102.71],[69.72,102.78],[71.3,102.745],[74.8,102.745],
+  [71.3,102.745],[74.8,102.745],
 ]
 export const vehicleView = [
   'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 2.801, .02, 0, driveIn,

@@ -6,13 +6,19 @@ import { survey } from '../public/site-grid.js'
 import { sharedView, fromDropoff } from '../public/approach-plan.js'
 
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
-let previous
+let previous, lastStep
 for (let i=0; i<=800; i++) {
   const {x,z,yaw}=arrivalSample(i/20)
   const [X,Z]=survey(x,z)
   if (previous) {
-    assert(Math.hypot(X-previous.X,Z-previous.Z)<.42)
-    assert(Math.abs(yaw-previous.yaw)<.11)
+    // The film passes the directory and stair four seconds apart.
+    // Enforce the higher transit speed only across that measured span.
+    const step=Math.hypot(X-previous.X,Z-previous.Z)
+    assert(step < (i>13*20 && i<=17*20 ? .52 : .42))
+    // Also reject abrupt speed changes, including at either end of the bend.
+    if(lastStep!==undefined)assert(Math.abs(step-lastStep)<.03)
+    lastStep=step
+    assert(Math.abs(yaw-previous.yaw)<.061)
   }
   previous={X,Z,yaw}
 }
@@ -74,8 +80,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#loading').hidden)
   assert.equal(await page.evaluate(() => readArrival().driveTime), 18)
   await page.evaluate(()=>window.driveRayTest())
-  const anchors = new Map([[0,[164.83,-62]],[5,[164.12,-23.5]],[17,[106,-11.91]],
-    [18,[100.95,-2.5]],[26,[72.8,61.77]],[33,[64.81,100.08]],[40,[69.72,102.78]]])
+  const anchors = new Map([[0,[164.83,-62]],[5,[164.71,-28]],[13,[137.45,-16.67]],[17,[100.95,-2.5]],
+    [18,[97.04425,9.46698]],[26,[72.8,61.77]],[33,[64.81,100.08]],[40,[69.72,103.15]]])
   for (const t of [0, 5, 13, 17, 18, 23, 26, 31, 33, 34, 36, 37.45, 37.5, 38, 40]) {
     const s = await page.locator('#driveTime').evaluate(async (slider, t) => {
       slider.value = t
@@ -118,7 +124,7 @@ try {
   await page.click('#place')
   await page.click('#arrivalTour')
   await page.locator('#driveTime').evaluate(e=>{e.value=17;e.dispatchEvent(new Event('input'))})
-  await page.waitForFunction(()=>readArrival().driveTime===17 && Math.abs(readArrival().x-106)<.001)
+  await page.waitForFunction(()=>readArrival().driveTime===17 && Math.abs(readArrival().x-100.95)<.001)
   const car=await page.evaluate(()=>readArrival())
   await page.click('#aerial')
   await page.waitForFunction(()=>readArrival().overhead && readArrival().camera[1]>35)
@@ -133,7 +139,7 @@ try {
   assert(Math.abs(foot.yaw-car.yaw)<1e-6)
   assert.equal(foot.level,0)
   await page.keyboard.down('w')
-  await page.waitForFunction(()=>readArrival().z>-11.3)
+  await page.waitForFunction(z=>readArrival().z>z+.4,foot.z)
   await page.keyboard.up('w')
   assert.deepEqual(errors, [])
   console.log('Reference camera, pickup, G doors, landing and return to normal walking passed')

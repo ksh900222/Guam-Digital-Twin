@@ -19,6 +19,8 @@ for (const [x,z,a,b] of [
 }
 // Check both portal piers, the return walk and the gap in the verge.
 for (const u of [-3.82,3.82]) assert(portalSolid(...portalPoint(u,0)))
+assert(!portalSolid(...portalPoint(0,-2)))
+assert(portalSolid(...portalPoint(0,-3.8)))
 for (let i=1; i<=5; i++) {
   const [x,z]=southPath[i-1], [a,b]=southPath[i]
   for (let j=0; j<=50; j++) assert(!portalSolid(x+(a-x)*j/50,z+(b-z)*j/50))
@@ -109,7 +111,7 @@ try {
   await p.click('#aerial')
   await p.click('#place')
   const count = () => p.locator('#destinations button:visible').count()
-  assert.equal(await count(), 12)
+  assert.equal(await count(), 15)
   await p.click('#toRoad')
   assert((await count()) >= avenueViews.length)
   await p.selectOption('#subArea', { label: '큰길 주요 지점' })
@@ -123,7 +125,7 @@ try {
   assert(Math.abs((await p.evaluate(() => window.read())).x - avenueViews[5][2]) < 0.01)
   await p.click('#place')
   await p.click('#allPlaces')
-  assert.equal(await count(), await p.locator('[data-place]').count())
+  assert.equal(await count(), await p.locator('[data-place], #arrivalTour').count())
   await p.click('#place')
   const open = [
     // The old parked cars must no longer block the carriageways.

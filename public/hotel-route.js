@@ -109,7 +109,7 @@ export const crossing = {
   // frame the narrower opening into the slatted passage (11:04–12).
   radius:1.15, jambL:96.13, jambR:98.24, insidePot:[79.32,95.98],
   pots:[[83.19,95.94],[89.13,95.975],[89.12,98.005]],
-  van:[84.93,91.6], queue:[87.55,96.42],
+  jeep:[84.46,85.53], van:[84.93,91.6], queue:[87.55,96.42],
   caution:[103.56,86.62]
 }
 // A push from inside needs less lead than approaching the sweep from
@@ -783,8 +783,9 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if(x>60.78 && x<68.47 && z<=101.26)return true
     if(!rect(60.78,81.08,101.26,108.69)||rect(67.16,70.47,108.01,108.7))return false
     const [s,t]=driveLocal(x,z)
-    if(near(68.16,106.99,.32,.32)||near(73.25,106.99,.32,.32)||
+    if(near(65.4,106.99,.32,.32)||near(73.25,106.99,.32,.32)||
        near(69.11,108.78,.35,.36)||near(73.85,108.78,.35,.36)||
+       near(...drivePoint(...c.jeep),2.71,1.39)||
        near(...drivePoint(...c.van),2.71,1.39)||near(...drivePoint(...c.queue),2.71,1.39))return false
     return !(s>89.25&&t>86.08 || Math.abs(t-82.89)<.58&&s<82.67)
   }
@@ -1778,7 +1779,7 @@ export const hotelViews = [
   ['cafe-axis', 'G층 · 카페 원형 조명', 71.51, 122.95, -1.056, 0.02, 0],
   ['desk-view', '로비층 · 카페 난간', 70.65, 122.12, -0.884, -0.12, 1],
   ['lounge-648', '로비층 · 라운지와 난간', 73.7, 131.87, 0.72, -0.13, 1],
-  ['arrival', 'G층 · 두짓타니 정문', 69.27, 105.71, Math.PI, 0, 0],
+  ['arrival', 'G층 · 두짓타니 정문', 71.42, 105.71, Math.PI, 0, 0],
   ['arrival-hall', '에스컬레이터 · 현관 내려다보기', downLane, 126.63, 0.14, -0.25, 1],
   ['stair-turn', '두짓타니 · 계단참에서 본 프런트', ...stairView, 1.618, -.158, 1],
   ['window-bench', '로비층 · 벤치와 창가 조형물', 58.97, 121.95, -2.66, -0.06, 1],

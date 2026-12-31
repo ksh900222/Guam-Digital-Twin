@@ -164,7 +164,7 @@ export function buildCrossing(halls){
   wall(far+.146,90.75,.29,9.5,drive,-1.55,9.18,stone)
   for(let j=0;j<15;j++)for(let i=3;i<13;i++){
     box(far-.01,.247+j*.491,83.376+i*.969,.025,.486,.964,
-      [0x8a8783,0x85827e,0x797874,0x828180][(i*13+j*7+i*j)%4],stone)
+      [0x908474,0x958974,0x837a6c,0x928472][(i*13+j*7+i*j)%4],stone)
   }
   for(let i=1;i<4;i++){
     const z=84.45+3.07*i
@@ -213,10 +213,6 @@ export function buildCrossing(halls){
   wall(84.18,77.14,5.78,.27,0x315634,-.25,4.27)
   wall(88.51,77.19,2.88,.32,0x989b96,-.25,3.23,stone)
   box(88.51,3,77.19,2.92,.085,.39,0xc9c9bd,stone)
-  for(const [z,h,d] of [[80.22,4.48,2.54],[78.18,3.31,1.54]]){
-    wall(81.78,z,.31,d,0xa19e91,0,h,stone)
-    box(81.78,h,z,.355,.085,d+.035,0xd2cfc3,stone)
-  }
   wall(hedgeEnd,77.68,.34,.41,cream,0,7.47)
   for(let j=0;j<26;j++){
     const x=81.42+j*.218
@@ -267,8 +263,8 @@ export function buildCrossing(halls){
     rod(X,H/2,75.78,.09,H,0x62432a,wood)
     crown(X,H,75.78,1.38,i)
   }
-  for(let i=0;i<5;i++){
-    const z=86.45+i*1.69,h=2.63+.42*cos(i*4)
+  for(let i=0;i<2;i++){
+    const z=92.17+i*1.69,h=2.63+.42*cos(i*4)
     rod(far-.34,h/2,z,.064,h,0x665139,wood)
     crown(far-.33,h,z,.96,i)
     crown(far-.42,h-.71,z,.72,i*1.2)
@@ -296,6 +292,7 @@ export function buildCrossing(halls){
   // The terrace overlooks an open apron. The taxi and the edge of
   // the planted return belong to the shared ground-floor driveway.
   halls.frame(...driveFrame)
+  halls.vehicle(1,...crossing.jeep,0x253338)
   car(...van,0xc9caca)
   car(...crossing.queue,0xfaf9f1,true)
 

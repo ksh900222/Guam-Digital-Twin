@@ -302,8 +302,8 @@ const tours = {
   83: diningWalk,
   85: [[75.72, 133.19], ...diningWalk.slice(6)],
   107: [
-    [69.27, 105.71],
-    [69.27,107.49],
+    [71.42, 105.71],
+    [71.42,107.49],
     [71.55, 107.49],
     [71.55, 112.48],
     [66.59, 112.48],
@@ -317,8 +317,8 @@ const tours = {
     [66.59, 112.48],
     [71.55, 112.48],
     [71.55, 107.49],
-    [69.27,107.49],
-    [69.27, 105.71],
+    [71.42,107.49],
+    [71.42, 105.71],
   ],
   89: linkWalk.slice(linkWalk.indexOf(crossWalk[0])),
   90: [drivePoint(85.64,96.14),...linkWalk.slice(linkWalk.indexOf(crossWalk[2]))],
@@ -549,7 +549,7 @@ function aerial(enable) {
       (x>=96 && x<=132 && z>=-24 && z<-5.6) ||
       (x>=94 && x<=109 && z>=-5.6 && z<=23))
     if (underBridge) {
-      toWorld(overhead.position.set(113,Math.max(58,15+38/camera.aspect),-6))
+      toWorld(overhead.position.set(110.5,Math.max(58,15+38/camera.aspect),-6))
       yaw=.39
       pitch=-Math.PI/2
     } else if ((!level && x>=60 && x<=81 && z>=100.8 && z<109.4) ||

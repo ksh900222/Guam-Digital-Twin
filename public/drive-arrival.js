@@ -18,15 +18,16 @@ function station(x) {
 // Seconds from 09:34, distance, heading in degrees from local -Z.
 // The driver looks into the turn before the wheels reach the corner.
 const keys=[
-  [0,0,163],[4.25,station(164.71),162],[5,station(164.12),156],
-  [6,station(162.4),145],[7,station(159),131],[8,station(154.5),117],
-  [10,station(148),94],[12,station(141),83],[13,station(134.2),81],
-  [14,station(127),83],[15,station(120),95],[16,station(112.7),116],
-  [17,station(106),151],[18,station(100.95),171],[19,station(97.6),168],
-  [20,station(93.2),157],[22,station(86.95),143],[24,station(80.15),141],
-  [26,station(72.8),149],[28,station(68.9),157],[29,station(67),163],
-  [30,station(64.56),183],[31,station(63.7),206],[32,station(63.96),231],
-  [33,station(64.81),251],[34,station(65.89),263],
+  [0,0,163],[5,station(164.71),149],[6,station(164.12),146],
+  [7,station(162.4),136],[8,station(159),124],[9.1,station(154.5),112],
+  [11,station(148),101],[12.47,station(141),91],
+  // From the directory to the stair, the shared road spans about 38 m.
+  [13,station(137.45),88],[14.12,station(127),86],[15.54,station(112.7),105],
+  [17,station(100.95),177],[17.81,station(97.6),182],[18.28,station(96.32),172],
+  [20.5,station(91.12),143],[22.5,station(84.23),137],[24,station(80.15),137],
+  [26,station(72.8),142],[27.5,station(68.9),148],[28.7,station(67),154],
+  [30,station(64.56),164],[31,station(63.7),178],[32,station(63.96),198],
+  [33,station(64.81),215],[34,station(65.89),250],
   [37,station(67.7),269],[40,station(69.72),270],
 ]
 function stationAt(t,k) {
