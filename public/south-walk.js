@@ -1,3 +1,5 @@
+import { canvasHem } from './retail-finishes.js'
+import { paintShop } from './retail-art.js'
 import { roomGrid } from './site-grid.js'
 import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
@@ -23,7 +25,7 @@ const white = 0xf7f8fe,
   steel = 0x878b89,
   walnut = 0x4c3022,
   honey = 0xb37b45,
-  yellow = 0xffcf38,
+  yellow = 0xffda2b,
   asphalt = 0x535354
 const { sin, cos, PI } = Math
 
@@ -183,6 +185,7 @@ export function southWalk(scene, kit, ctx, base) {
         g.fillStyle = bg
         g.fillRect(0, 0, 768, 768)
       }
+      if (paintShop(g, str, w / H, bg, 0, 0, 768, 768)) return
       g.fillStyle = fg
       g.textAlign = 'center'
       g.textBaseline = 'middle'
@@ -329,7 +332,7 @@ export function southWalk(scene, kit, ctx, base) {
   align(frontageShift)
   for (const [s, tint, word, bg] of [
     [shopAwnings[0], 0x493229, 'G O D I V A', '#41281e'],
-    [shopAwnings[1], 0x298149, 'island tea', '#206d42'],
+    [shopAwnings[1], 0x36934f, 'island tea', '#207b41'],
   ]) {
     put(ledge, -9.57, 3.22, s, 5.59, 0.16, 2.39, tint, east, matte)
     B(-8.37, 3.1, s, 0.119, 0.34, 5.62, tint)
@@ -469,7 +472,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     B(-9.67, 4.24, 38.35 + 0.081 * side, 1.82, 0.048, 0.034, steel, metal)
   }
   B(-10.334, 2.31, 37.54, 0.51, 4.75, 1.42, yellow)
-  label(-10.06, 1.72, 37.54, 1.1, 1.98, east, 'SURF', '#f3edce', '#324d5a')
+  label(-10.06, 1.72, 37.54, 1.1, 1.98, east, 'PIZZA', '#f3edce', '#324d5a')
   for (const v of [39.11, 42.3, 49.22, 54.16, 65.3, 69.5]) {
     B(-9.22, 3.24, v, 2.71, 0.042, 0.049, steel, metal, 0, 0, -0.142)
     C(-8.35, 3.09, v, 0.049, 0.35, 0x272728, metal)
@@ -479,9 +482,9 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
   for (const [a, b, col] of [
     [18.4, 31.8, white],
     [31.8, 36.5, yellow],
-    [36.5, 48, 0xf7f8fd],
+    [36.5, 48, 0x30363b],
     [48, 55, yellow],
-    [55, 61, 0xcf502e],
+    [55, 61, 0xc53c46],
     [61, 70.82, yellow],
   ]) {
     const s = (a + b) / 2,
@@ -499,7 +502,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     }
     B(-10.61, 10.21, s, 0.411, 0.22, len, col)
     if (a === 36.5)
-      for (let k = 0; k < 25; k++) B(-10.598, 4.86 + k * 0.168, s, 0.127, 0.065, len, 0x777d84, metal)
+      for (let k = 0; k < 25; k++) B(-10.598, 4.86 + k * 0.168, s, 0.127, 0.065, len, 0xa5a9ad, metal)
     else if (a === 18.4) {
       for (const center of [21.4, 25.1, 28.8]) {
         grid(-10.556, 7.414, center, 3.34, 3.23, 3, dark)
@@ -539,6 +542,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     B(-8.94, 5.16, s, 1.84, 0.043, 0.235, 0xffe1af, light)
     for (const angle of [0, PI]) label(-8.94, 4.61, s + 0.091 * cos(angle), 2.06, 1.05, angle, text, fg, bg)
   }
+  const hem = canvasHem()
   for (const [a, b, d] of terraces) {
     const len = b - a,
       mid = (a + b) / 2,
@@ -561,13 +565,13 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       }
       if (a === 39) B(d + 0.083, 2.547, t, 0.015, 0.584, 1.721, 0x9bb2c2, glass)
     }
-    const blue = a === 55 ? 0x133989 : 0x113979
+    const blue = a === 55 ? 0x174488 : 0x26589b
     B(d - depth * 0.5, 3.51, center, depth + 0.484, 0.15, span, blue, undefined, 0, 0, -0.112)
     for (let j = 0; j < span - 0.08; j += 1.14) {
       B(d - depth * 0.5, 3.596, roofStart + j, depth + 0.486, 0.021, 0.029, 0x3974ad, undefined, 0, 0, -0.112)
       B(d + 0.187, 2.956, roofStart + j, 0.081, 0.024, 1.09, 0x8fb6d5)
     }
-    B(d + 0.187, 3.154, center, 0.088, 0.516, span + 0.09, blue)
+    B(d + 0.187, 3.154, center, 0.088, 0.516, span + 0.09, blue, hem)
     if (a === 55 || a === 39)
       label(
         d + 0.239,

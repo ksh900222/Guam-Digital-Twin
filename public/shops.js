@@ -1,3 +1,4 @@
+import { giftWindow, petalVeins } from './retail-finishes.js'
 import * as T from './three.module.min.js'
 import { shops } from './shop-plan.js'
 import { lite, safe } from './render-profile.js'
@@ -288,7 +289,8 @@ export function buildShops(scene, k) {
     const { card, finish } = art(scene, q)
     function glass(a, b, w, h, angle = 0, base = 0.09) {
       const n = Math.ceil(w / 1.44)
-      B(a, base + h / 2, b, w, h, 0.022, white, angle, pane)
+      const glazing = q.kind === 'gift' && base < 0.2 ? giftWindow(pane, w / h) : pane
+      B(a, base + h / 2, b, w, h, 0.022, white, angle, glazing)
       for (let i = 0; i <= n; i++) {
         const v = w * (i / n - 0.5)
         B(a + v * Math.cos(angle), base + h / 2, b - v * Math.sin(angle), 0.056, h, 0.099, iron, angle)
@@ -957,19 +959,22 @@ export function buildShops(scene, k) {
       }
     }
     if (q.kind === 'gift') {
+      const petals = petalVeins()
       // Hibiscus window graphics flank the recessed door.
       for (const x of [-4.73, 0.14, 1.98, 4.56, 6.25, 9.31, 11.2, 13.28]) {
         for (let i = 0; i < 5; i++) {
           const a = (i * 2 * pi) / 5 + x
-          ball(
+          k.put(
+            k.ball,
             x + 0.345 * Math.cos(a),
             0.96 + 0.34 * Math.sin(a),
             0.117,
             0.414,
             0.256,
             0.024,
-            i % 2 ? 0xd84d51 : 0xf0787f,
+            x % 4 > 2 ? 0xffe0e6 : i % 2 ? 0xee677c : 0xff90a1,
             0,
+            petals,
             0,
             a,
           )

@@ -1,3 +1,5 @@
+import { tropicalPanel, menuDishes } from './retail-finishes.js'
+import { paintShop } from './retail-art.js'
 import { survey } from './site-grid.js'
 import { buildMarata } from './marata.js'
 import { marataFloor } from './marata-plan.js'
@@ -99,35 +101,37 @@ function signs(scene, u) {
       b = Math.floor(n / 2) * 80
     g.fillStyle = bg
     g.fillRect(a, b, 512, 80)
-    g.fillStyle = fg
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.font =
-      text === 'JP'
-        ? 'italic bold 49px Georgia'
-        : text.includes('GALLERIA') || text.includes('PARK')
-          ? '48px Arial'
-          : 'bold 55px Arial'
-    // Cast type and a narrow highlight along the top of the sign cabinet.
-    g.fillStyle = '#ffffff35'
-    g.fillRect(a, b + 4, 512, 2)
-    g.fillStyle = fg
-    g.save()
-    g.translate(a + 256, b + (text === 'JP' ? 34 : 41))
-    g.scale(Math.min(472 / g.measureText(text).width, (6.9 * h) / w), 1)
-    g.shadowColor = '#130e0fc4'
-    g.shadowBlur = 3 * density
-    g.shadowOffsetY = 3 * density
-    g.fillText(text, 0, 0)
-    g.restore()
-    if (text === 'JP') {
-      // Fit the smaller wordmark in the same atlas cell as the initials.
+    if (!paintShop(g, text, w / h, bg, a + 4, b + 4, 504, 72)) {
+      g.fillStyle = fg
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.font =
+        text === 'JP'
+          ? 'italic bold 49px Georgia'
+          : text.includes('GALLERIA') || text.includes('PARK')
+            ? '48px Arial'
+            : 'bold 55px Arial'
+      // Cast type and a narrow highlight along the top of the sign cabinet.
+      g.fillStyle = '#ffffff35'
+      g.fillRect(a, b + 4, 512, 2)
+      g.fillStyle = fg
       g.save()
-      g.translate(a + 256, b + 66)
-      g.scale(4.8, 1)
-      g.font = 'bold 9px Arial'
-      g.fillText('SUPERSTORE', 0, 0)
+      g.translate(a + 256, b + (text === 'JP' ? 34 : 41))
+      g.scale(Math.min(472 / g.measureText(text).width, (6.9 * h) / w), 1)
+      g.shadowColor = '#130e0fc4'
+      g.shadowBlur = 3 * density
+      g.shadowOffsetY = 3 * density
+      g.fillText(text, 0, 0)
       g.restore()
+      if (text === 'JP') {
+        // Fit the smaller wordmark in the same atlas cell as the initials.
+        g.save()
+        g.translate(a + 256, b + 66)
+        g.scale(4.8, 1)
+        g.font = 'bold 9px Arial'
+        g.fillText('SUPERSTORE', 0, 0)
+        g.restore()
+      }
     }
     for (let i = 0; i < 4; i++) {
       const p = ((i % 2) - 0.5) * w
@@ -1383,11 +1387,11 @@ function buildings(scene, k) {
     for (let j = 0; j < 3; j++) plant(s * (10 + j * 2.88), 0.09, 1.27, 0.84, 1.36, j + s)
   }
   lot(south, 19.4, 134)
-  arcade(29, 8.85, 5, 0xf3e5d1, 0xe47026, false, 'row')
-  put(ledge, 4.35, 3.57, 1.41, 20.25, 1.05, 3.12, 0xe86518)
+  arcade(29, 8.85, 5, 0xf2eadf, 0xf07835, false, 'row')
+  put(ledge, 4.35, 3.57, 1.41, 20.25, 1.05, 3.12, 0xf57836)
   for (const h of [3.066, 4.036]) B(4.31, h, 2.934, 17.57, 0.053, 0.151, 0xae4918)
   for (let i = 0; i < 5; i++) B(4.18 + 2.14 * i, 3.55, 2.979, 0.026, 0.943, 0.019, 0xbf4e17)
-  sign(-0.86, 3.57, 2.984, 5.52, 0.91, 'GIFT  GUAM', '#e86518', '#2a2424')
+  sign(-0.86, 3.57, 2.984, 5.52, 0.91, 'GIFT  GUAM', '#f57836', '#2a2424')
   // Half barrel canopy with rolled seams over the side entrance.
   const hood = new T.CylinderGeometry(1, 1, 1, 28, 1, true, -pi / 2, pi)
   for (const [z, d] of [
@@ -1396,10 +1400,10 @@ function buildings(scene, k) {
     [2.06, 0.062],
     [0.15, 0.07],
   ])
-    put(hood, -10.1, 2.67, z, 2.08, d, d > 1 ? 0.91 : 0.94, d > 1 ? 0x282835 : iron, 0, k.matte, -pi / 2)
+    put(hood, -10.1, 2.67, z, 2.08, d, d > 1 ? 0.91 : 0.94, d > 1 ? 0x1e2028 : iron, 0, k.matte, -pi / 2)
   for (const s of [-1, 1])
     for (const z of [0.18, 2.08, 3.85]) put(pole, -10.1 + s * 2.04, 1.38, z, 0.053, 2.7, 0.053, iron)
-  sign(-10.1, 2.98, 3.98, 2.76, 0.55, 'Puff Supply', '#282835')
+  sign(-10.1, 2.98, 3.98, 2.76, 0.55, 'Puff Supply', '#191b22')
   lot(south, -15.25, 138)
   // Open the end bays to the walk. Low white garden walls with slatted screens.
   for (const s of [-1, 1]) {
@@ -1554,6 +1558,7 @@ function buildings(scene, k) {
   }
   const bevel = Math.atan2(3.08, 3.27)
   B(-4.195, 3.66, 2.616, 4.54, 1.27, 0.196, 0x305884, -bevel)
+  const mural = tropicalPanel()
   // The coloured mural follows the recessed return; only the fascia projects.
   B(-4.195, 5.85, 1.986, 4.54, 3.12, 0.131, 0x789f46, -bevel)
   for (let j = -2; j <= 2; j++) {
@@ -1567,6 +1572,7 @@ function buildings(scene, k) {
       0.152,
       [0x9b8b9e, 0xc97c50, 0x6c9955, 0xdcb050, 0x629cb2][j + 2],
       -bevel,
+      mural,
     )
   }
   for (const h of [3.02, 4.31]) B(-4.195, h, 2.616, 4.59, 0.074, 0.351, cream, -bevel)
@@ -1603,10 +1609,11 @@ function buildings(scene, k) {
   B(6.22, 3.74, 4.55, 12.86, 1.78, 0.082, 0xa93b29)
   sign(6.19, 4.06, 4.602, 12.67, 0.94, 'THAI Noodle Cuisine', '#bc503c')
   sign(-4.32, 3.68, 2.758, 4.38, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
+  const dishes = menuDishes()
   for (let j = 0; j < 8; j++) {
     const x = 1.14 + j * 1.44
     put(k.ball, x, 3.25, 4.61, 0.338, 0.314, 0.048, 0xfff1d7)
-    put(k.ball, x, 3.25, 4.652, 0.259, 0.211, 0.048, [0xecaa57, 0xbc5831, 0x90863c][j % 3])
+    put(k.ball, x, 3.25, 4.652, 0.259, 0.211, 0.048, [0xfffbd0, 0xffa088, 0xcbffc6][j % 3], 0, dishes)
   }
   for (const x of [-10, -4, 2, 8, 12]) {
     B(x, 10.34, 4.61, 0.054, 2.61, 0.054, iron)

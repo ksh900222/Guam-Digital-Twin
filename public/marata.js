@@ -1,3 +1,4 @@
+import { marqueeLights } from './retail-finishes.js'
 import * as T from './three.module.min.js'
 import { marata, spur, junction, hasKerb } from './marata-plan.js'
 import { south, station, section } from './route14-plan.js'
@@ -230,7 +231,7 @@ function marquee(k, x, z) {
     [8.82, 6.58, 0.15, 9.06, bronze],
     [8.97, 6.02, 0.16, 8.1, cream],
   ]) put(rim, 10, y, 0, w, h, d, color)
-  put(rim, 10, 7.396, 0, 5.8, 0.028, 8.04, 0xffdc93, 0, lit)
+  put(rim, 10, 7.396, 0, 5.8, 0.028, 8.04, 0xffefc9, 0, marqueeLights())
   for (let i = -25; i <= 25; i++) {
     const t = i * Math.PI / 50, c = Math.cos(t), s = Math.sin(t)
     const angle = -Math.atan2(s * 6.2, c * 8.6)
