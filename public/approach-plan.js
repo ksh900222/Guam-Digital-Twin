@@ -1,5 +1,5 @@
-import { pose, bay } from './drive-path.js'
-import { station } from './drive-grid.js'
+import { bay } from './drive-path.js'
+import { station, drivePose } from './drive-grid.js'
 import { offset, deltaX, deltaZ } from './site-grid.js'
 // Metres relative to the G landing. The overhead link, not the canopy
 // silhouette, fixes the two openings and the turn into the covered drive.
@@ -254,7 +254,7 @@ const sidewalk = [226, 218, 212, 206, 199, 190, 180, 171, 162].map((x) => [x, fe
 // the south feeder separate. This is not a claim about signed traffic flow.
 // Both tours sample the same metre grid as the exterior builder. Sample
 // densely across the hotel grid seams where local interpolation is nonlinear.
-const driveIn=Array.from({length:161},(_,i)=>station(...pose(i/4)))
+const driveIn=Array.from({length:161},(_,i)=>station(...drivePose(i/4)))
 const through=driveIn.slice(11*4)
 export const fromDropoff=[station(...bay(13.65,.82)),[71.5,106.82],[71.5,108.68],...back.slice(outward.length-1)]
 export const sharedView = [
@@ -262,7 +262,7 @@ export const sharedView = [
   through.concat(fromDropoff),
 ]
 export const vehicleView = [
-  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], 2.705, .02, 0, driveIn,
+  'thani-drive', '14번 도로 · 두짓타니 G층 진입', ...driveIn[0], Math.PI, .02, 0, driveIn,
 ]
 const signStart = (23-11)*4
 approachViews.splice(1, 0, [

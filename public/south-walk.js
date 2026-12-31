@@ -193,7 +193,7 @@ export function southWalk(scene, kit, ctx, base) {
       g.scale(1, aspect)
       g.font =
         '500 ' +
-        Math.round(str === 'SEA GRILL' ? 135 : Math.min(450 / aspect, 1130 / str.length)) +
+        Math.round(Math.min(450 / aspect, 1130 / str.length)) +
         'px Georgia'
       g.fillText(str, 0, 0, 714)
     })
@@ -266,7 +266,7 @@ export function southWalk(scene, kit, ctx, base) {
   }
   align(frontageShift, grillAngle)
   // Pale San Vitores walk, looking north: white glazed frame above
-  // Sea Grill, black canopy return, then the green and brown shop signs.
+  // the arcade, black canopy return, then the green and brown shop signs.
   const east = PI / 2
   for (const s of [0.14, 6.2]) {
     const edge = s > 1 ? -10.165 : -10.21
@@ -320,10 +320,10 @@ export function southWalk(scene, kit, ctx, base) {
     for (const side of [-1, 1]) C(x + side * 0.197, 0.33, 7.21, 0.026, 0.65, 0xb7aba2, metal)
     B(x, 0.643, 7.21, 0.433, 0.056, 0.055, 0xb7aba2, metal)
   }
-  label(-7.88, 3.903, 6.925, 2.6, 0.32, 0, 'R E S T A U R A N T', '#fff7f3', '#913d31')
-  // Individual metal letter tray above the dark, projecting lintel.
-  B(-7.92, 4.47, 6.846, 5.01, 0.96, 0.184, 0xd7d6cd, metal)
-  label(-7.92, 4.46, 6.945, 4.97, 0.944, 0, 'SEA GRILL', '#1b2227', '#f4f0e8')
+  // Sea Grill is at the hotel turn. Keep this second arcade open
+  // under the UnderWater World sign without duplicating the entry.
+  B(-7.92, 4.47, 6.846, 5.01, 0.76, 0.184, 0x483126, metal)
+  for(let i=0;i<28;i++)B(-10.35+.18*i,4.47,6.97,.086,.73,.1,honey)
   label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
   label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
   align(frontageShift)

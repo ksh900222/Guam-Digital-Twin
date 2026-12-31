@@ -106,13 +106,14 @@ try {
     null,
     { timeout: 15000 },
   )
-  await p.click('#aerial')
+  const press = selector => wk ? p.tap(selector) : p.click(selector)
+  await press('#aerial')
   assert(await p.evaluate(() => window.read().overhead))
-  await p.click('#aerial')
-  await p.click('#place')
+  await press('#aerial')
+  await press('#place')
   const count = () => p.locator('#destinations button:visible').count()
   assert.equal(await count(), 15)
-  await p.click('#toRoad')
+  await press('#toRoad')
   assert((await count()) >= avenueViews.length)
   await p.selectOption('#subArea', { label: '큰길 주요 지점' })
   assert.equal(await count(), avenueViews.length)
@@ -123,10 +124,10 @@ try {
   assert.equal(await count(), 3)
   await p.press('#findPlace', 'Enter')
   assert(Math.abs((await p.evaluate(() => window.read())).x - avenueViews[5][2]) < 0.01)
-  await p.click('#place')
-  await p.click('#allPlaces')
+  await press('#place')
+  await press('#allPlaces')
   assert.equal(await count(), await p.locator('[data-place], #arrivalTour').count())
-  await p.click('#place')
+  await press('#place')
   const open = [
     // The old parked cars must no longer block the carriageways.
     curveAt(31, -3.55),
@@ -205,7 +206,7 @@ try {
   const counts = await p.evaluate(async () => {
     const { survey } = await import('./site-grid.js')
     const { T, scene, grounds, avenueViews, entranceSite } = window.pavement
-    const { onApproach, pavementRise } = await import('./drive-grid.js')
+    const { onApproach } = await import('./drive-grid.js')
     const exterior=new Set()
     entranceSite.site.traverse(o=>exterior.add(o))
     const mesh = new T.Mesh(undefined, new T.MeshBasicMaterial({ side: T.DoubleSide }))
@@ -235,7 +236,7 @@ try {
     })
     const supported = (u, v) => {
       const inside=onApproach(u,v,0)
-      const y = inside ? entranceSite.floor+pavementRise(u,v) : grounds.height(u, v, 0)
+      const y = inside ? entranceSite.floor : grounds.height(u, v, 0)
       const [x,z] = survey(u,v)
       ray.ray.origin.set(x, y + 0.2, z)
       for (const { box, g, m, filmed } of slabs) {

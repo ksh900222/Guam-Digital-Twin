@@ -91,8 +91,11 @@ function lane(side, outer, index) {
   for (let i = 0; i < count; i++) {
     const seed = i + index * 11
     const s = (length * (i + 0.13 + 0.19 * index + 0.091 * Math.sin(seed * 21))) / count
+    // Leave room for the arriving driver on the downhill curb lane.
+    // Stagger the adjacent lane so the two cars do not box in the start.
+    const atStart=forward && Math.abs(sample(s,{}).z+69.34)<6
     const car = {
-      s,
+      s: atStart ? s+(outer ? -24 : 16) : s,
       v: 6,
       cruise: (outer ? 7.1 : 8.65) + 0.63 * Math.sin(seed * 19),
       kind: [0, 1, 2, 1, 0][seed % 5],

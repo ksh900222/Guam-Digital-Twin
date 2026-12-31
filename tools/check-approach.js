@@ -105,7 +105,7 @@ try {
           for(const side of [-1.05,0,1.05]){
             const u=X+side*(D-B)/length,v=Z-side*(C-A)/length
             const t=localOffset(u,v),x=u-deltaX*t,z=v-deltaZ*t
-            if(!onApproach(x,z,0)||!streetPass(x,z))throw Error('Vehicle blocked '+[i,x,z,side])
+            if(!(onApproach(x,z,0) ? streetPass(x,z) : grounds.allowed(x,z,x,z,false,0)))throw Error('Vehicle blocked '+[i,x,z,side])
           }
         }
       }

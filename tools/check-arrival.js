@@ -44,7 +44,7 @@ try {
     window.driveRayTest=()=>{
       for(let i=0;i<=800;i++){
         const {x,z}=arrivalSample(i/20)
-        if(!onApproach(x,z,0) || !streetPass(x,z)) throw Error('Off road at '+[i/20,x,z])
+        if(!(onApproach(x,z,0) ? streetPass(x,z) : grounds.allowed(x,z,x,z,false,0))) throw Error('Off road at '+[i/20,x,z])
       }
       const ray=new T.Raycaster()
       ray.layers.mask=camera.layers.mask
@@ -84,7 +84,7 @@ try {
   assert.equal(await page.evaluate(() => readArrival().driveTime), 18)
   await page.evaluate(()=>window.driveRayTest())
   assert.deepEqual([...modules].sort(),['arrival-site.js','drive-exterior.js','drive-path.js','skywalk.js'])
-  const anchors = new Map([[0,[7.7,-43.6]],[5,[-.75,-14.15]],[13,[-25.38,3.44]],[17,[-44.18,2]],
+  const anchors = new Map([[0,[-1.15,-43.6]],[5,[-.75,-14.15]],[13,[-25.38,3.44]],[17,[-44.18,2]],
     [18,[-49.7,2.19]],[26,[-85.96,32.25]],[33,[-98.07,62.48]],[40,[-85.665,68.65548]]])
   for (const t of [0, 5, 13, 17, 18, 23, 26, 31, 33, 34, 36, 37.45, 37.5, 38, 40]) {
     const s = await page.locator('#driveTime').evaluate(async (slider, t) => {

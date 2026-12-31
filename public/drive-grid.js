@@ -12,17 +12,33 @@ export function planPoint(X,Z) {
   return [X-deltaX*k,Z-deltaZ*k]
 }
 export const station=(x,z)=>planPoint(...point(x,z))
+// Approach in the resort-side lane of the surveyed boulevard. Match
+// both position and tangent at the first steering key of the filmed turn.
+export function drivePose(t){
+  const sample=pose(t)
+  if(t>=5)return sample
+  const u=Math.max(0,t/5), blend=u*u*(3-2*u)
+  const [x,,angle]=pose(5)
+  const dx=(pose(6)[0]-pose(4)[0])/2
+  return [x-.4*(1-blend)-5*dx*u*u*(1-u),sample[1],angle*blend]
+}
 export function arrivalSample(t) {
-  const [a,b,h]=pose(t)
+  const [a,b,h]=drivePose(t)
   const [x,z]=station(a,b)
   return {x,z,yaw:Math.PI-h*Math.PI/180}
 }
 
-// Three cross sections of the same land parcel. Use the same boundary
-// for the pavement, pedestrian tests and the cut through the old city.
+// Keep the through lanes, median, shopfronts and uphill pavement on
+// the boulevard grid. The forecourt meets the kerb at the driveway.
+export const apron={edge:154.2, width:1.9, start:25.5, end:43.5, rise:.16}
+export function apronGrade(X,Z){
+  if(Z<apron.start || Z>apron.end || X<apron.edge || X>apron.edge+apron.width)return
+  return (X-apron.edge)/apron.width
+}
 export const limits = [
-  [-26,140,196],[0,125,196],[11,100,196],[20,80,196],
-  [28,63,196],[45,56,196],[70,40,196],[79,40,196],
+  [0,125,110],[11,100,111],[17.99,85,114],[18,85,153.9],
+  [20,80,153.9],[apron.start,68,apron.edge],[28,63,apron.edge],[apron.end,57,apron.edge],
+  [45,56,153.9],[52.7,51,153.9],[52.71,51,123],[70,40,115],[79,40,115],
   [83,40,116],[93.98,40,116],[94,40,82],[109,40,82],
 ]
 export function inParcel(X,Z){
@@ -59,43 +75,4 @@ export function obstacles(){
     return !cells.get(Math.floor(u/5)*1024+Math.floor(v/5))?.some(block=>block(u,v))
   }
   return {add,clear}
-}
-
-// Join the two median centrelines at the parcel boundaries in drive
-// metres. Leave the filmed centreline through the junction unchanged.
-const median=z=>z<0 ? 4.18+.0119*(z+14)**2 : 3.14+.0029*(z+1)**2
-function cubic(z,a,b,x,y,u,v){
-  const t=(z-a)/(b-a),q=1-t
-  return x*q*q*(1+2*t)+y*t*t*(1+2*q)+(b-a)*q*t*(u*q-v*t)
-}
-const rampStart=limits[0][0]-originZ
-// The surveyed straight starts at x=172.05. The southern tangent is
-// sampled at the intersection of southAt(9.55,s) and the oblique cut.
-const northX=172.05-deltaX-originX
-const bendEnd=46.57969038
-export function roadAxis(z){
-  if(z< -43.6)return cubic(Math.max(z,rampStart),rampStart,-43.6,northX,12.42,0,-.06)
-  if(z< -30)return cubic(z,-43.6,-30,12.42,median(-30),-.06,-.3808)
-  if(z<=26)return median(z)
-  if(z>bendEnd)return 24.92019593+(z-bendEnd)*1.31545064
-  return cubic(z,26,bendEnd,median(26),24.92019593,.1566,1.31545064)
-}
-function roadRise(z){
-  const t=Math.max(0,Math.min(1,(-43.6-z)/(-43.6-rampStart)))
-  return 2.226*t*t*(3-2*t)
-}
-export const ramps={
-  roadAxis,roadRise,
-  rampStart, rampLength:21,
-  sidewalks:[[-12.25,2.97-.14]],
-}
-export function pavementRise(x,z) {
-  const [u,v]=driveLocal(...survey(x,z))
-  if(v<rampStart || v>=rampStart+ramps.rampLength)return 0
-  for(const [axis,h] of ramps.sidewalks)
-    if(Math.abs(u-axis)<1.4)return .14+h*(1-(v-rampStart)/ramps.rampLength)
-  const d=Math.abs(u-roadAxis(v))
-  if(d<9.55)return roadRise(v)
-  if(d<13.5)return .136+roadRise(v)
-  return 0
 }

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { limits, obstacles, ramps, driveLocal } from './drive-grid.js'
+import { apron, limits, obstacles, driveLocal } from './drive-grid.js'
 import { bay } from './drive-path.js'
 import { driveRoot, section, returnSection, crossingSection } from './drive-arrival.js'
 import { buildExterior } from './drive-exterior.js'
@@ -66,7 +66,7 @@ function threshold(b, beam) {
 const volume = `
 bool approach(vec3 p){
   float x=p.x, z=p.z;
-  if (z < -26. || z >= 109.) return false;
+  if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
   if (x < 71. && z < 59.6 || x < 89. && z < 52.4 && x+z < 130.3) return false;
   if (x > 121. && x < 137. && z>46. && z<56.) return false;
   if (p.y>7.08 && x<85. && z<54.) return false;
@@ -78,7 +78,7 @@ bool approach(vec3 p){
     const [a,l,r]=limits[i]
     return `if(z<=${b.toFixed(4)}) {
       float t=(z-(${a.toFixed(4)}))/${(b-a).toFixed(4)};
-      return x>=mix(${l}.,${L}.,t) && x<=mix(${r}.,${R}.,t);
+      return x>=mix(${l.toFixed(4)},${L.toFixed(4)},t) && x<=mix(${r.toFixed(4)},${R.toFixed(4)},t);
     }`
   }).join('\n')}
   return false;
@@ -193,6 +193,57 @@ function frontage(site,barriers,floor,stone,wood){
     for(let i=0;i<span;i+=.34)panel(i-span/2,5.92,0,.13,4.97,.4,wood,0x76452f)
     for(let i=0;i<span;i+=3.3)panel(i-span/2,1.62,0,.22,3.24,.48,stone,0xe1dbcb)
   }
+  // Carry the hotel pavement down to the asphalt. A clipped horizontal
+  // slab alone has an open edge above the lower road surface.
+  const {edge,width,start,end,rise}=apron
+  const slope=Math.atan2(rise,width), thickness=.24
+  const ramp=new T.Matrix4().makeRotationZ(-slope)
+  ramp.setPosition(edge+width/2-thickness*Math.sin(slope)/2,
+    floor-rise/2-thickness*Math.cos(slope)/2,(start+end)/2)
+  ramp.scale(new T.Vector3(Math.hypot(width,rise)+.03,thickness,end-start))
+  batches.get(stone).push([ramp,new T.Color(0x65615b)])
+  // Continue the exposed kerb on either side of the dropped section.
+  for(let i=1;i<limits.length;i++){
+    const [a,,x]=limits[i-1], [b,,X]=limits[i]
+    if(a<18 || b>52.7 || (a>=start && b<=end))continue
+    const m=new T.Matrix4().makeRotationY(Math.atan2(X-x,b-a))
+    m.setPosition((x+X)/2,floor-.08,(a+b)/2)
+    m.scale(new T.Vector3(.12,.24,Math.hypot(X-x,b-a)+.04))
+    batches.get(stone).push([m,new T.Color(0xb6a083)])
+  }
+  // Return the glazing around the ends of the two different shop depths.
+  // These bays are solid up to the corners, clear of the portico openings.
+  function bay(x,z,width,height,angle){
+    const c=Math.cos(angle),s=Math.sin(angle)
+    function panel(u,y,d,w,h,l,m,col){
+      const mat=new T.Matrix4().makeRotationY(angle)
+      mat.setPosition(x+c*u+s*d,floor+y,z-s*u+c*d)
+      mat.scale(new T.Vector3(w,h,l))
+      batches.get(m).push([mat,new T.Color(col)])
+    }
+    barriers.add(...driveLocal(x,z),width,.55,angle)
+    panel(0,height/2,-.18,width,height,.55,stone,0xe4dac9)
+    panel(0,1.78,.11,width-.16,3.21,.08,wood,0x274354)
+    panel(0,3.55,.13,width,.27,.28,stone,0xe6ddce)
+    const n=Math.ceil(width/1.25)
+    for(let i=0;i<=n;i++)
+      panel((width-.16)*(i/n-.5),1.79,.18,.086,3.28,.09,wood,0x251f1e)
+    for(let i=.14;i<width;i+=.28)
+      panel(i-width/2,(height+3.88)/2,.14,.105,height-4,.16,wood,0x84573a)
+  }
+  bay(134.42,17.91,4.88,11.4,Math.PI)
+  bay(136.98,19.92,4.18,11.4,Math.PI/2)
+  bay(144.92,53.05,3.64,10,0)
+  bay(146.68,53.32,1.63,9.96,Math.PI/2)
+  bay(146.01,54.04,1.59,9.96,0)
+  bay(144.05,61.59,6.5,4.1,Math.PI/2)
+  slab(143.89,65.44,2.05,.43,1.27,4.1,stone,0xe4dac9)
+  // Finish the short angled return to the UnderWater World wall.
+  // The recessed entry on the far side of that wall stays open.
+  bay(143.54,69.17,4.52,4.16,Math.PI/2-.16)
+  // Close the step between the tiled shop apron and the aquarium exit.
+  slab(132.1,46,.027,9.9,.16,.285,stone,0x928675)
+  slab(132.1,46,-.13,9.9,1.22,.24,stone,0x948978)
   // Soffits cover the underside of the projecting lobby and the hall.
   function slab(x,z,y,w,d,h,m,c){
     batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
@@ -239,7 +290,7 @@ export async function arrivalSite({scene,grounds}) {
   const [masonry,timber]=await Promise.all([finish('coral_stone_wall'),finish('brown_planks_04')])
   const barriers=obstacles()
   await buildExterior(root,{
-    barriers, ...ramps,
+    barriers,
     ...grounds.driveAssets, connected:true, masonry,timber,threshold,
     paving:(safe?'s-':'m-')+'gravel_concrete_02',
     shrub(put, x, z, h, a) {

@@ -1,4 +1,4 @@
-import { portalPoint, portalSolid } from './rotunda-plan.js'
+import { portalSolid } from './rotunda-plan.js'
 // The curb follows the bend south of the aquarium. Local u increases
 // across the pavement towards the road, s runs south along the shops.
 export const bend = Math.atan2(0.6, 0.8),
@@ -79,9 +79,9 @@ export const southPath = [
   [140.45, -7.58],
   // Stay on the apron in front of the pillars in both directions.
   [141.34, -11.8],
-  portalPoint(-4.9,1.24),
-  portalPoint(4.91,1.24),
-  [154.83, -6.16],
+  [145.8, -13.55],
+  [155.51, -13.15],
+  [158.98, -8.13],
   arc(-3.86, 0.115),
   arc(-3.81, 0.29),
   arc(-3.48, 0.47),
@@ -105,10 +105,10 @@ export const southPath = [
 const views = [
   ['door', '수족관에서', 0, [143, -11.55], -0.047, 78],
   ['corner', '기둥 바깥쪽', 4, [159, -1], 0.069, 82],
-  ['curve', '씨 그릴 입구', 7, P(-8, 5.4), 0.14, 81],
+  ['curve', '수족관 옆 통로', 7, P(-8, 5.4), 0.14, 81],
   ['reach', '상단 격자', 8, P(-8, 11.2), 0.17, 76],
   ['brick', '벽돌 광장', 10, P(-6.38, 26), 0.019, 75],
-  ['white', '씨 그릴 방향', 11, P(-6.72, 1), 0.12, 76],
+  ['white', '수족관 방향', 11, P(-6.72, 1), 0.12, 76],
   ['waves', '물결 벤치', 12, P(-0.37, 12.7), 0.064, 80],
   ['tiffany', '건너편 외벽', 13, P(24, 9), 0.127, 80],
   ['blue', '파란 차양', 14, P(-5.38, 13.7), 0.082, 76],

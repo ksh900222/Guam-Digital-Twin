@@ -1,9 +1,12 @@
 // Fast geometric checks, independent of lighting and render profile.
 import assert from 'node:assert/strict'
-import { survey, deltaX } from '../public/site-grid.js'
+import { survey } from '../public/site-grid.js'
 import { hotelViews, linkWalk, galleryJoin, southWalk } from '../public/hotel-route.js'
 import { walkPlacement, onGallery, crossingSection, returnSection, section, returnStep } from '../public/drive-arrival.js'
-import { point, driveLocal, roadAxis, ramps, onApproach } from '../public/drive-grid.js'
+import { apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
+import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
+import { pose } from '../public/drive-path.js'
+import { motorLanes } from '../public/motor-lanes.js'
 import { southAt } from '../public/south-walk-plan.js'
 
 const rooms=['beach-lobby','palm-cafe','desk-counter','desk-inland','arcade','landing-up','plaza-rail',
@@ -39,11 +42,31 @@ for(const [i,[x,z]] of linkWalk.entries()){
   }
   if(linkWalk[i]===southWalk.at(-1))break
 }
-assert(Math.abs(point(roadAxis(ramps.rampStart),ramps.rampStart)[0]-(172.05-deltaX))<1e-6)
-const [u,v]=driveLocal(...survey(...southAt(9.55,25.8667974)))
-assert(Math.abs(roadAxis(v)-u)<.002)
-for(const z of [-43.6,26]){
-  const h=.001
-  assert(Math.abs(roadAxis(z+h)+roadAxis(z-h)-2*roadAxis(z))<1e-6)
+// No parcel cut across the four through lanes, median or opposite sidewalk.
+for(let d=-9;d<=12;d+=.5){
+  for(let z=-88;z<=-7;z+=.25)assert(!onApproach(172.05+d,z,0))
+  for(let t=0;t<=74;t+=.25)assert(!onApproach(...southAt(9.55+d,t),0))
 }
-console.log('Hotel interiors, two shop halls, gallery thresholds and Route 14 median joins passed')
+let previous
+for(let i=0;i<=140;i++){
+  const {x,z}=arrivalSample(i/20)
+  const q=corridor(x,z)
+  assert(!onApproach(x,z,0) && roadPass(q) && q.d< -4 && q.d> -8)
+  const h=roadFloor(q)
+  if(i)assert(Math.abs(h-previous)<.03)
+  previous=h
+}
+const start=arrivalSample(0)
+for(const lane of motorLanes())for(const car of lane.cars)
+  assert(Math.hypot(car.x-start.x,car.z-start.z)>6,'Vehicle spawning on driver')
+for(let i=100;i<=800;i++)assert.deepEqual(drivePose(i/20),pose(i/20))
+for(let i=140;i<=180;i++){
+  const {x,z}=arrivalSample(i/20)
+  const t=apronGrade(...survey(x,z))
+  const h=t!==undefined ? 4.26-apron.rise*t : onApproach(x,z,0) ? 4.26 : roadFloor(corridor(x,z))
+  assert(Math.abs(h-previous)<.02,'Discontinuity at kerb')
+  previous=h
+}
+const turn=arrivalSample(8)
+assert(onApproach(turn.x,turn.z,0))
+console.log('Hotel interiors, shop halls, gallery thresholds, Route 14 continuity and arrival lane passed')

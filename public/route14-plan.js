@@ -1,4 +1,3 @@
-import { station as filmed, roadAxis } from './drive-grid.js'
 // Metres along the two end tangents of the existing shopping district.
 // Each control point is [station, lateral correction, sidewalk elevation].
 // Road-axis samples from NOAA NGS Guam 2020 DEM (InPort 64812, 1 m,
@@ -536,23 +535,26 @@ function through(sea) {
   if (sea) {
     path.push(
       [154.68, -89],
-      ...[[-12.25,-59],[-12.25,-39],[-10.8,-36],[-11,-34],[-15,-28]].map(p=>filmed(...p)),
+      [154.58, -83],
+      [154.32, -70],
+      [153.3, -66],
+      [153.3, -63.2],
+      [153.3, -55],
+      [152, -52],
       [151, -38],
       [151, -32],
-      [158.98, -31],
-      [159.68, -24],
-      [158.5, -21.8],
-      [155.75, -20.42],
-      [155.75, -17.73],
-      [155.75, -11.24],
-      filmed(-7.1,14), filmed(-6.2,19), filmed(-7.4,21.2),
+      // Follow the diagonal stripes between the rotunda and Sea Grill.
+      [151.46, -28.2],
+      [152.9, -26.95],
+      [155.21, -18.44],
+      [157.98, -15.8],
+      [159.58, -11.7],
+      [159.97, -9.3],
+      [159.1, -7],
     )
   } else
     path.push(
       [184.96, -91],
-      // The shop-side pavement bends with the north carriageway.
-      // A straight shortcut here would put walkers in the travel lane.
-      ...Array.from({length:30},(_,i)=>filmed(roadAxis(i-59)+12.9-.06*i,i-59)),
       [184.96, -35.78],
       [182.46, -34.75],
       [182.39, -25.44],
@@ -570,7 +572,7 @@ function through(sea) {
       southAt(-5.05, 70),
       southAt(-3, 75),
     )
-  else path.push(southAt(20.57, 4), filmed(30.7,42), filmed(33.1,45.5), southAt(20.66, 73))
+  else path.push(southAt(20.57, 4), southAt(20.66, 73))
   leg(south, 78, 294, side * 12)
   return path
 }

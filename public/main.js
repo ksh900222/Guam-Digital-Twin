@@ -1,4 +1,4 @@
-import { onApproach, pavementRise } from './drive-grid.js'
+import { apron as roadApron, apronGrade, onApproach } from './drive-grid.js'
 import { arrivalSample, walkPlacement, onGallery, endZ, galleryPace, onReturn, returnPace, returnStep, stairCoordinates, stairExit, stairTurn } from './drive-arrival.js'
 import { arrivalSite } from './arrival-site.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
@@ -134,13 +134,15 @@ function placement(){
     return {...p,height:base+p.rise}
   }
   const site=survey(x,z)
+  const grade=level===0 ? apronGrade(...site) : undefined
+  if(grade!==undefined)return {site,turn:0,height:entranceSite.floor-roadApron.rise*grade}
   if(!onApproach(x,z,level))return {site,turn:0,height:grounds.height(x,z,level)}
   // Ease the 14 cm apron curb over the last half metre of the approach.
   const [u,v]=stairCoordinates(x,z)
   const curb=.14*T.MathUtils.smoothstep(v,well.foot-.56,well.foot)*
     (1-T.MathUtils.smoothstep(v,well.foot,well.foot+.3))*
     (1-T.MathUtils.smoothstep(Math.abs(u-firstStep[0]),.75,1.2))
-  return {site,turn:0,height:entranceSite.floor+pavementRise(x,z)+curb}
+  return {site,turn:0,height:entranceSite.floor+curb}
 }
 function walkTarget(target){
   if(target===firstStep && !level && !onStair)return stairExit(firstStep[0],well.foot+.08)
@@ -771,7 +773,7 @@ function runArrival(dt) {
   z = safeZ = pose.z
   yaw = pose.yaw
   pitch = .045
-  floorY = grounds.height(71.5,109,0)
+  floorY = placement().height
   eyeHeight = 1.46
   camera.position.set(x, floorY + eyeHeight, z)
   toWorld(camera.position)
