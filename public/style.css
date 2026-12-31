@@ -613,9 +613,10 @@ a {
   flex: 1;
 }
 #driveStamp { width: 110px; white-space: nowrap; }
-#driveSkip { color: #acffea; padding: 0 9px; font-size: inherit; }
+#driveWalk, #driveSkip { white-space:nowrap; color: #acffea; padding: 0 9px; font-size: inherit; }
 #hud:has(section:not([hidden])) #arrivalBar { display: none; }
 @media (max-width: 540px) {
   #arrivalBar:not([hidden]) { bottom: 86px; font-size: 12px; gap: 4px; }
   #driveStamp { width: 96px; }
+  #driveWalk, #driveSkip { padding: 0 4px; }
 }

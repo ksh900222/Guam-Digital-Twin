@@ -1,4 +1,4 @@
-import { inSharedCourt, approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
+import { well, inSharedCourt, approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
 import {ocean,oceanPass,oceanViews,oceanLook,seaView} from './ocean-plan.js'
 import {overlook,besideRug,stairLounge,balcony,railViews,railLook,galleryBlocked,stairLoungeBlocked} from './rail-plan.js'
 export {ocean,overlook,balcony,railViews,stairLounge,besideRug}
@@ -165,11 +165,7 @@ function atCheckin(x,z,near) {
 export const windowWalk = [[60.76,123.68],[59.73,123.62],[58.97,123.55],[57.91,123.5]]
 export const returnWalk = [...windowWalk].reverse().concat([[60.76,125.67],[61.89,127.35],[62.36,129.97],[62.36,134.45]])
 const between = (x, a, b) => x >= a && x <= b
-// All boundaries in model metres. The ramp interpolation is for the
-// walker's eye only. Individual treads are built to the same extents.
-export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing: 10.65,
-  steps: 13, rest: 1.04 }
-well.run = (well.head - well.foot - well.rest)/2
+export { well }
 // Both flights and the level return use the same stations as the mesh.
 export function wellRise(z) {
   const s = z - well.foot
@@ -886,7 +882,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       level=atComb(x,previous,1)?1:0
     }
     if (!level && x >= 85) {
-      if (rect(w.left+.21,w.right-.21,w.landing+.26,w.foot)) return true
+      if (rect(w.left+.21,w.right-.21,w.landing-.22,w.foot)) return true
       if(!rect(109.37,m.end-.37,-5.1,8.4))return false
       if(mallFlights.some(f=>near((f.low+f.high)/2,f.axis,Math.abs(f.high-f.low)/2+.27,1.04)
           && Math.abs(z-f.axis)>.51))return false

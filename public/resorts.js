@@ -1335,6 +1335,5 @@ export async function resorts(scene, u) {
   const result = route14(scene,u,hotels,{car,trees,frame,block,put,beam,pole,ball,matte,palm,bush,broad,flush})
   // The street is the final static batch. Release the high-water mark.
   if (!used) pages.length = 0
-  result.driveAssets = { night: u.night, bark, leaf, blades, crown: trees.crown, foliage: trees.material, shrub: bush, parked: car.parked }
   return result
 }

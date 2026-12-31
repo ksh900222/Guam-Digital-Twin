@@ -83,6 +83,11 @@ function onRibbon(x,z,rows) {
   }
   return false
 }
+// All boundaries in model metres. The ramp interpolation is for the
+// walker's eye only. Individual treads are built to the same extents.
+export const well = { left: 101.79, right: 103.54, foot: 13, head: 20.8, landing: 10.65,
+  steps: 13, rest: 1.04 }
+well.run = (well.head - well.foot - well.rest)/2
 export function inSharedCourt(x, z) {
   if (inPickup(x,z)) return true
   if (x < 75 || x > parkingEnd || z < courtRows[0][0] || z > gardenRows.at(-1)[0]) return false
@@ -90,7 +95,7 @@ export function inSharedCourt(x, z) {
   if (courtCars.some(car => parked(x,z,car,1.39,2.85))) return false
   if (x>110.74 && x<118 && z< -8.94) return false // service bay behind the kerb
   // Stair stringers and the planted return.
-  if (z>=10.86 && z<=20.8 && x>=101.67 && x<=105.3) return false
+  if (z>=well.landing-.22 && z<=well.head && x>=well.left-.12 && x<=105.3) return false
   if (z>=30.4 && z<46 && x>96.92 && x<101.55) return false
   if (x>101.49 && x<104.51 && z>65.55 && z<67.45) return false
   if (Math.abs(z-stopPier[1])<1.13 && x>stopPier[0]-1.43 && x<stopPier[0]+2.53) return false
@@ -263,7 +268,7 @@ const pickupWalk = [
 ]
 // Step off the new drive into the existing pedestrian route. Reuse the
 // actual waypoints (including the G landing used by the gaze controller).
-export const fromDropoff = pickupWalk.slice(pickupWalk.findIndex(([x]) => x === 69.24)).concat(back.slice(outward.length - 1))
+export const fromDropoff = pickupWalk.slice(pickupWalk.findIndex(([x]) => x === 70.35)).concat(back.slice(outward.length - 1))
 export const sharedView = [
   'dusit-court', '두짓비치 · 원형 현관 → 두짓타니 G층', ...through[0], 2.74, .063, 0,
   through.concat(pickupWalk, back.slice(outward.length-1)),

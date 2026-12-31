@@ -2,10 +2,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { well, galleryJoin, rise as deck, hotelHeight } from '../public/hotel-route.js'
-import { planDistance } from '../public/site-grid.js'
-import { walkPlacement,endZ } from '../public/drive-arrival.js'
-import { stairPlan } from '../public/skywalk.js'
-
+import { planDistance, survey } from '../public/site-grid.js'
 const center = (well.left + well.right)/2
 const at = (x,z) => hotelHeight(x,z,1,-.09)
 for (let i=0; i<=200; i++) {
@@ -14,21 +11,14 @@ for (let i=0; i<=200; i++) {
   assert(y >= 0 && y <= deck)
   if (Math.abs(z-(well.head+well.foot)/2) <= well.rest/2) assert(Math.abs(y-deck/2)<1e-6)
   assert.equal(at(104.24,z),deck)
-  const distance=stairPlan.length*i/200
-  const p=walkPlacement(center,z,1)
-  if(distance>=stairPlan.mid && distance<=stairPlan.mid+stairPlan.landing)
-    assert(Math.abs(p.rise+deck-(stairPlan.deck+stairPlan.bottom)/2)<.001)
-  assert(Math.abs(walkPlacement(104.24,z,1).rise+deck-stairPlan.deck)<.001)
+  const [u,v]=survey(center,z)
+  const [a,b]=survey(center,well.foot)
+  assert(Math.abs(u-a)<1e-6 && Math.abs(v-b-(z-well.foot))<1e-6)
 }
 assert.equal(at(center,well.foot),0)
 assert.equal(at(center,well.head),deck)
 for(const offset of [-1,-.45,0,.45,1]) {
   const x=galleryJoin.x+offset
-  for(const [X,Z,dx,dz] of [[x,galleryJoin.z,0,.001],[x,endZ,0,.001],[99.6,12.3+offset,.001,0]]) {
-    const a=walkPlacement(X-dx,Z-dz,1), b=walkPlacement(X+dx,Z+dz,1)
-    assert(Math.hypot(a.site[0]-b.site[0],a.site[1]-b.site[1],a.rise-b.rise)<.005)
-    assert(Math.abs(a.turn-b.turn)<.002)
-  }
   assert(planDistance(x,galleryJoin.z-.01,x,galleryJoin.z+.01)<.021)
   assert(planDistance(99.59,12.2,99.61,12.2)<.021)
 }
@@ -47,8 +37,7 @@ try {
     window.visits=[]
     let last
     function read(){
-      const {x,z,level,bridge,auto,camera,site,joined}=state()
-      if (!joined) throw Error('Lost entrance model during walk')
+      const {x,z,level,bridge,auto,camera,site}=state()
       if (Math.hypot(camera[0]-site[0],camera[2]-site[1])>.001)
         throw Error('Camera left the walking grid')
       if (last && Math.hypot(camera[0]-last[0],camera[2]-last[2])>1.1)
@@ -66,7 +55,7 @@ try {
   assert(result[1].some(([,z])=>z>galleryJoin.z-1.2))
   assert(result[1].some(([x])=>x<100.8))
   const walk = result[1].filter(([,z])=>z>=well.foot && z<=well.head)
-  assert(walk.length>6 && walk.every(([, ,level,,d,y])=>level===1 && d>1.4 && Math.abs(y-stairPlan.deck)<1e-6))
+  assert(walk.length>6 && walk.every(([, ,level,,d,y])=>level===1 && d>1.4 && Math.abs(y-deck)<1e-6))
   await p.click('#place')
   await p.click('[data-place="95"]')
   await p.waitForFunction(()=>walkState().bridge && document.querySelector('#loading').hidden)
@@ -74,7 +63,7 @@ try {
   await p.waitForFunction(()=>walkState().level===0 && walkState().bridge?.y<.25)
   await p.waitForFunction(()=>!walkState().auto)
   const s = await p.evaluate(()=>walkState())
-  assert(s.level===1 && Math.abs(s.bridge.y-stairPlan.deck)<1e-6 && !s.free)
+  assert(s.level===1 && Math.abs(s.bridge.y-deck)<1e-6 && !s.free)
   await p.keyboard.press('Home')
   await p.waitForFunction(()=>!walkState().bridge && walkState().z===70)
   assert.deepEqual(errors,[])

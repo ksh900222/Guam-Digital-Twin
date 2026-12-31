@@ -1,21 +1,24 @@
 import * as T from './three.module.min.js'
-import { arrivalSample, driveRoot } from './drive-arrival.js'
+import { arrivalSample } from './drive-arrival.js'
 import { survey } from './site-grid.js'
 
 // The plan is a second lens on the live hotel. A horizontal near plane
 // cuts below the bridge in ground mode without hiding any scene objects.
-export function studyPlan({ scene, renderer, grounds }) {
-  const north = .39 + Math.atan2(driveRoot.elements[8],driveRoot.elements[0])
-  const map = new T.OrthographicCamera(-108,108,60.75,-60.75,1,400)
+export function studyPlan({ scene, renderer, grounds, stream }) {
+  const north=.39
+  const map = new T.OrthographicCamera(-110,110,65,-65,1,400)
   map.up.set(-Math.sin(north),0,-Math.cos(north))
-  map.layers.set(4)
-  map.position.set(-42,180,17).applyMatrix4(driveRoot)
-  map.lookAt(map.position.x,0,map.position.z)
   const points = Array.from({length:401}, (_,i) => {
     const { x,z } = arrivalSample(i/10)
     const [X,Z] = survey(x,z)
-    return new T.Vector3(X,grounds.height(71.5,109,0)+.25,Z)
+    return new T.Vector3(X,grounds.height(x,z,0)+.25,Z)
   })
+  // Fit the actual north-up road, including both ends, with the active
+  // viewport aspect. Rotate around the road, never the scene.
+  const bounds=new T.Box3().setFromPoints(points.map(p=>p.clone().applyAxisAngle(new T.Vector3(0,1,0),-north)))
+  const centre=bounds.getCenter(new T.Vector3()).applyAxisAngle(new T.Vector3(0,1,0),north)
+  map.position.set(centre.x,180,centre.z)
+  map.lookAt(centre.x,0,centre.z)
   const overlay = new T.Group()
   overlay.add(new T.Mesh(
     new T.TubeGeometry(new T.CatmullRomCurve3(points),300,.26,6),
@@ -25,9 +28,14 @@ export function studyPlan({ scene, renderer, grounds }) {
   marker.scale.z = .12
   overlay.add(marker)
   overlay.visible = false
-  overlay.traverse(o=>o.layers.set(4))
   scene.add(overlay)
   return (mode,eye) => {
+    map.layers.mask=eye.layers.mask
+    const half=Math.max((bounds.max.z-bounds.min.z)/2+13, ((bounds.max.x-bounds.min.x)/2+14)/eye.aspect)
+    map.top=half
+    map.bottom=-half
+    map.right=half*eye.aspect
+    map.left=-map.right
     map.near = mode === 1 ? map.position.y - points[0].y - 2.6 : 1
     map.updateProjectionMatrix()
     marker.position.copy(eye.position)
@@ -36,7 +44,8 @@ export function studyPlan({ scene, renderer, grounds }) {
     scene.fog = null
     overlay.visible = true
     try {
-      renderer.render(scene,map)
+      stream.update(map,0,0,[])
+      stream.drawVisible(map,()=>renderer.render(scene,map))
     } finally {
       scene.fog = fog
       overlay.visible = false

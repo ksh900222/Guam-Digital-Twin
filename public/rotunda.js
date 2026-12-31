@@ -433,7 +433,10 @@ function bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft}) {
   },[-40.6,-1.04],[-51.25,6.34],[-56.64,8.22])
   // Close the return against the service wall and tie the outer edge to
   // the existing stair gallery. The lower landing stays open to daylight.
-  box(115.8,4.065,-10.57,16.6,.235,5.36,0xe1cab0,soffit)
+  // Step the back edge in before the aquarium void. The stair-side
+  // return still covers the service gallery on the other side of the pier.
+  box(112.75,4.065,-10.57,10.5,.235,5.36,0xe1cab0,soffit)
+  box(121.05,4.065,-11.65,6.1,.235,3.2,0xe1cab0,soffit)
   box(X+pier[0],1.91,Z+pier[1],.29,3.97,.29,0x53443a,matte)
   box(X+pier[0],3.74,Z+pier[1],.58,.24,.59,wood,matte)
   box(111.2,1.94,-19.3,.71,4.07,.81,0x303237)

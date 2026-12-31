@@ -1,22 +1,15 @@
 // Check the live WebGL tour, including the jump from a paused reference frame.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { arrivalSample, driveRoot } from '../public/drive-arrival.js'
+import { arrivalSample } from '../public/drive-arrival.js'
 import { survey } from '../public/site-grid.js'
-import { bay, bayAngle, pose } from '../public/drive-path.js'
 import { sharedView, fromDropoff } from '../public/approach-plan.js'
 
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
-const [doorX,doorZ]=bay(15.6,5.9)
 let previous
 for (let i=0; i<=800; i++) {
   const {x,z,yaw}=arrivalSample(i/20)
   const [X,Z]=survey(x,z)
-  const [a,b,h]=pose(i/20)
-  const u=(a-doorX)*Math.cos(bayAngle)+(b-doorZ)*Math.sin(bayAngle)
-  const v=(b-doorZ)*Math.cos(bayAngle)-(a-doorX)*Math.sin(bayAngle)
-  assert(Math.hypot(X-71.5-u,Z-109-v)<1e-6)
-  assert(Math.abs(yaw-bayAngle-Math.PI+h*Math.PI/180)<1e-6)
   if (previous) {
     assert(Math.hypot(X-previous.X,Z-previous.Z)<.42)
     assert(Math.abs(yaw-previous.yaw)<.11)
@@ -27,6 +20,9 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
   const errors = []
+  page.on('request',r=>{
+    if(/\/(arrival-site|drive-exterior|skywalk|drive-path)\.js/.test(r.url()))errors.push(r.url())
+  })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 300))
@@ -41,39 +37,32 @@ try {
     const response=await r.fetch()
     const body=(await response.text())+`
     window.driveRayTest=()=>{
-      const ray=new T.Raycaster()
-      ray.layers.set(4)
-      const solid=[]
-      entranceSite.traverseVisible(o=>{if(o.isMesh&&!o.material.transparent)solid.push(o)})
-      const visible=hit=>{
-        const mat=hit.object.material
-        const planes=mat.clippingPlanes
-        if(!planes)return true
-        const clips=p=>p.distanceToPoint(hit.point)<0
-        return !(mat.clipIntersection ? planes.every(clips) : planes.some(clips))
+      for(let i=0;i<=800;i++){
+        const {x,z}=arrivalSample(i/20)
+        if(!grounds.allowed(x,z,x,z,false,0)) throw Error('Off road at '+[i/20,x,z])
       }
-      // Between the last bridge rib and the exit beam the driver used to
-      // see sky through the roof at 17 s. Probe between beams, not on them.
-      const roofGrid = new T.Matrix4().fromArray(${JSON.stringify(driveRoot.elements)})
-      const floor = grounds.height(71.5,109,0)
-      const up = new T.Vector3(0,1,0)
-      ray.far = 3.4
-      for (const x of [-52.8,-53.6,-54.8,-55.7,-56.5]) {
-        for (const z of [-.5,1,2.5,3.75]) {
-          ray.set(new T.Vector3(x, floor+1.46, z).applyMatrix4(roofGrid), up)
-          const roof = ray.intersectObjects(solid,false).find(visible)
-          if (!roof || roof.distance < 2.5) throw Error('Missing or low canopy at '+[x,z])
-        }
+      const ray=new T.Raycaster()
+      ray.layers.mask=camera.layers.mask
+      const solid=[]
+      scene.traverseVisible(o=>{if(o.isMesh && !o.material.transparent && !o.packed)solid.push(o)})
+      const up=new T.Vector3(0,1,0)
+      ray.far=3.4
+      // Sample the shared canopy across the seam and along the service wall.
+      for(const x of [112,114,116,118,121])for(const z of [-16,-14,-12,-10.5]){
+        const [X,Z]=survey(x,z)
+        ray.set(new T.Vector3(X,grounds.height(x,z,0)+1.46,Z),up)
+        const roof=ray.intersectObjects(solid,false)[0]
+        if(!roof || roof.distance<1.65)throw Error('Missing or low canopy at '+[x,z,roof?.distance])
       }
       const A=new T.Vector3(), B=new T.Vector3()
       for(let i=0;i<=80;i++){
         const {x,z}=arrivalSample(i/2)
         const [X,Z]=survey(x,z)
-        B.set(X,grounds.height(71.5,109,0)+1.46,Z)
+        B.set(X,grounds.height(x,z,0)+1.46,Z)
         if(i){
           ray.set(A,B.clone().sub(A).normalize())
           ray.far=A.distanceTo(B)
-          if(ray.intersectObjects(solid,false).some(visible))throw Error('Car crossed a solid at '+i/2)
+          if(ray.intersectObjects(solid,false).length)throw Error('Car crossed a solid at '+i/2)
         }
         A.copy(B)
       }
@@ -85,9 +74,9 @@ try {
   await page.waitForFunction(() => document.querySelector('#loading').hidden)
   assert.equal(await page.evaluate(() => readArrival().driveTime), 18)
   await page.evaluate(()=>window.driveRayTest())
-  const anchors = new Map([[0,[94.831,-41.587]],[5,[101.989,-11.797]],[18,[67.445,26.542]],
-    [26,[50.705,70.566]],[34,[57.79,103.63]],[40,[68.9,102.1]]])
-  for (const t of [0, 5, 13, 18, 23, 26, 31, 34, 36, 37.45, 37.5, 38, 40]) {
+  const anchors = new Map([[0,[164.83,-62]],[5,[164.12,-23.5]],[17,[106,-11.91]],
+    [18,[100.95,-2.5]],[26,[72.8,61.77]],[33,[64.81,100.08]],[40,[69.72,102.78]]])
+  for (const t of [0, 5, 13, 17, 18, 23, 26, 31, 33, 34, 36, 37.45, 37.5, 38, 40]) {
     const s = await page.locator('#driveTime').evaluate(async (slider, t) => {
       slider.value = t
       slider.dispatchEvent(new Event('input'))
@@ -96,7 +85,6 @@ try {
     }, t)
     assert.equal(s.driveTime, t)
     assert.equal(s.auto, 0)
-    assert(s.joined)
     const { x,z,yaw } = arrivalSample(t)
     const [X,Z] = survey(x,z)
     assert(Math.hypot(s.camera[0]-X, s.camera[2]-Z)<.001)
@@ -104,7 +92,7 @@ try {
     assert(Math.abs(s.yaw-yaw)<.0001)
     if (anchors.has(t)) {
       const [a,b] = anchors.get(t)
-      assert(Math.hypot(X-a,Z-b)<.002)
+      assert(Math.hypot(x-a,z-b)<.002)
     }
   }
   assert.equal(fromDropoff.at(-1), sharedView[7].at(-1))
@@ -127,6 +115,26 @@ try {
   await page.click('[data-place="0"]')
   await page.waitForFunction(() => readArrival().z === 70)
   assert(await page.locator('#aerial').isEnabled())
+  await page.click('#place')
+  await page.click('#arrivalTour')
+  await page.locator('#driveTime').evaluate(e=>{e.value=17;e.dispatchEvent(new Event('input'))})
+  await page.waitForFunction(()=>readArrival().driveTime===17 && Math.abs(readArrival().x-106)<.001)
+  const car=await page.evaluate(()=>readArrival())
+  await page.click('#aerial')
+  await page.waitForFunction(()=>readArrival().overhead && readArrival().camera[1]>35)
+  const sky=await page.evaluate(()=>readArrival())
+  assert.deepEqual(sky.site,car.site)
+  assert(Math.hypot(sky.camera[0]-car.site[0],sky.camera[2]-car.site[1])<12)
+  await page.click('#driveWalk')
+  await page.waitForFunction(()=>!readArrival().overhead && readArrival().camera[1]<10)
+  const foot=await page.evaluate(()=>readArrival())
+  assert.equal(foot.driveTime,null)
+  assert.deepEqual(foot.site,car.site)
+  assert(Math.abs(foot.yaw-car.yaw)<1e-6)
+  assert.equal(foot.level,0)
+  await page.keyboard.down('w')
+  await page.waitForFunction(()=>readArrival().z>-11.3)
+  await page.keyboard.up('w')
   assert.deepEqual(errors, [])
   console.log('Reference camera, pickup, G doors, landing and return to normal walking passed')
 } finally {

@@ -1,4 +1,4 @@
-import { arrivalSample, walkPlacement, galleryPace, endZ } from './drive-arrival.js'
+import { arrivalSample } from './drive-arrival.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
@@ -545,18 +545,18 @@ function aerial(enable) {
     }
     // Keep the dogleg and its stair in frame when switching from foot
     // level. The general shared-court overview centres much farther south.
-    const underBridge = !joined && (level===0 || level===1) && (
+    const underBridge = (level===0 || level===1) && (
       (x>=96 && x<=132 && z>=-24 && z<-5.6) ||
-      (x>=94 && x<=109 && z>=-5.6 && z<=12))
-    if (joined && z<endZ) {
-      // The gallery bends away from the resort survey. Use the same
-      // registered position that the walking camera sees below.
-      const [gx,gz]=walkPlacement(x,z,level).site
-      overhead.position.set(gx,Math.max(57,14+36/camera.aspect),gz)
+      (x>=94 && x<=109 && z>=-5.6 && z<=23))
+    if (underBridge) {
+      toWorld(overhead.position.set(113,Math.max(58,15+38/camera.aspect),-6))
       yaw=.39
       pitch=-Math.PI/2
-    } else if (underBridge) {
-      toWorld(overhead.position.set(116,Math.max(54,14+34/camera.aspect),-9))
+    } else if ((!level && x>=60 && x<=81 && z>=100.8 && z<109.4) ||
+               (!level && x>=158 && x<=174 && z>=-65 && z< -39) ||
+               (x>=60 && x<=106 && z>12 && z<109 && inSharedCourt(x,z)) ||
+               (level===1 && x>=99 && x<107 && z>23 && z<99)) {
+      toWorld(overhead.position.set(x,Math.max(63,16+39/camera.aspect),z))
       yaw=.39
       pitch=-Math.PI/2
     } else if (x>132 && x<187 && z>=-39 && z<=-6) {
@@ -624,22 +624,9 @@ function driveYaw() {
 }
 let driving = false
 let riding = false, driveTime = 0
-let joined=false, entranceSite, siteLoad
-function connectArrival(active) {
-  joined=active
-  if (active && !siteLoad) {
-    siteLoad=import('./arrival-site.js').then(({arrivalSite})=>
-      arrivalSite({scene,grounds,renderer,sun,hemi,dome})
-    ).then(site=>{entranceSite=site;return site})
-  }
-  if(active&&!entranceSite)$('loading').hidden=false
-  camera.layers.mask=active ? 1<<4 : 7
-  sun.shadow.camera.layers.mask=active ? 1<<4 : 1
-  renderer.shadowMap.needsUpdate=!safe
-}
 function walk(a) {
-  if (riding) return setMotion(a ? 1 : 0)
   if (a) aerial(false)
+  if (riding) return setMotion(a ? 1 : 0)
   driving = !!a && preset===driveStart
   guide = !!a
   if (a) {
@@ -730,7 +717,7 @@ passage.onclick = () => toggleFree(!free.checked)
 function rideMode(active) {
   riding = active
   $('arrivalBar').hidden = !active
-  $('aerial').disabled = free.disabled = active
+  free.disabled = active
   if (active) {
     document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
     $('arrivalTour').setAttribute('aria-current', 'location')
@@ -747,7 +734,6 @@ function startArrival(seconds = 0, play = true) {
   quiet()
   free.checked = false
   teleport(driveStart)
-  connectArrival(true)
   driveTime = clamp(seconds, 0, 40)
   preset = -1
   specialFov = 0
@@ -757,9 +743,17 @@ function startArrival(seconds = 0, play = true) {
 }
 $('arrivalTour').onclick = () => startArrival()
 $('driveTime').oninput = e => {
+  aerial(false)
   driveTime = +e.target.value
   walk(0)
 }
+function walkFromCar() {
+  aerial(false)
+  rideMode(false)
+  walk(0)
+  resize()
+}
+$('driveWalk').onclick = walkFromCar
 $('driveSkip').onclick = () => {
   driveTime = 40
   walk(1)
@@ -771,7 +765,7 @@ function runArrival(dt) {
   z = safeZ = pose.z
   yaw = pose.yaw
   pitch = .045
-  floorY = grounds.height(71.5,109,0)
+  floorY = grounds.height(x,z,level)
   eyeHeight = 1.46
   camera.position.set(x, floorY + eyeHeight, z)
   toWorld(camera.position)
@@ -795,8 +789,6 @@ function teleport(i) {
   document.querySelector('[data-place][aria-current]')?.removeAttribute('aria-current')
   document.querySelector('[data-place="' + i + '"]').setAttribute('aria-current', 'location')
   preset = i
-  const key=hotelViews[i-hotelStart]?.[0] || ''
-  connectArrival(/^(link($|-)|well-|bay-|slats-|desk-view$|drive$|arrival$|place-entry$)/.test(key))
   walk(0)
   let d
   ;[d, z, yaw, pitch] = [
@@ -1075,7 +1067,6 @@ const plan = studyMode && startPlace === 'thani-arrival'
 if (plan) $('hud').hidden = true
 if (startPlace === 'thani-arrival' || startPlace === 'thani-drive') startArrival(Number(query.get('t')) || 0, query.get('auto') !== '0')
 else teleport(Object.hasOwn(landmarks, startPlace) ? landmarks[startPlace] : 0)
-if (joined) await siteLoad
 if (startPlace === 'deck-front') yaw = -Math.PI / 2
 if (initialFov >= 5 && initialFov <= 85) {
   $('fov').value = initialFov
@@ -1194,7 +1185,7 @@ if (matchMedia('(pointer: coarse)').matches)
 
 canvas.onpointerdown = (e) => {
   quiet()
-  if (riding) return
+  if (riding && !overhead && (e.pointerType !== 'touch' || e.clientX >= innerWidth*.39)) return
   canvas.setPointerCapture(e.pointerId)
   if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.39 && !stick) {
     walk(0)
@@ -1241,13 +1232,12 @@ let then = performance.now()
 export function state() {
   return {
     x, z,
-    site: joined && !riding ? walkPlacement(x,z,level).site : survey(x,z),
-    joined,
+    site: survey(x,z),
     camera: camera.position.toArray(),
     driveTime: riding ? driveTime : null,
     bridge: onBridge() ? {
       s: z - well.foot, d: x - (well.left+well.right)/2,
-      y: joined ? 4.33+walkPlacement(x,z,level).rise : floorY - grounds.height(well.left,well.foot,0),
+      y: floorY - grounds.height(well.left,well.foot,0),
     } : null,
     yaw, pitch,
     auto,
@@ -1257,8 +1247,7 @@ export function state() {
     overhead: !!overhead,
     footIndex,
     level,
-    height: joined && !riding ? joinedFloor(walkPlacement(x,z,level)) :
-      riding ? floorY : belowArch ? riverDeck : grounds.height(x, z, level),
+    height: belowArch ? riverDeck : grounds.height(x, z, level),
     eyeHeight,
     inWater: belowArch || grounds.inPool(x, z),
     free: free.checked,
@@ -1266,11 +1255,8 @@ export function state() {
     district: stream.stats.world && { ...stream.stats.world },
   }
 }
-function joinedFloor(p) {
-  return (z<galleryJoin.z && x>=99.6 ? grounds.height(71.5,109,0)+4.33 : floorY)+p.rise
-}
 function render(now) {
-  if (lost || (joined && !entranceSite)) {
+  if (lost) {
     requestAnimationFrame(render)
     return
   }
@@ -1292,7 +1278,8 @@ function render(now) {
   if (f || r) aerial(false)
   const oldX = x, oldZ = z
   const factor = Math.min(8, paceFactor * (key('ShiftLeft', 'ShiftRight') ? 3 : 1))
-  if (riding) {
+  if (riding && (f || r)) walkFromCar()
+  if (riding && !overhead) {
     runArrival(dt * factor)
     if (plan && +$('driveTime').dataset.plan) {
       plan(+$('driveTime').dataset.plan, camera)
@@ -1306,8 +1293,7 @@ function render(now) {
   const ticks = Math.max(1, Math.ceil(dt * factor / .05))
   let requested = 0
   for (let tick = 0; tick < ticks; tick++) {
-    const onSpan=joined && level===1 && x>=99.6 && z>galleryJoin.z && z<endZ
-    const seconds = dt * factor / ticks * (onSpan ? galleryPace : 1)
+    const seconds = dt * factor / ticks
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
@@ -1330,7 +1316,19 @@ function render(now) {
       const [a, b] = route[0],
         d = planDistance(x,z,a,b)
       const pace = driving ? driveSpeed() : (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
-      const move = Math.min(1, (pace * seconds) / Math.max(0.00001, d))
+      // Local metres vary across the survey seams. Cap a step by the
+      // distance travelled on the built floor, preserving its plan segment.
+      const budget=pace*seconds
+      let move=Math.min(1,budget/Math.max(.00001,d))
+      if(move<1 && planDistance(x,z,x+(a-x)*move,z+(b-z)*move)>budget*1.001){
+        let lo=0,hi=move
+        for(let i=0;i<10;i++){
+          const f=(lo+hi)/2
+          if(planDistance(x,z,x+(a-x)*f,z+(b-z)*f)>budget)hi=f
+          else lo=f
+        }
+        move=lo
+      }
       dx = (a - x) * move
       dz = (b - z) * move
       if (guide && driving) {
@@ -1450,15 +1448,7 @@ function render(now) {
   if (preset === 58) camera.position.set(59, 63, 101.66)
   if (preset === 62) camera.position.set(56.3, 64.5, 110.9)
   if (overhead) camera.position.copy(overhead.position)
-  let turn=0
-  if(joined && !overhead) {
-    grounds.updateDoors(null,camera)
-    const placement=walkPlacement(x,z,level)
-    const [X,Z]=placement.site
-    camera.position.set(X,joinedFloor(placement)+camera.position.y-floorY,Z)
-    turn=placement.turn
-  }
-  camera.rotation.set(pitch, yaw+turn, 0, 'YXZ')
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
   renderSite(elapsed, oldX, oldZ)
 }
 function renderSite(elapsed, oldX, oldZ) {
@@ -1467,11 +1457,6 @@ function renderSite(elapsed, oldX, oldZ) {
     sound.gain.value =
       (0.15 + 0.055 * Math.sin(1.63 * time) + 0.027 * Math.sin(2.39 * time)) *
       clamp(1 - (x - coast(z)) * 0.047, 0.5, 1.15)
-  if (joined) {
-    if(riding) grounds.updateDoors(null,camera)
-    draw()
-    return frameReady()
-  }
   stream.update(camera, x - oldX, z - oldZ, auto && !riding ? route : [])
   grounds.reflect(renderer, camera)
   stream.drawVisible(camera, draw)

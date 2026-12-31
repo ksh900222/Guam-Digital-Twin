@@ -1098,7 +1098,8 @@ export async function entrance(scene, u, kit) {
     box(x,second+height-.016,z,width,.032,.11,bronze,metal)
   }
   // The west stair, its glass guards and the lower landing are visible
-  // from the drive as well as the level bypass. The doors stay closed.
+  // from the drive as well as the level bypass.
+  const stairDoors=[]
   {
     const { left, right, head, foot, landing, steps, rest, run } = well
     const mid = (left + right) / 2,
@@ -1146,13 +1147,22 @@ export async function entrance(scene, u, kit) {
         }
       }
     }
-    // Dark jambs with light between them, visible below the return cap.
-    // Terminate at a closed pair of lights. Beyond the landing is off-camera.
+    // Split the glass at the same surveyed threshold used by ground
+    // collision. Both sliding leaves retract before the first tread.
     wall(mid,landing,width,.136,cream,2.78,second-2.78)
-    wall(mid,landing+.078,width-.17,.042,0x89abb1,.015,2.72,railPane)
-    for(const x of [left+.093,mid,right-.093])wall(x,landing+.12,.068,.13,bronze,0,2.82,metal)
-    for(const h of [.11,2.74])box(mid,h,landing+.121,width,.114,.11,bronze,metal)
-    for(const k of [-1,1])rod(mid+.091*k,1.04,landing+.225,.016,.51,0xaea799,metal)
+    for(const x of [left+.093,right-.093])wall(x,landing+.12,.068,.13,bronze,0,2.82,metal)
+    box(mid,2.74,landing+.121,width,.114,.11,bronze,metal)
+    flush(scene,false)
+    for(const side of [-1,1]){
+      const leaf=new T.Group(), w=width/2-.093, x=mid+side*w/2
+      wall(x,landing+.078,w-.035,.042,0x89abb1,.015,2.72,railPane)
+      wall(mid+side*.017,landing+.12,.034,.13,bronze,0,2.72,metal)
+      box(x,.11,landing+.121,w,.114,.11,bronze,metal)
+      rod(mid+side*.091,1.04,landing+.225,.016,.51,0xaea799,metal)
+      flush(leaf,false)
+      scene.add(leaf)
+      stairDoors.push([leaf,side*w])
+    }
     for(let i=0;i<4;i++)for(let j=0;j<5;j++)
       box(left+width*(i+.5)/4,.004,landing+(foot-landing)*(j+.5)/5,width/4-.004,.013,
         (foot-landing)/5-.004,(i+j)%2?0xbd7f68:0xb57864,stone)
@@ -1548,6 +1558,10 @@ export async function entrance(scene, u, kit) {
     updateTerrace(visitor)
     updateLinkDoor(visitor)
     updateBay(visitor)
+    const gap=Math.hypot(visitor.x-(well.left+well.right)/2,
+      visitor.y-base-1.64, visitor.z-well.landing)
+    for(const [leaf,travel] of stairDoors)
+      leaf.position.x=travel*(1-T.MathUtils.smoothstep(gap,1.18,2.55))
     if (!renderer) return
     reflectShell(renderer,camera)
     polish(renderer, camera)

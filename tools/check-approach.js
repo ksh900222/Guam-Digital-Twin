@@ -120,7 +120,7 @@ try {
           const heading=yaw
           aerial(true)
           const [X,Z]=survey(x,z)
-          if(joined || Math.hypot(overhead.position.x-X,overhead.position.z-Z)>12 ||
+          if(Math.hypot(overhead.position.x-X,overhead.position.z-Z)>12 ||
              pitch!==-Math.PI/2) throw Error('Lost the bridge on switching to aerial view')
           aerial(false)
           if(yaw!==heading)throw Error('Lost the walking heading')
@@ -133,6 +133,35 @@ try {
       window.fastWalk=false
       then=performance.now()
       return planDistance(x,z,...points[0])
+    }
+    // Start on the actual car lane. Approach the lower door, ascend
+    // both flights and descend back to the same apron without teleporting.
+    window.stairFromRoad=()=>{
+      startArrival(17,false)
+      window.fastWalk=true
+      runArrival(0)
+      walkFromCar()
+      const mid=(well.left+well.right)/2
+      const door=[mid,well.landing-2.5], top=[mid,well.head+.82]
+      const start=[x,z]
+      setPace(1)
+      keys.add('KeyW')
+      const floors=[]
+      for(const [a,b] of [door,top,door,start]){
+        let tries=0
+        while(planDistance(x,z,a,b)>.04){
+          yaw=bearing(x,z,a-x,b-z)
+          const last=grounds.height(x,z,level)
+          render(then+32)
+          if(Math.abs(grounds.height(x,z,level)-last)>.09 || ++tries>550)
+            throw Error('Stair discontinuity at '+[x,z,level,a,b])
+        }
+        floors.push(level)
+      }
+      keys.delete('KeyW')
+      window.fastWalk=false
+      then=performance.now()
+      return floors
     }
     window.read=state
     window.pass=(x,z,wade)=>grounds.allowed(x,z,x,z,wade,0)
@@ -220,6 +249,7 @@ try {
     pass(104, -4, false), pass(109, 24, false), pass(109, 83, false),
     pass(116.91, 32, false), pass(106, 16, false), pass(114.4, 84, false),
   ]), [true,true,true,false,true,false])
+  assert.deepEqual(await p.evaluate(()=>window.stairFromRoad()), [0,1,0,0])
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
     assert(steps > 5 && steps < 3600 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
