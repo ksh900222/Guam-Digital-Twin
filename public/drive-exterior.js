@@ -1,9 +1,44 @@
 import { stairPlan, furnishBridge, galleryPost } from './skywalk.js'
 import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
+import { pavingMap } from './mobile-detail.js'
 import { traffic } from './traffic.js'
 import { bay, bayAngle } from './drive-path.js'
 const { sin, cos, PI } = Math
+
+// Match the hotel court finish in the driveway's own metre grid. The
+// aggregate and seams continue under the beams, independent of camera pose.
+function courtMaterial(night) {
+  const map = pavingMap('street')
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  const mat = new T.MeshStandardMaterial({ map, roughness: .86, bumpMap: map, bumpScale: .004 })
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.dusk = night
+    shader.vertexShader = 'varying vec2 court;\n' + shader.vertexShader.replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      court = position.xz;
+      vMapUv = vBumpMapUv = court * .43;`)
+    shader.fragmentShader = 'varying vec2 court; uniform float dusk;\n' +
+      shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        float grain = dot(diffuseColor.rgb,vec3(.3,.6,.1));
+        vec2 q = court - vec2(-35.4,2.16);
+        vec2 seam = abs(fract(q / 3.6 + .5) - .5) * 3.6;
+        vec2 w = max(fwidth(q), vec2(.001));
+        vec2 cut = 1. - smoothstep(vec2(.008), .008 + w, seam);
+        float joint = max(cut.x * min(.023/w.x,1.), cut.y * min(.023/w.y,1.));
+        float tyre = abs(abs(q.y) - .97);
+        float tone = .68 + .47*grain - .31*joint - .052*exp(-3.*tyre*tyre);
+        vec2 lamp = vec2(q.x+clamp(round(-q.x/1.22),0.,16.)*1.22, abs(q.y)-2.04);
+        float pool = 1. / (1. + .61*dot(lamp,lamp));
+        diffuseColor.rgb = mix(vec3(.49,.46,.42),vec3(.59,.411,.345),smoothstep(-57.,-48.,court.x))*tone;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.42) *
+          ((.072 + .54*dusk)*pool + .028*(1.-dusk));`)
+  }
+  return mat
+}
 
 // Shared by the fixed reference cameras and the optional full hotel tour.
 // Build in the original survey frame, then place the entire site as one rigid group.
@@ -26,6 +61,15 @@ export async function buildExterior(scene, detail) {
   scene.add(ground)
   const base = new T.MeshStandardMaterial({ roughness: 0.78 })
   const glass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.32, combine: T.MixOperation })
+  const lamp = new T.MeshBasicMaterial({ color: 0xffe3a2 })
+  const metal = new T.MeshStandardMaterial({ metalness: .36, roughness: .32 })
+  const soffit = new T.MeshStandardMaterial({ roughness: .82, emissive: 0x472f1d })
+  if (detail) soffit.onBeforeCompile = shader => {
+    shader.uniforms.dusk = detail.night
+    shader.fragmentShader = 'uniform float dusk;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance += dusk * vec3(.22,.115,.054);`)
+  }
   const white = 0xe9e5dc,
     ink = 0x282d34,
     wood = 0x78503a,
@@ -179,6 +223,7 @@ export async function buildExterior(scene, detail) {
     put(geometry, 0, baseY, 0, 1, 1, 1, color, 0, material)
   }
   const surface = new T.MeshStandardMaterial({ map: paving, roughness: 0.84 })
+  const court = detail ? courtMaterial(detail.night) : surface
   function street() {
     for (const [edge, ...holes] of road) slab(edge, -0.04, 0.046, 0x737e89, holes, surface)
     for (const [edge, ...holes] of walk) slab(edge, -0.03, 0.16, 0xd79b7d, holes, surface)
@@ -825,7 +870,7 @@ export async function buildExterior(scene, detail) {
       0.008,
       0xc9b1a7,
       [],
-      surface,
+      court,
     )
     // Shallow cross-drain in front of the directory.
     beam(-17.36, 6.87, -33.68, -3.02, 0.022, 0.009, 0.49, 0x373836)
@@ -900,15 +945,20 @@ export async function buildExterior(scene, detail) {
       sign(x, y, z, w, h, angle + PI, text, fg, bg)
     }
     beam(...end, -36.02, 6.43, 2.4, 4.8, 0.25, stone)
-    beam(-36.02, 6.43, -48.9, 8.22, 2.38, 4.76, 0.25, stone)
+    beam(-36.02, 6.43, -48.9, 8.22, 2.38, 4.76, 0.25, 0xe2d6c5)
+    beam(-36.02, 6.43, -48.9, 8.22, .19, .38, .32, 0x877d71)
+    beam(-36.02, 6.43, -48.9, 8.22, 3.76, .052, .34, 0x59473c)
     beam(-48.9, 8.22, -48.9, 10.05, 2.38, 4.76, 0.25, stone)
     box(-48.9, 2.37, 8.19, 0.31, 4.74, 0.34, 0x4c4034)
     const yaw = Math.atan2(1.79, 12.88)
     for (const x of [-39.6, -44.7, -47.36]) {
       const z = 6.43 + (-36.02 - x) * Math.tan(yaw) - 0.18
       box(x, 1.32, z, 1.58, 2.53, 0.1, ink, yaw)
-      for (const k of [-1, 1])
-        box(x + k * 0.37, 1.32, z - 0.07 - k * 0.37 * Math.tan(yaw), 0.72, 2.43, 0.05, 0x514e48, yaw)
+      for (const k of [-1, 1]) {
+        box(x + k * .37, 1.32, z - .07 - k * .37 * Math.tan(yaw), .72, 2.43, .05, 0x786e62, yaw)
+        box(x + k * .12, 1.18, z - .12 - k * .12 * Math.tan(yaw), .145, .03, .063, 0xd6cabb, yaw, metal)
+      }
+      box(x, 2.64, z - .04, 1.76, .08, .2, 0x514943, yaw)
     }
     for (const x of [-40.2, -43.6, -45.87]) {
       for (const k of [-1, 1]) put(tube, x + k * 0.83, 0.6, 5.42, 0.038, 0.93, 0.038, 0xca602b)
@@ -922,14 +972,25 @@ export async function buildExterior(scene, detail) {
     // Hide overhead panels, beams and lights in the ground-only view.
     layer = 1
     slab([start, end, entry.fold, entry.rear, [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
-    for (let j = 0; j < 10; j++) {
-      const x = -35.4 - j * 0.61
-      box(x, 4.32, 2.47, 0.21, 0.32, 9.44, 0xb49979)
-      if (j % 2 === 0)
-        for (const z of [0.63, 4.03]) {
-          box(x, 4.13, z, 0.53, 0.09, 0.5, stone)
-          put(tube, x, 4.06, z, 0.095, 0.05, 0.095, white)
-        }
+    // Recessed lamps with a bronze reveal and a smaller luminous lens.
+    // Keep the two rows aligned with the pools on the concrete below.
+    for (let j = 0; j <= 16; j++) {
+      const x = -35.4 - j * 1.22
+      const high = j > 4
+      const y = high ? 4.55 : 4.48
+      const width = high ? 7.76 : 9.44
+      const z0 = high ? 2.16 : 2.47
+      box(x, y-.14, z0, .26, .34, width, 0xd0b28c, 0, soffit)
+      box(x, y-.302, z0, .125, .038, width, wood)
+      for (const z of [.12,4.2]) {
+        box(x, y-.34, z, .55, .105, .53, 0xefe0c7, 0, soffit)
+        put(tube, x, y-.403, z, .113, .03, .113, 0x49382c, 0, metal)
+        put(tube, x, y-.422, z, .078, .014, .078, 0xffffff, 0, lamp)
+      }
+    }
+    for (const [z,end] of [[-1.23,-57.98],[5.68,-54.26]]) {
+      beam(-34.9, z, end, z, 4.36, .42, .29, 0xcbb192, soffit)
+      beam(-34.9, z, end, z, 4.15, .044, .12, wood)
     }
     layer = 0
   }
@@ -969,7 +1030,9 @@ export async function buildExterior(scene, detail) {
       ],
       0,
       0.14,
-      0x987d6a,
+      0xc7b39d,
+      [],
+      new T.MeshStandardMaterial({ map: paving, roughness: .87, emissive: 0x49382e }),
     )
     // Estimated only from the dashcam. Keep each island's edging,
     // pavers and column footprint in a single local outline.
@@ -1002,7 +1065,12 @@ export async function buildExterior(scene, detail) {
       box(x, 2.4, z, 0.98, 4.8, 0.95, 0x343941)
       box(x, 0.27, z, 1.25, 0.32, 1.35, 0x383737)
     }
-    beam(-41, -1.61, -55, -2.84, 2.37, 4.74, 0.58, 0x444345)
+    beam(-41, -1.61, -55, -2.84, 2.37, 4.74, .58, 0x585653)
+    beam(-41, -1.61, -55, -2.84, .265, .52, .64, 0x373836)
+    for (let i=1; i<14; i++) {
+      const z = -1.61 - i*1.23/14 + .297
+      box(-41-i, 2.43, z, .017, 3.82, .018, 0x353434)
+    }
     for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
     // A second, much shorter island begins at the directory. Its far
     // edge and the pale supports outline the lane behind the cones.
@@ -1126,9 +1194,22 @@ export async function buildExterior(scene, detail) {
     const pier = [-53.14, 6.52]
     const eave = [-58.22, -1.92]
     const corner = [-56.64, 4.15]
-    // The driveway is visible below the open grille by the stairs.
-    // Keep the narrow soffit above the piers, clear of the light well.
-    slab([corner, pier, walkEdge[0]], 4.49, 0.15, 0x947d65)
+    // The last crossbeam is the outer edge of a filled canopy. Tie the
+    // underside to both wings and stay on the road side of the stair slot.
+    slab([entry.rear, [-40.6, 6.36], walkEdge[0], pier, corner, eave, [-55.13, -2.14]],
+      4.54, .26, 0xe1cab0, [], soffit)
+    for (const x of [-56.1,-54.2,-52.3]) {
+      const end = x < -55 ? 4.42 : 5.65
+      beam(x, -1.9, x, end, 4.515, .066, .046, 0x7c6552)
+    }
+    // Turn the trim down the angled edge to meet the last stair pier.
+    beam(-54.23, 5.68, ...corner, 4.36, .42, .29, 0xcbb192, soffit)
+    beam(-54.23, 5.68, ...corner, 4.15, .044, .12, wood)
+    beam(...eave, ...corner, 4.793, .073, .42, 0x665443)
+    for (let i = 0; i < 9; i++) {
+      const t = (i+.5)/9
+      box(eave[0]+t*(corner[0]-eave[0]), 4.26, eave[1]+t*(corner[1]-eave[1]), .36, .075, .069, 0x574339)
+    }
     beam(...eave, ...corner, 4.43, 0.28, 0.36, wood)
     beam(...corner, ...pier, 4.43, 0.28, 0.36, wood)
     beam(...pier, ...walkEdge[1], 4.5, 0.28, 0.36, wood)
@@ -1142,6 +1223,9 @@ export async function buildExterior(scene, detail) {
     beam(-50.2, 5.07, -54.64, 5.88, 0.11, 0.22, 0.16, 0xa54538)
     const columns = [pier, [-56.73, 7.8], [-59.76, 8.63], [-60.42, 17.25], [-64.9, 20.54], [-69, 23.7]]
     for (const [x, z] of columns) {
+      box(x, .24, z, .346, .23, .346, 0x393331, 0, metal)
+      box(x, .38, z, .327, .052, .327, 0xaa8f70, 0, metal)
+      box(x, 4.29, z, .38, .1, .38, 0x715542)
       box(x, 2.39, z, 0.29, 4.78, 0.29, 0x53443a)
       box(x, 4.55, z, 0.64, 0.28, 0.68, wood)
     }
@@ -1255,14 +1339,6 @@ export async function buildExterior(scene, detail) {
     for (let j = 0; j <= 4; j++) box(-36.47 - j * 0.19, 10.29, 6.31 - j * 1.91, 0.09, 1.76, 0.1, ink)
     beam(...left, ...jamb, 9.27, 1.03, 0.35, 0xbbaa93)
     beam(...jamb, -30.6, 19.85, 7.26, 4.94, 0.27, stone)
-    for (let j = 0; j < 10; j++) {
-      const x = -41.7 - j * 1.05
-      box(x, 4.64, 2.16, 0.24, 0.42, 7.88, 0x957352)
-      for (const z of [0.4, 4.8]) {
-        box(x, 4.37, z, 0.4, 0.15, 0.46, stone)
-        put(tube, x, 4.27, z, 0.11, 0.08, 0.11, white)
-      }
-    }
     // North frontage steps down towards the rotunda.
     const fascia = [[-65.02, -2.31], [-55.13, -1.92], entry.rear]
     // The stair looks through the open upper arcade at the room
@@ -1336,6 +1412,11 @@ export async function buildExterior(scene, detail) {
   }
   link()
   function garden() {
+    // Keep the same pour across the exit and through the turn to G.
+    // The concrete ends under the raised tiles of the pickup lane.
+    slab([[-51, -1.9], [-59, -4], [-68, -7], [-78, 2], [-88, 14], [-97, 29],
+      [-102, 43], [-103, 49], bay(-20, 6), bay(3.5, 6), bay(3.5, -5.3),
+      [-78, 45], [-67, 25], [-52, 9]], .001, .005, 0xc9b1a7, [], court)
     // Long open forecourt. Kerb turns southwest outside the shop wing.
     const edge = [
       [-32, -24],
@@ -1361,6 +1442,14 @@ export async function buildExterior(scene, detail) {
           v = z + ((Z - z) * k) / l
         if (j > 1) box(u + 6 * n, -0.036, v + 6 * m, 12, 0.15, 1.5, 0x627b3e, Math.atan2(-m, n))
         bush(u + n * 4, v + m * 4, 1.38 + rand())
+        if (detail && j > 2) {
+          // Low leaves shade the exposed soil without hiding the cone line.
+          const a = 2.4*k + j
+          const h = .76 + .23*sin(a)
+          put(detail.crown, u+n*1.52, .39, v+m*1.52, 1.35, h, 1.18, 0x87a74b, a, detail.foliage)
+          for (let r = 0; r < 3; r++)
+            put(detail.blades[2], u+n*1.63, .4, v+m*1.63, .62, h, h, 0xb0c661, a+r*2.1, detail.leaf)
+        }
         if (k % 5 < 1.35) palm(u + n * 7, v + m * 7, 6 + rand() * 4)
       }
     }
@@ -1560,7 +1649,27 @@ export async function buildExterior(scene, detail) {
       bush(x, z, 2.47 + 0.33 * sin(i))
     }
     b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
-    b(1.92, 2.17, 4.98, 1.97, 4.34, 0.27, ink)
+    // The side entrance is seen across the lane before the main doors.
+    // Give the tall transom and each leaf their own glass and metal frame.
+    const bronze = 0x433b35
+    const doorGlass = new T.MeshPhongMaterial({
+      envMap: sky, reflectivity: .075, combine: T.MixOperation, emissive: 0x24322c,
+    })
+    b(1.92, 2.17, 4.99, 2.04, 4.34, .19, bronze)
+    for (const s of [.81,3.04]) b(s, 2.21, 4.92, .17, 4.42, .29, 0xbeb29f, detail?.masonry)
+    for (const offset of [-.48,.48]) {
+      const s = 1.92 + offset
+      b(s, 1.38, 4.89, .885, 2.39, .059, 0x476262, doorGlass)
+      b(s, 3.47, 4.89, .885, 1.55, .059, 0x42595a, doorGlass)
+      b(s, .21, 4.84, .88, .12, .046, 0x938067, metal)
+      const handle = 1.92 + offset*.29
+      b(handle, 1.36, 4.756, .037, .96, .039, 0xe6cf9f, metal)
+      for (const y of [.91,1.8]) b(handle, y, 4.81, .035, .036, .12, 0xae9365, metal)
+    }
+    for (const x of [.945,1.92,2.895]) b(x, 2.19, 4.848, .082, 4.36, .087, bronze)
+    b(1.92, 2.634, 4.84, 2.02, .12, .144, bronze)
+    b(1.92, 4.36, 4.8, 2.27, .113, .34, 0xb8a381)
+    b(1.92, 4.285, 4.69, 1.86, .031, .045, white, lamp)
     b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
     b(-0.69, 4.27, 5.31, 0.61, 8.54, 0.78, stone)
     for (let j = 0; j < 6; j++) b(19.4 + j * 2, 3.03, 5, 0.06, 6, 0.06, 0x857966)
@@ -1632,7 +1741,14 @@ export async function buildExterior(scene, detail) {
     for (let i = 1; i < nose.length; i++) {
       beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
     }
-    for (let j = 0; j < 9; j++) b(-8.52 + j * 1.4, 8.37, 0, 0.12, 0.14, 10, wood)
+    for (let j = 0; j < 9; j++) {
+      const s = -8.52 + j * 1.4
+      b(s, 8.37, 0, .12, .14, 10, wood, detail?.timber)
+      for (const q of [-2.75,2.75]) {
+        b(s + .56, 8.397, q, .245, .068, .245, ink, metal)
+        b(s + .56, 8.353, q, .156, .025, .156, white, lamp)
+      }
+    }
     layer = 0
     b(rightJamb, 4.2, -4.7, 0.67, 8.4, 0.67, stone)
     const park = (i, s, q, color) => car(i, bay(s, q)[0], 0.016, bay(s, q)[1], PI / 2 - bayAngle, color)

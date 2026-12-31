@@ -1,7 +1,7 @@
 // Check the live WebGL tour, including the jump from a paused reference frame.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { arrivalSample } from '../public/drive-arrival.js'
+import { arrivalSample, driveRoot } from '../public/drive-arrival.js'
 import { survey } from '../public/site-grid.js'
 import { bay, bayAngle, pose } from '../public/drive-path.js'
 import { sharedView, fromDropoff } from '../public/approach-plan.js'
@@ -51,6 +51,19 @@ try {
         if(!planes)return true
         const clips=p=>p.distanceToPoint(hit.point)<0
         return !(mat.clipIntersection ? planes.every(clips) : planes.some(clips))
+      }
+      // Between the last bridge rib and the exit beam the driver used to
+      // see sky through the roof at 17 s. Probe between beams, not on them.
+      const roofGrid = new T.Matrix4().fromArray(${JSON.stringify(driveRoot.elements)})
+      const floor = grounds.height(71.5,109,0)
+      const up = new T.Vector3(0,1,0)
+      ray.far = 3.4
+      for (const x of [-52.8,-53.6,-54.8,-55.7,-56.5]) {
+        for (const z of [-.5,1,2.5,3.75]) {
+          ray.set(new T.Vector3(x, floor+1.46, z).applyMatrix4(roofGrid), up)
+          const roof = ray.intersectObjects(solid,false).find(visible)
+          if (!roof || roof.distance < 2.5) throw Error('Missing or low canopy at '+[x,z])
+        }
       }
       const A=new T.Vector3(), B=new T.Vector3()
       for(let i=0;i<=80;i++){
