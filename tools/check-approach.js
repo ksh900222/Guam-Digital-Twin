@@ -141,9 +141,10 @@ try {
   })
   await p.goto(base + '/')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
-  await p.click('#aerial')
+  const toggleAerial = () => wk ? p.tap('#aerial') : p.click('#aerial')
+  await toggleAerial()
   assert(await p.evaluate(() => window.read().overhead))
-  await p.click('#aerial')
+  await toggleAerial()
   assert.deepEqual(
     await p.evaluate(() => [
       pass(87.41, 105, false),
