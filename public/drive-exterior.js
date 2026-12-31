@@ -1,3 +1,4 @@
+import { drivewayCanopy, pickupSideDoor } from './drive-fixtures.js'
 import { stairPlan, furnishBridge, galleryPost } from './skywalk.js'
 import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
@@ -972,26 +973,6 @@ export async function buildExterior(scene, detail) {
     // Hide overhead panels, beams and lights in the ground-only view.
     layer = 1
     slab([start, end, entry.fold, entry.rear, [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
-    // Recessed lamps with a bronze reveal and a smaller luminous lens.
-    // Keep the two rows aligned with the pools on the concrete below.
-    for (let j = 0; j <= 16; j++) {
-      const x = -35.4 - j * 1.22
-      const high = j > 4
-      const y = high ? 4.55 : 4.48
-      const width = high ? 7.76 : 9.44
-      const z0 = high ? 2.16 : 2.47
-      box(x, y-.14, z0, .26, .34, width, 0xd0b28c, 0, soffit)
-      box(x, y-.302, z0, .125, .038, width, wood)
-      for (const z of [.12,4.2]) {
-        box(x, y-.34, z, .55, .105, .53, 0xefe0c7, 0, soffit)
-        put(tube, x, y-.403, z, .113, .03, .113, 0x49382c, 0, metal)
-        put(tube, x, y-.422, z, .078, .014, .078, 0xffffff, 0, lamp)
-      }
-    }
-    for (const [z,end] of [[-1.23,-57.98],[5.68,-54.26]]) {
-      beam(-34.9, z, end, z, 4.36, .42, .29, 0xcbb192, soffit)
-      beam(-34.9, z, end, z, 4.15, .044, .12, wood)
-    }
     layer = 0
   }
 
@@ -1191,28 +1172,8 @@ export async function buildExterior(scene, detail) {
     }
     for (const d of [-1.13,1.13]) guardRun((length-.12)/2,d,length+.12,8)
     guardRun(-.12,0,2.26,2,true)
-    const pier = [-53.14, 6.52]
-    const eave = [-58.22, -1.92]
-    const corner = [-56.64, 4.15]
-    // The last crossbeam is the outer edge of a filled canopy. Tie the
-    // underside to both wings and stay on the road side of the stair slot.
-    slab([entry.rear, [-40.6, 6.36], walkEdge[0], pier, corner, eave, [-55.13, -2.14]],
-      4.54, .26, 0xe1cab0, [], soffit)
-    for (const x of [-56.1,-54.2,-52.3]) {
-      const end = x < -55 ? 4.42 : 5.65
-      beam(x, -1.9, x, end, 4.515, .066, .046, 0x7c6552)
-    }
-    // Turn the trim down the angled edge to meet the last stair pier.
-    beam(-54.23, 5.68, ...corner, 4.36, .42, .29, 0xcbb192, soffit)
-    beam(-54.23, 5.68, ...corner, 4.15, .044, .12, wood)
-    beam(...eave, ...corner, 4.793, .073, .42, 0x665443)
-    for (let i = 0; i < 9; i++) {
-      const t = (i+.5)/9
-      box(eave[0]+t*(corner[0]-eave[0]), 4.26, eave[1]+t*(corner[1]-eave[1]), .36, .075, .069, 0x574339)
-    }
-    beam(...eave, ...corner, 4.43, 0.28, 0.36, wood)
-    beam(...corner, ...pier, 4.43, 0.28, 0.36, wood)
-    beam(...pier, ...walkEdge[1], 4.5, 0.28, 0.36, wood)
+    const pier = drivewayCanopy({ box, beam, put, tube, slab, soffit, metal, lamp, wood },
+      entry.rear, walkEdge[0], walkEdge[1])
     // A recessed ground floor leaves the stairs open between the piers.
     layer = 0
     beam(-48.9, 10.05, -58.84, 12.13, 2.38, 4.76, 0.24, 0x9b8c7e)
@@ -1649,28 +1610,12 @@ export async function buildExterior(scene, detail) {
       bush(x, z, 2.47 + 0.33 * sin(i))
     }
     b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
-    // The side entrance is seen across the lane before the main doors.
-    // Give the tall transom and each leaf their own glass and metal frame.
-    const bronze = 0x433b35
-    const doorGlass = new T.MeshPhongMaterial({
-      envMap: sky, reflectivity: .075, combine: T.MixOperation, emissive: 0x24322c,
+    pickupSideDoor(b, {
+      glass: new T.MeshPhongMaterial({
+        envMap: sky, reflectivity: .075, combine: T.MixOperation, emissive: 0x24322c,
+      }),
+      masonry: detail?.masonry, metal, lamp, wood,
     })
-    b(1.92, 2.17, 4.99, 2.04, 4.34, .19, bronze)
-    for (const s of [.81,3.04]) b(s, 2.21, 4.92, .17, 4.42, .29, 0xbeb29f, detail?.masonry)
-    for (const offset of [-.48,.48]) {
-      const s = 1.92 + offset
-      b(s, 1.38, 4.89, .885, 2.39, .059, 0x476262, doorGlass)
-      b(s, 3.47, 4.89, .885, 1.55, .059, 0x42595a, doorGlass)
-      b(s, .21, 4.84, .88, .12, .046, 0x938067, metal)
-      const handle = 1.92 + offset*.29
-      b(handle, 1.36, 4.756, .037, .96, .039, 0xe6cf9f, metal)
-      for (const y of [.91,1.8]) b(handle, y, 4.81, .035, .036, .12, 0xae9365, metal)
-    }
-    for (const x of [.945,1.92,2.895]) b(x, 2.19, 4.848, .082, 4.36, .087, bronze)
-    b(1.92, 2.634, 4.84, 2.02, .12, .144, bronze)
-    b(1.92, 4.36, 4.8, 2.27, .113, .34, 0xb8a381)
-    b(1.92, 4.285, 4.69, 1.86, .031, .045, white, lamp)
-    b(2, 4.45, 4.92, 2.17, 0.11, 0.32, wood)
     b(-0.69, 4.27, 5.31, 0.61, 8.54, 0.78, stone)
     for (let j = 0; j < 6; j++) b(19.4 + j * 2, 3.03, 5, 0.06, 6, 0.06, 0x857966)
     b(32.1, 5.75, 0, 0.48, 3.5, 10.5, wood)

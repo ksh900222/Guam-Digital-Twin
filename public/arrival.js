@@ -1,3 +1,4 @@
+import { pickupSideDoor } from './drive-fixtures.js'
 import {ocean} from './ocean-plan.js'
 import {cafePost} from './rail-plan.js'
 import { lobbyEsc, gourmet, thaniDesk } from './hotel-route.js'
@@ -58,6 +59,11 @@ export function arrivalHall({
     }
   }
   wall(64.75,109,1.5,.34,0x807e74,3.85,.63,stone)
+  // Fit the transom beneath the existing lintel, between its stone jambs.
+  pickupSideDoor((s,y,q,w,h,d,c,m)=>
+    box(64.75+(s-1.92)*.63,y*.86,108.68+(q-4.99),w*.63,h*.86,d,c,m),
+    { glass:new T.MeshPhongMaterial({emissive:0x24322c,shininess:55}),
+      masonry:stone, metal, lamp:glow, wood:0x78503a })
   for(const x of [61.14,64,65.5])wall(x,109,.24,.35,cream,0,7.47)
   for (let i = 7; i <= 10; i++) {
     const x = 58 + 1.5 * i

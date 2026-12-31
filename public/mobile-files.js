@@ -117,6 +117,7 @@ export const modules = [
   'spa.js',
   'reading.js',
   'rotunda.js',
+  'drive-fixtures.js',
   'beach-arrival.js',
   'south-walk.js',
   'boulevard.js',

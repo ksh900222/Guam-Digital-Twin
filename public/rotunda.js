@@ -1,3 +1,4 @@
+import { drivewayCanopy } from './drive-fixtures.js'
 import {arrivalDoors,streetHall,pickup,gallery} from './beach-arrival.js'
 import { survey } from './site-grid.js'
 import { courtCars } from './approach-plan.js'
@@ -260,7 +261,7 @@ export function beachCourt(scene, kit, panel, u) {
   return moveDoors
 }
 
-function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel },car,night) {
+function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel, light },car,night) {
   // Pink concrete court with the dark curved gutter returning past the
   // projecting island. Both lanes pass under the two dogleg spans.
   const concrete = new T.MeshLambertMaterial({ emissive: 0x281811 })
@@ -340,8 +341,8 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
       const y = i < 7 ? 3.67 + i * 0.108 : i < 21 ? 4.46 + (i - 7) * 0.228 : 7.79 + (i - 21) * 0.162
       box(x + 0.061, y, z, 0.116, i < 7 ? 0.05 : 0.068, d + 0.076, i % 3 ? 0x79604e : 0xa08a74)
     }
-    // Twin downlight rows continue across both bays (16:49).
-    for (const side of [-1,1]) for (let i=0;i<6;i++) {
+    // The other row is part of the shared stair canopy.
+    if (a === -24) for (const side of [-1,1]) for (let i=0;i<6;i++) {
       const u=x-1.33-i*2.14, v=z+side*1.49
       const bottom=u<x-8.9?4.014:h-.23
       cyl(u,bottom-.015,v,.139,.035,bronze)
@@ -386,7 +387,7 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
     box(x, 6.41, -17.34, 4.04, 4.24, 13.22, pearl)
     box(x, 1.93, -19.3, 0.71, 4.17, 0.81, 0x303237)
   }
-  bridgeDetails({box,cyl,metal,soffit,lamp,soft})
+  bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft})
   // Daylight and planting beyond the short double portal. Keep the
   // pedestrian strip continuous through the opening to the lobby.
   box(109.2,-.05,-19.54,12.86,.25,1.44,pearl)
@@ -398,21 +399,44 @@ function driveway({ box, cyl, lamp, metal, soft, put, pole, matte, ball, panel }
 }
 // 09:46–09:52. The ribbed soffit stops at the garden. The adjacent
 // taxi bay has a continuous ceiling and a separate line of dark piers.
-function bridgeDetails({box,cyl,metal,soffit,lamp,soft}) {
-  // Continue the ribbed roof to the last stair post. The garden
-  // side of the drive is open after the last dark pier.
-  box(113.69,4.04,-15.22,6.66,.24,7.58,0xb49976,soffit)
-  box(111.2,1.94,-19.3,.71,4.07,.81,0x303237)
-  for(let j=0;j<14;j++) {
-    const x=129.07-j*1.39
-    box(x,3.765,-15.2,.31,.36,7.58,0xb99e7a,soffit)
-    for(const z of [-12.95,-17.4]) {
-      box(x,3.64,z,.57,.13,.58,0xf3ebd9,soffit)
-      cyl(x,3.566,z,.105,.023,ink,metal)
-      lamp(x,3.55,z,.061)
-    }
+function bridgeDetails({box,cyl,metal,soffit,light,put,pole,matte,soft}) {
+  // The hotel survey uses the centre of the taxi lane and the underside
+  // of the upper deck as datums. Place the parts before spatial batching,
+  // so normal walking, shadows and the aerial lens see the same mesh.
+  // The stair pier straddles a survey seam. Keep its beams, slab and
+  // light fittings on the same rigid plate as the through lane.
+  const anchor=[120,-16]
+  const fixed=m=>{
+    const copy=m.clone()
+    copy.userData.surveyAnchor=anchor
+    copy.onBeforeCompile=m.onBeforeCompile
+    copy.customProgramCacheKey=()=>m.customProgramCacheKey()
+    return copy
   }
-  for(const z of [-11.6,-18.73])box(120.01,3.68,z,19.16,.48,.34,0xb5a58f,soft)
+  matte=fixed(matte)
+  soffit=fixed(soffit)
+  metal=fixed(metal)
+  light=fixed(light)
+  const X=164.6, Z=-17.36, Y=-.61
+  const part=(x,y,z,w,h,d,c,a=0,m=matte)=>box(X+x,Y+y,Z+z,w,h,d,c,m,a)
+  const beam=(x,z,u,v,y,h,d,c,m)=>
+    part((x+u)/2,y,(z+v)/2,Math.hypot(u-x,v-z),h,d,c,Math.atan2(z-v,u-x),m)
+  const slab=(points,y,height,c,holes,m)=>{
+    const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))
+    const g=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false})
+    g.rotateX(-PI/2)
+    put(g,X,Y+y,Z,1,1,1,c,0,m)
+  }
+  const pier=drivewayCanopy({
+    box:part,beam,slab,metal,soffit,wood:0x78503a,lamp:light,tube:pole,
+    put:(g,x,y,z,w,h,d,c,a,m)=>put(g,X+x,Y+y,Z+z,w,h,d,c,a,m),
+  },[-40.6,-1.04],[-51.25,6.34],[-56.64,8.22])
+  // Close the return against the service wall and tie the outer edge to
+  // the existing stair gallery. The lower landing stays open to daylight.
+  box(115.8,4.065,-10.57,16.6,.235,5.36,0xe1cab0,soffit)
+  box(X+pier[0],1.91,Z+pier[1],.29,3.97,.29,0x53443a,matte)
+  box(X+pier[0],3.74,Z+pier[1],.58,.24,.59,wood,matte)
+  box(111.2,1.94,-19.3,.71,4.07,.81,0x303237)
   box(123.32,3.71,-19.31,13.51,.62,.83,0x494440,soft)
   box(123.53,-.06,-19.31,13.69,.29,1.25,0x867969)
   box(123.53,.013,-18.68,13.69,.145,.09,0xeab438)
@@ -435,7 +459,7 @@ function exitGallery({box,metal,trees}) {
   box(114.15,.87,-10.94,4.76,.057,.057,0x9d4332,metal)
   box(114.22,5.64,-9.84,7.87,.24,3.29,pearl)
   for(let i=0;i<7;i++)box(114.24,4.95+i*.17,-11.45,7.84,.085,.154,wood)
-  for(const x of [111.2,117.64])box(x,2.74,-10.99,.31,5.57,.27,0x534d44)
+  box(117.64,2.74,-10.99,.31,5.57,.27,0x534d44)
   box(114.39,.041,-11.24,7.24,.19,.16,0xac4933)
   for (let j=0;j<16;j++) {
     trees.clump(102.15+.42*cos(j),.03,-19.1+.13*j,.7,.44+.21*sin(j*2),j+102)

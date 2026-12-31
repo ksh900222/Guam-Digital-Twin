@@ -543,7 +543,23 @@ function aerial(enable) {
       yaw=Math.PI/2
       pitch=-1.46
     }
-    if (x>132 && x<187 && z>=-39 && z<=-6) {
+    // Keep the dogleg and its stair in frame when switching from foot
+    // level. The general shared-court overview centres much farther south.
+    const underBridge = !joined && (level===0 || level===1) && (
+      (x>=96 && x<=132 && z>=-24 && z<-5.6) ||
+      (x>=94 && x<=109 && z>=-5.6 && z<=12))
+    if (joined && z<endZ) {
+      // The gallery bends away from the resort survey. Use the same
+      // registered position that the walking camera sees below.
+      const [gx,gz]=walkPlacement(x,z,level).site
+      overhead.position.set(gx,Math.max(57,14+36/camera.aspect),gz)
+      yaw=.39
+      pitch=-Math.PI/2
+    } else if (underBridge) {
+      toWorld(overhead.position.set(116,Math.max(54,14+34/camera.aspect),-9))
+      yaw=.39
+      pitch=-Math.PI/2
+    } else if (x>132 && x<187 && z>=-39 && z<=-6) {
       // North up, matching the map. Include both ends of the driveway
       // crossing and both carriageways even when held in portrait.
       toWorld(overhead.position.set(155,Math.max(66,14+53/camera.aspect),-19))

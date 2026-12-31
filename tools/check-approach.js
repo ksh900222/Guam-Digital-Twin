@@ -107,6 +107,7 @@ try {
       teleport(sharedStart)
       window.fastWalk=true
       const points=sharedView[7]
+      let checkedRoof=false
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
       for(const [a,b] of points.slice(1).concat(points.slice(0,-1).reverse())){
         let tries=0
@@ -115,7 +116,19 @@ try {
           render(then+34)
           if(level || ++tries>700)throw Error('Ground crossing blocked '+[x,z,level,a,b])
         }
+        if(!checkedRoof && x>112 && x<119 && z<0){
+          const heading=yaw
+          aerial(true)
+          const [X,Z]=survey(x,z)
+          if(joined || Math.hypot(overhead.position.x-X,overhead.position.z-Z)>12 ||
+             pitch!==-Math.PI/2) throw Error('Lost the bridge on switching to aerial view')
+          aerial(false)
+          if(yaw!==heading)throw Error('Lost the walking heading')
+          checkedRoof=true
+          window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))
+        }
       }
+      if(!checkedRoof)throw Error('Shared walk missed the bridge')
       window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
       window.fastWalk=false
       then=performance.now()
@@ -126,7 +139,7 @@ try {
     `
     await r.fulfill({ response, body })
   })
-  await p.goto(base + '/?place=thani-gate&time=13:00&speed=0')
+  await p.goto(base + '/')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 55000 })
   await p.click('#aerial')
   assert(await p.evaluate(() => window.read().overhead))
