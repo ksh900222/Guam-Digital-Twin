@@ -17,13 +17,13 @@ import {
   shopAwnings,
 } from './south-walk-plan.js'
 
-const white = 0xf9f7ef,
+const white = 0xf7f8fe,
   dark = 0x252a2e,
   navy = 0x083376,
   steel = 0x878b89,
   walnut = 0x4c3022,
   honey = 0xb37b45,
-  yellow = 0xf8bc16,
+  yellow = 0xffcf38,
   asphalt = 0x535354
 const { sin, cos, PI } = Math
 
@@ -270,9 +270,9 @@ export function southWalk(scene, kit, ctx, base) {
   const east = PI / 2
   for (const s of [0.14, 6.2]) {
     const edge = s > 1 ? -10.165 : -10.21
-    put(pier, edge, 4.86, s, 1.03, 9.72, 1.14, 0xe4dfd1, east, plaster)
+    put(pier, edge, 4.86, s, 1.03, 9.72, 1.14, 0xf3f5fb, east, plaster)
     B((edge - 10.45) * 0.5, 4.84, s, 10.45 + edge, 9.68, 0.88, white, plaster)
-    for (const y of [0.24, 3.95, 8.8, 9.66]) B(edge, y, s, 1.39, 0.11, 1.27, 0xe8e2d3, plaster)
+    for (const y of [0.24, 3.95, 8.8, 9.66]) B(edge, y, s, 1.39, 0.11, 1.27, 0xf0f3fb, plaster)
   }
   grid(-8.48, 7.33, 3.17, 5.62, 4.32, 5, white)
   B(-9.34, 4.41, 3.17, 3.44, 0.81, 6.53, white, plaster)
@@ -287,7 +287,7 @@ export function southWalk(scene, kit, ctx, base) {
   // five lights across, with a deep shadow at the edge of the bridge.
   B(-7.95, 7.13, 6.12, 5.74, 4.44, 0.245, 0x2c4255, ctx.road.upper)
   for (let i = 0; i < 5; i++) {
-    B(-10.17 + i * 1.11, 7.12, 6.249, 1.056, 4.31, 0.056, i % 2 ? 0x394f65 : 0x385064, ctx.road.upper)
+    B(-10.17 + i * 1.11, 7.12, 6.249, 1.056, 4.31, 0.056, i % 2 ? 0x2b4765 : 0x314963, ctx.road.upper)
   }
   B(-7.95, 9.27, 6.46, 5.87, 0.13, 0.81, 0x5c584f, metal)
   B(-7.95, 4.032, 6.77, 5.8, 0.061, 0.85, 0x342c2b, metal)
@@ -296,7 +296,7 @@ export function southWalk(scene, kit, ctx, base) {
   for (let i = 0; i <= 5; i++) B(-10.7 + 1.11 * i, 7.12, 6.32, 0.059, 4.53, 0.127, white, metal)
   for (const y of [5.03, 6.42, 7.78, 9.15]) B(-7.95, y, 6.34, 5.81, 0.061, 0.15, white, metal)
   B(-7.95, 9.94, 3.12, 6.02, 1.41, 7.05, white, plaster)
-  B(-7.95, 10.669, 6.47, 6.17, 0.131, 0.604, 0xcebfae, plaster)
+  B(-7.95, 10.669, 6.47, 6.17, 0.131, 0.604, 0xdfe2e9, plaster)
   for (const side of [-1, 1]) {
     B(-7.95 + side * 2.738, 7.19, 6.47, 0.263, 4.47, 0.55, white, plaster)
     B(-7.95 + side * 2.58, 7.19, 6.509, 0.047, 4.38, 0.318, 0x6c6f77, metal)
@@ -322,8 +322,8 @@ export function southWalk(scene, kit, ctx, base) {
   }
   // Sea Grill is at the hotel turn. Keep this second arcade open
   // under the UnderWater World sign without duplicating the entry.
-  B(-7.92, 4.47, 6.846, 5.01, 0.76, 0.184, 0x483126, metal)
-  for(let i=0;i<28;i++)B(-10.35+.18*i,4.47,6.97,.086,.73,.1,honey)
+  B(-7.92, 4.47, 6.846, 5.01, 0.76, 0.184, 0x667080, metal)
+  for(let i=0;i<28;i++)B(-10.35+.18*i,4.47,6.97,.086,.73,.1,0xa3a9ad)
   label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
   label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
   align(frontageShift)
@@ -479,7 +479,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
   for (const [a, b, col] of [
     [18.4, 31.8, white],
     [31.8, 36.5, yellow],
-    [36.5, 48, 0xb0aea4],
+    [36.5, 48, 0xf7f8fd],
     [48, 55, yellow],
     [55, 61, 0xcf502e],
     [61, 70.82, yellow],
@@ -489,7 +489,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
     const open = a === 18.4 || a === 36.5 || a >= 48 ? 3.65 : 0
     B(-10.79, 5.15 + open / 2, s, 0.345, 10.42 - open, len, col)
     put(ledge, -10.536, 10.186, s, len + 0.081, 0.277, 1.29, col, east, matte)
-    put(ledge, -10.532, 9.963, s, len + 0.047, 0.142, 1.254, 0x725643, east, matte)
+    put(ledge, -10.532, 9.963, s, len + 0.047, 0.142, 1.254, 0x807b73, east, matte)
     for (const lo of [a + 0.108, b - 0.139])
       put(pier, -10.52, 5.091, lo, 0.347, 10.17, 0.438, white, east, matte)
     if (open && a !== 55) {
@@ -561,7 +561,7 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       }
       if (a === 39) B(d + 0.083, 2.547, t, 0.015, 0.584, 1.721, 0x9bb2c2, glass)
     }
-    const blue = a === 55 ? 0x164693 : 0x175499
+    const blue = a === 55 ? 0x133989 : 0x113979
     B(d - depth * 0.5, 3.51, center, depth + 0.484, 0.15, span, blue, undefined, 0, 0, -0.112)
     for (let j = 0; j < span - 0.08; j += 1.14) {
       B(d - depth * 0.5, 3.596, roofStart + j, depth + 0.486, 0.021, 0.029, 0x3974ad, undefined, 0, 0, -0.112)
@@ -1115,7 +1115,7 @@ function southTip({ B, C, E, put, label, grid, metal, light, plaster, matte }) {
   // Tall ochre end panel visible up the street beyond the blue awnings.
   B(-10.34, 5.55, 81.02, 0.89, 9.81, 3.41, 0x624029)
   for (const s of [79.39, 82.65]) B(-9.85, 5.56, s, 0.17, 9.71, 0.13, 0x895328)
-  label(-9.876, 5.55, 81.02, 3.19, 9.54, east, 'the PLAZA', '#302924', '#e3a63d')
+  label(-9.876, 5.55, 81.02, 3.19, 9.54, east, 'the PLAZA', '#262637', '#f3b83d')
 }
 
 function grillTerrace(B, C, E, label, metal, light) {

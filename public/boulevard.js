@@ -163,8 +163,8 @@ export function boulevard(ctx) {
       B(x, h / 2 - 0.16, s, w, h + 0.32, tread + 0.004, gap ? 0xd9c8ad : 0xb26453)
       if (gap) {
         // Golden riser tiles, separated by a shadow below the pale tread.
-        B(x, h - step * 0.54, s - tread * 0.5, w, step * 0.77, 0.021, 0xa88148, ctx.road.tile)
-        B(x, h - 0.038, s - tread * 0.5, w, 0.014, 0.026, 0x80613a)
+        B(x, h - step * 0.54, s - tread * 0.5, w, step * 0.77, 0.021, 0xdbc589, ctx.road.tile)
+        B(x, h - 0.038, s - tread * 0.5, w, 0.014, 0.026, 0xa6976b)
         // The small ochre rosettes repeat across each riser, below the lip.
         for (let j = -10; j <= 10; j++)
           B(
@@ -174,7 +174,7 @@ export function boulevard(ctx) {
             0.069,
             0.069,
             0.008,
-            (i + j) % 3 ? 0xe8c886 : 0xccad71,
+            (i + j) % 3 ? 0xffefbd : 0xb89761,
             matte,
             0,
             Math.PI / 4,
@@ -478,10 +478,10 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     const a = (PI * (j + 0.5)) / 54
     const w = (PI * 5.34) / 54
     // Glazed screen at the back of the balcony. Recessed bronze reveals.
-    strip(a, -3.1, 7.14, w, 5.13, 0.15, 0x4a5357, road.upper)
+    strip(a, -3.1, 7.14, w, 5.13, 0.15, 0x293545, road.upper)
     strip(a, -3, 7.05, 0.039, 4.31, 0.056, black, metal)
     strip(a, -3.01, 7.88, w, 0.087, 0.092, black, metal)
-    strip(a, -2.04, 10.27, 0.387, 1.93, 2.73, 0xede3ce)
+    strip(a, -2.04, 10.27, 0.387, 1.93, 2.73, 0xf5f7fe)
     if (j % 3 === 1) strip(a, -1.67, 9.11, 0.156, 0.037, 0.16, 0xffdfae, road.lit)
   }
   for (let i = 0; i < 3; i++) {
@@ -512,9 +512,9 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
     strip(a, -1.006, 2.19, 0.061, 4.32, 0.082, 0xabb4b4, metal)
     for (const h of [0.123, 2.76, 3.26]) strip(a, -1.005, h, paneWidth, 0.086, 0.089, 0xbec8c7, metal)
     if (i < 15) {
-      strip(a, 0.22, 3.045, 0.665, 0.19, 2.39, 0x163e83)
-      strip(a, 1.39, 2.82, 0.733, 0.762, 0.127, 0x1549a3)
-      for (const h of [2.45, 3.19]) strip(a, 1.408, h, 0.739, 0.037, 0.151, 0x7192cb)
+      strip(a, 0.22, 3.045, 0.665, 0.19, 2.39, 0x152e62)
+      strip(a, 1.39, 2.82, 0.733, 0.762, 0.127, 0x153f91)
+      for (const h of [2.45, 3.19]) strip(a, 1.408, h, 0.739, 0.037, 0.151, 0x46659f)
     }
   }
   for (let i = 0; i < 3; i++) {
@@ -604,13 +604,13 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   put(lintel, 150.06, H + 7.51, -64.154, 1, 1, 1, white, east)
   for (const s of [62.3, 66.1]) B(149.819, H + 4.513, s, 0.642, 9.026, 0.281, white)
   for (const y of [H + 0.3, H + 3.11, H + 6.78]) B(150.092, y, 64.189, 0.097, 0.071, 3.717, black, metal)
-  B(149.346, H + 6.84, 70.28, 1.893, 6.27, 7.62, 0xcfb78f)
+  B(149.346, H + 6.84, 70.28, 1.893, 6.27, 7.62, 0xded4bc)
   for (let j = 0; j < 37; j++) {
     const s = 66.61 + j * 0.205
-    B(150.314, H + 6.782, s, 0.116, 6.13, 0.155, j % 2 ? 0xf5e0be : 0xe7d2aa, matte, 0.36)
+    B(150.314, H + 6.782, s, 0.116, 6.13, 0.155, j % 2 ? 0xfffaf0 : 0xf5f0de, matte, 0.36)
   }
-  for (let j = 0; j < 14; j++) B(150.351, H + 3.784 + j * 0.462, 70.265, 0.115, 0.03, 7.55, 0x93754b)
-  sign(150.483, H + 4.275, 68.583, 3.74, 0.405, 'BOTTEGA VENETA', '#2c231a')
+  for (let j = 0; j < 14; j++) B(150.351, H + 3.784 + j * 0.462, 70.265, 0.115, 0.03, 7.55, 0xb7b19d)
+  sign(150.483, H + 4.275, 68.583, 3.74, 0.405, 'BOTTEGA VENETA', '#252527')
   B(149.14, 10.28, 76.274, 1.688, 5.51, 4.58, white)
   for (const s of [66.49, 69.93, 74.16, 78.39]) B(149.49, H + 1.93, s, 1.675, 3.895, 0.476, white)
   B(148.665, H + 1.82, 70.295, 0.224, 3.65, 7.51, 0x795437, soft)
@@ -646,13 +646,13 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   for (const j of [-2, -1, 0, 1, 2])
     B(150.538, H + 4.704, 76.26 + j * 1.038, 2.248, 0.123, 0.121, brass, metal)
   B(145.89, H + 1.67, 83.846, 12.148, 3.34, 10.72, white)
-  B(145.89, H + 6.59, 83.846, 12.102, 6.52, 10.72, 0x242429)
+  B(145.89, H + 6.59, 83.846, 12.102, 6.52, 10.72, 0xe4e4e3)
   for (let i = 0; i < 4; i++) B(151.99, H + 4.5 + i * 1.56, 83.844, 0.099, 0.036, 10.704, black)
-  // Frame the dark upper face of the closed shop with the mall's timber grid.
-  for (let j = -3; j <= 3; j++) B(152.13, H + 6.65, 83.84 + j * 1.75, 0.29, 6.52, 0.13, 0x694437)
-  for (const h of [3.47, 4.24, 9.1, 9.79]) B(152.14, H + h, 83.84, 0.32, 0.16, 10.86, 0x80533f)
-  B(152.29, H + 6.69, 83.84, 0.22, 3.54, 8.63, 0xb69563, metal)
-  sign(152.42, H + 6.69, 83.84, 8.44, 3.37, 'the PLAZA', '#342f2b', '#eee7d9')
+  // The north end has a pale frame around the upper sign.
+  for (let j = -3; j <= 3; j++) B(152.13, H + 6.65, 83.84 + j * 1.75, 0.29, 6.52, 0.13, 0xe8e6e1)
+  for (const h of [3.47, 4.24, 9.1, 9.79]) B(152.14, H + h, 83.84, 0.32, 0.16, 10.86, 0xcccac6)
+  B(152.29, H + 6.69, 83.84, 0.22, 3.54, 8.63, 0xb5afa7, metal)
+  sign(152.42, H + 6.69, 83.84, 8.44, 3.37, 'the PLAZA', '#282932', '#fcfaf6')
   panel(152.02, H + 1.763, -81.643, 4.4, 1.397, east, (c) => {
     c.fillStyle = '#e3ded5'
     c.fillRect(0, 0, 768, 768)

@@ -104,7 +104,7 @@ function signs(scene, u) {
     g.textBaseline = 'middle'
     g.font =
       text === 'JP'
-        ? 'italic bold 62px Georgia'
+        ? 'italic bold 49px Georgia'
         : text.includes('GALLERIA') || text.includes('PARK')
           ? '48px Arial'
           : 'bold 55px Arial'
@@ -113,13 +113,22 @@ function signs(scene, u) {
     g.fillRect(a, b + 4, 512, 2)
     g.fillStyle = fg
     g.save()
-    g.translate(a + 256, b + 41)
+    g.translate(a + 256, b + (text === 'JP' ? 34 : 41))
     g.scale(Math.min(472 / g.measureText(text).width, (6.9 * h) / w), 1)
     g.shadowColor = '#130e0fc4'
     g.shadowBlur = 3 * density
     g.shadowOffsetY = 3 * density
     g.fillText(text, 0, 0)
     g.restore()
+    if (text === 'JP') {
+      // Fit the smaller wordmark in the same atlas cell as the initials.
+      g.save()
+      g.translate(a + 256, b + 66)
+      g.scale(4.8, 1)
+      g.font = 'bold 9px Arial'
+      g.fillText('SUPERSTORE', 0, 0)
+      g.restore()
+    }
     for (let i = 0; i < 4; i++) {
       const p = ((i % 2) - 0.5) * w
       const [X,Z] = survey(x + p * Math.cos(yaw), z - p * Math.sin(yaw))
@@ -534,13 +543,13 @@ function buildings(scene, k) {
   lot(north, ...jpFront)
   const JP = k.display ? 3.63 : 0
   const jpBase = section(north, jpFront[1])[1]
-  B(0, -0.55, 4.47, 16.83, 1.1, 1.08, 0xd7b193, 0, k.paving)
+  B(0, -0.55, 4.47, 16.83, 1.1, 1.08, 0xd2c4ae, 0, k.paving)
   for (let i = 0; i < 22; i++) {
     const x = (i - 10.5) * 0.765
     const rise = jpApron(x, 8.54) - jpBase
-    B(x, (rise - 1.54) / 2, 6.77, 0.766, 1.54, 3.55, 0xd7b193, 0, k.paving, 0, 0, [0, rise])
+    B(x, (rise - 1.54) / 2, 6.77, 0.766, 1.54, 3.55, 0xd2c4ae, 0, k.paving, 0, 0, [0, rise])
   }
-  facade(20.7, 10.9, 19, 0xe2c893, true, JP, 5.68)
+  facade(20.7, 10.9, 19, 0xe9d5ac, true, JP, 5.68)
   glass(0, 1.52, 0.11 - JP, 16, 4.09, 12)
   if (JP) {
     B(0, 1.425, -1.57, 20.7, 0.19, 4.12, stone, 0, k.tile)
@@ -555,30 +564,30 @@ function buildings(scene, k) {
   for (const side of [-1, 1]) {
     put(pier, side * 9.47, 5.426, 0.284, 1.98, 10.92, 1.76, cream, 0, k.tile)
     for (const h of [1.2, 5.8, 6.07, 10.7])
-      put(pier, side * 9.47, h, 0.3, 2.17, 0.154, 2, 0xbb8760, 0, k.plaster)
+      put(pier, side * 9.47, h, 0.3, 2.17, 0.154, 2, 0xb49e80, 0, k.plaster)
   }
   for (const [h, w, d, col] of [
-    [10.96, 22.1, 4.4, 0x54392c],
-    [11.18, 22.43, 4.58, 0xd79c6a],
+    [10.96, 22.1, 4.4, 0x45382b],
+    [11.18, 22.43, 4.58, 0xc6b49b],
     [11.37, 22.61, 4.7, cream],
   ])
     put(ledge, 0, h, 0.145, w, 0.192, d, col, 0, k.plaster)
   for (let j = -14; j <= 14; j++) B(j * 0.7, 10.785, 1.26, 0.129, 0.22, 1.73, dark)
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 9; i++) B(side * (i * 0.769 + 0.853), 5.821, 1.721, 0.457, 0.109, 0.593, 0x92633b)
+    for (let i = 0; i < 9; i++) B(side * (i * 0.769 + 0.853), 5.821, 1.721, 0.457, 0.109, 0.593, 0x725944)
     B(side * 4.014, 5.753, 1.981, 6.897, 0.054, 0.081, 0xf4d5a3, 0, lit)
   }
   B(0, 6, 0.76, 18.1, 0.59, 2.73, dark)
   B(0, 8.39, 0.52, 17.15, 4.13, 0.81, 0x232226)
   for (let j = -4; j <= 4; j++) {
-    B(j * 1.82, 8.38, 0.962, 1.77, 3.98, 0.064, 0x303838, 0, k.upper)
+    B(j * 1.82, 8.38, 0.962, 1.77, 3.98, 0.064, 0x192223, 0, k.upper)
     if (j % 2 === 0) B(j * 1.82, 10.4, 1.81, 0.32, 0.061, 0.16, 0xffdfab, 0, lit)
   }
   for (const x of [-7.2, -3.6, 0, 3.6, 7.2]) {
     B(x, 8.46, 0.966, 0.123, 4.25, 0.25, 0x493321)
     B(x, 6.14, 1.83, 0.218, 0.37, 1.52, 0x3e281d)
   }
-  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.079, 0.336, 0x56473b, 0, undefined, 0.085)
+  for (let j = 0; j < 11; j++) B(0, 6.44 + j * 0.363, 1.19, 17, 0.079, 0.336, 0x6f5b48, 0, undefined, 0.085)
   for (let j = -4; j <= 4; j++) {
     B(j * 2.07, 8.26, 1.54, 0.113, 4.11, 0.16, dark)
     B(j * 2.07, 8.26, 1.634, 0.056, 4.14, 0.045, 0xa69379)
@@ -594,7 +603,7 @@ function buildings(scene, k) {
         0.84,
         0.226,
         0.072,
-        [0xab927a, 0xcdbba4, 0xc4a48a][(i + j * 7 + 3) % 3],
+        [0xa69783, 0xd0c6b4, 0xbeb19e][(i + j * 7 + 3) % 3],
       )
     B(8 * i, 10.67, 1.24, 0.2, 0.49, 1.94, dark)
   }
@@ -654,7 +663,7 @@ function buildings(scene, k) {
     B(side * 1.33, 8.22, 1.78, 0.057, 3.31, 0.032, 0xc99b57)
   }
   B(0, 8.22, 1.74, 2.64, 3.28, 0.19, 0xb01f0f)
-  sign(0, 8.45, 1.853, 2.33, 2.12, 'JP', '#dc2410')
+  sign(0, 8.45, 1.853, 2.33, 2.12, 'JP', '#e52c17')
   sign(0, 6.98, 1.86, 2.36, 0.58, 'SUPERSTORE', '#c4200e')
   for (const side of [-1, 1]) {
     for (let j = 0; j < 9; j++)
@@ -695,17 +704,17 @@ function buildings(scene, k) {
   B(0, -1.12, 4, 8.5, 1.68, 11, stone, 0, k.tile)
   lot(north, ...jpCoffee)
   B(0, -0.829, 1.564, 21, 1.685, 3.308, 0x93623e, 0, k.tile)
-  arcade(21, 9.86, 4, 0xd9a272, dark, true, 'coffee')
-  put(pier, 2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xbe8553, 0, k.tile)
+  arcade(21, 9.86, 4, 0xe1c797, dark, true, 'coffee')
+  put(pier, 2, 5.15, 1.49, 4.79, 11.2, 3.07, 0xd6b989, 0, k.tile)
   for (const a of [-1, 1]) {
-    put(pier, 2 + a * 1.83, 5.21, 2.69, 0.49, 10.58, 0.85, 0xe4af74, 0, k.tile)
+    put(pier, 2 + a * 1.83, 5.21, 2.69, 0.49, 10.58, 0.85, 0xe5d1a9, 0, k.tile)
     for (let j = 0; j < 5; j++) B(2 + a * 1.825, 5.26 + j * 1.084, 3.11, 0.39, 0.124, 0.12, dark)
   }
-  for (let j = 0; j < 9; j++) B(2, 1.02 + 0.282 * j, 3.036, 2.96, 0.15, 0.083, 0x8e5234)
+  for (let j = 0; j < 9; j++) B(2, 1.02 + 0.282 * j, 3.036, 2.96, 0.15, 0.083, 0x865e3f)
   put(ledge, 2, 10.57, 1.72, 5.58, 0.16, 4.02, cream, 0, k.plaster)
-  B(2, -0.728, 1.49, 4.79, 1.78, 3.071, 0xb88252, 0, k.tile)
+  B(2, -0.728, 1.49, 4.79, 1.78, 3.071, 0xd8b890, 0, k.tile)
   B(2, 10.84, 1.58, 5.38, 0.42, 3.83, dark)
-  sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#d24519')
+  sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#df301b')
   B(-6.31, 3.04, 0.362, 2.45, 0.34, 0.43, iron)
   sign(-6.31, 3.041, 0.59, 2.06, 0.283, 'JP SUPERSTORE', '#32241d')
   sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')

@@ -410,9 +410,9 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
   // long wing each suite pairs an angled picture window with a recess.
   function beach() {
     const pose = face(76, -42, 0.192)
-    const sand = 0xdab582,
-      light = 0xf7e6c8,
-      edge = 0xf0cf9a
+    const sand = 0xe5ccaa,
+      light = 0xfff6e9,
+      edge = 0xf4e1c5
     const base = 12.2,
       h = 3.29,
       stories = 18,
@@ -580,7 +580,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     // belongs to this end face, not the adjoining balcony elevation.
     pose(width / 2, 0, PI / 2)
     for (const x of [-10.84, -7.84, 7.84, 10.84]) slab(x, (H + cap) / 2, 0.065, 0.18, H - cap, 0.18, edge)
-    for (let j = 2; j < stories; j++) block(0, base + j * h, 0.022, 21.88, 0.042, 0.05, 0xba9367)
+    for (let j = 2; j < stories; j++) block(0, base + j * h, 0.022, 21.88, 0.042, 0.05, 0xd0b595)
     const c = document.createElement('canvas')
     c.width = 768
     c.height = 320

@@ -62,6 +62,9 @@ export async function buildExterior(scene, detail) {
   scene.add(ground)
   const base = new T.MeshStandardMaterial({ roughness: 0.78 })
   const glass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.32, combine: T.MixOperation })
+  // The street panes reflect less sky than the glazed link behind them.
+  const streetGlass = glass.clone()
+  streetGlass.reflectivity = 0.19
   const lamp = new T.MeshBasicMaterial({ color: 0xffe3a2 })
   const metal = new T.MeshStandardMaterial({ metalness: .36, roughness: .32 })
   const soffit = new T.MeshStandardMaterial({ roughness: .82, emissive: 0x472f1d })
@@ -130,11 +133,21 @@ export async function buildExterior(scene, detail) {
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, 768, 192)
     ctx.fillStyle = fg
-    ctx.font = 'bold 127px Georgia'
+    const restaurant = text === 'SEA GRILL'
+    if (restaurant) {
+      ctx.fillStyle = '#c3cbd1'
+      ctx.fillRect(0, 184, 768, 8)
+      ctx.fillStyle = fg
+      ctx.shadowColor = '#16243350'
+      ctx.shadowOffsetY = 4
+      ctx.shadowBlur = 2
+    }
+    ctx.font = restaurant ? 'bold 156px Georgia' : 'bold 127px Georgia'
     ctx.textAlign = 'center'
-    ctx.fillText(text, 384, 137, 724)
+    ctx.fillText(text, 384, restaurant ? 149 : 137, 724)
     const t = new T.CanvasTexture(el)
     t.colorSpace = T.SRGBColorSpace
+    if (restaurant || w / h > 8) t.anisotropy = 4
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t }))
     mesh.position.set(x, y, z)
     mesh.rotation.y = a
@@ -339,8 +352,8 @@ export async function buildExterior(scene, detail) {
     for (let i = 0; i < 36; i++) {
       const a = (i * PI) / 18
       const r = innerRadius
-      box(cx + (r - 0.18) * cos(a), 4.68, cz + (r - 0.18) * sin(a), 0.16, 9.36, 0.55, blue, -a, glass)
-      box(cx + (r - 0.07) * cos(a), 4.68, cz + (r - 0.07) * sin(a), 0.18, 9.36, 0.09, ink, -a)
+      box(cx + (r - 0.18) * cos(a), 4.68, cz + (r - 0.18) * sin(a), 0.16, 9.36, 0.55, 0x334f77, -a, streetGlass)
+      box(cx + (r - 0.07) * cos(a), 4.68, cz + (r - 0.07) * sin(a), 0.18, 9.36, 0.09, 0xe3e6ed, -a)
       box(
         cx + (radius - 0.18) * cos(a),
         10.68,
@@ -348,15 +361,15 @@ export async function buildExterior(scene, detail) {
         0.16,
         2.64,
         1.02,
-        blue,
+        0x314f7a,
         -a,
-        glass,
+        streetGlass,
       )
-      box(cx + (radius - 0.07) * cos(a), 10.68, cz + (radius - 0.07) * sin(a), 0.18, 2.64, 0.09, ink, -a)
+      box(cx + (radius - 0.07) * cos(a), 10.68, cz + (radius - 0.07) * sin(a), 0.18, 2.64, 0.09, 0xe3e6ed, -a)
     }
-    put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, ink)
-    put(tube, cx, 4.5, cz, innerRadius, 0.25, innerRadius, ink)
-    for (const y of [9.36, 12]) put(tube, cx, y, cz, radius, 0.32, radius, ink)
+    put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, 0xd7dbe1)
+    put(tube, cx, 4.5, cz, innerRadius, 0.25, innerRadius, 0xd7dbe1)
+    for (const y of [9.36, 12]) put(tube, cx, y, cz, radius, 0.32, radius, 0xf9fafb)
     // Mall footprint above the shaded forecourt.
     const mall = [
       [-65.02, -15.48],
@@ -522,13 +535,34 @@ export async function buildExterior(scene, detail) {
     // Only the aquarium side has a full-height partition.
     panel(5.67, 3.48, 5.44, 0.22, 6.96, 8.66, 0x403e3a)
     for (let j = 0; j < 3; j++) panel(5.52, 3.75, 2.2 + 2.2 * j, 0.12, 3.52, 1.81, blue, glass)
+    // Painted joints in the entrance cladding, shared by the four faces.
+    const finish = document.createElement('canvas')
+    finish.width = 128
+    finish.height = 512
+    const paint = finish.getContext('2d')
+    const grey = paint.createLinearGradient(0, 0, 128, 0)
+    grey.addColorStop(0, '#e2e5e8')
+    grey.addColorStop(.04, '#fafafa')
+    grey.addColorStop(.96, '#ffffff')
+    grey.addColorStop(1, '#e2e5e8')
+    paint.fillStyle = grey
+    paint.fillRect(0, 0, 128, 512)
+    for (let y = 0; y < 512; y += 128) {
+      paint.fillStyle = '#acb5be'
+      paint.fillRect(0, y, 128, 1)
+      paint.fillStyle = '#e6e7e7'
+      paint.fillRect(0, y + 1, 128, 1)
+    }
+    const map = new T.CanvasTexture(finish)
+    map.colorSpace = T.SRGBColorSpace
+    const cladding = new T.MeshStandardMaterial({ map, roughness: .64 })
     const piers = [
       [-6.06, 3.21],
       [5, 1.68],
     ]
     for (const [pier, width] of piers) {
-      panel(pier, 3.58, 0.82, width, 7, 1.7, 0x8094a3)
-      panel(pier, 0.24, 0.82, width + 0.07, 0.32, 1.9, 0x465362)
+      panel(pier, 3.58, 0.82, width, 7, 1.7, 0xe9edf1, cladding)
+      panel(pier, 0.24, 0.82, width + 0.07, 0.32, 1.9, 0x828990)
       panel(pier, 1.55, -0.09, width * 0.83, 2.31, 0.1, 0x1f567f)
       // Underwater poster on the two street-facing columns.
       for (let i = 0; i < 7; i++) {
@@ -556,16 +590,16 @@ export async function buildExterior(scene, detail) {
     slab(apron, 6.99, 0.66, 0x2b3138)
     for (let i = 1; i <= 4; i++) panel(-0.91, 6.9, i * 2.1, 12.91, 0.18, 0.18, 0x343c46)
     for (const x of [-3.3, 3.3]) for (let j = 0; j < 3; j++) panel(x, 6.96, 1 + j * 2.1, 0.2, 0.06, 0.2, white)
-    for (const [pier, width] of piers) panel(pier, 11, 0.16, width + 0.08, 7.4, 0.7, 0xafb7bd)
+    for (const [pier, width] of piers) panel(pier, 11, 0.16, width + 0.08, 7.4, 0.7, 0xf7f8fb, cladding)
     panel(0, 11, 5.7, 11.9, 7.2, 10.7, white)
     beam(...point(edge + 0.06, 0.33), ...cheek, 8.1, 2.1, 0.62, 0x342f2d)
     beam(...entry.jamb, ...cheek, 8.33, 2.55, 0.28, 0x504844)
     for (let j = 0; j < 3; j++) beam(...entry.jamb, ...cheek, 7.68 + 0.62 * j, 0.13, 0.39, 0x725f4f)
-    panel(0, 11.12, 0.19, 8.86, 6.9, 0.23, blue, glass)
-    for (let k = -3; k <= 3; k++) panel(k * 1.34, 11.14, 0.03, 0.08, 6.9, 0.15, ink)
-    for (let k = 0; k < 5; k++) panel(0, 8 + k * 1.6, 0.03, 8.86, 0.09, 0.15, ink)
-    label(0, 7.7, -0.32, 8.88, 1.42, 'SEA GRILL', '#172532', '#ced0cd')
-    label(0, 6.99, -0.33, 5.9, 0.37, 'R E S T A U R A N T', '#ffffff', '#592925')
+    panel(0, 11.12, 0.19, 8.86, 6.9, 0.23, 0x36567c, streetGlass)
+    for (let k = -3; k <= 3; k++) panel(k * 1.34, 11.14, 0.03, 0.08, 6.9, 0.15, 0xd5dce4)
+    for (let k = 0; k < 5; k++) panel(0, 8 + k * 1.6, 0.03, 8.86, 0.09, 0.15, 0xd5dce4)
+    label(0, 7.7, -0.32, 8.88, 1.42, 'SEA GRILL', '#172532', '#f4f6f7')
+    label(0, 6.99, -0.33, 5.9, 0.37, 'R E S T A U R A N T', '#ffffff', '#823d36')
     layer = 0
     // The street-facing glazing and the doors beside SeaTrek share
     // the shaded entrance. The corner behind the pier is inferred.
@@ -1680,12 +1714,15 @@ export async function buildExterior(scene, detail) {
     ]) {
       const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.36)
       const at = (t) => [a[0] + (b[0] - a[0]) * t + 0.21, a[1] + (b[1] - a[1]) * t - 0.25]
-      beam(...at(0.12), ...at(0.88), 12.38, 5.35, 0.29, blue, glass)
+      const atRestaurant = a[0] === -20.62
+      const mullion = atRestaurant ? 0xd5dce4 : ink
+      beam(...at(0.12), ...at(0.88), 12.38, 5.35, 0.29,
+        atRestaurant ? 0x36567c : blue, atRestaurant ? streetGlass : glass)
       for (let j = 0; j <= n; j++) {
         const [x, z] = at(0.12 + (0.76 * j) / n)
-        box(x, 12.38, z, 0.36, 5.4, 0.36, ink)
+        box(x, 12.38, z, 0.36, 5.4, 0.36, mullion)
       }
-      for (const y of [9.76, 12.3, 14.99]) beam(...at(0.12), ...at(0.88), y, 0.13, 0.44, ink)
+      for (const y of [9.76, 12.3, 14.99]) beam(...at(0.12), ...at(0.88), y, 0.13, 0.44, mullion)
     }
     for (let i = 0; i < podium.length; i++) {
       const a = podium[i],
