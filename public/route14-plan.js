@@ -24,7 +24,7 @@ export const north = {
     [-12, 0, 10.16],
   ],
   crossings: [-146, -74, -17],
-  trees: [-160, -131, -115, -91, -64, -53, -27],
+  trees: [-160, -126, -115, -91, -64, -53, -27],
 }
 export const south = {
   start: southAt(9.55, 0),
@@ -393,6 +393,7 @@ export function roadPass(q) {
     t >= -141.45 &&
     t < -49 &&
     Math.abs(t + 74) > 4 &&
+    Math.abs(t + 134) >= 6 &&
     Math.abs(t + 141 - 7.6 * Math.round((t + 141) / 7.6)) < 0.46
   )
     return false

@@ -152,7 +152,7 @@ export function roadside(scene, k) {
   }
   for (const [r, t] of [
     [north, -151],
-    [north, -137],
+    [north, -145],
     [north, -119],
     [north, -99],
     [north, -65],
@@ -214,7 +214,7 @@ export function roadside(scene, k) {
   for (let i = 0; i < 13; i++) {
     const t = -141 + i * 7.6
     verge(north, t, -14.78)
-    if (Math.abs(t + 74) < 4) continue
+    if (Math.abs(t + 74) < 4 || Math.abs(t + 134) < 6) continue
     B(0, 0.39, 0, 0.185, 0.89, 0.18, bronze)
     for (let j = 0; j < 6; j++) B(0, 0.68 + j * 0.032, 0, 0.19, 0.019, 0.19, 0xffdc9a, 0, lit)
     contact(put, 0, 0, 0, 1, 1)

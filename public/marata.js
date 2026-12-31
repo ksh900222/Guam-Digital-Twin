@@ -214,6 +214,60 @@ export function buildMarata(scene, k) {
   serviceWing(scene, k)
 }
 
+// The marquee is set back from the restaurant tents. The projecting rim
+// and arch reveals need depth as they are first seen along the sidewalk.
+function marquee(k, x, z) {
+  const { block: B, put, pole, lit, plaster } = k
+  const cream = 0xffefd5, bronze = 0x85502a, gold = 0xd8a351
+  const dome = new T.SphereGeometry(1, 40, 16, 0, 2 * Math.PI, 0, Math.PI / 2)
+  const rim = new T.CylinderGeometry(1, 1, 1, 48)
+  put(dome, 10, 8.81, 0, 5.76, 4.04, 7.55, 0xf4cb81, 0, plaster)
+  for (const [y, w, h, d, color] of [
+    [7.49, 6.52, 0.17, 8.93, bronze],
+    [7.64, 6.38, 0.14, 8.8, gold],
+    [8.17, 6.17, 0.95, 8.53, 0x55362c],
+    [8.68, 6.49, 0.13, 8.89, gold],
+    [8.82, 6.58, 0.15, 9.06, bronze],
+    [8.97, 6.02, 0.16, 8.1, cream],
+  ]) put(rim, 10, y, 0, w, h, d, color)
+  put(rim, 10, 7.396, 0, 5.8, 0.028, 8.04, 0xffdc93, 0, lit)
+  for (let i = -25; i <= 25; i++) {
+    const t = i * Math.PI / 50, c = Math.cos(t), s = Math.sin(t)
+    const angle = -Math.atan2(s * 6.2, c * 8.6)
+    for (const r of [-0.56, 0.56])
+      B(10 + 6.22 * c, 8.17, 8.59 * s, 0.08, 1.09, 0.066, gold, angle, k.matte, r)
+    if (i % 3 === 0) put(k.ball, 10 + 6.17 * c, 7.39, 8.44 * s, 0.093, 0.046, 0.093, 0xffdaa4, 0, lit)
+  }
+  for (const side of [-1, 1]) {
+    const v = side * 8.29
+    put(pole, 11.6, 3.6, v, 0.48, 7.6, 0.48, cream, 0, plaster)
+    for (const h of [0.37, 0.84, 6.79, 7.17])
+      put(pole, 11.6, h, v, 0.63, 0.28, 0.63, gold)
+    B(9.03, 7.81, 12 * side, 2.39, 8.03, 8, cream, 0, plaster)
+    for (const h of [4.19, 10.83, 11.57]) B(9.12, h, 12 * side, 2.64, 0.19, 8.14, 0xe8cba5)
+    for (const u of [10.32, 13.87]) {
+      const center = side * u
+      B(10.24, 6.86, center, 0.1, 4.22, 2.8, 0x263342, 0, k.pane)
+      put(dome, 10.23, 8.96, center, 0.069, 1.4, 1.4, 0x293747)
+      for (let i = -2; i <= 2; i++) {
+        B(10.33, 6.86, center + i * 0.7, 0.12, 4.26, 0.075, cream)
+        B(10.34, 7.26 + i * 0.85, center, 0.12, 0.072, 2.82, cream)
+        const a = i * Math.PI / 6
+        B(10.34, 8.96 + 0.7 * Math.cos(a), center + 0.7 * Math.sin(a), 0.094, 1.4, 0.064, cream, 0, plaster, a)
+      }
+      for (let j = -7; j <= 7; j++) {
+        const a = j * Math.PI / 15
+        B(10.36, 8.96 + 1.49 * Math.cos(a), center + 1.49 * Math.sin(a),
+          0.3, j === 0 ? 0.39 : 0.21, 0.307, 0xe4c79f, 0, plaster, a)
+      }
+      B(10.38, 4.7, center, 0.45, 0.17, 3.22, 0xf9deb9)
+    }
+  }
+  B(16.31, 8.17, 0, 0.38, 1.37, 7.42, bronze)
+  k.label(x + 16.52 * Math.cos(south.yaw), 12, z - 16.52 * Math.sin(south.yaw),
+    south.yaw + Math.PI / 2, 7.31, 1.25, 'SandCastle', '#50302a', '#ffdb8c')
+}
+
 function theatre(scene, k) {
   const { frame, block: B, plaster, lit, put, pole, plant, flush } = k
   // The stage house sits back from the arched sidewalk sign. Separate
@@ -266,6 +320,7 @@ function theatre(scene, k) {
     B(-12.36, 4.15, d, 1.38, 0.18, 5.01, 0x444045)
     B(-12.47, 4.02, d, 0.56, 0.042, 1.15, 0xffe0b2, 0, lit)
   }
+  marquee(k, x, z)
   B(-16, -0.47, 0, 10, 0.91, 33, 0x9d9184, 0, k.asphalt)
   B(10, -0.41, 0, 6, 0.81, 34, 0xd2c3ae, 0, k.paving)
   for (let j = -3; j <= 3; j++) {

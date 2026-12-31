@@ -89,9 +89,11 @@ try {
         blocks.push({ g, m: m.clone(), box })
       }
     })
-    function check(x, z, y, key, walk = false) {
+    const { survey } = await import('./site-grid.js')
+    function check(a, b, y, key, walk = false) {
+      const [x, z] = survey(a, b)
       const [X, Z] = [x.toFixed(2), z.toFixed(2)]
-      if (walk && (!grounds.allowed(x, z, x, z, false, 0) || !grounds.explorable(x, z, 0, x, z)))
+      if (walk && (!grounds.allowed(a, b, a, b, false, 0) || !grounds.explorable(a, b, 0, a, b)))
         bad.push([key, 'blocked', X, Z])
       let floor = false
       n++

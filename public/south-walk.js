@@ -528,6 +528,17 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
   for (let i = 0; i < 6; i++) B(-9.19, 3.913, 32.43 + i * 0.825, 3.29, 0.108, 0.073, steel)
   B(-10.57, 1.84, 32.81, 0.14, 1.62, 1.606, 0x242225)
   grid(-10.56, 1.74, 35.7, 3.87, 3.46, 4, dark)
+  // Double-sided blade signs are read along the pavement, above the awnings.
+  for (const [s, text, bg, fg] of [
+    [26.12, 'NIXON', '#242327', '#f8f5f1'],
+    [48.81, 'BILLABONG', '#29282c', '#fff7de'],
+    [69.88, 'EAT STREET GRILL', '#182635', '#ffc67c'],
+  ]) {
+    for (const h of [4.01, 5.26]) B(-9.37, h, s, 3.07, 0.083, 0.14, steel, metal)
+    B(-8.94, 4.63, s, 2.11, 1.22, 0.169, walnut)
+    B(-8.94, 5.16, s, 1.84, 0.043, 0.235, 0xffe1af, light)
+    for (const angle of [0, PI]) label(-8.94, 4.61, s + 0.091 * cos(angle), 2.06, 1.05, angle, text, fg, bg)
+  }
   for (const [a, b, d] of terraces) {
     const len = b - a,
       mid = (a + b) / 2,
@@ -557,6 +568,18 @@ function shopRow({ ctxPane, contact, B, E, C, label, grid, lamp, metal, soft, gl
       B(d + 0.187, 2.956, roofStart + j, 0.081, 0.024, 1.09, 0x8fb6d5)
     }
     B(d + 0.187, 3.154, center, 0.088, 0.516, span + 0.09, blue)
+    if (a === 55 || a === 39)
+      label(
+        d + 0.239,
+        3.16,
+        a === 55 ? 58.24 : 42.13,
+        3.97,
+        0.448,
+        east,
+        a === 55 ? 'ABC STORES' : 'BILLABONG',
+        '#fff9ec',
+        a === 55 ? '#164693' : '#175499',
+      )
     for (const s of [roofStart + 0.045, roofEnd - 0.045]) {
       B(d - 0.02, 1.59, s, 0.092, 3.18, 0.089, steel, metal)
       B(d - depth * 0.5, 3.337, s, depth + 0.48, 0.561, 0.088, blue)
@@ -1088,7 +1111,10 @@ function southTip({ B, C, E, put, label, grid, metal, light, plaster, matte }) {
   }
   B(-10.53, 1.88, 81.28, 0.79, 3.76, 2.95, 0x70472c)
   for (let j = 0; j < 13; j++) B(-10.08, 1.85, 80 + j * 0.21, 0.12, 3.7, 0.093, 0xae8150)
-  label(-9.997, 2.2, 81.29, 2.63, 0.56, east, 'DUSIT PLACE', '#f7ddab', '#463425')
+  // Tall ochre end panel visible up the street beyond the blue awnings.
+  B(-10.34, 5.55, 81.02, 0.89, 9.81, 3.41, 0x624029)
+  for (const s of [79.39, 82.65]) B(-9.85, 5.56, s, 0.17, 9.71, 0.13, 0x895328)
+  label(-9.876, 5.55, 81.02, 3.19, 9.54, east, 'the PLAZA', '#302924', '#e3a63d')
 }
 
 function grillTerrace(B, C, E, label, metal, light) {

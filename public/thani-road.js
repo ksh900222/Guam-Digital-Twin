@@ -460,8 +460,23 @@ function upperDrive(kit, { lamp, surface, u }) {
 function streetEnd(kit, { line, post, lamp, road, label }) {
   // Preserve the vertical cross-section at the two changes of heading.
   // Ordinary rotated boxes leave wedge-shaped gaps in the outer sidewalk.
-  const cuts = new Map()
-  const { block, put, palm, bush, pole } = kit
+  const { block, frame, put, palm, bush, pole } = kit
+  // One continuous surface through both changes of grade. All adjacent
+  // strips share their edge vertices even when the site fit changes slope.
+  const deck = new T.BufferGeometry()
+  const vertices = [], indices = []
+  for (let i = 0; i <= 133; i++) {
+    const x = 162 + i * 0.5
+    for (let j = 0; j <= 8; j++) {
+      const n = vertices.length / 3
+      vertices.push(x - 195, feederHeight(x), feeder(x) - 99 + (j - 4) * 0.92)
+      if (i && j) indices.push(n - 10, n - 9, n, n - 10, n, n - 1)
+    }
+  }
+  deck.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  deck.setIndex(indices)
+  deck.computeVertexNormals()
+  put(deck, 195, 0, 99, 1, 1, 1, 0x747071, 0, road)
   // World-space asphalt grain and expansion joints continue along both
   // branches; illuminate only the pools below the lamp arms.
 
@@ -475,24 +490,12 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
       const h = feederHeight(x),
         H = feederHeight(X)
       const slab = (offset, width, top, depth, c, m) => {
-        const key = (Z - z).toFixed(4) + ',' + (H - h).toFixed(4) + ',' + depth + ',' + width
-        if (!cuts.has(key)) {
-          const g = new T.BoxGeometry(1.75, depth, width)
-          g.applyMatrix4(new T.Matrix4().makeShear((H - h) / 1.75, (Z - z) / 1.75, 0, 0, 0, 0))
-          cuts.set(key, g)
-        }
-        put(
-          cuts.get(key),
-          (x + X) / 2,
-          (h + H) / 2 + top - depth / 2,
-          (z + Z) / 2 + k * offset,
-          1,
-          1,
-          1,
-          c,
-          0,
-          m,
-        )
+        // A unit block carries the entire shear in its transform. The site
+        // fitter can then split it at a grid seam without losing a corner.
+        frame(0, y0, 0, Math.PI / 2)
+        block(-(z + Z) / 2 - k * offset, (h + H) / 2 + top - depth / 2,
+          (x + X) / 2, width, depth, 1.75, c, 0, m, 0, 0, [z - Z, H - h])
+        frame(0, y0, 0)
       }
       if ((k < 0 || i >= 11) && x < (k < 0 ? 226 : 223)) {
         slab(4.68, 1.89, 0.073, 0.48, 0xcfc3ae)
@@ -513,14 +516,13 @@ function streetEnd(kit, { line, post, lamp, road, label }) {
           post(x, h + 0.77, z + 6 * k, 0.096, 0.042, bronze)
         }
       }
-      if (k > 0 && i < 38) {
-        slab(0, 7.34, 0, 0.79, 0x747071, road)
-      }
       if ((k > 0 && i < 13) || x > (k < 0 ? 222 : 219)) continue
       slab(7.48, 3.69, 0.029, 1.58, 0x5d7929)
       if (i % 4 === 0 && x < 218) {
         const verge = feeder(x) + 8.47 * k
-        palm(x, verge, 6.2 + 1.1 * cos(i * 1.45 + k), 0.87, false, h - 1.19, true, 1, false, 1, 1, 0.2)
+        // Leave the inside of the turn open above the vehicle lane.
+        if (k > 0 || x < 185 || x > 195)
+          palm(x, verge, 6.2 + 1.1 * cos(i * 1.45 + k), 0.87, false, h - 1.19, true, 1, false, 1, 1, 0.2)
         for (let j = 0; j < 4; j++)
           bush(x + j * 1.76, h + 0.01, verge + 0.45 * sin(i + j), 5.9 + cos(3 * i + j), j)
       }

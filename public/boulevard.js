@@ -648,6 +648,11 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   B(145.89, H + 1.67, 83.846, 12.148, 3.34, 10.72, white)
   B(145.89, H + 6.59, 83.846, 12.102, 6.52, 10.72, 0x242429)
   for (let i = 0; i < 4; i++) B(151.99, H + 4.5 + i * 1.56, 83.844, 0.099, 0.036, 10.704, black)
+  // Frame the dark upper face of the closed shop with the mall's timber grid.
+  for (let j = -3; j <= 3; j++) B(152.13, H + 6.65, 83.84 + j * 1.75, 0.29, 6.52, 0.13, 0x694437)
+  for (const h of [3.47, 4.24, 9.1, 9.79]) B(152.14, H + h, 83.84, 0.32, 0.16, 10.86, 0x80533f)
+  B(152.29, H + 6.69, 83.84, 0.22, 3.54, 8.63, 0xb69563, metal)
+  sign(152.42, H + 6.69, 83.84, 8.44, 3.37, 'the PLAZA', '#342f2b', '#eee7d9')
   panel(152.02, H + 1.763, -81.643, 4.4, 1.397, east, (c) => {
     c.fillStyle = '#e3ded5'
     c.fillRect(0, 0, 768, 768)

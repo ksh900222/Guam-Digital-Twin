@@ -576,6 +576,25 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     const lounge = new T.CylinderGeometry(8.85, 8.85, 0.28, 48)
     for (const y of [H - 6.62, H + 1.16]) put(lounge, center, y, 7.85, 1, 1, 1, edge, 0, stucco)
     for (let k = 0; k < 6; k++) slab(left + 6.615 + 13.23 * k, H + 0.52, 12.02, 13.32, 0.95, 2.15, light)
+    // The street end is a sand-coloured shear wall. The lettering
+    // belongs to this end face, not the adjoining balcony elevation.
+    pose(width / 2, 0, PI / 2)
+    for (const x of [-10.84, -7.84, 7.84, 10.84]) slab(x, (H + cap) / 2, 0.065, 0.18, H - cap, 0.18, edge)
+    for (let j = 2; j < stories; j++) block(0, base + j * h, 0.022, 21.88, 0.042, 0.05, 0xba9367)
+    const c = document.createElement('canvas')
+    c.width = 768
+    c.height = 320
+    const g = c.getContext('2d')
+    g.textAlign = 'center'
+    g.fillStyle = '#203a69'
+    g.font = 'bold 191px Georgia'
+    g.fillText('Dusit', 384, 178)
+    g.font = 'bold 51px Arial'
+    g.fillText('B E A C H   R E S O R T', 384, 256)
+    const mark = new T.CanvasTexture(c)
+    mark.colorSpace = T.SRGBColorSpace
+    const letters = new T.MeshLambertMaterial({ map: mark, alphaTest: 0.32, emissive: 0x112447 })
+    pane(0, H - 5.21, 0.16, 13.4, 5.58, letters)
     // North-facing wing, visible from the Reef end of the walk.
     pose(0, -11, PI)
     for (let i = 0; i < 19; i++) {
@@ -649,6 +668,24 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
         furniture(c - 0.09, y, 13.14, i + 13 * j)
       }
     }
+    // Inland elevation seen behind the south shops. Keep the pale
+    // central core and group the openings in narrow vertical stacks.
+    pose(0, -D / 2, PI)
+    for (const side of [-1, 1]) {
+      for (const x of [5.4, 13.6, 27.6, 34.32])
+        slab(side * x, (base + H) / 2, 0.135, 0.52, H - base, 0.31, white)
+      for (const x of [9.5, 30.86]) {
+        slab(side * x, (base + H) / 2, 0.066, 4.16, H - base, 0.15, 0xd5d0c8)
+        for (let j = 0; j < n; j++) {
+          const y = base + j * h
+          window(side * x, y + 1.67, 0.24, 3.47, 2.01, bay, 2, 0x77736c)
+          slab(side * x, y + 0.34, 0.33, 4.32, 0.29, 0.68, white)
+        }
+      }
+      for (let j = 0; j < n; j++) block(side * 20.54, base + j * h, 0.031, 13.7, 0.058, 0.069, 0xc6beb1)
+    }
+    for (const y of [base, H - 0.62, H + 0.8]) slab(0, y, 0.33, W + 0.22, 0.56, 0.92, white)
+    pose()
     window(0, H - 1.36, 14.47, 20.56, 4.14, lobby, 13)
     slab(0, H - 3.56, 13.33, 21.02, 0.41, 3.12, wall)
     slab(0, H + 0.84, 13.3, 21.03, 0.47, 3.37, wall)

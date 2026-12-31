@@ -48,6 +48,11 @@ planes.push(
   [0,-1,northPlate.front+northRun,northRun],
   [1,0,-arcadeEdge,cornerStart-arcadeEdge], [0,-1,verge,verge-cornerFront],
 )
+// Ease the return south of the feeder. Continuing the steep corner
+// gradient down Marata collapsed both pavements into the planted verge.
+// The first plane carries the bend along Marata. The second tapers it
+// towards the car park without crossing the hotel plate west of x=146.
+planes.push([1,.12,-153-.12*surveyEnd,85], [1,-.45,.45*surveyEnd-146,51])
 export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
@@ -63,7 +68,8 @@ function sample(rows,x,z){
   const south=Math.max(ramp(rows[6],x,z),Math.min(ramp(rows[7],x,z),ramp(rows[8],x,z),ramp(rows[5],x,z)))
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
   const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
-  const road=Math.min(ramp(rows[9],x,z),ramp(rows[10],x,z),ramp(rows[11],x,z))
+  const branch=Math.min(ramp(rows[17],x,z),ramp(rows[18],x,z))
+  const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),ramp(rows[11],x,z))
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
   const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),ramp(rows[11],x,z))
   return -Math.max(0,Math.min(1,Math.max(hotel,road,north,corner)))
@@ -94,7 +100,8 @@ vec2 roomGrid(vec2 q){
   float south=max(${factors[6]},min(${factors[7]},min(${factors[8]},${factors[5]})));
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
-  float road=min(${factors[9]},min(${factors[10]},${factors[11]}));
+  float branch=min(${factors[17]},${factors[18]});
+  float road=min(${factors[9]},min(max(${factors[10]},branch),${factors[11]}));
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
   float corner=min(${factors[15]},min(${factors[16]},${factors[11]}));
   float w=clamp(max(max(hotel,road),max(north,corner)),0.,1.);

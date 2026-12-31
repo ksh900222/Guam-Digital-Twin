@@ -1,6 +1,7 @@
 // Fast geometric checks, independent of lighting and render profile.
 import assert from 'node:assert/strict'
-import { survey } from '../public/site-grid.js'
+import { marata } from '../public/marata-plan.js'
+import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
 import { hotelViews, linkWalk, galleryJoin, southWalk } from '../public/hotel-route.js'
 import { walkPlacement, onGallery, crossingSection, returnSection, section, returnStep } from '../public/drive-arrival.js'
 import { apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
@@ -41,6 +42,20 @@ for(const [i,[x,z]] of linkWalk.entries()){
     last=p
   }
   if(linkWalk[i]===southWalk.at(-1))break
+}
+// Measure across the road, excluding any shear along the tangent.
+// A walk can reach the end even if both pavements have folded together.
+for (const r of marata) {
+  if (r.s < 19 || r.s > 110) continue
+  const [x,z] = survey(r.x,r.z)
+  const [X,Z] = survey(r.x+Math.sin(r.yaw),r.z+Math.cos(r.yaw))
+  const [a,b] = survey(...r.at(-4.7)), [c,d] = survey(...r.at(4.7))
+  const width = Math.abs((c-a)*(Z-z)-(d-b)*(X-x))/Math.hypot(X-x,Z-z)
+  assert(width > 6, 'Marata pavement centres at '+r.s)
+  for (const side of [-4.7,0,4.7]) {
+    const [u,v]=r.at(side), [p,q]=survey(u,v), shift=localOffset(p,q)
+    assert(Math.hypot(p-deltaX*shift-u,q-deltaZ*shift-v)<1e-6, 'Marata inverse at '+r.s)
+  }
 }
 // No parcel cut across the four through lanes, median or opposite sidewalk.
 for(let d=-9;d<=12;d+=.5){

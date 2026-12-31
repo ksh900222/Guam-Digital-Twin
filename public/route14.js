@@ -179,7 +179,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [85, 89, 98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : []),
+      ...(r === south ? [85, 89, 98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -192,6 +192,7 @@ function street(scene, r, k) {
     if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
       const drive = side < 0 && r === south && driveway(t)
+      const reef = r === north && side < 0 && Math.abs(t + 135) < 5.35
       const plaza = r === south && side < 0 && t < 98
       const back = plaza ? (t < 89 ? 10.94 : 9) : drive && t < 130 ? 9 : 6
       band(
@@ -204,7 +205,7 @@ function street(scene, r, k) {
         drive ? 0x827e78 : 0xede6df,
         drive ? k.asphalt : paving,
       )
-      if (!drive && !cross) {
+      if (!drive && !cross && !reef) {
         band(side * W, a, b, 0.21, 0.19, 0.012, 0xb9ac95, k.plaster)
         band(side * (W - 0.28), a, b, 0.36, 0.012, -0.153, 0x897e70, k.plaster)
         band(side * (W + 0.19), a, b, 0.21, 0.022, 0.006, 0xcab9aa, k.plaster)
@@ -213,6 +214,10 @@ function street(scene, r, k) {
           band(-W - 5.12, a, b, 1.82, 0.067, 0.027, 0x759434, k.plaster)
           band(-W - 4.18, a, b, 0.09, 0.08, 0.029, 0xac9b7e)
         }
+      }
+      if (reef) {
+        // The pavement crosses the drop kerb without a step.
+        band(-W - 0.2, a, b, 0.4, 0.04, 0.003, 0xbfaa90, k.paving)
       }
       if (plaza) {
         for (const j of [1.35, 3.1, 6.63, 8.74]) band(-W - j, a, b, 0.125, 0.024, 0.008, 0xd0b189, k.plaster)
@@ -643,9 +648,13 @@ function buildings(scene, k) {
     for (const h of [6.15, 10.28]) B(side * 8, h, 1.552, 0.817, 0.14, 0.697, 0x6c4f38)
   }
   B(0, 10.58, 0.81, 18.6, 0.28, 3.37, dark)
-  B(0, 8.14, 1.74, 2.46, 3.19, 0.19, 0xd44813)
-  sign(0, 8.45, 1.853, 2.33, 2.12, 'JP', '#cf4811')
-  sign(0, 6.98, 1.86, 2.36, 0.58, 'SUPERSTORE', '#cf4811')
+  for (const side of [-1, 1]) {
+    B(side * 1.01, 10.16, 1.79, 0.079, 1.06, 0.099, iron)
+    B(side * 1.33, 8.22, 1.78, 0.057, 3.31, 0.032, 0xc99b57)
+  }
+  B(0, 8.22, 1.74, 2.64, 3.28, 0.19, 0xb01f0f)
+  sign(0, 8.45, 1.853, 2.33, 2.12, 'JP', '#dc2410')
+  sign(0, 6.98, 1.86, 2.36, 0.58, 'SUPERSTORE', '#c4200e')
   for (const side of [-1, 1]) {
     for (let j = 0; j < 9; j++)
       B(side * 4, 0.084 * (9 - j), 0.41 + j * 0.429, 7.11, 0.168 * (9 - j), 0.461, 0xbdb6a8)
@@ -1284,6 +1293,65 @@ function buildings(scene, k) {
     arcade(w, 8.78, 4, t === -121.5 ? 0xcd8366 : cream, dark)
   }
   flush(scene, true)
+  // The entrance drive opposite the northern shops. The offset of
+  // the gateway and the return to the hotel are estimated from the bend.
+  lot(north, -17.8, -134)
+  // Match the uphill and downhill corners to the existing sloped walk.
+  // In this frame local X points uphill and Z points back to the street.
+  const [, grade, slope] = section(north, -134)
+  const angle = Math.atan(slope)
+  const mouth = 2.8 * Math.cos(angle)
+  const corners = []
+  for (const front of [true, false]) {
+    for (const side of [-1, 1]) {
+      const u = 5.89 * side
+      const t = -134 - u * Math.cos(angle) - mouth * Math.sin(angle)
+      const y = section(north, t)[1] - grade
+      corners.push(u, front ? y : 0.01, front ? mouth : -5)
+    }
+  }
+  const apronFace = new T.BufferGeometry()
+  apronFace.setAttribute('position', new T.Float32BufferAttribute(corners, 3))
+  apronFace.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 12, 0, 0, 8, 12, 8], 2))
+  apronFace.setIndex([0, 1, 2, 1, 3, 2])
+  apronFace.computeVertexNormals()
+  put(apronFace, 0, 0, 0, 1, 1, 1, 0x837971, 0, k.asphalt)
+  const teal = 0x147a82
+  // Rise above the planted bank at the back of the lot.
+  B(0, -0.846, -15, 11.8, 2.11, 20.02, 0x716e69, 0, k.asphalt, 0.02)
+  for (const side of [-1, 1]) {
+    B(side * 5.82, 0.14, -15, 0.23, 0.42, 20.02, cream, 0, k.plaster, 0.02)
+    B(side * 5.36, 0.231, -15, 0.103, 0.023, 19.98, white, 0, k.matte, 0.02)
+    B(side * 6.92, -0.22, -13, 2.13, 1.02, 24, 0x839648, 0, k.plaster, 0.02)
+    for (const z of [-6, -14]) palm(side * 6.85, z, 8.75, 0.78, true, 0, true)
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 7.26
+    B(x, 2.4, 0, 3.13, 6.62, 1.03, white)
+    B(x, 3.41, 0.544, 2.23, 4.45, 0.16, teal)
+    B(x, 5.87, 0, 3.35, 0.31, 1.23, cream)
+    for (const d of [-1, 1]) B(x + d * 1.41, 2.32, 0.62, 0.24, 6.92, 0.34, 0xf7f4ed)
+    put(k.ball, x, 4.4, 0.66, 0.72, 0.72, 0.08, 0xe6dbc3)
+    for (let j = -3; j <= 3; j++) {
+      const h = Math.sqrt(0.48 - (j * 0.18) ** 2)
+      B(x + j * 0.18, 4.4, 0.76, 0.12, 2 * h, 0.048, teal)
+    }
+    sign(x, 2.9, 0.658, 2.16, 0.52, 'Guam Reef', '#176e76')
+    sign(x, 2.46, 0.658, 1.85, 0.29, 'H O T E L', '#176e76', '#ffeaad')
+    for (let j = -1; j <= 1; j++) k.trees.clump(x + j * 0.86, -0.12, 1.09, 1.38, 1.07, j + side)
+  }
+  B(0, -0.14, -26.7, 12, 1.1, 3.5, 0x716e69, 0, k.asphalt)
+  B(0, 2.65, -28.31, 13.42, 5.03, 0.67, 0x584c3e)
+  glass(0, 0.4, -27.92, 12.92, 4.6, 8)
+  B(0, 5.25, -23.61, 19.45, 0.75, 11.54, white)
+  B(0, 4.87, -18, 19.4, 0.15, 0.44, teal)
+  for (const side of [-1, 1]) {
+    for (const z of [-19, -25]) put(pole, side * 5.38, 2.57, z, 0.43, 5.36, 0.43, cream)
+    B(side * 10.88, 2.7, -23.6, 8.63, 6.29, 12.47, cream)
+    glass(side * 10.85, 0.27, -17.29, 7.91, 4.45, 5)
+    for (let i = 0; i < 4; i++) B(side * 3, 4.85, -19 - i * 2.5, 1.87, 0.05, 0.17, 0xffefd5, 0, lit)
+  }
+  flush(scene, true)
   // The DFS arcade steps back behind the Dusit drive opening.
   // Former DFS gallery. Leave a clear span under the dark stone portal.
   lot(south, 17.85, 98)
@@ -1513,7 +1581,15 @@ function buildings(scene, k) {
   }
   for (const h of [9.42, 9.81]) B(0, h, 3.74, 25.78, 0.073, 0.084, iron)
   sign(-6.43, 8.43, 4.607, 9.43, 1.16, 'PARK  ARCADE', '#eee4cf', '#59534c')
-  sign(4.3, 8.47, 4.684, 8.39, 1.26, 'SHAMROCKS   PUB', '#26364a')
+  B(4.44, 8.44, 4.77, 10.64, 2.07, 0.41, 0x172538)
+  for (const h of [7.44, 9.44]) B(4.44, h, 4.982, 10.63, 0.049, 0.074, 0xc39760)
+  sign(4.44, 8.82, 4.99, 8.37, 1.12, 'S H A M R O C K S', '#192941', '#ffe2a3')
+  sign(4.44, 7.9, 4.99, 8.69, 0.66, 'PUB   CLUB   BEER GARDEN', '#192941', '#efce98')
+  for (const x of [-0.33, 9.21]) {
+    for (const dx of [-0.21, 0.21])
+      for (const h of [8.81, 9.23]) put(k.ball, x + dx, h, 5.06, 0.26, 0.26, 0.08, 0x30884a)
+    B(x, 8.6, 5.08, 0.065, 0.82, 0.065, 0x30884a, 0, k.matte, 0, -0.34)
+  }
   B(6.22, 3.74, 4.55, 12.86, 1.78, 0.082, 0xa93b29)
   sign(6.19, 4.06, 4.602, 12.67, 0.94, 'THAI Noodle Cuisine', '#bc503c')
   sign(-4.32, 3.68, 2.758, 4.38, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
@@ -1545,8 +1621,8 @@ function buildings(scene, k) {
     [-67, 18],
     [-84, 19],
     [-103, 19],
-    [-130, 20],
-    [-150, 20],
+    [-119, 20],
+    [-152, 20],
     [119, 19.5],
     [169, 23],
     [228, 18],

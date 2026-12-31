@@ -496,6 +496,21 @@ function intersection({ box, orb, deck, matte, road }) {
     const bay = (i, y, q, w, h, d, c, m) =>
       box(s + i * Math.cos(a) - q * Math.sin(a), y, v + i * Math.sin(a) + q * Math.cos(a), w, h, d, c, m, a)
     bay(0, 20, 6, n * 3.23, 43, 12, white)
+    // Complete the return seen from the downhill pavement. The
+    // original row of balconies faced the intersection only.
+    for (const d of [-1, 1]) {
+      const x = d * ((n * 3.23) / 2 + 0.09)
+      for (let i = 0; i < 10; i++) {
+        const y = 11.73 + i * 3.028
+        bay(x, y, 8.6, 0.19, 2.25, 3.65, 0x395060, road.upper)
+        bay(x + d * 0.1, y - 1.19, 8.6, 0.48, 0.18, 4.23, bone)
+      }
+    }
+    for (let j = 0; j <= n; j++) bay((j - n / 2) * 3.23, 25.24, 12.28, 0.22, 30.46, 0.74, white)
+    for (let j = 0; j < 10; j++) {
+      bay(0, 11.73 + j * 3.028, 12.07, n * 3.2, 1.98, 0.21, 0x476071, road.upper)
+      bay(0, 10.52 + j * 3.028, 12.31, n * 3.24, 0.2, 0.81, white)
+    }
     bay(0, 5, -0.7, n * 3.38, 10.44, 2, 0x2f4148)
     for (let i = 0; i < 10; i++) {
       bay(0, 11.73 + i * 3.028, -0.107, n * 3.2, 2.52, 0.48, 0x384353)

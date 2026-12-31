@@ -60,6 +60,7 @@ try {
   await p.click('#place')
   const result = await p.evaluate(async () => {
     const { T, grounds, scene, u, run } = window.testShops
+    const { survey, localOffset, deltaX, deltaZ } = await import('./site-grid.js')
     const { shops } = await import('./shop-plan.js')
     const tours = run()
     const bad = []
@@ -88,12 +89,14 @@ try {
       }
     })
     for (const q of shops) {
+      // Navigation is in plan metres. Rendered bounds and rays use the surveyed grid.
+      const [cx, cz] = survey(q.site.x, q.site.z)
       const nearby = blocks.filter(
         ({ box }) =>
-          box.max.x > q.site.x - 24 &&
-          box.min.x < q.site.x + 24 &&
-          box.max.z > q.site.z - 24 &&
-          box.min.z < q.site.z + 24,
+          box.max.x > cx - 24 &&
+          box.min.x < cx + 24 &&
+          box.max.z > cz - 24 &&
+          box.min.z < cz + 24,
       )
       let a = q.path[0]
       const solid = [[q.left + 0.44, q.front], [q.door, q.back + 0.14], ...q.fixtures.map((f) => [f.x, f.z])]
@@ -104,9 +107,10 @@ try {
           bad.push([q.id, 'passable fixture', i, j])
       }
       function check(A, B) {
-        const [x, z] = q.site.at(A, B),
-          y = grounds.height(x, z, 0)
-        if (!grounds.allowed(x, z, x, z, false, 0) || !grounds.explorable(x, z, 0, x, z)) return 'blocked'
+        const [u, v] = q.site.at(A, B),
+          [x, z] = survey(u, v),
+          y = grounds.height(u, v, 0)
+        if (!grounds.allowed(u, v, u, v, false, 0) || !grounds.explorable(u, v, 0, u, v)) return 'blocked'
         let support = false
         const hits = []
         for (const { g, m, box } of nearby) {
@@ -134,9 +138,10 @@ try {
           mesh.raycast(ray, hits)
           if (hits.length) {
             const e = m.elements
+            const shift = localOffset(e[12], e[14])
             return [
               'obstruction',
-              ...q.site.local(e[12], e[14]),
+              ...q.site.local(e[12] - shift * deltaX, e[14] - shift * deltaZ),
               e[13] - q.site.y,
               ...new T.Vector3().setFromMatrixScale(m).toArray(),
             ].map((t) => (typeof t === 'number' ? +t.toFixed(3) : t))
