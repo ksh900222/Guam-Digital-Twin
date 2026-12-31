@@ -26,6 +26,7 @@ export const limits = [
   [83,40,116],[93.98,40,116],[94,40,82],[109,40,82],
 ]
 export function inParcel(X,Z){
+  if(X<71 && Z<59.6 || X<89 && Z<52.4 && X+Z<130.3 || X>121 && X<137 && Z>46 && Z<56)return false
   if(Z<limits[0][0] || Z>=limits.at(-1)[0])return false
   for(let i=1;i<limits.length;i++){
     const [b,L,R]=limits[i]
@@ -60,17 +61,41 @@ export function obstacles(){
   return {add,clear}
 }
 
-// Match the two uphill sidewalks just north of the filmed turn. The
-// driveway, median and carriageways stay on their original datum.
+// Join the two median centrelines at the parcel boundaries in drive
+// metres. Leave the filmed centreline through the junction unchanged.
+const median=z=>z<0 ? 4.18+.0119*(z+14)**2 : 3.14+.0029*(z+1)**2
+function cubic(z,a,b,x,y,u,v){
+  const t=(z-a)/(b-a),q=1-t
+  return x*q*q*(1+2*t)+y*t*t*(1+2*q)+(b-a)*q*t*(u*q-v*t)
+}
 const rampStart=limits[0][0]-originZ
+// The surveyed straight starts at x=172.05. The southern tangent is
+// sampled at the intersection of southAt(9.55,s) and the oblique cut.
+const northX=172.05-deltaX-originX
+const bendEnd=46.57969038
+export function roadAxis(z){
+  if(z< -43.6)return cubic(Math.max(z,rampStart),rampStart,-43.6,northX,12.42,0,-.06)
+  if(z< -30)return cubic(z,-43.6,-30,12.42,median(-30),-.06,-.3808)
+  if(z<=26)return median(z)
+  if(z>bendEnd)return 24.92019593+(z-bendEnd)*1.31545064
+  return cubic(z,26,bendEnd,median(26),24.92019593,.1566,1.31545064)
+}
+function roadRise(z){
+  const t=Math.max(0,Math.min(1,(-43.6-z)/(-43.6-rampStart)))
+  return 2.226*t*t*(3-2*t)
+}
 export const ramps={
+  roadAxis,roadRise,
   rampStart, rampLength:21,
-  sidewalks:[[-12.25,2.97-.14],[18.06,2.386-.14]],
+  sidewalks:[[-12.25,2.97-.14]],
 }
 export function pavementRise(x,z) {
   const [u,v]=driveLocal(...survey(x,z))
   if(v<rampStart || v>=rampStart+ramps.rampLength)return 0
   for(const [axis,h] of ramps.sidewalks)
     if(Math.abs(u-axis)<1.4)return .14+h*(1-(v-rampStart)/ramps.rampLength)
+  const d=Math.abs(u-roadAxis(v))
+  if(d<9.55)return roadRise(v)
+  if(d<13.5)return .136+roadRise(v)
   return 0
 }

@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import { limits, obstacles, ramps } from './drive-grid.js'
+import { limits, obstacles, ramps, driveLocal } from './drive-grid.js'
 import { bay } from './drive-path.js'
-import { driveRoot, beachRoot, section } from './drive-arrival.js'
+import { driveRoot, section, returnSection, crossingSection } from './drive-arrival.js'
 import { buildExterior } from './drive-exterior.js'
 import { safe } from './render-profile.js'
 
@@ -67,6 +67,12 @@ const volume = `
 bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < -26. || z >= 109.) return false;
+  if (x < 71. && z < 59.6 || x < 89. && z < 52.4 && x+z < 130.3) return false;
+  if (x > 121. && x < 137. && z>46. && z<56.) return false;
+  if (p.y>7.08 && x<85. && z<54.) return false;
+  if (p.y>7.1 && x < 92. && z < 46. && x+z<130.3) return false;
+  if (z > 46. && z < 53.5 && x < 130. && p.y > 8.26) return false;
+  if (x < 93.38 && z >= 46. && z < 55.6 && p.y > 8.26) return false;
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]
@@ -77,29 +83,32 @@ bool approach(vec3 p){
   }).join('\n')}
   return false;
 }`
-const plane=(x,y,z,k)=>new T.Plane(new T.Vector3(x,y,z),k)
-const beach=[plane(-1,0,0,85),plane(0,0,-1,62),plane(0,1,0,-6.16),
-  plane(1,0,0,-42),plane(0,0,1,-12),plane(0,-1,0,18)]
-const shops=[plane(1,0,0,-85),plane(-1,0,0,93.37137),plane(0,0,-1,57.42644),
-  plane(0,0,1,-47.3),plane(0,1,0,-8.3),plane(0,-1,0,18)]
 // Apply the same boundary in the colour and shadow passes. Copy the
 // hotel's finish shaders before attaching a cut to the original material.
 function boundary(m,outer) {
   const compile=m.onBeforeCompile, key=m.customProgramCacheKey()
   m.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer)
-    if(shader.uniforms.beachLocal)return
-    shader.uniforms.beachLocal={value:beachRoot.clone().invert()}
+    if(shader.vertexShader.includes('varying vec3 parcel;'))return
     shader.vertexShader='varying vec3 parcel;\n'+shader.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
       parcel=cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;`)
-    shader.fragmentShader='varying vec3 parcel; uniform mat4 beachLocal;\n'+volume+"\n"+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec3 parcel;\n'+volume+"\n"+shader.fragmentShader.replace(
       '#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
+      if (parcel.y>8.4 && parcel.y<12.95) {
+        vec2 q=parcel.xz;
+        if(parcel.y>9.08 && q.x>106.95 && q.x<115.15 && q.y>36.3 && q.y<41.55 &&
+           (q.x>111.5 || q.y<39.85 || q.x>107.5 && q.x<109.45))discard;
+        if(q.y>=41.55 && q.y<47.6 && abs(q.x-clamp(113.5-1.25*(q.y-42.),107.7,113.5))<1.94)discard;
+        if(q.x>90.1 && q.x<108.8 && q.y>53.03 && q.y<55.89)discard;
+        if(q.x>88.8 && q.x<101.1 && q.y>45.8 && q.y<48.6)discard;
+        // Open two doors across the hall without cutting the aquarium,
+        // shop windows, escalator or the continuous gallery ceiling.
+        if(q.y>47.35 && q.y<54.8 && parcel.y>8.6 && parcel.y<11.28 &&
+           (abs(q.x-90.35)<1.08 || abs(q.x-107.7)<1.08))discard;
+      }
       if (${outer?'!':''}approach(parcel)) discard;
-      vec3 wingPoint=(beachLocal*vec4(parcel,1.)).xyz;
-      if(wingPoint.x>42. && wingPoint.x<85. && wingPoint.z>12. && wingPoint.z<62. && wingPoint.y>6.16 && wingPoint.y<18.)discard;
-      if(wingPoint.x>=85. && wingPoint.x<93.37137 && wingPoint.z>47.3 && wingPoint.z<57.42644 && wingPoint.y>8.3 && wingPoint.y<18.)discard;
       ${outer?`if(parcel.z>54.8 && parcel.z<94. && parcel.x>84. &&
            parcel.x<106. && parcel.y>8.44 && parcel.y<13.2)discard;`:''}`)
   }
@@ -107,74 +116,10 @@ function boundary(m,outer) {
   m.needsUpdate=true
   return m
 }
-function cutMaterials(planes) {
-  const materials = new Map()
-  function cut(m) {
-    if(Array.isArray(m))return m.map(cut)
-    if(materials.has(m))return materials.get(m)
-    const c=m.clone()
-    c.onBeforeCompile=m.onBeforeCompile
-    c.customProgramCacheKey=()=>m.customProgramCacheKey()+'-wing'
-    c.clippingPlanes=planes
-    c.clipShadows=true
-    materials.set(m,c)
-    return c
-  }
-  return cut
-}
-function wing(scene,root,planes,matrix,area) {
-  const cut=cutMaterials(planes.map(p=>p.clone().applyMatrix4(matrix)))
-  const group=new T.Group()
-  group.applyMatrix4(matrix)
-  root.add(group)
-  const local=new T.Matrix4(), box=new T.Box3(), color=new T.Color()
-  scene.traverse(mesh=>{
-    if((!mesh.visible && !mesh.isInstancedMesh) || !mesh.isMesh || !mesh.geometry.attributes.position || mesh.isSkinnedMesh) return
-    const g=mesh.geometry
-    if(!g.boundingBox) g.computeBoundingBox()
-    const inside=mat=>area.intersectsBox(box.copy(g.boundingBox).applyMatrix4(mat))
-    if (!mesh.isInstancedMesh) {
-      if(!inside(mesh.matrixWorld) || mesh.material.isShaderMaterial || box.max.y>100) return
-      const item=new T.Mesh(g,cut(mesh.material))
-      item.applyMatrix4(mesh.matrixWorld)
-      item.renderOrder=mesh.renderOrder
-      group.add(item)
-      return
-    }
-    // A room batch may still be compacted when building the walk.
-    const keep=[]
-    for(let i=0;i<(mesh.total??mesh.count);i++){
-      mesh.getMatrixAt(i,local)
-      if(inside(local.premultiply(mesh.matrixWorld)))keep.push(i)
-    }
-    if(!keep.length)return
-    const moving=mesh.parent!==scene && (mesh.parent.userData.bayLeaf || mesh.parent.userData.linkLeaf)
-    const packed=!!mesh.packed
-    if(packed)mesh.activate()
-    const copy=new T.InstancedMesh(g,cut(mesh.material),keep.length)
-    if(moving) {
-      copy.matrixAutoUpdate=false
-      copy.matrix=mesh.parent.matrix
-    }
-    keep.forEach((i,j)=>{
-      mesh.getMatrixAt(i,local)
-      copy.setMatrixAt(j,local.premultiply(moving ? mesh.matrix : mesh.matrixWorld))
-      if(mesh.instanceColor){
-        mesh.getColorAt(i,color)
-        copy.setColorAt(j,color)
-      }
-    })
-    if(packed)mesh.retire()
-    copy.renderOrder=mesh.renderOrder
-    copy.castShadow=mesh.castShadow
-    copy.receiveShadow=mesh.receiveShadow
-    group.add(copy)
-  })
-}
-function coveredWalk(root,floor) {
+function coveredWalk(root,floor,path=section) {
   const parts=[], cube=new T.BoxGeometry()
   function strip(t,u,d,y,w,h,c){
-    const a=section(t,d),b=section(u,d)
+    const a=path(t,d),b=path(u,d)
     const [x,z]=a.site,[X,Z]=b.site
     const span=Math.hypot(X-x,Z-z),dy=b.rise-a.rise
     const q=new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(z-Z,X-x),Math.atan2(dy,span),'YXZ'))
@@ -185,11 +130,28 @@ function coveredWalk(root,floor) {
   for(let i=0;i<n;i++){
     const t=i/n,u=(i+1)/n
     const run=(...args)=>strip(t,u,...args)
+    // The mall already has a floor and ceiling. Leave its east-west
+    // aisle open where the two returns meet it.
+    const [X,Z]=path(t).site
+    if(path===crossingSection && Z>47.5 && Z<53.05){
+      run(0,-.123,3.39,.24,0xe6decf)
+      run(0,3.15,3.46,.21,0xeee1d3)
+      if(Z<49.28 || Z>51.48)run(-1.53,1.54,.17,3.1,0xe3dace)
+      continue
+    }
+    if(path!==section && Z>49.16 && Z<53.02){
+      run(0,-.15,3.46,.27,0xebe1ce)
+      continue
+    }
     run(0,-.111,3.46,.22,0xebe1ce)
     run(0,3.18,3.46,.18,0x895d41)
+    if(path!==section && (Z>47.75 && Z<53.25 || Z>52 && X<92.5 || t<.025))continue
+    if(path===returnSection && Z>53 && X<94)continue
+    if(path===section && i<4)continue
     run(1.62,1.54,.18,3.14,0xe3dace)
     run(1.51,.085,.075,.17,0x99897a)
     run(1.49,2.9,.115,.21,0xf5ebde)
+    if(path===crossingSection && Z>47.65)continue
     run(-1.5,.34,.115,.068,0x563529)
     run(-1.48,2.94,.11,.24,0x633c2b)
     for (const d of [-.84,.84])run(d,.001,.009,.004,0xb2a797)
@@ -210,7 +172,64 @@ function coveredWalk(root,floor) {
   mesh.receiveShadow=true
   root.add(mesh)
 }
-export async function arrivalSite({scene,grounds,renderer}) {
+// Close the exposed edges of the north shops along the court. The two
+// upper floors project past the kerb, leaving clearance below the soffit.
+function frontage(site,barriers,floor,stone,wood){
+  const mesh=new T.BoxGeometry()
+  const batches=new Map([[stone,[]],[wood,[]]])
+  function wall(a,b){
+    const angle=Math.atan2(a[1]-b[1],b[0]-a[0])
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1])
+    const midX=(a[0]+b[0])/2,midZ=(a[1]+b[1])/2
+    const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),angle)
+    function panel(u,y,d,w,h,depth,m,c){
+      const v=new T.Vector3(u,y,d).applyQuaternion(q).add(new T.Vector3(midX,floor,midZ))
+      batches.get(m).push([new T.Matrix4().compose(v,q,new T.Vector3(w,h,depth)),new T.Color(c)])
+    }
+    barriers.add(...driveLocal(midX,midZ),span,.23,angle)
+    panel(0,4.31,0,span+.11,8.62,.18,stone,0xbdb39f)
+    panel(0,.31,0,span,.62,.26,stone,0x756a5d)
+    panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
+    for(let i=0;i<span;i+=.34)panel(i-span/2,5.92,0,.13,4.97,.4,wood,0x76452f)
+    for(let i=0;i<span;i+=3.3)panel(i-span/2,1.62,0,.22,3.24,.48,stone,0xe1dbcb)
+  }
+  // Soffits cover the underside of the projecting lobby and the hall.
+  function slab(x,z,y,w,d,h,m,c){
+    batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
+  }
+  slab(78,53.21,2.77,14.1,1.72,.15,stone,0xd4ccb8)
+  slab(83.15,49.48,2.77,3.9,7.6,.15,stone,0xd4ccb8)
+  slab(84.98,50.45,3.58,.22,7.12,1.6,stone,0xe3dccb)
+  slab(78,54,3.58,14.1,.18,1.6,stone,0xe3dccb)
+  // The stair slot ends at the first tread. Carry the soffit through
+  // the bend above the vehicle, clear of the opening and handrails.
+  slab(111.04,37.76,4.76,8.06,4.13,.16,stone,0xe8ddcc)
+  slab(94.48,47.14,4.22,10.5,3.19,.13,stone,0xddd0bc)
+  // Finish the service-side return around the south hall portal.
+  // The trim sits outside the clear opening in both walking directions.
+  slab(106.98,54.55,4.23,3.74,3.28,.18,stone,0xddd1bf)
+  slab(106.98,54.55,7.39,3.74,3.28,.17,wood,0x9c7157)
+  slab(108.69,54.46,5.83,.16,3.11,3.2,stone,0xe1d6c5)
+  slab(107.04,55.91,5.83,3.45,.16,3.2,stone,0xe1d6c5)
+  slab(108.58,54.46,4.45,.08,3.14,.23,wood,0x734735)
+  slab(107.04,55.8,4.45,3.45,.08,.23,wood,0x734735)
+  slab(90.1,54.2,7.37,6.1,3.2,.2,wood,0x8d6245)
+  slab(89.2,54.65,4.15,8.55,1.98,.24,stone,0xe3dccb)
+  slab(89.2,55.64,4.57,8.55,.14,.7,stone,0xd6c9b2)
+  for(let i=0;i<17;i++)slab(71.2+.8*i,53.16,2.675,.07,1.8,.05,wood,0x755338)
+  wall([89,25],[89,41.3])
+  wall([89,41.3],[77.9,52.4])
+  wall([77.9,52.4],[71,52.4])
+  wall([71,52.4],[71,59.6])
+  wall([71,59.6],[55,59.6])
+  for(const [m,items] of batches){
+    const facade=new T.InstancedMesh(mesh,m,items.length)
+    items.forEach(([mat,col],i)=>{facade.setMatrixAt(i,mat);facade.setColorAt(i,col)})
+    facade.receiveShadow=true
+    site.add(facade)
+  }
+}
+export async function arrivalSite({scene,grounds}) {
   const site=new T.Group(),root=new T.Group()
   const floor=grounds.height(71.5,109,0)
   root.applyMatrix4(driveRoot)
@@ -231,10 +250,9 @@ export async function arrivalSite({scene,grounds,renderer}) {
     },
   })
   coveredWalk(site,floor+4.33)
-  scene.updateMatrixWorld()
-  const bounds=(x,y,z,X,Y,Z)=>new T.Box3(new T.Vector3(x,y,z),new T.Vector3(X,Y,Z))
-  wing(scene,site,beach,beachRoot,bounds(42,6.16,12,85,18,62))
-  wing(scene,site,shops,beachRoot,bounds(85,8.3,47.3,93.38,18,57.43))
+  coveredWalk(site,floor+4.33,returnSection)
+  coveredWalk(site,floor+4.33,crossingSection)
+  frontage(site,barriers,floor,masonry,timber)
   const shell=new Map()
   const depth=outer=>boundary(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),outer)
   const outsideDepth=depth(true),insideDepth=depth(false)
@@ -260,7 +278,6 @@ export async function arrivalSite({scene,grounds,renderer}) {
     }
     if(o.castShadow)o.customDepthMaterial=insideDepth
   })
-  renderer.localClippingEnabled=true
   site.name='Route 14 – Dusit entrance'
   scene.add(site)
   site.updateMatrixWorld(true)

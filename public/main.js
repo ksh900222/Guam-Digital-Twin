@@ -1,5 +1,5 @@
 import { onApproach, pavementRise } from './drive-grid.js'
-import { arrivalSample, walkPlacement, onGallery, endZ, galleryPace, stairCoordinates, stairExit, stairTurn } from './drive-arrival.js'
+import { arrivalSample, walkPlacement, onGallery, endZ, galleryPace, onReturn, returnPace, returnStep, stairCoordinates, stairExit, stairTurn } from './drive-arrival.js'
 import { arrivalSite } from './arrival-site.js'
 import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
@@ -130,7 +130,7 @@ let onStair=false
 function placement(){
   if(!riding && (onStair || onGallery(x,z,level))){
     const p=walkPlacement(x,z,level)
-    const base=x>=99.6 ? entranceSite.floor+4.33 : grounds.height(x,z,level)
+    const base=entranceSite.floor+4.33
     return {...p,height:base+p.rise}
   }
   const site=survey(x,z)
@@ -1305,7 +1305,8 @@ function render(now) {
   let requested = 0
   for (let tick = 0; tick < ticks; tick++) {
     const span=level===1 && onGallery(x,z,level) && z>galleryJoin.z && z<endZ
-    const seconds = dt * factor / ticks * (span ? galleryPace : 1)
+    const returning=!onStair && onReturn(x,z,level)
+    const seconds = dt * factor / ticks * (span ? galleryPace : returning && auto ? returnPace : 1)
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
@@ -1314,6 +1315,7 @@ function render(now) {
       const diff=t-localOffset(x+deltaX*t+dx,z+deltaZ*t+dz)
       dx+=deltaX*diff
       dz+=deltaZ*diff
+      if(!onStair)dx=returnStep(x,z,level,dx)
     }
     // If switched off while in a pool, let the walker reach the bank.
     const wading = $('wade').checked || belowArch || grounds.inPool(x, z)

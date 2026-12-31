@@ -232,16 +232,68 @@ export async function buildExterior(scene, detail) {
   const surface = new T.MeshStandardMaterial({ map: paving, roughness: 0.84 })
   const court = detail ? courtMaterial(detail.night) : surface
   function street() {
-    for (const [edge, ...holes] of road) slab(edge, -0.04, 0.046, 0x737e89, holes, surface)
-    for (const [edge, ...holes] of walk) slab(edge, -0.03, 0.16, 0xd79b7d, holes, surface)
+    // Trim the old islands at the start of the new graded sections.
+    // Otherwise their raised red paving projects through the new lanes.
+    const streetSurface=detail?.roadAxis ? surface.clone() : surface
+    if(detail?.roadAxis)streetSurface.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec2 streetPoint;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n streetPoint=position.xz;')
+      shader.fragmentShader='varying vec2 streetPoint;\n'+shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>', `
+        #include <clipping_planes_fragment>
+        if(streetPoint.x> -5. && (streetPoint.y< -30. || streetPoint.y>26.))discard;`)
+    }
+    for (const [edge, ...holes] of road) slab(edge, -0.04, 0.046, 0x737e89, holes, streetSurface)
+    for (const [edge, ...holes] of walk) slab(edge, -0.03, 0.16, 0xd79b7d, holes, streetSurface)
     // Median follows the two carriageways on either side of the junction.
-    const axis = (z) =>
-      z < 0 ? 4.18 + 0.0119 * (z + 14) ** 2 : 3.14 + 0.0029 * (z + 1) ** 2 + Math.max(0, z - 29) * 0.27
+    const axis = detail?.roadAxis || ((z) =>
+      z < 0 ? 4.18 + 0.0119 * (z + 14) ** 2 : 3.14 + 0.0029 * (z + 1) ** 2 + Math.max(0, z - 29) * 0.27)
+    if (detail?.roadAxis) {
+      // Sample the same horizontal and vertical profile for paving,
+      // kerbs and paint. Match each cross section at its common edge.
+      for (const [a,b] of [[detail.rampStart,-30],[26,48]]) {
+        const strip=(left,right,lift,colour,mat=base)=>{
+          const pos=[],uv=[],idx=[]
+          const n=Math.ceil((b-a)*3)
+          for(let i=0;i<=n;i++){
+            const z=a+i*(b-a)/n
+            const width=a>0 ? 1+.59*Math.min(1,(z-a)/20.58)**2 : 1
+            for(const offset of [left,right]){
+              const x=axis(z)+offset*width
+              pos.push(x,.012+detail.roadRise(z)+lift,z)
+              uv.push(x/440,z/440)
+            }
+            const j=2*i
+            if(i)idx.push(j-2,j,j-1,j-1,j,j+1)
+          }
+          const g=new T.BufferGeometry()
+          g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+          g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+          g.setIndex(idx)
+          g.computeVertexNormals()
+          put(g,0,0,0,1,1,1,colour,0,mat)
+        }
+        strip(-9.55,9.55,0,0x737e89,surface)
+        strip(-14.8,-9.55,.124,0xd79b7d,surface)
+        strip(9.55,14.8,.124,0xd79b7d,surface)
+        strip(-.84,.84,.06,stone)
+        strip(-.71,.71,.075,0x496034)
+        for(const d of [-1,1]) {
+          strip(d*9.25-.08,d*9.25+.08,.008,white)
+          strip(d*4.6-.055,d*4.6+.055,.008,white)
+        }
+      }
+    }
     for (const [start, end] of [
       [-62, -14],
       [18, 100],
     ]) {
       for (let z = start; z < end; z += 1) {
+        if(detail?.roadAxis && (z< -30 || z>=26)){
+          // Keep subsequent trees in their original seeded positions.
+          for(let i=0;i<21;i++)rand()
+          continue
+        }
         beam(axis(z), z, axis(z + 1), z + 1, 0.115, 0.23, 1.68, stone)
         beam(axis(z), z, axis(z + 1), z + 1, 0.241, 0.034, 1.44, 0x496034)
         bush(axis(z), z, 0.95)
@@ -281,6 +333,10 @@ export async function buildExterior(scene, detail) {
     for (let j = 0; j < 30; j++) {
       const z = -14 - j * 1.9,
         x = -4 + 0.0115 * (z + 16) ** 2
+      if(detail?.roadAxis && z< -29){
+        for(let i=0;i<42;i++)rand()
+        continue
+      }
       beam(x, z, -4 + 0.0115 * (z + 14.1) ** 2, z - 1.9, 0.1, 0.2, 0.25, stone)
       bush(x - 0.68, z, 0.83)
       const Z = 18 + j * 1.9
@@ -327,6 +383,7 @@ export async function buildExterior(scene, detail) {
     for (let j = 0; j < 6; j++) {
       const z = -12 - 11 * j,
         lampX = -5.1 + 0.0115 * (z + 16) ** 2
+      if(detail?.roadAxis && z< -29)continue
       put(tube, lampX, 3.5, z, 0.09, 7, 0.09, ink)
       box(lampX, 7, z, 0.12, 0.1, 2.25, ink)
       for (let k of [-1, 1]) put(leaf, lampX, 6.86, z + k, 0.23, 0.35, 0.23, white)
@@ -334,10 +391,10 @@ export async function buildExterior(scene, detail) {
     for (let j = 0; j < 8; j++)
       car(
         j % 3,
-        axis(18 + j * 11) + 5.9,
+        axis(18 + j * 11) + (detail?.roadAxis && j>1 ? 7.1 : 5.9),
         0.015,
         18 + j * 11,
-        j > 1 ? Math.atan(0.4) : 0.09,
+        detail?.roadAxis && j>0 ? Math.atan((axis(19+j*11)-axis(17+j*11))/2) : j > 1 ? Math.atan(0.4) : 0.09,
         [0xaaaaad, white, 0x23374c][j % 3],
       )
     // Preserve the roof circle and carry the recessed ground glazing

@@ -52,7 +52,11 @@ try {
           while(walkTarget(target)!==target || planDistance(x,z,...target)>.036){
             const [a,b]=walkTarget(target)
             yaw=bearing(x,z,a-x,b-z)
+            const prev=placement().site
             render(then+34)
+            const next=placement().site
+            if(Math.hypot(next[0]-prev[0],next[1]-prev[1])>.2)
+              throw Error('Discontinuous keyboard movement '+[view[0],x,z,...prev,...next])
             if(++tries>750)throw Error('Blocked '+[view[0],x,z,level,a,b])
           }
         }

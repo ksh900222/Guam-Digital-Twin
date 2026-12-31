@@ -1,4 +1,4 @@
-import { station as filmed } from './drive-grid.js'
+import { station as filmed, roadAxis } from './drive-grid.js'
 // Metres along the two end tangents of the existing shopping district.
 // Each control point is [station, lateral correction, sidewalk elevation].
 // Road-axis samples from NOAA NGS Guam 2020 DEM (InPort 64812, 1 m,
@@ -550,6 +550,9 @@ function through(sea) {
   } else
     path.push(
       [184.96, -91],
+      // The shop-side pavement bends with the north carriageway.
+      // A straight shortcut here would put walkers in the travel lane.
+      ...Array.from({length:30},(_,i)=>filmed(roadAxis(i-59)+12.9-.06*i,i-59)),
       [184.96, -35.78],
       [182.46, -34.75],
       [182.39, -25.44],
