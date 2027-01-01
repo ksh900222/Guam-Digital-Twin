@@ -703,7 +703,25 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       )
     }
   }
-  const screens = wovenGlass(), limestone = boutiqueStone()
+  const screens = wovenGlass(),
+    limestone = boutiqueStone()
+  if (!road.display) {
+    // The mobile frontage has one full-height pane. Keep the normal shop
+    // reflections below the transom and sample the same screen above it.
+    screens.userData.streetWindow = true
+    screens.onBeforeCompile = (shader) => {
+      road.pane.onBeforeCompile(shader)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '').replace(
+        '#include <opaque_fragment>',
+        `vec2 paneUV = shopUV / (2. * paneSpan) + .5;
+        if (paneUV.y > .47) {
+          vec2 screenUV = vec2(paneUV.x, (paneUV.y - .47) / .53);
+          outgoingLight = texture2D(map, screenUV).rgb * mix(.62, .15, dusk);
+        }
+        #include <opaque_fragment>`,
+      )
+    }
+  }
   const corners = [6, 10, 15, 20, 26.7, 33.3, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 94]
   const xs = corners.map((s) => (s <= 50 ? face(s) : 188.52 + 0.58 * sin((s - 50) * 0.12)))
   for (let i = 1; i < corners.length; i++) {
@@ -763,7 +781,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
           h,
           depth,
         )
-      } else F(0.1, (y + top) / 2, 0, 0.2, high, D, 0x9bb6be, road.pane)
+      } else F(0.1, (y + top) / 2, 0, 0.2, high, D, 0x9bb6be, tall ? screens : road.pane)
       for (const side of [-1, 1])
         F(
           -0.16,
