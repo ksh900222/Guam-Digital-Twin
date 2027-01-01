@@ -69,7 +69,9 @@ function drive({ kit, D, grit, timber, clump, world, round }) {
   }
   // The stone return and broad eave frame the left turn into G.
   block(68.43,3.65,99.27,.31,7.44,3.45,0x90897e,Math.atan2(1.5,2.9),grit)
-  block(67.5,7.48,93.28,9.74,.29,15.82,0x473324,0,timber)
+  // Stop the old soffit at z=101, keeping the garden end fixed.
+  // Its last 19 cm would hang below the angled pickup ceiling.
+  block(67.5,7.48,93.185,9.74,.29,15.63,0x473324,0,timber)
   block(67.5,7.66,93.28,9.96,.12,16.01,0xe5d9bf)
   for(let j=0;j<16;j++) block(67.5,7.308,85.55+j,9.74,.09,.078,bronze)
   for(const x of [62.07,70.34]){
