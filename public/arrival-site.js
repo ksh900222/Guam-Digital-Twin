@@ -234,6 +234,16 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
     floor-rise/2-thickness*Math.cos(slope)/2,(start+end)/2)
   ramp.scale(new T.Vector3(Math.hypot(width,rise)+.03,thickness,end-start))
   batches.get(stone).push([ramp,new T.Color(0x65615b)])
+  // The planted garden is nine centimetres below the drive. Close
+  // that exposed vertical edge along the common parcel stations.
+  for (let i = 1; i < limits.length; i++) {
+    const [a, x] = limits[i - 1], [b, X] = limits[i]
+    if (a < 45) continue
+    const m = new T.Matrix4().makeRotationY(Math.atan2(X - x, b - a))
+    m.setPosition((x + X) / 2, floor - .115, (a + b) / 2)
+    m.scale(new T.Vector3(.09, .25, Math.hypot(X - x, b - a) + .015))
+    batches.get(stone).push([m, new T.Color(0xb6a083)])
+  }
   // Continue the exposed kerb on either side of the dropped section.
   for(let i=1;i<limits.length;i++){
     const [a,,x]=limits[i-1], [b,,X]=limits[i]
@@ -317,7 +327,11 @@ export async function arrivalSite({scene,grounds}) {
   const palmLeaves = grounds.driveAssets.leaf.clone()
   palmLeaves.onBeforeCompile = grounds.driveAssets.leaf.onBeforeCompile
   const palmTrunk = grounds.driveAssets.bark.clone()
+  // The thin, freestanding eave overhangs the garden walk. Keep
+  // the entire roof in both passes without cutting the garden below.
+  const pickupTrim = new T.MeshStandardMaterial({roughness:.78})
   const {sky}=await buildExterior(root,{
+    pickupTrim,
     palmSite(x, z) {
       const [X, Z] = point(x, z)
       if (!inParcel(X, Z)) return null
@@ -343,7 +357,7 @@ export async function arrivalSite({scene,grounds}) {
   root.traverse(o=>{
     if(!o.isMesh)return
     const m=o.material
-    if (m === palmLeaves || m === palmTrunk) return
+    if (m === palmLeaves || m === palmTrunk || m === pickupTrim) return
     if(!shell.has(m)){
       const c=m.clone()
       c.onBeforeCompile=m.onBeforeCompile

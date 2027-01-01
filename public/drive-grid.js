@@ -35,11 +35,15 @@ export function apronGrade(X,Z){
   if(Z<apron.start || Z>apron.end || X<apron.edge || X>apron.edge+apron.width)return
   return (X-apron.edge)/apron.width
 }
+// Western seam follows the garden behind the G pickup. Leave the
+// lagoon, its slide, the planted roof and the footpath on the resort
+// grid. These same stations drive colour, shadow and walking ownership.
 export const limits = [
   [0,125,110],[11,100,111],[17.99,85,114],[18,85,153.9],
   [20,80,153.9],[apron.start,68,apron.edge],[28,63,apron.edge],[apron.end,57,apron.edge],
-  [45,56,153.9],[52.7,51,153.9],[52.71,51,123],[70,40,115],[79,40,115],
-  [83,40,116],[93.98,40,116],[94,40,82],[109,40,82],
+  [45,56,153.9],[52.7,55,153.9],[52.71,55,123],[66,61.2,116.85],[70,62,115],
+  [78.25,62.4,115],[79,61.85,115],[83,59.21,116],
+  [86.8,56.42,116],[93.98,56.1,116],[94,56.1,82],[109,58,82],
 ]
 export function inParcel(X,Z){
   if(Z<28.7 && X<139 || X<74 && Z<38.4)return false

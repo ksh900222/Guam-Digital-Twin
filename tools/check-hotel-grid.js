@@ -1,10 +1,11 @@
 // Fast geometric checks, independent of lighting and render profile.
 import assert from 'node:assert/strict'
+import { lagoon, smallSlide, backGarden, wallBend, fork, coveSwim, lawn, eastRoof } from '../public/layout.js'
 import { feeder } from '../public/approach-plan.js'
 import { marata } from '../public/marata-plan.js'
 import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
 import {
-  hotelViews, linkWalk, galleryJoin, southWalk, shopLine, shopSteps, shopBranch,
+  indoor, hotelViews, linkWalk, galleryJoin, southWalk, shopLine, shopSteps, shopBranch,
   sideAisle, northClimb, upperWalk, coffeeWalk, coffeeBack, plazaDown, landing,
   landingWalk, courtWalk, northWalk, southTour, seatsWalk,
 } from '../public/hotel-route.js'
@@ -15,6 +16,33 @@ import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
 import { pose } from '../public/drive-path.js'
 import { motorLanes } from '../public/motor-lanes.js'
 import { southAt } from '../public/south-walk-plan.js'
+
+// The seam at the G pickup must stay outside the lagoon. Test complete
+// edges, including the slide lip, the planted roof and the turning path.
+for (const [outline, margin] of [[lagoon, 1], [smallSlide, 1.25], [backGarden, .5],
+  [wallBend, 1.05], [fork, .8], [coveSwim, .5]]) {
+  for (let i=0;i<outline.length;i++) {
+    const [a,b]=outline[i], [c,d]=outline[(i+1)%outline.length]
+    for (let j=0;j<=40;j++) {
+      const x=a+(c-a)*j/40, z=b+(d-b)*j/40
+      assert(!onApproach(x+margin,z,0),'Arrival intrudes into pool grounds at '+[x,z])
+    }
+  }
+}
+// A stale pickup collision used to stop pedestrians on the lawn.
+for (const path of [lawn, eastRoof]) {
+  for (let i = 1; i < path.length; i++) {
+    const [a,b] = path[i-1], [c,d] = path[i]
+    for (let j = 0; j <= 40; j++) {
+      const x = a + (c-a)*j/40, z = b + (d-b)*j/40
+      assert(!indoor(x,z,0) && !onApproach(x+1,z,0), 'Garden path blocked at '+[x,z])
+    }
+  }
+}
+for (let i=170;i<=396;i++) {
+  const {x,z}=arrivalSample(i/10)
+  assert(onApproach(x,z,0),'Drive left its parcel at '+i/10)
+}
 
 // Both floors of the north wing and the short plaza flight must move
 // rigidly together. Check the ends of the corridor and both sides of

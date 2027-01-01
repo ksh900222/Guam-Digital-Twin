@@ -278,7 +278,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     for (let i = 0; i < 4; i++)
       block(x - width * 0.21 + i * 2.5, y + 3.36, z + 0.44, 1.65, 0.57, 1.35, 0x8c8d8d)
   }
-  function podium(width, stories, h, offset, step, finish, opening, rearNotch) {
+  function podium(width, stories, h, offset, step, finish, opening, rearNotch, end = Infinity) {
     const tot = stories * h + 2.15
     // The service facade follows the diagonal G driveway. Cut the solid
     // and both roof courses on the same plane, preserving the pool side.
@@ -286,7 +286,8 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     function course(x,y,z,w,H,d,c){
       if(!rearNotch)return slab(x,y,z,w,H,d,c)
       const left=x-w/2, back=z-d/2, front=z+d/2
-      let right=x+w/2
+      let right = Math.min(end, x + w/2)
+      if (left >= right) return
       // A shallow rear wing can end where the driveway plane leaves its front.
       if(edge(left)>=front)return
       if(edge(right)>front)right=(front-rearNotch[0])/rearNotch[1]
@@ -335,7 +336,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
         if (opening && i + step / 2 > opening[0] && i - step / 2 < opening[1]) continue
         // Do not leave freestanding windows or posts in the garden when
         // the diagonal cut has already removed their entire backing bay.
-        if (edge(i+step/2) >= offset) continue
+        if (i + step/2 > end || edge(i+step/2) >= offset) continue
         window(i, y + h * 0.53, offset, step - 0.05, h - 0.85, lobby, 3, bronze)
         block(i - step * 0.5, y + h * 0.52, offset + 0.18, 0.22, h, 0.48, finish)
         block(i, y + h - 0.34, offset + 0.31, step * 0.95, 0.072, 0.077, 0x977e4a, 0, fixture)
@@ -369,7 +370,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       // Planted border and servicing strips visible from both hotel roofs.
       for (let j = 0; j < 7; j++) {
         const x = (j - 3) * 8.7
-        if (x-4.28 < start+gap) continue
+        if (x-4.28 < start+gap || x+4.28 > end) continue
         // Keep roof planting and plant units behind the angled G facade.
         if (edge(x+4.28) > -8.84) continue
         const unit=Math.max(-10.11,edge(x+3.95)+1.8)
@@ -381,17 +382,17 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       }
       for (const z of [-12.05, -8.39]) {
         const left=gap/2-(width+.2-gap)/2
-        const right=Math.min(left+width+.2-gap,rearNotch ? (z-.2-rearNotch[0])/rearNotch[1] : Infinity)
+        const right=Math.min(end,left+width+.2-gap,rearNotch ? (z-.2-rearNotch[0])/rearNotch[1] : Infinity)
         if(right>left) block((left+right)/2, tot + 0.62, z, right-left, 0.23, 0.28, 0xd2cdc1)
       }
     }
     // The same cut bounds the roof guards and boxes of foliage.
     const leftEnd=gap-width/2
-    const rightEnd=rearNotch?Math.min(width/2,(offset+1-rearNotch[0])/rearNotch[1]):width/2
+    const rightEnd=Math.min(end, rearNotch ? Math.min(width/2,(offset+1-rearNotch[0])/rearNotch[1]) : width/2)
     if (!arcade && rightEnd>leftEnd)
       rail((leftEnd+rightEnd)/2, tot + 0.5, offset + 1, rightEnd-leftEnd, 0, Math.ceil(width / 1.54), 1.2)
     for (let i = -width * 0.5 + 2 + gap; i < width * 0.5 - 1; i += 4.4) {
-      if((arcade && i>-20) || edge(i+1.95)>offset-.2)continue
+      if(i+1.95 > end || (arcade && i>-20) || edge(i+1.95)>offset-.2)continue
       block(i, tot + 0.86, offset - 0.2, 3.9, 0.67, 1.3, 0x665247)
       for (let n = -2; n < 3; n++)
         put(
@@ -743,14 +744,11 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
   }
   function terrace() {
     const pose = face(65, 43, -PI / 2)
-    // One-storey service wing steps down behind the water garden.
     pose(-17.6)
-    // The rear face starts at the existing corner of the walkable hall and
-    // draws away from the straight right-hand kerb of the G drive. Lawn
-    // widens behind the bend between them (09:56–10:00, setback estimated).
-    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1], [-9.1,.45])
-    pose(24.2)
-    podium(17.6, 1, 4.23, 1, 4.4, 0xe1dcd4, null, [3.2,.135])
+    // End the old arcade at the last supported bay of the hall.
+    // Its former service extension ran over the two garden paths.
+    // The G court now supplies its own roof, fascia and columns.
+    podium(66, 2, 5.15, 1, 4.4, 0xa7876a, [-34, 1], [-9.1,.45], 1)
     pose()
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)

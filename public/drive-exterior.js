@@ -1526,7 +1526,22 @@ export async function buildExterior(scene, detail) {
           for (let r = 0; r < 3; r++)
             put(detail.blades[2], u+n*1.63, .4, v+m*1.63, .62, h, h, 0xb0c661, a+r*2.1, detail.leaf)
         }
-        if (k % 5 < 1.35) palm(u + n * 7, v + m * 7, 6 + rand() * 4)
+        if (k % 5 < 1.35) {
+          // Across the first bridge sightline there is a low verge.
+          // The taller crowns start farther round the outside of the bend.
+          const height = 6 + rand() * 4
+          const setback = detail?.connected ? 9 : 7
+          if (detail?.connected && (j < 5 || j === 5 && k < 11)) {
+            // Keep the central view over the hedge. Use a low clump at
+            // each of the former trunk stations and retain the seed stream.
+            for (let r = 0; r < 15; r++) {
+              const size = .74 + rand() * .45
+              const tilt = (rand() - .5) * .24
+              put(detail.blades[r % 4], u + n * 2.9, .49, v + m * 2.9,
+                .76, size, size, 0xafce81, r * 2.4, detail.leaf, tilt)
+            }
+          } else palm(u + n * setback, v + m * setback, height)
+        }
       }
     }
     for (let i = 0; i < 8; i++) cone(-72 - i * 1.45, 6 + i * 1.65)
@@ -1583,10 +1598,10 @@ export async function buildExterior(scene, detail) {
         put(detail.crown,x,.42,z,.97,h,1.03,0x83a447,i*2.3,detail.foliage)
         put(detail.blades[2],x,.28,z,.75,h,h,0xaac968,i*1.7,detail.leaf)
       }
-      for(const [x,z,h] of [[-63.55,-.74,4.4],[-63.47,2.18,3.75],[-63.74,4.11,4.8]]){
+      for(const [x,z,h] of [[-64.42,-1.24,1.39],[-64.02,.35,1.17],[-64.14,2.1,1.05]]){
         put(tube,x,h/2,z,.12,h,.12,0xb9a585,0,detail.bark)
         for(let j=0;j<12;j++)
-          put(detail.blades[j%4],x,h,z,.89,2.31,2.31,0xbcd261,2.4*j,detail.leaf,.18*cos(j))
+          put(detail.blades[j%4],x,h,z,.67,1.03,1.03,0xbcd261,2.4*j,detail.leaf,.18*cos(j))
       }
     }
     // One continuous wall runs from the screened gallery to the canopy.
@@ -1717,40 +1732,65 @@ export async function buildExterior(scene, detail) {
     // low return. The glazing is set back behind that gap.
     b((rightJamb + 15) / 2, 4.47, -5.1, 15 - rightJamb, 8.94, 0.51, stone)
     b(-2.1, 4.47, 5.65, 4.2, 8.94, 1.3, stone)
-    b(-9.1, 1.46, 5.67, 9.8, 2.92, 0.65, 0x696763)
-    b(-9.1, 2.97, 5.67, 9.8, 0.11, 0.78, stone)
-    for (const q of [-4.6, 4.8]) b(-17.45, 4.47, q, 0.82, 8.94, 0.82, stone)
-    b(-14.3, 4.47, 5, 0.52, 8.94, 0.54, stone)
-    // The set-back glass sits outside the pickup cut, on the seaward
-    // side of the hotel. Keep its complete wall and mullions together.
+    if (detail?.connected) {
+      // A garden-side return, set back from the fascia. Keep the gap
+      // between the low wall and the ceiling open towards the trees.
+      for (const [x, z] of [[-98.9, 51.35], [-100.67, 59.85]])
+        box(x, 4.21, z, .78, 8.42, .78, stone)
+      const corner = [-101.54, 61.92]
+      const end = bay(-.35, 5.67)
+      const glassEnd = bay(3.2, 7.74)
+      for (const [a, b] of [[[-101.23, 54.28], corner], [corner, end]]) {
+        beam(...a, ...b, 1.46, 2.92, .48, 0x756b5d)
+        beam(...a, ...b, 2.97, .11, .56, stone)
+      }
+      const back = [-101.32, 63.85]
+      beam(...back, ...glassEnd, 3.4, 6.8, .21, 0x537485, glass)
+      for (let i = 0; i <= 5; i++) {
+        const t = i / 5
+        box(back[0] + t * (glassEnd[0] - back[0]), 4.72,
+          back[1] + t * (glassEnd[1] - back[1]), .085, 4, .14, ink)
+      }
+      for (const y of [2.8, 5.6, 6.7]) beam(...back, ...glassEnd, y, .11, .27, ink)
+      beam(...back, ...glassEnd, 1.42, 2.84, .24, stone)
+      beam(...glassEnd, ...bay(3.2, 5.66), 3.4, 6.8, .2, stone)
+    } else {
+      b(-9.1, 1.46, 5.67, 9.8, 2.92, 0.65, 0x696763)
+      b(-9.1, 2.97, 5.67, 9.8, 0.11, 0.78, stone)
+      for (const q of [-4.6, 4.8]) b(-17.45, 4.47, q, 0.82, 8.94, 0.82, stone)
+      b(-14.3, 4.47, 5, 0.52, 8.94, 0.54, stone)
+      // The set-back glass sits outside the pickup cut, on the seaward
+      // side of the hotel. Keep its complete wall and mullions together.
+      layer = 2
+      b(-9, 3.5, 11, 12, 7, 0.36, stone)
+      for (let i = 0; i < 12; i++) {
+        b(-14.5 + i, 4.75, 10.73, 0.98, 3.88, 0.12, blue, glass)
+        b(-15 + i, 4.75, 10.62, 0.07, 4, 0.13, ink)
+      }
+      for (const y of [2.8, 5.6, 6.7]) b(-9, y, 10.62, 12, 0.09, 0.15, ink)
+      for (let i = 0; i < 6; i++) {
+        const u = -14.9 - i * 1.8
+        b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
+        b(u, 2.97, 5.67, 1.8, 0.11, 0.78, stone)
+        b(u, 1.1, 5.31, 1.79, 0.18, 0.08, 0x494740)
+      }
+      const outside = bay(-24.8, 5.67),
+        turn = bay(-27, 1.25)
+      beam(...outside, ...turn, 1.46, 2.92, 0.65, 0x696763)
+      beam(...outside, ...turn, 2.97, 0.11, 0.78, stone)
+      b(-26.95, 1.46, -1.24, 0.65, 2.92, 5.1, 0x696763)
+      b(-26.95, 2.97, -1.24, 0.78, 0.11, 5.1, stone)
+      b(-22.7, 0.03, -1.7, 8.1, 0.12, 12.6, 0x6b803f)
+      for (let j = 0; j < 5; j++) {
+        const [x, z] = bay(-19.6 - j * 1.25, 3.4)
+        bush(x, z, 1.32 + Math.sin(j) * 0.28)
+      }
+      for (let i = 0; i < 8; i++) {
+        const [x, z] = bay(-19.6 - i * 0.8, 6.65)
+        bush(x, z, 2.47 + 0.33 * sin(i))
+      }
+    }
     layer = 2
-    b(-9, 3.5, 11, 12, 7, 0.36, stone)
-    for (let i = 0; i < 12; i++) {
-      b(-14.5 + i, 4.75, 10.73, 0.98, 3.88, 0.12, blue, glass)
-      b(-15 + i, 4.75, 10.62, 0.07, 4, 0.13, ink)
-    }
-    for (const y of [2.8, 5.6, 6.7]) b(-9, y, 10.62, 12, 0.09, 0.15, ink)
-    for (let i = 0; i < 6; i++) {
-      const u = -14.9 - i * 1.8
-      b(u, 1.46, 5.67, 1.79, 2.92, 0.65, 0x696763)
-      b(u, 2.97, 5.67, 1.8, 0.11, 0.78, stone)
-      b(u, 1.1, 5.31, 1.79, 0.18, 0.08, 0x494740)
-    }
-    const outside = bay(-24.8, 5.67),
-      turn = bay(-27, 1.25)
-    beam(...outside, ...turn, 1.46, 2.92, 0.65, 0x696763)
-    beam(...outside, ...turn, 2.97, 0.11, 0.78, stone)
-    b(-26.95, 1.46, -1.24, 0.65, 2.92, 5.1, 0x696763)
-    b(-26.95, 2.97, -1.24, 0.78, 0.11, 5.1, stone)
-    b(-22.7, 0.03, -1.7, 8.1, 0.12, 12.6, 0x6b803f)
-    for (let j = 0; j < 5; j++) {
-      const [x, z] = bay(-19.6 - j * 1.25, 3.4)
-      bush(x, z, 1.32 + Math.sin(j) * 0.28)
-    }
-    for (let i = 0; i < 8; i++) {
-      const [x, z] = bay(-19.6 - i * 0.8, 6.65)
-      bush(x, z, 2.47 + 0.33 * sin(i))
-    }
     b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
     pickupSideDoor(b, {
       glass: new T.MeshPhongMaterial({
@@ -1792,7 +1832,25 @@ export async function buildExterior(scene, detail) {
       [-41.35, 10.88],
       [-49, 24],
     ]
-    const podium = [...wingEdge, ...frontage, ...rear]
+    // The tower shadow in the overhead image runs across the pool.
+    // End the upper storey at the hotel jamb. Only the thin roof below
+    // continues over the car lane (field frames 20–30 s).
+    const hotelReturn = [[-88.5, 55.1], [-89.7, 60.74], [-77.93, 60.74]]
+    const podium = detail?.connected
+      ? [...wingEdge.slice(0, 3), ...hotelReturn, ...rear.slice(7)]
+      : [...wingEdge, ...frontage, ...rear]
+    if (detail?.connected) {
+      // Low planting along the foot of the service wall, behind the turn.
+      beam(-80.1, 49.78, -88.7, 54.48, .27, .54, 1.32, stone)
+      for (let i = 0; i < 14; i++) {
+        const x = -80.1 - .65 * i, z = 49.78 + .36 * i
+        detail.shrub(put, x, z, 1.45 + .21 * cos(2*i), 1 + i*.67)
+        put(detail.blades[i%4], x, .75, z, 1, 1.25, 1.25, 0x94b469, i * 2.4, detail.leaf)
+      }
+      const face = [wingEdge[2], ...hotelReturn]
+      for (let i = 1; i < face.length; i++)
+        beam(...face[i - 1], ...face[i], 4.47, 8.94, .24, stone)
+    }
     slab(podium, 8.94, 0.45, stone)
     slab(podium, 9.39, 6.11, white)
     // Outside faces follow the same corner stations as the floor above.
@@ -1823,15 +1881,20 @@ export async function buildExterior(scene, detail) {
         b = podium[(i + 1) % podium.length]
       beam(...a, ...b, 9.39, 0.19, 0.18, wood)
     }
-    slab([bay(0, 7), bay(63, 7), [-37, 104], ...rear.slice(0, 4).reverse(), coastCorner], 0, 8.88, white)
+    if (detail?.connected)
+      slab([bay(0, 7), bay(63, 7), [-37, 104], bay(0, 13)], 0, 8.88, white)
+    else slab([bay(0, 7), bay(63, 7), [-37, 104], ...rear.slice(0, 4).reverse(), coastCorner], 0, 8.88, white)
     slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
     // The leading edge is above the turning lane, not a wall at grade.
-    const nose = [frontAt(rightJamb), frontAt(leftJamb), bay(leftJamb, 5), bay(rightJamb, 5.15)]
-    slab(nose, 8.42, 0.5, wood)
+    const nose = detail?.connected
+      ? [frontAt(rightJamb), hotelReturn[0], [-101.28, 47.55], [-101.33, 62.3], bay(-1.4, 5), bay(rightJamb, 5.15)]
+      : [frontAt(rightJamb), frontAt(leftJamb), bay(leftJamb, 5), bay(rightJamb, 5.15)]
+    const trim = detail?.pickupTrim ?? base
+    slab(nose, 8.42, 0.5, wood, [], trim)
     for (let i = 1; i < nose.length; i++) {
-      beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone)
+      beam(...nose[i - 1], ...nose[i], 8.81, 0.4, 0.26, stone, trim)
     }
-    for (let j = 0; j < 9; j++) {
+    for (let j = detail?.connected ? 4 : 0; j < 9; j++) {
       const s = -8.52 + j * 1.4
       b(s, 8.37, 0, .12, .14, 10, wood, detail?.timber)
       for (const q of [-2.75,2.75]) {

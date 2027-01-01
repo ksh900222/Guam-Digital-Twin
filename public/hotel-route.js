@@ -673,7 +673,10 @@ export function advanceFloor(x, z, level, px, pz) {
   return level
 }
 // Include both shoulders where the garden drive crosses the hotel grid.
-const pickupSector = (x,z) => x<=76 && (x>59.5 && z>=58 && z<=100.8 || x>69 && z>=40 && z<58)
+// The two garden paths reach x=62 on the west lawn. Keep their
+// full width with the garden collision solver up to the road seam.
+const pickupSector = (x,z) => x<=76 && (z>=58 && z<=100.8 && x>(z<78 ? 63.3 : 59.5) ||
+  x>69 && z>=40 && z<58)
 export const indoor = (x, z, level=0) =>
   (!level && pickupSector(x,z)) || inArrival(x,z) || inBoulevard(x,z) || inCourt(x,z) || inStreet(x,z) || inDesk(x,z) || inNorth(x,z) || corner(x,z) || portal(x,z) ||
   (level===2 && z>108.6) ||
