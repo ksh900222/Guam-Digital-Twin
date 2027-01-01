@@ -1,4 +1,5 @@
-import { canvasHem } from './retail-finishes.js'
+import { lightbox } from './jewellery-art.js'
+import { canvasHem, planterWood } from './retail-finishes.js'
 import { paintShop } from './retail-art.js'
 import { roomGrid } from './site-grid.js'
 import { ledge, pier } from './shop-shell.js'
@@ -180,7 +181,7 @@ export function southWalk(scene, kit, ctx, base) {
   }
   const label = (d, h, s, w, H, a, str, fg, bg) => {
     const [x, z] = world(d, s)
-    ctx.panel(x, h, z, w, H, a + bend + turn, (g) => {
+    const decal = ctx.panel(x, h, z, w, H, a + bend + turn, (g) => {
       if (bg) {
         g.fillStyle = bg
         g.fillRect(0, 0, 768, 768)
@@ -200,6 +201,19 @@ export function southWalk(scene, kit, ctx, base) {
         'px Georgia'
       g.fillText(str, 0, 0, 714)
     })
+    // The slightly bowed stone frontage intersects the ink near the bend.
+    if (str === 'Ferragamo') {
+      // Bias only depth, with a bounded eye-space distance so the lettering
+      // cannot float across foreground objects as the camera pulls away.
+      decal.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vec4 ink = projectionMatrix * (mvPosition + vec4(0., 0., .16, 0.));
+          if (ink.w > .1) gl_Position.z = ink.z * gl_Position.w / ink.w;`,
+        )
+      }
+    }
   }
   B(-5.47, -0.265, 39, 10.94, 0.53, 78.001, white, pavers)
   B(9.55, -0.45, 39, 19.1, 0.58, 78.001, asphalt, ctx.road.asphalt)
@@ -257,7 +271,7 @@ export function southWalk(scene, kit, ctx, base) {
     grid(-10.74, 2.086, s, 2.31, 3.99, 3)
     grid(-10.59, 6.09, s, 2.39, 3.19, 2)
     if (i === 2 || i === 3) label(-10.086, 4.09, s, 2.53, 0.84, PI / 2, 'GODIVA', '#e6ddd0', '#686a74')
-    else B(-10.47, 6.21, s, 0.083, 0.74, 2.39, 0x81a33d)
+    else B(-10.47, 6.21, s, 0.083, 0.74, 2.39, 0x94c955)
     B(-10.39, 4.49, s, 0.71, 0.16, 2.51, 0xcec3b8, plaster)
     for (const y of [4.68, 7.73]) B(-10.36, y, s, 0.82, 0.12, 2.51, white, plaster)
     B(-10.47, 4.49, s - 1.49, 0.884, 9.58, 0.68, white)
@@ -330,9 +344,10 @@ export function southWalk(scene, kit, ctx, base) {
   label(-7.92, 10.264, 6.677, 5.39, 0.75, 0, 'UNDERWATER', '#233b66', '#f5f1e9')
   label(-7.92, 9.616, 6.677, 3.56, 0.648, 0, 'W O R L D', '#233b66', '#f5f1e9')
   align(frontageShift)
+  const planters = planterWood()
   for (const [s, tint, word, bg] of [
     [shopAwnings[0], 0x493229, 'G O D I V A', '#41281e'],
-    [shopAwnings[1], 0x36934f, 'island tea', '#207b41'],
+    [shopAwnings[1], 0x289043, 'LeaLea', '#207b41'],
   ]) {
     put(ledge, -9.57, 3.22, s, 5.59, 0.16, 2.39, tint, east, matte)
     B(-8.37, 3.1, s, 0.119, 0.34, 5.62, tint)
@@ -345,7 +360,7 @@ export function southWalk(scene, kit, ctx, base) {
     }
     for (const side of [-1, 1]) {
       const v = s + side * 1.85
-      B(-7.77, 0.38, v, 0.86, 0.74, 1.78, 0x443126)
+      B(-7.77, 0.38, v, 0.86, 0.74, 1.78, 0x6e5139, planters)
       B(-7.77, 0.76, v, 0.92, 0.076, 1.85, 0x694936)
       kit.trees.clump(-7.74, 0.72, v, 1.19, 0.71, v)
       contact(put, -7.77, 0, v, 1.73, 2.36)
@@ -753,10 +768,10 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
         w = full ? 7.28 : 6.06,
         cy = full ? 7.032 : 8.53
       B(24.04, cy, ad, 0.227, h + 0.152, w + 0.155, 0x998e7b)
-      art(23.91, cy, ad, w, h, west, (g) => display(g, accent, s))
+      art(23.91, cy, ad, w, h, west, (g) => g.drawImage(lightbox(full), 0, 0, 768, 768))
       if (road.campaign) {
         const [x, z] = southAt(23.88, ad)
-        road.campaign(full ? 2 : 1, x, base + cy, z, west + bend, w, h)
+        road.campaign(full ? 'rose' : 'blue', x, base + cy, z, west + bend, w, h)
       }
       if (full) {
         B(24.31, 2.32, center, 0.51, 4.62, width, finish, road.tile)
@@ -787,7 +802,7 @@ function gallery(kit, { box: B, put, road }, label, art, base) {
       B(25.02, 8.19, ad, 1.21, 8.68, 4.921, 0xeae5da, road.plaster)
       if (s !== 5 && s !== 63) {
         B(24.35, 8.518, ad, 0.167, 7.27, 4.92, 0x544c41)
-        art(24.249, 8.52, ad, 4.7, 7.06, west, (g) => display(g, accent, s))
+        art(24.249, 8.52, ad, 4.7, 7.06, west, (g) => g.drawImage(lightbox(full), 0, 0, 768, 768))
       }
     }
     if (s !== 34)
@@ -841,28 +856,6 @@ function display(g, color, s) {
   g.strokeStyle = gold
   g.translate(384, 382)
   g.rotate(0.3 * sin(s))
-  if (s === 34) {
-    // Fluted watch case and an enamel dial.
-    g.fillStyle = gold
-    g.fillRect(-105, -439, 210, 855)
-    g.beginPath()
-    g.arc(0, 0, 205, 0, 2 * PI)
-    g.fill()
-    g.fillStyle = color
-    g.beginPath()
-    g.arc(0, 0, 178, 0, 2 * PI)
-    g.fill()
-    g.fillStyle = gold
-    for (let i = 0; i < 60; i++) {
-      g.rotate(PI / 30)
-      g.fillRect(-4, -166, 8, i % 5 === 0 ? 32 : 8)
-    }
-    g.rotate(0.89)
-    g.fillRect(-7, -119, 14, 141)
-    g.rotate(-2.1)
-    g.fillRect(-8, -98, 16, 114)
-    return
-  }
   if (s === 48.5) {
     g.fillStyle = gold
     g.fillRect(-76, -296, 152, 86)

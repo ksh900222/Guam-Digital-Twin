@@ -1,3 +1,4 @@
+import { lightbox } from './jewellery-art.js'
 import { toWorld, planDistance, bearing, offset, deltaX, deltaZ } from './site-grid.js'
 // Resident street envelopes own the collision and distant silhouette. This
 // layer only adds detail. A cell is an admission/eviction unit, never a wall.
@@ -132,9 +133,11 @@ async function model(kind, u) {
 // The distant façade is one draw per style per cell. Its texture was rendered
 // in Cycles with the same camera-facing extent and fixtures as the near mesh.
 async function frontage(kind, u) {
-  const map = await new T.TextureLoader().loadAsync(
-    (kind.startsWith('print-') ? 'assets/' : 'assets/walk-') + kind + '.jpg',
-  )
+  const map = kind === 'print-blue' || kind === 'print-rose'
+    ? new T.CanvasTexture(lightbox(kind === 'print-rose'))
+    : await new T.TextureLoader().loadAsync(
+        (kind.startsWith('print-') ? 'assets/' : 'assets/walk-') + kind + '.jpg',
+      )
   map.colorSpace = T.SRGBColorSpace
   const material = new T.MeshBasicMaterial({ map })
   material.onBeforeCompile = (s) => {

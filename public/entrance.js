@@ -220,6 +220,7 @@ export async function entrance(scene, u, kit) {
     a=Math.atan2(v-V,U-u)
     mesh.rotation.set(pitch, a, 0, "YXZ")
     scene.add(mesh)
+    return material
   }
   function lettering(x, y, z, w, h, a, label, col = '#efd69b') {
     panel(x, y, z, w, h, a, (c) => {

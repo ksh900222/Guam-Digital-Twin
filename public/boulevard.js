@@ -1,3 +1,5 @@
+import { wovenGlass, boutiqueStone } from './retail-finishes.js'
+import { paintShop } from './retail-art.js'
 import { deltaX, deltaZ } from './site-grid.js'
 import { exterior } from './exteriors.js'
 import { ledge, pier } from './shop-shell.js'
@@ -101,6 +103,8 @@ export function boulevard(ctx) {
         c.fillStyle = bg
         c.fillRect(0, 0, 768, 768)
       }
+      if ((name === 'the PLAZA' || name === 'Cartier' || (name === 'LOUIS VUITTON' && w > 5)) &&
+          paintShop(c, name, w / d, bg, 0, 0, 768, 768)) return
       c.scale(1, w / d)
       c.fillStyle = fg
       c.textAlign = 'center'
@@ -699,6 +703,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       )
     }
   }
+  const screens = wovenGlass(), limestone = boutiqueStone()
   const corners = [6, 10, 15, 20, 26.7, 33.3, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 94]
   const xs = corners.map((s) => (s <= 50 ? face(s) : 188.52 + 0.58 * sin((s - 50) * 0.12)))
   for (let i = 1; i < corners.length; i++) {
@@ -745,7 +750,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       }
       if (depth) {
         const h = high * 0.49 - 0.2
-        F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, 0x9bb6be, road.upper)
+        F(0.1, y + (h + high) / 2, 0, 0.2, high - h, D, tall ? white : 0x9bb6be, tall ? screens : road.upper)
         F(depth + 0.04, y + h / 2, 0, 0.12, h, D, 0x453326)
         for (const side of [-1, 1]) F(depth / 2, y + h / 2, side * (D / 2 + 0.04), depth, h, 0.14, bronze)
         road.display(
@@ -768,7 +773,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
           high + 0.19,
           (L - D) / 2 + 0.011,
           cream,
-          road.tile,
+          tall ? limestone : road.tile,
         )
       // Deep shadow reveals wrap the limestone into each jamb.
       for (const side of [-1, 1]) {
@@ -789,7 +794,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
           text(187.04, y + 3.49, 30, 3.51, 0.42, -east, 'LOUIS VUITTON', '#fbefd4', undefined, 'Arial')
         }
       }
-      F(-0.13, (top + roof) / 2 + 0.2, 0, 0.79, roof - top + 0.4, 0, cream, road.tile)
+      F(-0.13, (top + roof) / 2 + 0.2, 0, 0.79, roof - top + 0.4, 0, cream, tall ? limestone : road.tile)
       F(-0.13, top - 0.11, 0, 0.74, 0.21, D, bronze)
       F(-0.06, y + high * 0.49, 0, 0.2, 0.38, D, bronze)
       for (const j of [-1, 0, 1]) {

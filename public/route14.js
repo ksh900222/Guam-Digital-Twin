@@ -1,4 +1,4 @@
-import { tropicalPanel, menuDishes } from './retail-finishes.js'
+import { tropicalPanel, menuDishes, canvasHem, planterWood, sunsetPlaque } from './retail-finishes.js'
 import { paintShop } from './retail-art.js'
 import { survey } from './site-grid.js'
 import { buildMarata } from './marata.js'
@@ -116,15 +116,15 @@ function signs(scene, u) {
       g.fillRect(a, b + 4, 512, 2)
       g.fillStyle = fg
       g.save()
-      g.translate(a + 256, b + (text === 'JP' ? 34 : 41))
+      g.translate(a + 256, b + (text === 'JP' && h > w ? 34 : 41))
       g.scale(Math.min(472 / g.measureText(text).width, (6.9 * h) / w), 1)
       g.shadowColor = '#130e0fc4'
       g.shadowBlur = 3 * density
       g.shadowOffsetY = 3 * density
       g.fillText(text, 0, 0)
       g.restore()
-      if (text === 'JP') {
-        // Fit the smaller wordmark in the same atlas cell as the initials.
+      // Only the tall coffee-side panel lacks a separate SUPERSTORE strip.
+      if (text === 'JP' && h > w) {
         g.save()
         g.translate(a + 256, b + 66)
         g.scale(4.8, 1)
@@ -721,7 +721,7 @@ function buildings(scene, k) {
   sign(2, 8.95, 3.07, 2.08, 2.63, 'JP', '#df301b')
   B(-6.31, 3.04, 0.362, 2.45, 0.34, 0.43, iron)
   sign(-6.31, 3.041, 0.59, 2.06, 0.283, 'JP SUPERSTORE', '#32241d')
-  sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#483127')
+  sign(-5, 4.343, 3.28, 9.04, 1.06, 'HONOLULU COFFEE', '#2d251f')
   // The covered coffee entrance wraps down to the sidewalk. At the
   // uphill edge the plinth hides the join with the terrain behind the lot.
   for (let j = 0; j < 4; j++) {
@@ -750,8 +750,9 @@ function buildings(scene, k) {
       0.15,
     )
   }
+  const boards = planterWood()
   for (const x of [-9.22, -3.32]) {
-    B(x, 0.39, 1.217, 1.151, 0.771, 0.84, 0x382d21, 0, k.tile)
+    B(x, 0.39, 1.217, 1.151, 0.771, 0.84, 0x644a38, 0, boards)
     for (let i = -1; i <= 1; i++) plant(x + 0.358 * i, 0.69, 1.18, 0.59, 0.887 - 0.136 * i, i)
   }
   for (const x of [-7.93, -6.63, -5.33, -4.03]) {
@@ -969,7 +970,9 @@ function buildings(scene, k) {
   // Little Pika's. Front steps face across the junction, the red side
   // awning shelters a separate, shallower approach along the street.
   lot(north, ...pika, pikaLevel - section(north, pika[1])[1])
-  const red = 0x953a30,
+  const pikaHem = canvasHem(),
+    dishes = menuDishes(),
+    red = 0x985046,
     wood = 0x4d3026
   B(0, -0.68, 0, 11.96, 3.55, 8.43, 0xffebcc)
   B(0, 1.101, 0, 12.07, 0.093, 8.53, 0x9e553e, 0, k.tile)
@@ -1037,7 +1040,7 @@ function buildings(scene, k) {
       B(j * 0.79, 3.84, 4.67 * side, 0.082, 0.118, 1.74, wood, 0, k.matte, side * 0.18)
   }
   B(0, 3.96, 4.01, 12.39, 0.154, 2.93, red, 0, undefined, 0.164)
-  B(0, 3.573, 5.44, 12.36, 0.34, 0.126, red)
+  B(0, 3.573, 5.44, 12.36, 0.34, 0.126, red, 0, pikaHem)
   for (let i = -24; i <= 24; i++) put(k.ball, 0.251 * i, 3.42, 5.45, 0.141, 0.09, 0.059, red)
   for (const x of [-5.86, -2.68, 1.41, 5.86]) {
     B(x, 2.79, 4.03, 0.163, 3.26, 0.18, wood)
@@ -1054,7 +1057,7 @@ function buildings(scene, k) {
     B(x, 1.55, 5.27, 0.07, 0.068, 2.53, wood, 0, undefined, 0.479)
     for (let i = 0; i <= 2; i++) B(x, 1.46 - 0.48 * i, 4.23 + 0.96 * i, 0.071, 0.946, 0.071, wood)
     B(s * 3.58, 2.19, 4.172, 4.8, 0.088, 0.11, wood)
-    for (let j = 0; j <= 20; j++) B(s * (1.34 + j * 0.226), 1.62, 4.164, 0.068, 1, 0.066, wood)
+    for (let j = 0; j <= 20; j++) B(s * (1.34 + j * 0.226), 1.62, 4.164, 0.068, 1, 0.066, wood, 0, boards)
     for (let j = 0; j < 5; j++)
       k.trees.clump(s * (2.01 + 0.831 * j), 0.01, 4.86, 1.46, 1.35 + 0.12 * Math.sin(j), j)
   }
@@ -1082,10 +1085,12 @@ function buildings(scene, k) {
         0.215,
         0.17,
         0.019,
-        [0xbc5e32, 0xd9a638, 0x77873a][(i + 5 + j) % 3],
+        [0xffceac, 0xffffdb, 0xb6ffc6][(i + 5 + j) % 3],
+        0,
+        dishes,
       )
-  put(k.ball, 4.31, 1.59, 4.32, 0.767, 0.767, 0.124, 0xe1a342)
-  sign(4.31, 1.56, 4.46, 1.25, 0.36, 'little PIKA’S', '#eeb050', '#612a22')
+  put(k.ball, 4.31, 1.59, 4.32, 0.767, 0.767, 0.124, 0xfff7ed, 0, sunsetPlaque())
+  sign(4.31, 1.56, 4.46, 1.25, 0.36, 'little PIKA’S', '#f8993f', '#612a22')
   for (let i = 0; i < 12; i++) {
     const f = i / 11
     B(5.6 + 0.64 * f, 0.29, 4.96 - 6 * f, 1.67, 1.13, 0.57, cream)
@@ -1101,7 +1106,7 @@ function buildings(scene, k) {
     for (let j = 0; j < 5; j++) B(side * 3.32, 2.36, 3.31 + 0.767 * j, 0.094, 2.48, 0.092, wood)
   }
   B(0, 3.8, 5.36, 8.7, 0.164, 4.31, red, 0, undefined, 0.176)
-  B(0, 3.303, 7.46, 8.7, 0.318, 0.13, red)
+  B(0, 3.303, 7.46, 8.7, 0.318, 0.13, red, 0, pikaHem)
   for (let j = -4; j <= 4; j++) {
     B(j * 0.936, 3.611, 5.83, 0.067, 0.087, 3.15, wood, 0, undefined, 0.176)
     put(k.ball, j * 0.936, 3.122, 7.35, 0.054, 0.072, 0.054, 0xffcb8e, 0, lit)
@@ -1609,7 +1614,6 @@ function buildings(scene, k) {
   B(6.22, 3.74, 4.55, 12.86, 1.78, 0.082, 0xa93b29)
   sign(6.19, 4.06, 4.602, 12.67, 0.94, 'THAI Noodle Cuisine', '#bc503c')
   sign(-4.32, 3.68, 2.758, 4.38, 1.16, 'Onigiri Seven', '#365484', '#f7eee4', -bevel)
-  const dishes = menuDishes()
   for (let j = 0; j < 8; j++) {
     const x = 1.14 + j * 1.44
     put(k.ball, x, 3.25, 4.61, 0.338, 0.314, 0.048, 0xfff1d7)

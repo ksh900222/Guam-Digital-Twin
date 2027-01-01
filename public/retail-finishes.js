@@ -198,3 +198,134 @@ export function menuDishes() {
     }
   })
 }
+
+// Smoked patterned screens sit behind the three upper panes over the steps.
+// Reflections get dimmer at the lintel and warmer towards the bottom rail.
+export function wovenGlass() {
+  return print(
+    384,
+    384,
+    (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 116, h)
+      sky.addColorStop(0, '#293334')
+      sky.addColorStop(0.28, '#546266')
+      sky.addColorStop(0.48, '#6a787b')
+      sky.addColorStop(0.9, '#424341')
+      sky.addColorStop(1, '#25222a')
+      g.fillStyle = sky
+      g.fillRect(0, 0, w, h)
+      for (let i = -h; i < 2 * w; i += 16) {
+        for (const s of [1, -1]) {
+          g.strokeStyle = s > 0 ? '#ffffff50' : '#110f1e75'
+          g.lineWidth = 1.4
+          g.beginPath()
+          g.moveTo(i, 0)
+          g.lineTo(i + s * h, h)
+          g.stroke()
+        }
+      }
+      for (let x = 0; x <= w; x += 96) {
+        g.fillStyle = '#0a151937'
+        g.fillRect(x, 0, 3, h)
+        g.fillStyle = '#ffffff40'
+        g.fillRect(x + 3, 0, 1, h)
+      }
+      for (let y = 0; y < h; y += 16)
+        for (let x = 0; x < w; x += 16) {
+          g.fillStyle = '#fffbdb69'
+          g.fillRect(x + 7, y + 7, 2, 2)
+        }
+    },
+    new T.MeshPhongMaterial({ specular: 0x677477, shininess: 42, emissive: 0x07090b }),
+  )
+}
+
+export function boutiqueStone() {
+  return print(256, 512, (g, w, h) => {
+    g.fillStyle = '#fcfaf7'
+    g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 23000; i++) {
+      g.fillStyle = i % 2 ? '#af90722a' : '#756a5616'
+      g.fillRect((i * 47.503) % w, (i * 17.349) % h, 1 + Math.sin(i) * 0.7, 1)
+    }
+    for (let y = 0; y < h; y += 64) {
+      g.fillStyle = '#d4cec4'
+      g.fillRect(0, y, w, 1)
+      g.fillRect(w * 0.5, y, 1, 64)
+      g.fillStyle = '#fff'
+      g.fillRect(0, y + 1, w, 1)
+    }
+  })
+}
+
+export function planterWood() {
+  return print(384, 192, (g, w, h) => {
+    for (let i = 0; i < 12; i++) {
+      const x = i * 32
+      const slat = g.createLinearGradient(x, 0, x + 32, 0)
+      slat.addColorStop(0, '#39312e')
+      slat.addColorStop(0.11, '#f6d3a3')
+      slat.addColorStop(0.17, '#ddbd9a')
+      slat.addColorStop(0.9, i % 3 ? '#d1ad8e' : '#ffe4b8')
+      slat.addColorStop(1, '#282327')
+      g.fillStyle = slat
+      g.fillRect(x, 0, 32, h)
+      for (let y = 0; y < h; y += 5) {
+        g.fillStyle = '#48241938'
+        g.fillRect(x + 15 + 9 * Math.sin(y * 0.05 + i), y, 1, 9)
+      }
+    }
+    for (const y of [3, h - 10]) {
+      g.fillStyle = '#433730'
+      g.fillRect(0, y, w, 8)
+      g.fillStyle = '#efdba3'
+      g.fillRect(0, y, w, 2)
+    }
+  })
+}
+
+// The circular café plaque is a flattened sphere. Fit the sunset to its
+// forward hemisphere, with the palms above the separate lettering strip.
+export function sunsetPlaque() {
+  return print(512, 256, (g, w, h) => {
+    const sun = g.createRadialGradient(118, 104, 7, 128, 120, 118)
+    sun.addColorStop(0, '#ffe370')
+    sun.addColorStop(0.6, '#ff973f')
+    sun.addColorStop(1, '#cc402a')
+    g.fillStyle = sun
+    g.fillRect(0, 0, w, h)
+    for (const [x, y, size] of [
+      [146, 77, 1],
+      [178, 104, 0.65],
+    ]) {
+      g.save()
+      g.translate(x, y)
+      g.scale(size, size)
+      g.fillStyle = '#311c23'
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.quadraticCurveTo(7, 46, 3, 105)
+      g.lineTo(10, 105)
+      g.closePath()
+      g.fill()
+      for (let i = 0; i < 10; i++) {
+        g.rotate(Math.PI * 0.2)
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.quadraticCurveTo(14, -17, 35, 3)
+        for (let j = 6; j >= 1; j--) {
+          g.lineTo(j * 5, 4)
+          g.lineTo(j * 5 - 1, -2)
+        }
+        g.fill()
+      }
+      g.restore()
+    }
+    g.fillStyle = '#fff7e5'
+    g.fillRect(0, 173, w, 42)
+    g.textAlign = 'center'
+    g.fillStyle = '#341d17'
+    g.font = 'bold 12px Arial'
+    g.fillText('TUMON BAY  •  GUAM', 128, 188, 100)
+  })
+}

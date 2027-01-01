@@ -1,6 +1,18 @@
 // The boulevard panels and the road atlas have different pixel grids.
 // Paint in sign proportions, with a common height of 100, inside the existing UVs.
 const styles = {
+  'TIFFANY & CO.': raised,
+  'B V L G A R I': raised,
+  Ferragamo: raised,
+  Cartier: raised,
+  'LOUIS VUITTON': raised,
+  'the PLAZA': plaza,
+  'G O D I V A': godiva,
+  GODIVA: godiva,
+  LeaLea: tourist,
+  'HONOLULU COFFEE': coffee,
+  'little PIKA’S': pika,
+  'Häagen-Dazs': ice,
   Dos: dos,
   'TGI FRIDAYS': fridays,
   'GIFT  GUAM': gift,
@@ -28,8 +40,10 @@ export function paintShop(g, name, ratio, bg, x, y, width, height) {
   g.beginPath()
   g.rect(0, 0, w, 100)
   g.clip()
-  g.fillStyle = bg
-  g.fillRect(0, 0, w, 100)
+  if (bg) {
+    g.fillStyle = bg
+    g.fillRect(0, 0, w, 100)
+  }
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   paint(g, w, name)
@@ -228,4 +242,119 @@ function grill(g, w) {
 function abc(g, w) {
   rim(g, w, '#e0e6ef', 6)
   word(g, 'A B C   S T O R E S', w / 2, 52, w * 0.89, 'bold 62px Arial', '#fffdfc')
+}
+
+// Shop lettering on stone must leave the wall visible between the letters.
+function raised(g, w, name) {
+  const script = name === 'Ferragamo' || name === 'Cartier'
+  const title = name === 'Ferragamo' ? 'Salvatore Ferragamo' : name
+  const font = script ? 'italic bold 71px Georgia' : name === 'LOUIS VUITTON' ? 'bold 81px Arial' : '73px Georgia'
+  for (const [n, c] of [
+    [5, '#24170954'],
+    [2, '#8d8174'],
+    [0, '#171616'],
+  ])
+    word(g, title, w * 0.5 + n, 49 + n, w * 0.95, font, c)
+}
+
+function godiva(g, w, name) {
+  const dark = name === 'G O D I V A' && w > 400
+  const ink = dark ? '#f4dfaf' : name === 'GODIVA' ? '#fff7e6' : '#413225'
+  if (name === 'GODIVA') {
+    g.fillStyle = '#98b0bf'
+    g.fillRect(0, 0, w, 100)
+  }
+  word(g, 'G O D I V A', w / 2, dark ? 53 : 43, w * 0.87, dark ? '79px Georgia' : '56px Georgia', ink)
+  if (!dark) word(g, 'B E L G I U M   •   1 9 2 6', w / 2, 78, w * 0.68, '16px Arial', ink)
+}
+
+function tourist(g, w) {
+  const green = '#207d43'
+  g.fillStyle = green
+  g.fillRect(0, 0, w, 100)
+  const x = w * 0.19
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3
+    oval(g, x + 17 * Math.cos(a), 50 + 17 * Math.sin(a), 14, 8, '#e2f0bb', a)
+    oval(g, x + 17 * Math.cos(a), 50 + 17 * Math.sin(a), 11, 5, green, a)
+  }
+  oval(g, x, 50, 5, 5, '#fff')
+  word(
+    g,
+    'LeaLea',
+    w > 500 ? w * 0.44 : w * 0.59,
+    w > 500 ? 51 : 42,
+    w > 500 ? w * 0.37 : w * 0.59,
+    'bold 66px Arial',
+    '#fff',
+  )
+  if (w < 500) word(g, 'Tourist Information', w * 0.59, 80, w * 0.66, 'bold 19px Arial', '#ecfad4')
+  else word(g, 'Tourist Information', w * 0.82, 51, w * 0.27, '32px Arial', '#fff')
+}
+
+function plaza(g, w) {
+  const vertical = w < 100
+  if (vertical) {
+    g.translate(w, 0)
+    g.rotate(Math.PI * 0.5)
+    g.scale(w / 100, w / 100)
+    w = 10000 / w
+  }
+  word(g, 'the', w * 0.17, 54, w * 0.19, 'bold 29px Georgia', '#191a20')
+  word(g, 'Plaza', w * 0.59, 54, w * 0.66, 'bold 93px Georgia', '#191a20')
+  line(
+    g,
+    [
+      [w * 0.09, 89],
+      [w * 0.91, 89],
+    ],
+    '#aa8f62',
+    1.4,
+  )
+}
+
+function coffee(g, w) {
+  const x = w * 0.094
+  oval(g, x, 50, 41, 41, '#ceb27c')
+  oval(g, x, 50, 37, 37, '#192c27')
+  for (const y of [38, 58]) {
+    oval(g, x + (y - 48) * 0.6, y, 11, 17, '#f4e3b7', 0.5)
+    oval(g, x + (y - 48) * 0.6, y, 2, 13, '#65442d', 0.5)
+  }
+  word(g, 'HONOLULU COFFEE', w * 0.56, 46, w * 0.82, 'bold 66px Georgia', '#fff6df')
+  word(g, 'H A W A I I', w * 0.56, 85, w * 0.44, 'bold 20px Arial', '#dabb8b')
+}
+
+function pika(g, w) {
+  const x = w * 0.38
+  const ink = w > 400 ? '#9d463d' : '#652422'
+  if (w > 400) oval(g, x + 3, 48, 42, 38, '#ffb445')
+  word(g, 'little', w * 0.19, 52, w * 0.3, 'italic 63px Georgia', ink)
+  word(g, 'PIKA’S', w * 0.706, 54, w * 0.52, '68px Georgia', ink)
+  line(
+    g,
+    [
+      [x, 32],
+      [x + 5, 51],
+      [x + 3, 77],
+    ],
+    '#674331',
+    3,
+  )
+  for (let i = -2; i <= 2; i++) {
+    g.beginPath()
+    g.moveTo(x, 32)
+    g.quadraticCurveTo(x + i * 12, 8, x + 13 * i, 33 + 3 * Math.abs(i))
+    g.fillStyle = '#476443'
+    g.fill()
+    g.strokeStyle = '#476443'
+    g.lineWidth = 3
+    g.stroke()
+  }
+}
+
+function ice(g, w) {
+  rim(g, w, '#ba7481', 5)
+  word(g, 'Häagen-Dazs', w / 2 + 3, 56, w * 0.82, 'bold 79px Georgia', '#360d1a')
+  word(g, 'Häagen-Dazs', w / 2, 52, w * 0.82, 'bold 79px Georgia', '#fff4df')
 }
