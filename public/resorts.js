@@ -1326,7 +1326,7 @@ export async function resorts(scene, u) {
     cushion,
   })
   const roadSeed = seed
-  thaniRoad(scene,u,{frame,block,put,pole,ball,palm,bush,broad,flush})
+  thaniRoad(scene,u,{frame,block,put,pole,ball,palm,bush,broad,car,flush})
   seed = roadSeed
   const hotels = hyatt(scene,u,grounds,{
     frame,block,put,beam,pole,ball,cushion,matte,rooms,glass,flush,

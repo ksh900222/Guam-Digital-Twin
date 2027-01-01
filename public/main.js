@@ -8,7 +8,7 @@ import {arrivalViews,apron,firstStep} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
 import { locations } from './places.js'
-import { inPickup, approachArea, approachViews, rampHeight, vehicleView, sharedView, fromDropoff, inSharedCourt } from './approach-plan.js'
+import { inPickup, approachArea, approachViews, inGarageLane, vehicleView, sharedView, fromDropoff, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
 import {oceanViews,oceanTours,seaWalk,seaView} from './ocean-plan.js'
 import {besideRug,railViews,railAngles,railTours,railEyes} from './rail-plan.js'
@@ -572,7 +572,7 @@ function aerial(enable) {
       else overhead.position.set(111, Math.max(86, 10+77/camera.aspect), 39)
       yaw=Math.PI/2
       pitch=-1.56
-    } else if (!level && (approachArea(x,z) || rampHeight(x,z)!==undefined)) {
+    } else if (!level && approachArea(x,z)) {
       overhead.position.set(Math.max(122,x-18), Math.max(87, 18+54/camera.aspect), 118)
       yaw=0
       pitch=-1.47
@@ -614,6 +614,13 @@ function aerial(enable) {
     if(riding || onStair || onGallery(x,z,level) || onApproach(x,z,level)){
       const [X,Z]=placement().site
       overhead.position.set(X,Math.max(62,14+46/camera.aspect),Z)
+      yaw=.39
+      pitch=-Math.PI/2
+    }
+    // From parking, include the roof of the guest tower as well as
+    // the lower convention roof. Account for perspective at both heights.
+    if (!level && !riding && z>109.4 && inGarageLane(x,z)) {
+      overhead.position.set(95,Math.max(218,111+70/camera.aspect),135)
       yaw=.39
       pitch=-Math.PI/2
     }

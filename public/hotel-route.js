@@ -1,4 +1,4 @@
-import { well, inSharedCourt, approachArea, approachPass, approachViews, rampHeight, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
+import { well, inSharedCourt, approachArea, approachPass, approachViews, inGarageLane, feederHeight, feeder, gardenEdge, gLanding } from './approach-plan.js'
 import {ocean,oceanPass,oceanViews,oceanLook,seaView} from './ocean-plan.js'
 import {overlook,besideRug,stairLounge,balcony,railViews,railLook,galleryBlocked,stairLoungeBlocked} from './rail-plan.js'
 export {ocean,overlook,balcony,railViews,stairLounge,besideRug}
@@ -696,10 +696,7 @@ export function hotelHeight(x, z, level, D) {
     const sidewalk = Math.abs(z - feeder(x)) >= 3.63
     return D + .09 + feederHeight(x) + (sidewalk ? .073 : 0)
   }
-  if (!level && x>=96 && z>=99) {
-    const ramp = rampHeight(x,z)
-    if (ramp !== undefined) return D+.09+ramp
-  }
+  if (!level && inGarageLane(x,z)) return D + .09
   if (!level && approachArea(x,z)) {
     // Pavement changes width twice between the feeder and the covered walk.
     if (x>=146.48 && z>88.55 && z<91.32) return D+.09+.097
@@ -779,7 +776,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
   if (!level && inCourt(x,z) && x>135.56)return courtPass(x,z)
   const lift=liftHall
   const c=crossing
-  if (!level && rampHeight(x,z)!==undefined) return true
+  if (!level && inGarageLane(x,z)) return true
   if (!level && x>=96 && z>=109.4 && z<146) return false
   if(!level && approachArea(x,z))return approachPass(x,z)
   if(!level && rect(60.05,81.6,100.8,109.4)){

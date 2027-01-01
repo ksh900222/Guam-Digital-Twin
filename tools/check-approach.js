@@ -6,7 +6,7 @@ import { arrivalPass } from '../public/beach-arrival-plan.js'
 import { closure, grillPiers, portalPoint, portalSolid } from '../public/rotunda-plan.js'
 import { offset, localOffset, survey, planDistance } from '../public/site-grid.js'
 import { hotelPass, hotelHeight, well } from '../public/hotel-route.js'
-import { approachViews, vehicleView, sharedView } from '../public/approach-plan.js'
+import { approachViews, garageLane, inGarageLane, vehicleView, sharedView } from '../public/approach-plan.js'
 const base = (process.env.SIMULATOR_URL || 'http://localhost:5000').replace(/\/+$/, '')
 // Sample the left lane, diagonal taxi approach and the outer lane
 // behind the cone line independently of the camera path.
@@ -35,7 +35,19 @@ for(let z=-117;z<=111;z+=.7) for(let x=48;x<=166;x+=.7){
 }
 assert.equal(well.steps,15)
 assert(Math.abs(well.head-well.foot-9.15)<1e-8)
-// The straight auto walk can miss an exposed side edge of the incline.
+// A unit normal keeps both kerbs within the side lot even at tight
+// bends. A centreline-only test misses a stretched or folded strip.
+for (const section of garageLane) {
+  const [x,z] = section(0)
+  assert(inGarageLane(x,z))
+  assert.equal(hotelHeight(x,z,0,4.17),4.26)
+  for(const k of [-3.32,3.32]) {
+    const [a,b] = section(k)
+    assert(Math.abs(Math.hypot(a-x,b-z)-Math.abs(k)) < 1e-8)
+    assert(a>95 && a<162 && b>95 && b<148)
+  }
+}
+// The straight auto walk can miss an exposed side edge of the garage lane.
 // Sample across both directions of travel, including the merge at the foot.
 for (let x = 96; x < 162; x += 0.1) {
   for (let z = 96; z < 145; z += 0.1) {
@@ -221,7 +233,7 @@ try {
     assert(steps > 5 && steps < 3600 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
   }
   assert.deepEqual(errors, [])
-  console.log(wk ? 'WebKit phone' : 'Chrome', 'Thani entrance, road, upper loop, aerial view passed')
+  console.log(wk ? 'WebKit phone' : 'Chrome', 'Thani entrance, road, G garage, aerial view passed')
 } finally {
   await browser.close()
 }

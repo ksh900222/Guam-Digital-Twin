@@ -1,3 +1,4 @@
+import { parkingPoint, portals } from './hotel-sites.js'
 import { bay } from './drive-path.js'
 import { station, drivePose } from './drive-grid.js'
 import { offset, deltaX, deltaZ } from './site-grid.js'
@@ -165,23 +166,15 @@ export const approachViews = [
   ['thani-link', '두짓타니 · 연결로 아래', ...around[0], -1.52, 0.035, 0, around],
 ]
 
-// The bend behind the sign is partly concealed. Interpolate the return to
-// the shared forecourt; do not infer a doorway through the tower wall.
+// The side feeder connects to the garage at G. The footage stops inside
+// the entry. The aisle between the two mouths is a circulation estimate.
+const [enter, leave] = portals
 const bends = [
-  [150, 101.8],
-  [143, 105.1],
-  [136, 111.5],
-  [128, 115],
-  [115, 116.5],
-  [107, 120],
-  [103, 126],
-  [101.5, 133],
-  [105, 138.8],
-  [114, 141],
-  [125, 137.8],
-  [138, 127],
-  [150, 112],
-  [157, 100],
+  [150, 101.8], [143, 105.1], [136, 111.5], [128, 115],
+  parkingPoint(42, enter), parkingPoint(32, enter), parkingPoint(24, enter),
+  parkingPoint(18.34, enter + 2.34), parkingPoint(16, enter + 8),
+  parkingPoint(18.34, leave - 2.34), parkingPoint(24, leave),
+  parkingPoint(32, leave), parkingPoint(47, leave), [150, 112], [157, 100],
 ]
 const nodes = []
 for (let i = 0; i < bends.length - 1; i++) {
@@ -198,48 +191,33 @@ for (let i = 0; i < bends.length - 1; i++) {
   }
 }
 nodes.push(bends.at(-1))
-export const ascent = nodes.map(([x, z], i) => {
+export const garageLane = nodes.map(([x, z], i) => {
   const [a, b] = nodes[Math.max(0, i - 1)],
     [c, d] = nodes[Math.min(i + 1, nodes.length - 1)]
   const l = Math.hypot(c - a, d - b)
-  const t = Math.min(1, i / 33, (nodes.length - 1 - i) / 29)
-  const height = 4.33 * t * t * (3 - 2 * t)
-  return (offset) => [x - ((d - b) * offset) / l, z + ((c - a) * offset) / l, height]
+  return offset => [x - ((d - b) * offset) / l, z + ((c - a) * offset) / l]
 })
-// Triangle interpolation uses exactly the same cross-sections as the mesh.
-export function rampHeight(x, z) {
-  if (x < 96 || x > 161 || z < 99 || z > 145) return
-  const dx = x - 99.21,
-    dz = z - 130.44
-  if (Math.abs(dx * 0.932 + dz * 0.363) < 1.21 && Math.abs(dz * 0.932 - dx * 0.363) < 2.71) return
-  for (const [a, b, c, den] of faces) {
-    if (Math.abs(x - a[0]) > 9 || Math.abs(z - a[1]) > 9) continue
-    const u = ((x - a[0]) * (c[1] - a[1]) - (z - a[1]) * (c[0] - a[0])) / den
-    const v = ((z - a[1]) * (b[0] - a[0]) - (x - a[0]) * (b[1] - a[1])) / den
-    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1.000001) return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+// Use the same width in the covered aisle and at both portals.
+export function inGarageLane(x, z) {
+  if (x < 95 || x > 161 || z < 96 || z > 148) return false
+  for (let i = 1; i < nodes.length; i++) {
+    const [a, b] = nodes[i - 1]
+    if (Math.abs(x - a) > 8 || Math.abs(z - b) > 8) continue
+    const dx = nodes[i][0] - a, dz = nodes[i][1] - b
+    const t = Math.max(0, Math.min(1, ((x-a)*dx + (z-b)*dz) / (dx*dx + dz*dz)))
+    if ((x-a-t*dx)**2 + (z-b-t*dz)**2 <= 2.85**2) return true
   }
+  return false
 }
-const faces = []
-for (let i = 1; i < ascent.length; i++) {
-  const a = ascent[i - 1](-2.85),
-    b = ascent[i - 1](2.85),
-    c = ascent[i](2.85),
-    d = ascent[i](-2.85)
-  for (const [p, q, r] of [
-    [a, b, c],
-    [a, c, d],
-  ])
-    faces.push([p, q, r, (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])])
-}
-const loop = ascent.map((section) => section(0).slice(0, 2))
+// Preserve the original bookmark and numeric place index.
 approachViews.push([
   'thani-canopy',
-  '두짓타니 · 상층 승하차장 순환로',
-  ...loop[24],
-  1.81,
-  0.026,
+  '두짓타니 · G층 주차장과 컨벤션센터 외관',
+  ...nodes[21],
+  2.04,
+  0.28,
   0,
-  loop.slice(24).concat([[158, 98]], back.slice(1)),
+  nodes.slice(21).concat([[158, 98]], back.slice(1)),
 ])
 
 // Join the traced inland bend near (206,102) and stop walkers on the

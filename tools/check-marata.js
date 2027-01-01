@@ -50,14 +50,15 @@ try {
   await p.goto(base + '/?place=marata-gate&time=13:00&speed=0')
   await p.waitForSelector('#loading', { state: 'hidden', timeout: 60000 })
   await p.waitForFunction(() => !!window.testDrive)
-  await p.click('#place')
-  await p.click('#toRoad')
+  const press = id => wk ? p.tap(id) : p.click(id)
+  await press('#place')
+  await press('#toRoad')
   await p.selectOption('#subArea', { label: '마라타 거리와 두짓타니' })
   assert.equal(
     await p.locator('#destinations button:visible').count(),
     await p.evaluate(() => window.testDrive.marataViews.length),
   )
-  await p.click('#place')
+  await press('#place')
   const result = await p.evaluate(async () => {
     const { T, grounds, scene, u, run } = window.testDrive
     const { hotelLoop } = await import('./hotel-loop.js')
@@ -151,7 +152,7 @@ try {
       outer.step(0.04, i * 0.04)
       loop.step(0.04, i * 0.04)
       for (const v of loop.cars) {
-        if (Math.abs(v.s - loop.canopy) < 0.05 && v.brake) stops++
+        if (Math.abs(v.s - loop.gate) < 0.05 && v.brake) stops++
         for (const c of outer.cars) nearest = Math.min(nearest, Math.hypot(c.x - v.x, c.z - v.z))
       }
     }

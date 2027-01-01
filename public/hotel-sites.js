@@ -23,3 +23,13 @@ export const thaniJoint = {
   sill: 16.96,
   pickupTop: 12.79, // inside the third-floor slab
 }
+
+// In the tower frame, a runs along the building toward the covered
+// bridge, d runs inland. Keep both portal axes normal to the same wall.
+export const parkingYaw = hotelSites.thani[2] + Math.PI
+export const portals = [37, 53]
+export function parkingPoint(a, d) {
+  const [x, z] = hotelSites.thani
+  const c = Math.cos(parkingYaw), s = Math.sin(parkingYaw)
+  return [x + a*c + d*s, z - a*s + d*c]
+}

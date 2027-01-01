@@ -1,9 +1,9 @@
-import { hotelSites, thaniJoint } from './hotel-sites.js'
+import { parkingPodium } from './thani-podium.js'
 import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
 import * as T from './three.module.min.js'
-import { well, stopPier, cones, apronCones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, ascent, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
+import { well, stopPier, cones, apronCones, courtRows, gardenRows, pickupRows, gardenKerb, parkingRows, parkingAxis, parkingEnd, garageLane, splitter, feeder, feederHeight, gardenEdge } from './approach-plan.js'
 import { pavingMap } from './mobile-detail.js'
 
 const ivory = 0xe6d5b8,
@@ -119,7 +119,7 @@ export function thaniRoad(scene, u, kit) {
   // sections as pedestrian collision, including the undercroft at each end.
   const { plant } = plants(u, put)
   sharedDrive({ plant, block, put, line, post, label, paving, lamp, palm: kit.palm, bush, broad })
-  // The two portals share the same ground-level court. The upper driveway
+  // The two portals share the same ground-level court. The parking lane
   // branches off before this point. Lettering is simulator wayfinding.
   // Return the timber soffit under the L-shaped walk. The garden
   // side of the drive remains visible through both upper screens.
@@ -274,9 +274,6 @@ export function thaniRoad(scene, u, kit) {
   // Low planting follows the inner curb. Avoid the access lane and the
   // exposed cane stems in the centre of the arrival court.
   for (const [x, z, w, d, h] of [
-    [114.8, 127.7, 9.6, 5.4, 2.6],
-    [128, 124.6, 5.5, 3.41, 1.3],
-    [141, 115, 3.6, 2.61, 0.65],
     [137.6, 82.48, 13.98, 3.48, 0.19],
     [156, 82.46, 7.5, 3.51, 0.23],
     [97.07, 110.36, 5.21, 1.23, 0.2],
@@ -297,7 +294,8 @@ export function thaniRoad(scene, u, kit) {
   }
 
   streetEnd(kit, { line, post, lamp, road: tar, label })
-  upperDrive(kit, { lamp, surface: tar, u })
+  parkingAccess(kit, tar)
+  parkingPodium(kit, { lamp, label, y0 })
   // The south road retains its planted median.
   block(117.09,-.14,105.5,15.82,.54,10,0xac9985)
   block(117.09,.06,105.5,15.82,.19,9.64,0x79844b)
@@ -311,10 +309,9 @@ export function thaniRoad(scene, u, kit) {
   frame(0, 0, 0)
 }
 
-function upperDrive(kit, { lamp, surface, u }) {
-  const { put, block, palm, bush } = kit
-
-  function band(a, ha, b, hb, color, mat = surface, first = 0, end = ascent.length - 1) {
+function parkingAccess(kit, surface) {
+  const { put, palm, bush } = kit
+  function band(a, ha, b, hb, color, mat = surface, first = 0, end = garageLane.length - 1) {
     const pts = [],
       tri = []
     for (let i = first; i <= end; i++) {
@@ -322,8 +319,8 @@ function upperDrive(kit, { lamp, surface, u }) {
         [a, ha],
         [b, hb],
       ]) {
-        const [x, z, y] = ascent[i](o)
-        pts.push(x, y + h, z)
+        const [x, z] = garageLane[i](o)
+        pts.push(x, h, z)
       }
       const j = (i - first) * 2
       if (j) tri.push(j - 2, j - 1, j + 1, j - 2, j + 1, j)
@@ -337,159 +334,10 @@ function upperDrive(kit, { lamp, surface, u }) {
   band(-3.32, 0.009, 3.32, 0.009, 0x857e76)
   for (const k of [-1, 1]) {
     band(k * 2.88, 0.023, k * 2.98, 0.023, 0xe3be73)
-    band(k * 3.18, 0, k * 3.18, 0.19, sand)
-    band(k * 3.18, 0.19, k * 3.55, 0.19, ivory)
-    band(k * 3.55, 0.19, k * 3.55, -1.51, 0x857567)
-    band(k * 3.34, 0.18, k * 3.34, 0.79, 0x846d5a, surface, 6, k === 1 ? 30 : 73)
-    band(k * 3.24, 0.8, k * 3.46, 0.8, ivory, surface, 6, k === 1 ? 30 : 73)
-    if (k === 1) {
-      band(3.34, 0.18, 3.34, 0.79, 0x846d5a, surface, 49, 73)
-      band(3.24, 0.8, 3.46, 0.8, ivory, surface, 49, 73)
-    }
-    for (let i = 7; i < 74; i += 3) {
-      const [x, z, y] = ascent[i](k * 3.33)
-      if (k === 1 && i >= 30 && i < 50) continue
-      const [X, Z] = ascent[i + 1](k * 3.33)
-      block(x, y + 0.478, z, 0.3, 0.684, 0.255, sand, Math.atan2(z - Z, X - x))
-      block(x, y + 0.613, z, 0.22, 0.093, 0.282, 0xffd088, Math.atan2(z - Z, X - x), lamp)
-    }
+    band(k * 3.18, .012, k * 3.18, -.86, sand)
   }
-  // The upper entrance stays on the curved drive. The opposite edge
-  // of this wing follows the inland face of the rotated guest block.
-  const fx = 94.51, fz = 128, yaw = -Math.atan(.39)
-  const [tx, tz, angle] = hotelSites.thani
-  const end = side => {
-    const z = fz + side * 14.85 * cos(yaw)
-    const outer = fx + side * 14.85 * sin(yaw)
-    const inner = tx + (-11.72 - (z - tz) * cos(angle)) / sin(angle)
-    return { z, outer, inner, side }
-  }
-  const north = end(-1), south = end(1)
-  const seat = thaniJoint.deck - y0
-  const crown = 14.69 + 5 * 3.23 + 1.61
-  function wing(low, high, left, right, inset, color) {
-    const path = new T.Shape()
-    path.moveTo(left - fx, fz - north.z)
-    path.lineTo(north.outer - inset - fx, fz - north.z)
-    path.lineTo(south.outer - inset - fx, fz - south.z)
-    path.lineTo(right - fx, fz - south.z)
-    path.closePath()
-    const g = new T.ExtrudeGeometry(path, {depth: high - low, bevelEnabled: false})
-    g.rotateX(-pi / 2)
-    put(g, fx, low, fz, 1, 1, 1, color)
-  }
-  // Stop at the lobby's exterior wall below the transfer slab. Above
-  // it the entire wedge bears on the hall and the entrance wing.
-  wing(-.08, seat, 83.34, 83.34, .16, 0xcbbba5)
-  wing(seat - thaniJoint.bearing, crown, north.inner, south.inner, .1, 0xe2d7c7)
-  wing(crown - .04, crown + .32, north.inner, south.inner, -.9, ivory)
-  kit.frame(fx, y0, fz, yaw)
-  block(-0.5, 1.96, 0, 8.8, 4.76, 29, 0xb59d81)
-  block(1.99, 4.19, 0, 5.35, 0.28, 21.57, ivory)
-  block(-0.34, 7.4, 0, 1, 6.11, 31, 0x343437)
-  const glass = new T.MeshStandardMaterial({
-    roughness: 0.21,
-    metalness: 0.42,
-    color: 0x96aeb9,
-    emissive: 0x192129,
-  })
-  // Interior light is visible through the low glazing. Keep the two
-  // storeys above the canopy dark and preserve the dark metal frames.
-  const portal = glass.clone()
-  portal.emissive.set(0xffcd90)
-  portal.onBeforeCompile = shader => {
-    shader.uniforms.dusk = u.night
-    shader.fragmentShader = 'uniform float dusk;\n'+shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>', `
-        #include <emissivemap_fragment>
-        float y = (cameraPosition - (vec4(vViewPosition,0.)*viewMatrix).xyz).y;
-        float sill = smoothstep(8.45,9.1,y)*(1.-smoothstep(11.95,12.84,y));
-        float band = .5+.5*cos(y*6.);
-        totalEmissiveRadiance *= .014 + (.075+.67*dusk)*sill*(.77+.23*band);
-      `
-    )
-  }
-  for (let j = -10; j <= 10; j++) {
-    const z = j * 1.43
-    block(0.192, 8.55, z, 0.089, 8.54, 1.37, 0xb8ccd7, 0, Math.abs(j)<6 ? portal : glass)
-    block(0.274, 8.55, z + 0.71, 0.186, 8.71, 0.081, black)
-    if (j % 4 === 0) {
-      block(0.63, 8.48, z + 0.71, 0.83, 8.93, 0.789, ivory)
-      block(1.075, 6.18, z + 0.71, 0.07, 0.81, 0.26, 0xffe6b8, 0, lamp)
-    }
-  }
-  // Close the joint between the full-height panes and the service bays.
-  block(.26, 12.95, 0, 1.04, .42, 29.96, ivory)
-  // The upper service bays are recessed between cream fins.
-  for (let i = 0; i < 6; i++) {
-    const y = 14.69 + i * 3.23
-    block(0.24, y, 0, 0.72, 3.22, 29.76, 0xd7cbb6)
-    for (let j = -5; j <= 5; j++) {
-      const z = 2.612 * j
-      block(0.622, y, z, 0.12, 1.83, 2.014, 0x405463, 0, glass)
-      block(0.733, y, z, 0.083, 1.89, 0.063, black)
-      block(0.725, y - 0.976, z, 0.29, 0.13, 2.11, ivory)
-      if (j % 3 === 0) block(0.719, y, z + 1.284, 0.59, 3.24, 0.449, ivory)
-    }
-  }
-  // Double set of recessed sliding leaves under the porte cochere.
-  block(0.665, 6.39, 0, .71, 4.17, 8.41, bronze)
-  for (const side of [-1, 1]) {
-    for (let j=0;j<3;j++) {
-      const z = side * (.62+1.29*j)
-      block(1.03, 6.33, z, .14, 3.56, 1.24, j===0?0x2a3538:0x4e636a, 0, portal)
-      block(1.13, 6.33, z+side*.61, .082, 3.56, .063, black)
-      block(1.117, 5.53, z, .038, .097, 1.24, 0xc8b798)
-    }
-    block(1.16, 5.54, side*.14, .072, .67, .061, sand)
-    block(1.38, 8.31, side*2, 1.18, .22, 4.16, bronze)
-    block(1.89, 8.19, side*2, .074, .027, 3.92, 0xffda9f, 0, lamp)
-  }
-  for (const h of [4.68, 7.65, 9.68, 12.81]) block(0.28, h, 0, 0.16, 0.108, 30, black)
-  for (let j = -5; j <= 5; j++) {
-    const x = 0.87 + 1.16 * (j + 5)
-    block(x, 9.94, 0, 1.15, 0.25, 14.14, 0x75513a)
-    for (const z of [-5, -2, 2, 5]) block(x, 9.806, z, 0.21, 0.018, 0.21, 0xffe3b9, 0, lamp)
-  }
-  for (const z of [-7.06, 7.06]) block(6.58, 10.06, z, 13.4, 0.782, 0.331, ivory)
-  for(const z of [-5.57,0,5.57]){
-    block(7.1,9.785,z,9.75,.055,.23,0x422c20)
-    block(7.1,9.747,z,9.57,.025,.115,0xffe3ac,0,lamp)
-  }
-  block(13.21, 10.06, 0, 0.36, 0.782, 14.45, ivory)
-  block(13.404, 9.97, 0, 0.04, 0.145, 14.46, bronze)
-  for (const z of [-5.94, 5.94]) {
-    block(2.47, 7.04, z, 0.7, 5.6, 0.82, ivory)
-    block(2.47, 4.775, z, 0.79, 0.68, 0.91, basalt)
-    block(2.95, 6.2, z, 0.13, 0.943, 0.39, 0xffe0b5, 0, lamp)
-  }
-  // Return the window courses onto both formerly exposed ends.
-  for (const {z, outer, inner, side} of [north, south]) {
-    const width = outer - inner
-    kit.frame((outer + inner) / 2, y0, z, side < 0 ? pi : 0)
-    const count = Math.floor((width - 2) / 2.65)
-    for (let i = 0; i < 6; i++) {
-      const y = 14.69 + i * 3.23
-      for (let j = 0; j < count; j++) {
-        const x = (j - (count - 1) / 2) * 2.65
-        block(x, y, .045, 2.01, 1.83, .12, 0x405463, 0, glass)
-        block(x, y, .125, .063, 1.89, .083, black)
-        block(x, y - .976, .13, 2.11, .13, .29, ivory)
-      }
-    }
-    block(0, 12.95, .04, width, .42, .38, ivory)
-    block(0, crown + .14, .04, width, .36, .36, ivory)
-  }
-  kit.frame(0, y0, 0)
+  // The G median and landscaping along the existing pedestrian link.
   for (const [x, z, h] of [
-    [117, 121, 10.4],
-    [112.6, 124.1, 7.3],
-    [120, 128.2, 9.4],
-    [117, 135.1, 7.4],
-    [131, 125, 8.5],
-    [146, 130, 8],
-    [143, 138, 11],
-    [111, 111.36, 10.2],
     [120, 106, 9.3],
     [115.33, 104.5, 7.6],
     [130, 82.15, 7.9],
@@ -497,7 +345,7 @@ function upperDrive(kit, { lamp, surface, u }) {
     [153, 83, 9.2],
     [145, 81.78, 10.8],
   ]) {
-    const mound = z > 119 && x < 132 ? 2.5 : z > 100 && z < 110 ? 0.12 : -0.27
+    const mound = z > 100 ? 0.12 : -0.27
     palm(x, z, h, 1, false, mound - 0.38)
     for (let i = 0; i < 6; i++)
       bush(x + 1.13 * cos(i * 2), mound - 0.12, z + 1.32 * sin(i * 2), 7.1 + sin(i + x), i)

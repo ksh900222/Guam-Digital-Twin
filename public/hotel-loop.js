@@ -1,5 +1,5 @@
 import { marata } from './marata-plan.js'
-import { ascent, feeder, feederHeight } from './approach-plan.js'
+import { garageLane, feeder, feederHeight } from './approach-plan.js'
 import { south, section, station } from './route14-plan.js'
 import { cycle, green, amber, offset } from './motor-lanes.js'
 
@@ -33,11 +33,11 @@ export function hotelLoop(outer) {
   add(157.2, 96.19, 4.26, 3.25)
   add(152.77, 96.98, 4.26, 3.05)
   add(151.43, 99.78, 4.26, 3.15)
-  let canopy
-  for (const [i, at] of ascent.entries()) {
-    const [x, z, h] = at(-0.59 * Math.exp(-(((i - 40) / 7) ** 2)))
-    add(x, z, 4.269 + h, i > 31 && i < 54 ? 2.8 : 3.71)
-    if (i === 39) canopy = length
+  let gate
+  for (const [i, at] of garageLane.entries()) {
+    const [x, z] = at(0)
+    add(x, z, 4.269, i > 25 && i < 68 ? 2.8 : 3.71)
+    if (i === 27) gate = length
   }
   add(158.55, 97.85, 4.26, 2.97)
   add(161.4, 96.24, 4.26, 3.31)
@@ -87,7 +87,7 @@ export function hotelLoop(outer) {
   }
   const cars = [
     { kind: 0, color: 7, s: 48 },
-    { kind: 1, color: 0, s: canopy - 14 },
+    { kind: 1, color: 0, s: gate - 14 },
   ]
   for (const car of cars) {
     Object.assign(car, { wheel: 0, v: 2.8, dwell: 0, served: false })
@@ -119,8 +119,8 @@ export function hotelLoop(outer) {
       if (car.s <= signal && phase >= green && (phase >= green + amber || signal - car.s > car.v ** 2 / 6))
         gap = Math.min(gap, signal - car.s)
       if (!car.served) {
-        gap = Math.min(gap, canopy - car.s)
-        if (canopy - car.s < 0.04) {
+        gap = Math.min(gap, gate - car.s)
+        if (gate - car.s < 0.04) {
           car.dwell += dt
           car.served = car.dwell >= 4
         }
@@ -146,5 +146,5 @@ export function hotelLoop(outer) {
       pose(car)
     }
   }
-  return { loop: true, cars, length, signal, canopy, step, sample }
+  return { loop: true, cars, length, signal, gate, step, sample }
 }

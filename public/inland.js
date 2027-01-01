@@ -505,6 +505,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     (x >= 128 && x < 144 && z > 37 && z < 64) ||
     (x > 104 && x < 128 && z > 9 && z <= 78) ||
     (x > 107 && x < 171 && z > 78 && z < 151) ||
+    (x >= 114 && x < 166 && z >= 151 && z < 169) || // garage south wall
     (x >= 171 && x < 235 && Math.abs(z - feeder(x)) < 13)
   // The road cut exposes the second row of trees above the planted verge.
   // Keep the old budget on distant slopes, but reuse the cutout sprays on

@@ -741,6 +741,15 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       }
       for (let j = 0; j < n; j++) block(side * 20.54, base + j * h, 0.031, 13.7, 0.058, 0.069, 0xc6beb1)
     }
+    // Recessed inland service strips flank the lighter tower core.
+    // The hall roof conceals the first four tiers on this side.
+    for (const side of [-1,1]) {
+      slab(side*3.79,(H+base)/2,.074,2.24,H-base,.19,0xe3dccc)
+      for(let j=4;j<n-1;j++){
+        const y=base+j*h+1.62
+        window(side*3.79,y,.23,1.19,1.61,bay,1,0x837d75)
+      }
+    }
     for (const y of [base, H - 0.62, H + 0.8]) slab(0, y, 0.33, W + 0.22, 0.56, 0.92, white)
     pose()
     window(0, H - 1.36, 14.47, 20.56, 4.14, lobby, 13)
@@ -767,7 +776,18 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       const a = side * 5.86
       for (let j = 0; j < n; j++) {
         let y = base + h * j
-        window(a, y + 1.71, 0.067, 2.43, 2.09, bay, 2, 0x948873)
+        if (side > 0) window(a, y + 1.71, 0.067, 2.43, 2.09, bay, 2, 0x948873)
+        else if (j === 0) {
+          // The end over the screened link starts with three small vents.
+          for (const x of [-7.7,0,7.7]) {
+            block(x,y+1.24,.067,1.24,1.32,.11,graphite)
+            for(let k=-2;k<=2;k++) block(x,y+1.24+k*.22,.14,1.27,.082,.12,0x939897)
+          }
+        } else {
+          block(a,y+1.67,.038,2.66,3.19,.09,0x555b5b)
+          window(a,y+1.7,.091,2.38,2.69,bay,1,0x84827b)
+          slab(a,y+.16,.19,2.79,.22,.42,white)
+        }
         block(0, y - 0.032, 0.023, D + 0.09, 0.043, 0.069, 0xadafaf)
       }
       slab(-side * 11.97, (H + base) * 0.5, 0.078, 0.82, H - base, 0.22, white)
