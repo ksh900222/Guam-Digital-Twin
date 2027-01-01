@@ -42,6 +42,15 @@ function threshold(b, beam) {
     b(s, 1.8, -2.27, .27, .44, .11, 0x3f372a)
     b(s, 1.8, -2.2, .23, .39, .04, 0xffecc1, lamp)
   }
+  // The wall continues alongside the van up to the first hotel pier.
+  // Keep its seams parallel to the filmed bay. In the approach camera
+  // they meet the same vanishing point as the long edge of the kerb.
+  const end = 22.56, start = 12.42, offset = -2.99
+  const length = end-start, mid = (start+end)/2
+  beam(...bay(11.63,-2.49), ...bay(start,offset),2,4,.26,0xc5b7a4)
+  b(mid,2,offset,length,4,.26,0xc5b7a4)
+  b(mid,.23,offset+.16,length,.35,.09,0x9e9482)
+  for(let j=1;j<=5;j++) b(mid,j*.72,offset+.134,length,.016,.016,0x817971)
   b(7.55, .011, .1, 8.2, .018, 9.68, 0x69655f)
   for (let i = 0; i < 8; i++)
     for (let j = 0; j < 8; j++)
@@ -72,6 +81,9 @@ bool approach(vec3 p){
   // Keep the projecting end screen on its own full-width bay.
   if (p.y>8.26 && x>90.45 && x<99.53 && z<29.9) return false;
 
+  // The surveyed pickup ends at the lobby soffit. A vertical cut
+  // without an upper bound would slice the hotel and its shadow.
+  if (z > 91. && x < 89. && p.y > 16.85) return false;
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]
@@ -238,7 +250,7 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   // that exposed vertical edge along the common parcel stations.
   for (let i = 1; i < limits.length; i++) {
     const [a, x] = limits[i - 1], [b, X] = limits[i]
-    if (a < 45) continue
+    if (a < 38.4) continue
     const m = new T.Matrix4().makeRotationY(Math.atan2(X - x, b - a))
     m.setPosition((x + X) / 2, floor - .115, (a + b) / 2)
     m.scale(new T.Vector3(.09, .25, Math.hypot(X - x, b - a) + .015))

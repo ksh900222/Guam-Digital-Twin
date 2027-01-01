@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { gateX, gateZ, apron, signs, laneRise } from './cross-lane-plan.js'
+import { gardenFace, gateX, gateZ, apron, signs, laneRise } from './cross-lane-plan.js'
 
 const { sin, cos, PI } = Math
 const V = T.Vector3
@@ -118,8 +118,11 @@ function gate(ctx) {
   const { D, kit, stop, grit, world, clump } = ctx
   const { block, put, pole, frame } = kit
   frame(gateX, D, gateZ)
+  // The stone wing in courts.js already closes the end of the path.
+  // Meet its near face without projecting a second wall through it.
+  const edgeZ = gardenFace(gateX)
   for (const s of [-1, 1]) {
-    const length = s < 0 ? 0.77 : 2.96,
+    const length = s < 0 ? 0.77 : edgeZ - gateZ - 1.96,
       z = s * (1.96 + length * 0.5)
     block(0, 1.35, z, 0.43, 2.71, length, 0xc29770, 0, grit)
     block(0, 2.725, z, 0.46, 0.063, length + 0.036, 0xc9ac85)
@@ -134,12 +137,9 @@ function gate(ctx) {
   for (const y of [0.181, 0.975, 1.161]) block(0, y, 0, 0.125, y > 1.1 ? 0.18 : 0.106, 3.93, 0xb4b6b7)
   block(0, 0.652, 0, 0.128, 1.06, 0.094, 0xb4b6b7)
   stop(gateX, gateZ, 0.108, 1.975)
-  // Path-side heel of the wall, returning into the masonry wing.
-  block(-1.96, 1.386, 4.74, 4.22, 2.78, 0.31, 0xc8996d, 0, grit)
-  stop(gateX - 1.96, gateZ + 4.74, 2.11, 0.155)
   world()
-  for (let i = 0; i < 4; i++) kit.fern(56.14 - i * 0.18, D, 87.94 - i * 0.17, 2.48 + i * 0.15, 1.77 * i)
-  for (let i = 0; i < 5; i++) clump(56.1 - i * 0.42, D, 87.75 - i * 0.47, 0.69, 1.2 + i * 0.22)
+  for (let i = 0; i < 4; i++) kit.fern(56.21 - i * 0.14, D, 87.97 - i * 0.08, 1.24 + i * 0.08, 1.77 * i)
+  for (let i = 0; i < 5; i++) clump(56.11 - i * 0.22, D, 87.92 - i * 0.11, 0.53, .78 + i * .07)
 }
 
 // The passage has one planted face. Keep the opposite face recessed so

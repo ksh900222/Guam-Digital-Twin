@@ -1,3 +1,4 @@
+import { gardenWing, gardenFace } from './cross-lane-plan.js'
 import {nose} from './island-deck-plan.js'
 import * as T from './three.module.min.js'
 import * as site from './layout.js'
@@ -151,8 +152,9 @@ export function courts({
     clump(x, D, z, 1.68, 1.31)
   }
   // Green roof behind the palms and the dark parapet seen from the lawn.
-  frame(54.96, D, 102.32, 0.11)
-  block(0, 2.2, 0, 8.4, 4.42, 15.4, 0x967655, 0, stone)
+  const wing = gardenWing
+  frame(wing.x, D, wing.z, wing.angle)
+  block(0, 2.2, 0, wing.width, 4.42, wing.depth, 0x967655, 0, stone)
   block(0, 4.47, 0, 8.58, 0.18, 15.66, 0x718a42, 0, grit)
   for (const k of [-1, 1]) {
     block(4.22 * k, 4.62, 0, 0.16, 0.26, 15.66, cream)
@@ -160,6 +162,10 @@ export function courts({
   }
   world()
   stop(54.94, 103.06, 4.05, 7.1)
+  for (let j=0; j<14; j++) {
+    const x=wing.x - wing.depth/2*sin(wing.angle) + (j-6.5)*.59
+    stop(x, gardenFace(x)+.7, .3, .7)
+  }
   frame(47.25, D, 91.18, -0.23)
   block(0, 1.03, 0, 8.1, 2.06, 0.34, 0xad8261)
   block(0, 1.99, 0, 8.14, 0.51, 0.41, 0x605653)

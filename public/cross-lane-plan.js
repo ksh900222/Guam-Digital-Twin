@@ -1,6 +1,12 @@
 // JfYkAyXpAIc 04:15–04:54. +X inland, +Z towards Thani.
 // Cut at 04:45. The return around the end wall is an inferred connection.
 import { gardenCrossing, wallBend } from './layout.js'
+// The gate, walk limits and stone wing share the same front face.
+export const gardenWing = {x:54.96, z:102.32, angle:.11, width:8.4, depth:15.4}
+export function gardenFace(x) {
+  const g=gardenWing
+  return g.z - (g.depth / 2 + (x - g.x) * Math.sin(g.angle)) / Math.cos(g.angle)
+}
 export const gateX = 56.58,
   gateZ = 89.98
 export const planter = [46.9, 114.95]

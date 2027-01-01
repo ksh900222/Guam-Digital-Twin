@@ -158,6 +158,7 @@ export const modules = [
   'courts.js',
   'grill.js',
   'architecture.js',
+  'hotel-sites.js',
 ]
 export const images = [
   'm-brown_planks_04.jpg',

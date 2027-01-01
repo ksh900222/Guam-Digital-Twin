@@ -110,9 +110,9 @@ function put(geo, x, y, z, w, h, d, color, angle = 0, mat = matte, tilt = 0, rol
     matrix.elements[9] += grade[1]
   }
   matrix.premultiply(parent)
-  placePart(geo,matrix,mat,(shape,part)=>stage(shape,part,mat,color),towerShift)
+  placePart(geo,matrix,mat,(shape,part)=>stage(shape,part,mat,color),worldFrame)
 }
-let towerShift
+let worldFrame
 function stage(geo,matrix,mat,color) {
   let a = batches.get(geo)
   if (!a) batches.set(geo, (a = new Map()))
@@ -1100,7 +1100,7 @@ export async function resorts(scene, u) {
   ])
 
   await inland(scene, { block, put, frame, flush, cliff, trees })
-  architecture({ tower: t => {towerShift=t}, put, block, box, pole, ball, frame, matte, flush }, scene, u)
+  architecture({ tower: t => {worldFrame=t}, put, block, box, pole, ball, frame, matte, flush }, scene, u)
   const vegetationSeed = seed
   // The two white wings turn towards the play court in the aerial
   // reference. Preserve the coastal setbacks, vary the frontage angle.

@@ -13,9 +13,31 @@ import { walkPlacement, onGallery, crossingSection, returnSection, section, retu
 import { stairPlan } from '../public/skywalk.js'
 import { point, apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
 import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
-import { pose } from '../public/drive-path.js'
+import { pose, bearing as mapBearing, bay } from '../public/drive-path.js'
+import { hotelSites } from '../public/hotel-sites.js'
+import { placePart } from '../public/site-placement.js'
+import { Matrix4 } from '../public/three.module.min.js'
 import { motorLanes } from '../public/motor-lanes.js'
 import { southAt } from '../public/south-walk-plan.js'
+
+// The roof axes use north-up bearings. Test both ends and the corners
+// of a bay at deck and parapet height. The shift used for the low
+// entrance wings must never shear these frames or move individual parts.
+for (const [key, angle, span, depth] of [['beach',24,86,22],['thani',143,69.3,24]]) {
+  const [x,z,yaw]=hotelSites[key]
+  assert(Math.abs((mapBearing-yaw)*180/Math.PI-angle)<1e-6)
+  const frame=new Matrix4().makeRotationY(yaw).setPosition(x,0,z)
+  for(const height of [11.97,12.2,16.92,72])
+    for(const i of [-1,1]) for(const j of [-1,1]){
+      const joint=frame.clone().multiply(new Matrix4().makeTranslation(i*span/2,height,j*depth/2))
+      const before=joint.clone()
+      let placed
+      placePart(null,joint,null,(_,m)=>{placed=m},true)
+      assert(placed.equals(before),key+' bay left the registered frame')
+    }
+}
+// Both the G facade and the car end at the same full-size lobby door.
+assert.deepEqual(point(...bay(15.6,5.9)), [71.5,109])
 
 // The seam at the G pickup must stay outside the lagoon. Test complete
 // edges, including the slide lip, the planted roof and the turning path.

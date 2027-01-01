@@ -142,6 +142,13 @@ export function walks(
   path(site.curvingRoof, 1.19, true, 0.041)
   path(site.chessWalk.slice(0, 6), 0.93, false, 0.043)
   path(site.gardenCrossing.slice(11), 1.01, false, 0.046)
+  // The outer side of the elevated pool meets a planted bank. Keep
+  // the path under the awning open and the planting off the kerb.
+  for (let i=0;i<13;i++){
+    const x=62.8+.5*sin(i*.31), z=31.8+i*1.62
+    clump(x,D,z,1.24,1.36+.21*cos(i))
+    fern(x+.14,D+.14,z,1.72,2.4*i)
+  }
   // Broad crown above the lane, palms framing the low roof.
   for (const [x, z] of [
     [30, 73],

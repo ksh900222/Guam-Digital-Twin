@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { hotelSites } from './hotel-sites.js'
 import { glazing } from './glazing.js'
 
 // Coordinates in each building's frame. Its balcony elevation faces +Z.
@@ -410,7 +411,8 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
   // Dusit Beach. The sea-facing end has four chamfered bays. Along the
   // long wing each suite pairs an angled picture window with a recess.
   function beach() {
-    const pose = face(76, -42, 0.192)
+    const pose = face(...hotelSites.beach)
+    const plinth = face(76, -42, .192)
     const sand = 0xe5ccaa,
       light = 0xfff6e9,
       edge = 0xf4e1c5
@@ -425,13 +427,22 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     // podium back to the rear of the shops up to the top of their roof.
     const cap=base+h, cutL=2.79, cutR=31.71
     slab(0,(H+cap)/2,0,width,H-cap,depth,sand)
+    // The indoor plate has its own fixed stair, lift and retail bays.
+    // Only the structure above the transfer floor uses the roof axis.
+    slab(0,cap-.22,0,width+.38,.44,depth+.28,light)
+    tower(false)
+    plinth()
     slab(0,cap/2,-4.65,width,cap,depth-9.3,sand)
     for(const [a,b] of [[-width/2,cutL],[cutR,width/2]])
       slab((a+b)/2,cap/2,6.35,b-a,cap,9.3,sand)
     slab((cutL+cutR)/2,2.91,6.35,cutR-cutL,5.82,9.3,sand)
+    tower(true)
+    pose()
     slab(0, H + 0.46, 0, width + 0.25, 0.92, depth + 0.26, light)
     slab(0, H + 1, 0, width + 0.42, 0.14, depth + 0.39, edge)
     penthouse(6, H + 0.94, -3, 38, 9.5, sand)
+    tower(false)
+    plinth()
     // The angled podium returns behind the street passage.
     podium(89, 2, 4.68, 22, 4.45, 0xbe936a, [-28.9,46.3])
     slab(38.3,5.755,9.05,12.4,11.51,13.9,0x433d37)
@@ -441,7 +452,6 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     slab(38.3,11.51,13,12.4,.61,22,light)
     // Join the skew podium to the orthogonal public wings. Keep the
     // exterior cap separate from the indoor ceiling and its light field.
-    tower(null)
     frame(0,0,0)
     slab(63.9,8.73,-27.93,36.2,5.46,11.04,sand)
     slab(63.9,11.49,-19.23,36.38,1.01,28.64,edge)
@@ -460,7 +470,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     slab(107.54,15.75,-30.58,.18,.46,20.68,light)
     for(const z of [-40.90,-20.28])slab(104.3,15.75,z,6.5,.46,.17,light)
     // End wall turned toward the bay.
-    tower([9,6])
+    tower(true)
     pose(-43, 0, -PI / 2)
     const end = [
       [-2.51, 0],
@@ -493,12 +503,15 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     window(0.025, H - 3.04, 2.22, 10.08, 5.87, bay, 8, bronze)
     block(0, H - 3.06, 2.34, 10.23, 0.105, 0.08, bronze)
     slab(0.025, H + 0.68, 1.13, 10.75, 0.98, 2.46, light)
+    tower(false)
+    plinth(-43,0,-PI/2)
     slab(0, 6.1, 1.11, 22.86, 12.1, 2.65, 0x5e4d3f)
     for (let i = 0; i < 4; i++) window(12.74 + 2.54 * i, 6.26, 1.57, 2.38, 9.89, lobby, 2)
     for (let j = 0; j < 2; j++) {
       window(0, 4.34 + 4.8 * j, 2.51, 22.18, 4.51, lobby, 14)
       slab(0, 6.68 + 4.8 * j, 2.46, 23.5, 0.36, 1.74, sand)
     }
+    tower(true)
     // Turned bay geometry. Solid cheek extends to the angled glass.
     pose()
     const unit = 4.41,
@@ -612,7 +625,8 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
   }
   function thani() {
     // Single row of end-wall openings and a four-bay glazed club lounge.
-    const pose = face(81, 128, -1.94)
+    const pose = face(...hotelSites.thani)
+    tower(true)
     const wall = 0xf5f2e9,
       white = 0xfffcf6,
       edge = 0xd6c4ac
@@ -623,11 +637,34 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       W = 69.3,
       D = 24
     pose()
-    slab(0, (H + 16.2) / 2, 0, W, H - 16.2, D, wall)
-    slab((27 + W / 2) / 2, 8.1, 0, W / 2 - 27, 16.2, D, wall)
-    // The high end bay spans the porte-cochère and enclosed link.
-    slab((-W / 2 - 20) / 2, 14.2, 0, W / 2 - 20, 4, D, wall)
-    slab(3.5, 8.1, -10, 47, 16.2, 4, wall)
+    // A's roof over Aqua finishes at 16.8 m. The transfer deck
+    // spans it and the angled entrance without crossing the dining room.
+    const soffit=16.92
+    slab(0, (H + soffit) / 2, 0, W, H - soffit, D, wall)
+    slab(0,soffit+.19,0,W+.44,.38,D+.44,edge)
+    // The seaward end is carried by an enclosed bay beyond the terrace.
+    // The inboard corner clears the back of the dining terrace.
+    slab(32.4,8.5,0,4.5,17,D,wall)
+    for (const i of [22,26.8]) {
+      slab(i,8.5,-10.8,.88,17,.88,wall)
+    }
+    // Recessed transfer beam and clerestory over the arrival, aligned
+    // with the end wall. Span across G, keeping the opening beneath it.
+    slab(-34.39,14.92,0,.52,4.03,23.84,wall)
+    pose(-34.65,0,-PI/2)
+    window(0,14.94,.04,22.78,3.32,lobby,14,bronze)
+    for (const h of [13.14,16.72]) slab(0,h,.21,24.2,.29,.65,edge)
+    pose()
+    // Keep the low link and reception on the door grid. The two
+    // bearing walls flank the lobby instead of passing through it.
+    frame(0,0,0)
+    slab(83.36,9.07,126.6,.48,15.8,35.2,wall)
+    // The restaurant has its own ceiling at 16.07. End the beam
+    // at the G facade and carry the tower above that ceiling.
+    slab(77.1,14.94,104.82,15.2,4,8.2,wall)
+    slab(70.22,16.52,127.5,26.46,.94,37.06,edge)
+    for (const x of [57.17,83.28]) slab(x,14.49,112.82,.36,4.95,7.66,wall)
+    pose()
     slab(0, H + 0.73, 0.75, W + 0.28, 1.49, D + 1.9, wall)
     slab(0, H + 1.53, 0.75, W + 0.39, 0.15, D + 2.23, white)
     penthouse(-5, H + 1.45, -0.84, 42, 11.85, 0xe8e3d9)
@@ -691,7 +728,14 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     slab(0, H - 3.56, 13.33, 21.02, 0.41, 3.12, wall)
     slab(0, H + 0.84, 13.3, 21.03, 0.47, 3.37, wall)
     block(0, H - 0.54, 14.59, 20.58, 0.065, 0.085, metal)
-    podium(74, 3, 4.71, 20, 3.7, 0x433735, [-38, 27])
+    // Keep the glazed end of the original podium off the pool deck.
+    // Only the enclosed last bay needs a solid base. The whole-width
+    // roof courses in the generic podium would run through Aqua.
+    for (let j=0;j<3;j++){
+      const y=2.15+j*4.71
+      slab(31.15,y,12.16,7.2,.35,.68,edge)
+      window(31.15,y+2.36,12.07,6.53,4.02,lobby,4)
+    }
     for (let k = 0; k < 20; k++) window(-35.15 + k * 3.7, 17.32, 12.08, 3.47, 1.53, lobby, 2)
     for (const side of [-1, 1]) {
       pose((side * W) / 2, 0, (side * PI) / 2)
@@ -703,7 +747,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       }
       slab(-side * 11.97, (H + base) * 0.5, 0.078, 0.82, H - base, 0.22, white)
       slab(0, H + 0.72, 0.18, 24.4, 1.48, 0.36, edge)
-      for (let j = side < 0 ? 2 : 0; j < 3; j++) window(0, 4.59 + 4.69 * j, 0.17, 22.9, 4.12, lobby, 13)
+      if (side > 0) for (let j = 0; j < 3; j++) window(0, 4.59 + 4.69 * j, 0.17, 22.9, 4.12, lobby, 13)
     }
     flush(scene, true)
   }
@@ -753,13 +797,53 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     // The white service bay beyond the drive is built with its slatted return in cross-lane.js.
     flush(scene, true)
   }
-  // North-up roof traces put the high-rise centres about 170 m apart.
+  // Reuse the glazed terrace bays in the space between the pool deck
+  // and the curved kerb. Their depth is fitted, the path stays outside.
+  function gardenFront() {
+    tower(true)
+    const pose=face(61.46,46.5,-PI/2)
+    pose()
+    const w=18.4, d=3.86
+    slab(0,4.19,-d/2,w,.32,d,0xb19378)
+    slab(0,6.56,-d/2,w,4.72,d,0x4b4037)
+    slab(0,9.05,-1.95,w+.46,.38,d+.56,0xe7d7be)
+    slab(0,9.27,-1.95,w+.18,.08,d+.2,0x617049)
+    for(const side of [-1,1]){
+      pose(0,side>0 ? 0:-d,side>0 ? 0:PI)
+      for(let j=0;j<5;j++){
+        const x=(j-2)*w/5
+        window(x,6.61,.08,w/5-.21,3.84,lobby,3,bronze)
+        slab(x,7.56,.18,w/5,.065,.14,graphite)
+        slab(x,4.59,.18,w/5,.38,.44,0xbfa485)
+      }
+      for(let j=0;j<=5;j++)slab((j-2.5)*w/5,6.62,.12,.22,4.6,.33,0xe5d7bd)
+      for(let j=0;j<12;j++){
+        const x=(j-5.5)*w/12
+        slab(x,9.54,.09,1.49,.51,.52,0x695347)
+        for(let k=-1;k<=1;k++)
+          put(ball,x+.44*k,9.85,.1,.58,.36+.08*sin(k*3+j),.57,0x51733a)
+      }
+      pose(side*w/2,-d/2,side*PI/2)
+      window(0,6.61,.08,d-.22,3.84,lobby,3,bronze)
+      for(let j=-5;j<=5;j++)slab(j*.33,6.57,.22,.085,4.44,.2,0x76523d)
+    }
+    // Shade the road side with the same slatted reveals as the hall.
+    pose(0,-d,PI)
+    for(let i=0;i<=36;i++)slab((i-18)*.5,6.77,.35,.07,4.18,.29,0x70533d,.32)
+    slab(0,4.55,.64,w+.4,.55,.83,0xb8a083)
+    for(let i=0;i<33;i++)
+      put(ball,(i-16)*.55,4.92,.61,.65,.44+.21*sin(i),.61,0x507441)
+    tower(false)
+    flush(scene,true)
+  }
   // Register the two high-rises independently of their low entrance wings.
-  tower([9,6])
+  tower(true)
   beach()
-  tower(null)
+  tower(false)
   thani()
+  tower(false)
   terrace()
+  gardenFront()
   aquaRoof()
   frame(0, 0, 0)
 }

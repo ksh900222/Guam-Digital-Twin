@@ -1604,6 +1604,14 @@ export async function buildExterior(scene, detail) {
           put(detail.blades[j%4],x,h,z,.67,1.03,1.03,0xbcd261,2.4*j,detail.leaf,.18*cos(j))
       }
     }
+    if(detail?.connected){
+      // The lawn is inside the old paving outline. Keep a continuous
+      // grass shoulder behind the kerb as the road bends toward G.
+      const rim=[[-68,7],[-76,13],[-82,20],[-87,27],[-91,35],[-95.4,43],[-98.5,49]]
+      slab([...rim,[-110,47],[-110,8],[-80,1]],.012,.095,0x638447)
+      for(let i=1;i<rim.length;i++)
+        beam(...rim[i-1],...rim[i],.076,.15,.21,0xb6aa98)
+    }
     // One continuous wall runs from the screened gallery to the canopy.
     arrivalWing()
     // Narrow verge at the approach to the G canopy.
@@ -1835,24 +1843,54 @@ export async function buildExterior(scene, detail) {
     // The tower shadow in the overhead image runs across the pool.
     // End the upper storey at the hotel jamb. Only the thin roof below
     // continues over the car lane (field frames 20–30 s).
-    const hotelReturn = [[-88.5, 55.1], [-89.7, 60.74], [-77.93, 60.74]]
+    // Retain the surveyed shop corner (lines 17–20). Its hotel-side
+    // end meets the original entrance by a low roof over open columns.
+    const hotelReturn = [wingEdge[3], [-79.37, 67.6], [-64, 67.6]]
+    const canopyCorner = [-88.5,55.1]
     const podium = detail?.connected
-      ? [...wingEdge.slice(0, 3), ...hotelReturn, ...rear.slice(7)]
+      ? [...wingEdge.slice(0, 3), ...hotelReturn, [-43,53], [-33,41], ...rear.slice(8)]
       : [...wingEdge, ...frontage, ...rear]
     if (detail?.connected) {
-      // Low planting along the foot of the service wall, behind the turn.
-      beam(-80.1, 49.78, -88.7, 54.48, .27, .54, 1.32, stone)
-      for (let i = 0; i < 14; i++) {
-        const x = -80.1 - .65 * i, z = 49.78 + .36 * i
-        detail.shrub(put, x, z, 1.45 + .21 * cos(2*i), 1 + i*.67)
-        put(detail.blades[i%4], x, .75, z, 1, 1.25, 1.25, 0x94b469, i * 2.4, detail.leaf)
-      }
       const face = [wingEdge[2], ...hotelReturn]
-      for (let i = 1; i < face.length; i++)
-        beam(...face[i - 1], ...face[i], 4.47, 8.94, .24, stone)
+      beam(...face[2],...face[3],4.47,8.94,.24,stone)
+      // Open porte-cochere, with a timber soffit and a recessed
+      // band of windows above the garden-facing stone base.
+      slab([wingEdge[2], canopyCorner, frontAt(3.4), hotelReturn[1], wingEdge[3]],8.42,.5,wood)
+      beam(...canopyCorner,...wingEdge[2],8.75,.36,.25,stone)
+      box(-88.48,4.21,55.06,.69,8.42,.69,stone)
+      const rim = [...wingEdge.slice(0,2), ...face]
+      for (let i=1;i<rim.length;i++){
+        const [x,z]=rim[i-1], [X,Z]=rim[i]
+        const a=Math.atan2(z-Z,X-x), u=cos(a), v=-sin(a)
+        const len=Math.hypot(X-x,Z-z), n=Math.ceil(len/1.55)
+        function strip(s,h,d,w,t,b,color,mat){
+          box(x+u*s-v*d,h,z+v*s+u*d,w,t,b,color,a,mat)
+        }
+        for (let j=0;j<n;j++){
+          const s=(j+.5)*len/n
+          strip(s,11.96,.09,len/n-.07,4.13,.13,blue,glass)
+          strip(j*len/n,11.96,.16,.082,4.26,.2,ink)
+        }
+        for (const y of [9.85,12.8,14.06])strip(len/2,y,.13,len,.12,.22,ink)
+        strip(len/2,14.43,.26,len,.34,.65,stone)
+      }
     }
     slab(podium, 8.94, 0.45, stone)
     slab(podium, 9.39, 6.11, white)
+    if(detail?.connected){
+      // Parapets follow the actual roof, never the pool-side shadow.
+      for(let i=0;i<podium.length;i++)
+        beam(...podium[i], ...podium[(i+1)%podium.length],15.73,.48,.18,stone)
+      // Low screened plant on the inland side, set back from the edge.
+      for(let j=0;j<3;j++){
+        const x=-64+j*5.3
+        box(x,15.62,44,4.6,.24,7.2,0xb7ab99)
+        for(let i=0;i<3;i++){
+          box(x,16,41.8+i*2.2,3.8,.72,1.9,0xbcb8b1)
+          for (const k of [-1,1]) put(tube,x+k*.94,16.37,41.8+i*2.2,.68,.06,.68,0x696964)
+        }
+      }
+    }
     // Outside faces follow the same corner stations as the floor above.
     for (const [a, b] of [
       [
@@ -1887,7 +1925,7 @@ export async function buildExterior(scene, detail) {
     slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
     // The leading edge is above the turning lane, not a wall at grade.
     const nose = detail?.connected
-      ? [frontAt(rightJamb), hotelReturn[0], [-101.28, 47.55], [-101.33, 62.3], bay(-1.4, 5), bay(rightJamb, 5.15)]
+      ? [frontAt(rightJamb), canopyCorner, [-101.28, 47.55], [-101.33, 62.3], bay(-1.4, 5), bay(rightJamb, 5.15)]
       : [frontAt(rightJamb), frontAt(leftJamb), bay(leftJamb, 5), bay(rightJamb, 5.15)]
     const trim = detail?.pickupTrim ?? base
     slab(nose, 8.42, 0.5, wood, [], trim)

@@ -30,12 +30,9 @@ function move(m,t){
 
 export function placePart(g,m,mat,emit,rigid,depth=0){
   const e=m.elements, x=e[12], z=e[14]
-  if (rigid && e[13]>12) {
-    placed.copy(m)
-    placed.elements[12]+=rigid[0]
-    placed.elements[14]+=rigid[1]
-    return emit(g,placed)
-  }
+  // Coordinates in a registered building frame already are world metres.
+  // A floor threshold here used to split windows from their mullions.
+  if (rigid) return emit(g,m)
   if (!g.boundingBox) g.computeBoundingBox()
   const b=g.boundingBox, u=b.min, w=b.max
   const a=Math.max(Math.abs(u.x),Math.abs(w.x))
