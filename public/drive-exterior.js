@@ -1703,11 +1703,14 @@ export async function buildExterior(scene, detail) {
       }
     }
     b(15.6, 6.02, 5.4, 6, 5.08, 0.5, stone)
-    // The full-height central opening continues into the real lobby.
-    for (let j = 0; j < 6; j++) if(j<1 || j>4) b(13.1 + j, 1.73, 5.92, 0.92, 3.37, 0.04, 0x82674c, glass)
-    for (let j = 0; j <= 6; j++) if(j<=1 || j>=5) b(12.6 + j, 1.75, 5.85, 0.09, 3.5, 0.17, ink)
-    b(15.6, 2.67, 5.83, 6, 0.12, 0.17, ink)
-    b(15.6, 3.5, 5.38, 6.2, 0.23, 1.3, wood)
+    // Only the standalone study needs its own glazing. In the
+    // connected site the fixed lobby facade carries the complete frame.
+    if (!detail?.connected) {
+      for (let j = 0; j < 6; j++) if(j<1 || j>4) b(13.1 + j, 1.73, 5.92, 0.92, 3.37, 0.04, 0x82674c, glass)
+      for (let j = 0; j <= 6; j++) if(j<=1 || j>=5) b(12.6 + j, 1.75, 5.85, 0.09, 3.5, 0.17, ink)
+      b(15.6, 2.67, 5.83, 6, 0.12, 0.17, ink)
+      b(15.6, 3.5, 5.38, 6.2, 0.23, 1.3, wood)
+    }
     b(15, 0.09, 4.71, 31, 0.18, 0.72, stone)
     b(23.5, 4.47, -5.1, 17, 8.94, 0.51, stone)
     for (let row = 0; row < 11; row++) {
@@ -1951,7 +1954,7 @@ export async function buildExterior(scene, detail) {
       park(2, 20.3, -1.52, white)
       for(const [s,q] of [[8.48,2.62],[17.1,1.61],[20.3,-1.52]])
         detail.barriers.add(...bay(s,q),4.85,2.14,-bayAngle)
-      detail.threshold(b, beam)
+      detail.threshold(b, beam, trim)
       return
     }
     park(1, 11.4, 3.05, 0x255055)

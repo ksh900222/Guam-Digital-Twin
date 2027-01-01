@@ -28,7 +28,7 @@ async function finish(name) {
   return material
 }
 
-function threshold(b, beam) {
+function threshold(b, beam, trim) {
   // The old walls diverge before the pickup lane. Close the gap on the
   // garden side with a tiled return, then meet the actual hotel soffit.
   const lamp = new T.MeshBasicMaterial({ color: 0xffe7b8 })
@@ -64,14 +64,29 @@ function threshold(b, beam) {
   b(21.36,4.28,.96,1.38,1.06,7.98,0x463122)
   b(21.36,3.76,.96,1.42,.13,8.06,0x252321)
   for(let j=0;j<10;j++) b(20.65,3.91+j*.091,.96,.08,.063,7.93,0x936c4d)
-  b(14.96,4.1,4.8,5.48,1.61,.87,0x8d877a)
-  b(14.96,3.29,4.8,5.48,.12,1.02,0x634329)
+  // End the stone reveal at the actual sliding doors, which are
+  // parallel to the lobby, not the kerb. The two planes meet at the pier.
   b(12.17,1.76,4.85,.63,3.52,1.22,0x928d82)
   b(12.54,1.68,4.95,.083,3.36,1.14,0x513a2c)
-  b(16.01,3.54,4.07,6.71,.46,.92,0x76695a)
-  b(16.01,3.31,4.07,6.71,.073,.93,0x51351e)
-  b(15.09,2.43,5.33,4.94,.1,.13,0x463529)
-  for(const s of [12.7,16.81])b(s,1.64,5.31,.103,3.28,.15,0x3d302b)
+  beam(...bay(12.42,5.24), ...driveLocal(69.62,108.9),1.65,3.3,.26,0x928d82)
+  // Field 10:08–14. The full-height stone wall and its timber
+  // ceiling turn with the lane until they meet the straight lobby soffit.
+  // Keep the joints in the same batch as the uncut leading eave.
+  beam(...bay(3.5,-4.88), ...bay(6.8,-2.49),7.93,1.16,.34,0xc5b7a4,trim)
+  b(9.17,7.93,-2.49,4.98,1.16,.34,0xc5b7a4,trim)
+  beam(...bay(11.63,-2.49), ...bay(start,offset),5.63,3.34,.26,0xc5b7a4,trim)
+  b(15.37,5.63,offset,5.98,3.34,.26,0xc5b7a4,trim)
+  b(9.75,7.9,1.24,6.1,1.1,7.82,0x855d40,trim)
+  for(const s of [7.1,9.1,11.1])b(s,7.32,1.24,.072,.085,7.77,0xcdb692,trim)
+  b(10.04,5.66,5.26,5.28,3.52,.3,0xb6ac99,trim)
+  b(15.51,5.43,4.96,6.05,4.36,.4,0xaaa092,trim)
+  b(15.51,3.36,4.83,6.18,.26,.79,0x8c7352,trim)
+  b(15.51,3.226,4.83,6.2,.058,.8,0x715137,trim)
+  // Close the splayed underside back to z=109 without another transom.
+  beam(...driveLocal(69.24,107.93),...driveLocal(74.64,107.93),3.41,.37,2.15,0x805c3e,trim)
+  // Close the underside of the short link at the road-side
+  // bearing, leaving the daylight opening *after* the bridge intact.
+  beam(...driveLocal(78.43,104.88), ...driveLocal(82.11,104.88),3.88,.16,8.24,0x855939,trim)
   b(11.52, 7.38, 0, .15, .13, 10, 0x49352c)
   for (let i = 0; i < 6; i++) {
     const s = 1.4 + 1.82 * i
@@ -91,6 +106,13 @@ bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
   if (z<28.7 && x<139. || x<74. && z<38.4) return false;
+  // The rear of the Beach salon is one storey above the approach.
+  // Carry its slab through to the back of the terrace screen. Only the
+  // paving below is on the driving grid. Do not cut the cafe at the kerb.
+  if (x<80.1 && z<46.45 && p.y>6.47) return false;
+  // Keep the service wing on the garage side of the garden. Its
+  // screen turns west over the two bays instead of stopping at x=116.
+  if (x>102.2 && z>76.8 && p.y>4.29) return false;
   if (p.y>7.08 && z<29. && x<139.) return false;
   // Keep the projecting end screen on its own full-width bay.
   if (p.y>8.26 && x>90.45 && x<99.53 && z<29.9) return false;
@@ -104,8 +126,10 @@ bool approach(vec3 p){
   }
   // Transfer the last 22 cm to the hotel's stone return. The old
   // clipping plane ran through the G facade and removed its front face.
-  if (x > 72.94 && z > 108.78) return false;
-  if (x > 67.55 && z > 94. && p.y > 8.35) return false;
+  if (x > 69.78 && z > 108.78) return false;
+  // Keep the diagonal approach on the lane side of the garden
+  // screen. The lobby deck starts at z=101 above the drop-off.
+  if (x > 67.55 && z > 94. && p.y > 8.35 && (z >= 101.01 || x >= 75.32)) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]
     return `if(z<=${b.toFixed(4)}) {
@@ -320,8 +344,26 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
     batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
   }
   slab(111.04,37.76,4.76,8.06,4.13,.16,stone,0xe8ddcc)
+  // The end of the gallery is over a planted strip, behind the
+  // turn, not in the north shop window. Return the plinth under the
+  // cantilever and carry the edge of the slab to the terrace wall.
+  slab(79.76,36.84,1.175,.36,16.67,2.39,stone,0xb5aa98)
+  slab(73.95,45.12,1.175,11.97,.36,2.39,stone,0xb5aa98)
+  slab(79.91,36.95,2.51,.34,16.91,.32,stone,0xe1dacb)
+  for(const z of [29.15,34.4,39.64,44.76]){
+    slab(80.04,z,1.17,.37,.44,2.45,stone,0xe9e3d6)
+    slab(80.04,z,.17,.48,.59,.36,wood,0x775745)
+  }
+  // Continue the slatted garden screen around the east return.
+  // The upper band steps down past the last high bay of the hall.
+  slab(80.07,38.9,4.13,.14,13.86,3.34,wood,0x554638)
+  for(let j=0;j<=30;j++)
+    slab(80.19,32.03+j*.453,4.13,.18,.085,3.34,wood,0x88593a)
+  for(let j=0;j<11;j++)
+    slab(80.29,38.84,2.68+j*.284,.09,13.8,.076,wood,0x9b6e49)
+  for(const y of [2.4,5.89])slab(80.16,38.93,y,.45,14.05,.18,stone,0xe9dfcf)
   wall([74,28.6],[106.6,28.6],'garden')
-  wall([74,28.6],[90.45,28.6],'upper')
+  wall([80.1,28.6],[90.45,28.6],'upper')
   wall([99.53,28.6],[106.6,28.6],'upper')
   for(const kind of ['upper','garden']){
     wall([110.65,28.6],[139,28.6],kind)

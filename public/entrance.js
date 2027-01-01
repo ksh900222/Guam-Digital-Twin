@@ -1318,13 +1318,16 @@ export async function entrance(scene, u, kit) {
   for(const [x,z,size] of fan.terracePots)planter(x,z,size,deck,1)
   // The high window behind the proa returns into the deeper salon.
   // Keep the lower roof over the reception branch and terrace walkway.
-  box(76.18,deck+3.91,21.4,11.75,.22,9.26,cream)
-  box(65.925,deck+3.91,24.155,8.77,.22,3.75,cream)
+  box(76.18,deck+3.91,21.57,11.75,.22,9.6,cream)
+  box(65.925,deck+3.91,24.325,8.77,.22,4.09,cream)
   // The exhibition bay in fanHall replaces the left part of this header.
   const [jamb,face]=fan.galleryPier
   wall((jamb+82.055)/2,face,82.055-jamb,.18,cream,deck,ceiling-deck)
   wall((jamb+fan.turnX)/2,face,jamb-fan.turnX,.18,cream,crown,ceiling-crown)
   wall(82, 18.69, 0.24, 2.45, cream, deck)
+  // The planter has an enclosed back. Continue the same return up to
+  // the lowered ceiling rather than exposing the approach behind it.
+  wall(82,22.68,.19,5.64,cream,deck,3.85,stone)
   wall(82, 25.73, 0.24, 0.56, cream, deck)
   wall(75.47,26,13.06,.22,cream,deck,1.02,stone)
   box(75.47,deck+1.05,26,13.12,.06,.3,oak,wood)
@@ -1345,7 +1348,11 @@ export async function entrance(scene, u, kit) {
   box(60.57, deck - 0.091, 21, 2.15, 0.182, 3.05, cream, floor)
   // Covered terrace, seen in reverse at 14:16. Keep the glazing
   // full height all the way to the second pair of doors.
-  box(59.8,terraceHead+.13,19.55,3.6,.26,12.9,cream)
+  // The sheltered strip begins at the glass return, not 1.4 m
+  // beyond the edge of the salon roof.
+  box(59.8,terraceHead+.13,18,3.6,.26,16,cream)
+  wall(61.55,16.17,.18,12.34,cream,terraceHead,ceiling-terraceHead)
+  box(59.8,terraceHead+.13,9.94,3.6,.26,.16,cream)
   for(const z of [17.84,23.62])wall(58.32,z,.41,.47,0xcab290,deck,terraceHead-deck,stone)
   for (const z of [14.28,16.62,19.67,22.85,25.03]) {
     rod(59.6,terraceHead-.03,z,.08,.04,silk,glow)
