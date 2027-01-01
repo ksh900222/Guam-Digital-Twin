@@ -67,17 +67,11 @@ const volume = `
 bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
-  // Cap the return at the top of the two-storey landing. Its lower
-  // doors and the escalator sit under the planted court, inside the hotel.
-  if (x>=71.5 && x<85. && z>=47.42 && z<54. && p.y>14.08)return true;
-  if (x < 80.8 && z < 52.4 && p.y<=7.08)return false;
-  if (x < 71.5 && z < 59.6 || x < 95.1 && z < 33.1 && x+z<116.8) return false;
-  if (x > 121. && x < 137. && z>46. && z<56.) return false;
-  if (p.y>7.08 && x<103. && z<23.) return false;
-  if (x < 85. && z < 47.42 && z >= 31.8) return true;
-  if (p.y>7.08 && x<85. && z<54.) return false;
-  if (z > 46. && z < 53.5 && x < 130. && p.y > 8.26) return false;
-  if (x < 93.38 && z >= 46. && z < 55.6 && p.y > 8.26) return false;
+  if (z<28.7 && x<139. || x<74. && z<38.4) return false;
+  if (p.y>7.08 && z<29. && x<139.) return false;
+  // Keep the projecting end screen on its own full-width bay.
+  if (p.y>8.26 && x>90.45 && x<99.53 && z<29.9) return false;
+
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]
@@ -105,13 +99,11 @@ function boundary(m,outer) {
         vec2 q=parcel.xz;
         if(parcel.y>9.08 && q.x>106.95 && q.x<115.15 && q.y>36.3 && q.y<41.55 &&
            (q.x>111.5 || q.y<39.85 || q.x>107.5 && q.x<109.45))discard;
-        if(q.y>=41.55 && q.y<47.6 && abs(q.x-clamp(113.5-1.25*(q.y-42.),107.7,113.5))<1.94)discard;
-        if(q.x>90.1 && q.x<108.8 && q.y>53.03 && q.y<55.89)discard;
-        if(q.x>88.8 && q.x<101.1 && q.y>45.8 && q.y<48.6)discard;
-        // Open two doors across the hall without cutting the aquarium,
-        // shop windows, escalator or the continuous gallery ceiling.
-        if(q.y>47.35 && q.y<54.8 && parcel.y>8.6 && parcel.y<11.28 &&
-           (abs(q.x-90.35)<1.08 || abs(q.x-107.7)<1.08))discard;
+        // Open the end wall where the return enters the existing hall.
+        // Stop at the last full bay, clear of the glazing and door.
+        if(q.x>99.48 && q.x<110.6 && q.y>24.45 && q.y<29.95)discard;
+        if(parcel.y>8.97 && q.x>106.5 && q.x<110.6 && q.y>25.3 && q.y<36.4)discard;
+        if(q.x>96.4 && q.x<101.4 && q.y>45.75 && q.y<56.)discard;
       }
       if (${outer?'!':''}approach(parcel)) discard;
       ${outer?`if(parcel.z>54.8 && parcel.z<94. && parcel.x>84. &&
@@ -135,28 +127,16 @@ function coveredWalk(root,floor,path=section) {
   for(let i=0;i<n;i++){
     const t=i/n,u=(i+1)/n
     const run=(...args)=>strip(t,u,...args)
-    // The mall already has a floor and ceiling. Leave its east-west
-    // aisle open where the two returns meet it.
-    const [X,Z]=path(t).site
-    if(path===crossingSection && Z>47.5 && Z<53.05){
-      run(0,-.123,3.39,.24,0xe6decf)
-      run(0,3.15,3.46,.21,0xeee1d3)
-      if(Z<49.28 || Z>51.48)run(-1.53,1.54,.17,3.1,0xe3dace)
-      continue
-    }
-    if(path!==section && Z>49.16 && Z<53.02){
-      run(0,-.15,3.46,.27,0xebe1ce)
-      continue
-    }
+    // Terminate all strips together at the original lobby jamb.
+    if(path===returnSection && path(t).site[0]<99.46)break
     run(0,-.111,3.46,.22,0xebe1ce)
     run(0,3.18,3.46,.18,0x895d41)
-    if(path!==section && (Z>47.75 && Z<53.25 || Z>52 && X<92.5 || t<.025))continue
-    if(path===returnSection && Z>53 && X<94)continue
+    if(path!==section && t<.025)continue
     if(path===section && i<4)continue
     run(1.62,1.54,.18,3.14,0xe3dace)
     run(1.51,.085,.075,.17,0x99897a)
     run(1.49,2.9,.115,.21,0xf5ebde)
-    if(path===crossingSection && Z>47.65)continue
+
     run(-1.5,.34,.115,.068,0x563529)
     run(-1.48,2.94,.11,.24,0x633c2b)
     for (const d of [-.84,.84])run(d,.001,.009,.004,0xb2a797)
@@ -193,10 +173,10 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       '#include <envmap_fragment>',
       '#include <envmap_fragment>\noutgoingLight *= 1. - .91 * dusk;')
   }
-  const glassFace=new T.PlaneGeometry(1,1).rotateY(Math.PI)
+  const glassFace=new T.PlaneGeometry(1,1)
   batches.set(glazing,[])
   const planting=[]
-  function wall(a,b,court=false){
+  function wall(a,b,court){
     const angle=Math.atan2(a[1]-b[1],b[0]-a[0])
     const span=Math.hypot(b[0]-a[0],b[1]-a[1])
     const midX=(a[0]+b[0])/2,midZ=(a[1]+b[1])/2
@@ -205,8 +185,7 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       const v=new T.Vector3(u,y,d).applyQuaternion(q).add(new T.Vector3(midX,floor,midZ))
       batches.get(m).push([new T.Matrix4().compose(v,q,new T.Vector3(w,h,depth)),new T.Color(c)])
     }
-    // The angled shop corner ends at the planted terrace. Keep its
-    // outside mullions clear of the café and both retail aisles.
+    // Keep the mullions outside the café and both retail aisles.
     const bays=Math.ceil(span/4.5)
     if(court==='upper'){
       panel(0,2.89,-.07,span+.17,.44,.54,stone,0xcac7ba)
@@ -215,12 +194,6 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       for(const y of [3.26,6.22,8.51])panel(0,y,-.42,span+.12,.07,.14,wood,0x33474b)
       for(let i=0;i<=bays*3;i++)
         panel(span*(i/(bays*3)-.5),5.86,-.42,.056,5.38,.14,wood,0x37474a)
-      return
-    }
-    if(court==='return'){
-      panel(0,6.22,0,span+.1,6.72,.21,stone,0x423b32)
-      panel(0,9.62,-.05,span+.15,.17,.52,stone,0xe6dfd7)
-      for(let i=0;i<span;i+=.32)panel(i-span/2,6.23,-.16,.11,6.4,.34,wood,0x70402f)
       return
     }
     barriers.add(...driveLocal(midX,midZ),span,.23,angle)
@@ -251,11 +224,6 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       }
       return
     }
-    panel(0,3.88,0,span+.11,7.76,.18,stone,0xbdb39f)
-    panel(0,.31,0,span,.62,.26,stone,0x756a5d)
-    panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
-    for(let i=0;i<span;i+=.34)panel(i-span/2,5.42,0,.13,4.28,.4,wood,0x76452f)
-    for(let i=0;i<span;i+=3.3)panel(i-span/2,1.62,0,.22,3.24,.48,stone,0xe1dbcb)
   }
   // Carry the hotel pavement down to the asphalt. A clipped horizontal
   // slab alone has an open edge above the lower road surface.
@@ -305,67 +273,22 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   // Finish the short angled return to the UnderWater World wall.
   // The recessed entry on the far side of that wall stays open.
   bay(143.54,69.17,4.52,4.16,Math.PI/2-.16)
-  // Close the step between the tiled shop apron and the aquarium exit.
-  slab(132.1,46,.027,9.9,.16,.285,stone,0x928675)
-  slab(132.1,46,-.13,9.9,1.22,.24,stone,0x948978)
-  // Soffits cover the underside of the projecting lobby and the hall.
   function slab(x,z,y,w,d,h,m,c){
     batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
   }
-  slab(78.25,53.2,2.77,13.5,1.6,.15,stone,0xd4ccb8)
-  slab(82.9,49.91,2.77,4.2,4.98,.15,stone,0xd4ccb8)
-  slab(84.98,50.71,3.58,.22,6.58,1.6,stone,0xe3dccb)
-  slab(78.25,54,3.58,13.5,.18,1.6,stone,0xe3dccb)
-
-  // The stair slot ends at the first tread. Carry the soffit through
-  // the bend above the vehicle, clear of the opening and handrails.
   slab(111.04,37.76,4.76,8.06,4.13,.16,stone,0xe8ddcc)
-  slab(94.48,47.14,4.22,10.5,3.19,.13,stone,0xddd0bc)
-  // Finish the service-side return around the south hall portal.
-  // The trim sits outside the clear opening in both walking directions.
-  slab(106.98,54.55,4.23,3.74,3.28,.18,stone,0xddd1bf)
-  slab(106.98,54.55,7.39,3.74,3.28,.17,wood,0x9c7157)
-  slab(108.69,54.46,5.83,.16,3.11,3.2,stone,0xe1d6c5)
-  slab(107.04,55.91,5.83,3.45,.16,3.2,stone,0xe1d6c5)
-  slab(108.58,54.46,4.45,.08,3.14,.23,wood,0x734735)
-  slab(107.04,55.8,4.45,3.45,.08,.23,wood,0x734735)
-  slab(90.1,54.2,7.37,6.1,3.2,.2,wood,0x8d6245)
-  slab(89.2,54.65,4.15,8.55,1.98,.24,stone,0xe3dccb)
-  slab(89.2,55.64,4.57,8.55,.14,.7,stone,0xd6c9b2)
-  for(let i=0;i<17;i++)slab(71.2+.8*i,53.16,2.675,.07,1.8,.05,wood,0x755338)
+  wall([74,28.6],[106.6,28.6],'garden')
+  wall([74,28.6],[90.45,28.6],'upper')
+  wall([99.53,28.6],[106.6,28.6],'upper')
   for(const kind of ['upper','garden']){
-    wall([95.1,18],[95.1,21.7],kind)
-    wall([95.1,21.7],[83.7,33.1],kind)
-    wall([83.7,33.1],[71.5,33.1],kind)
+    wall([110.65,28.6],[139,28.6],kind)
   }
-  wall([71.5,33.1],[71.5,47.42],'return')
-  wall([71.5,52.4],[71.5,59.6])
-  wall([71.5,59.6],[55,59.6])
-  wall([80.8,33.1],[80.8,52.4],'garden')
-  wall([80.8,52.4],[71.5,52.4],'garden')
-  slab(76.15,39.85,2.77,9.3,13.5,.15,stone,0xd4ccb8)
-  slab(76.15,39.85,2.91,9.3,13.5,.16,stone,0x4d5b3a)
-  slab(78.25,50.71,9.73,13.5,6.58,.18,stone,0xe6dfd7)
-  // Preserve the tall original street windows of the lift lobby.
-  // Only close the two solid returns beside them, outside the reveals.
-  for(const [x,w,n] of [[73.06,3.12,2],[82.35,5.3,4]]){
-    slab(x,47.45,3.52,w,.19,1.5,stone,0xe3dccb)
-    slab(x,47.42,6.91,w,.12,5.52,glazing,0x537480)
-    for(const y of [4.22,7.79,9.66])slab(x,47.38,y,w+.08,.22,.12,wood,0x41352c)
-    for(let i=0;i<=n;i++)slab(x-w/2+w*i/n,47.38,6.91,.084,.15,5.52,wood,0x312825)
-  }
-  // Low planters run along the exposed top of the lower concourse.
-  // Their roots sit on the roof, away from the road and stair opening.
-  for(let i=0;i<62;i++){
-    const g=plants.geometries[i%plants.geometries.length]
-    if(!g.boundingBox)g.computeBoundingBox()
-    const {min,max}=g.boundingBox
-    const h=(.92+.31*Math.sin(1.37*i)+.23*Math.cos(i*.36))/(max.y-min.y)
-    const root=new T.Matrix4().makeRotationY(i*2.4)
-    root.scale(new T.Vector3(h,h,h))
-    root.setPosition(79.53-i%3*.98,floor+2.99-min.y*h,33.9+i*.19)
-    planting.push([g,root])
-  }
+  slab(108.625,28.6,1.43,4.05,.22,2.86,stone,0xbdb39f)
+  slab(108.65,33.08,4.55,4.05,7.8,.24,stone,0xdbcbb6)
+  // Close the inside radius of the bend beneath the sloping deck.
+  slab(104.85,26.72,4.03,11.4,4.32,.12,stone,0xe7dfcf)
+  slab(104.85,26.72,7.95,11.4,4.32,.16,wood,0x79533b)
+  slab(99.4,26.4,4.271,.55,3.5,.127,stone,0xe5ddcb)
   for(const g of plants.geometries){
     const instances=planting.filter(([geo])=>geo===g)
     if(!instances.length)continue

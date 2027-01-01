@@ -17,11 +17,10 @@ function gallery(x,z,level) {
 const entry=gallery(east,axis,1), exit=survey(south,axis)
 const returnPath=new T.CatmullRomCurve3([
   new T.Vector3(entry.site[0],1.09,entry.site[1]),
-  new T.Vector3(108.4,1.09,39.4),new T.Vector3(109.5,1.02,37.9),
-  new T.Vector3(112,.84,37.9),new T.Vector3(113.5,.61,40),
-  new T.Vector3(112.1,.38,43),new T.Vector3(107.9,0,46.7),new T.Vector3(107.7,0,51.2),
-  new T.Vector3(106.5,0,53.6),new T.Vector3(103,0,exit[1]),
-  new T.Vector3(96,0,exit[1]),new T.Vector3(exit[0],0,exit[1]),
+  new T.Vector3(108.4,1.09,38.4),new T.Vector3(108.75,.83,35),
+  new T.Vector3(108.65,.45,30),new T.Vector3(107.4,.25,27.35),
+  new T.Vector3(104,.08,exit[1]),new T.Vector3(100,0,exit[1]),
+  new T.Vector3(exit[0],0,exit[1]),
 ])
 export const returnPace=(east-south)/returnPath.getLength()
 export function returnSection(t,lateral=0){
@@ -41,15 +40,15 @@ export function returnStep(x,z,level,dx){
   if(x<south && x+dx>south)return south-x+(x+dx-south)*returnPace
   return dx
 }
-// Bring the walk down behind the aquarium. The last turn is in the
-// vestibule, clear of the display and the opening over the escalators.
+// Keep the far leg on the building side of the stair. Only the
+// near return crosses the road, underneath the first roof outline.
 const landingZ=23.9
 const landing=gallery(103,landingZ,1)
-const start={site:[90.35,54.6],rise:0,turn:0}
+const start={site:[98.35,55.6],rise:0,turn:0}
 const crossing=new T.CatmullRomCurve3([
   new T.Vector3(landing.site[0],landing.rise,landing.site[1]),
-  new T.Vector3(98.6,.94,47.05),new T.Vector3(95,.55,47.22),
-  new T.Vector3(91.5,.15,47.36),new T.Vector3(90.35,0,49.12),
+  new T.Vector3(99.4,1,47.2),new T.Vector3(98.85,.65,50),
+  new T.Vector3(98.4,.22,53),
   new T.Vector3(start.site[0],0,start.site[1]),
 ])
 export const endZ=92.6
@@ -60,7 +59,7 @@ const B=new T.Vector3(stop[0],0,stop[1])
 // ribbon, its handrails and the eye use the same continuous stationing.
 const spine=new T.CatmullRomCurve3([
   A,A.clone().add(new T.Vector3(3*Math.sin(start.turn),0,3*Math.cos(start.turn))),
-  new T.Vector3(89,0,61),new T.Vector3(92,0,70),new T.Vector3(100,0,81),
+  new T.Vector3(98,0,61),new T.Vector3(96,0,70),new T.Vector3(100,0,81),
   new T.Vector3(102.1,0,90.5), B,
 ])
 const length=spine.getLength()

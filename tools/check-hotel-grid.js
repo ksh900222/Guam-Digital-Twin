@@ -6,9 +6,11 @@ import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
 import {
   hotelViews, linkWalk, galleryJoin, southWalk, shopLine, shopSteps, shopBranch,
   sideAisle, northClimb, upperWalk, coffeeWalk, coffeeBack, plazaDown, landing,
+  landingWalk, courtWalk, northWalk, southTour, seatsWalk,
 } from '../public/hotel-route.js'
 import { walkPlacement, onGallery, crossingSection, returnSection, section, returnStep } from '../public/drive-arrival.js'
-import { apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
+import { stairPlan } from '../public/skywalk.js'
+import { point, apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
 import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
 import { pose } from '../public/drive-path.js'
 import { motorLanes } from '../public/motor-lanes.js'
@@ -18,20 +20,39 @@ import { southAt } from '../public/south-walk-plan.js'
 // rigidly together. Check the ends of the corridor and both sides of
 // the shopfronts, including the strip between the two approaches.
 const [anchorX,anchorZ]=survey(...shopLine[0])
-for(const route of [shopLine,shopSteps,shopBranch,sideAisle,coffeeWalk,coffeeBack,northClimb,upperWalk,plazaDown]){
+for(const route of [shopLine,shopSteps,shopBranch,sideAisle,coffeeWalk,coffeeBack,northClimb,upperWalk,plazaDown,
+    landingWalk,courtWalk,northWalk,southTour,seatsWalk]){
   for(const [x,z] of route){
     const [X,Z]=survey(x,z)
     assert(Math.hypot(X-anchorX-(x-shopLine[0][0]),Z-anchorZ-(z-shopLine[0][1]))<1e-7,
-      'North shop shear at '+[x,z])
+      'Lobby or shop shear at '+[x,z])
   }
 }
-// A return that follows the shops would stretch the lower landing
-// into the court. Its window heads must stay behind the planted roof.
+// Both ends of the lift window and the farthest seat on the stair
+// landing belong to the same plate, clear of the open court.
 for(const x of [landing.timber,landing.end]){
-  const [X,Z]=survey(x,landing.door)
-  assert(Z>47.42 && Z<48 && X>74.62 && X<79.7,'Lift lobby reveal at '+x)
+  const a=survey(x,landing.door), b=survey(x,11.89)
+  assert(Math.abs(b[1]-a[1]-(11.89-landing.door))<1e-7 && b[1]<28.7)
+  assert(!onApproach(x,landing.door,0))
 }
-for(let x=71;x<=118;x+=.25)for(let z=-70;z<4;z+=.25){
+// Pin the existing survey of both stair landings in the road frame.
+for(const [s,X,Z] of [[0,108.17246,41.24918],[stairPlan.length,99.21405,43.11182]]){
+  const [x,z]=point(...stairPlan.point(s,0))
+  assert(Math.hypot(x-X,z-Z)<.001,'Drive stair moved')
+}
+// Check full deck width against the filmed path, including the bend.
+// These are metres in the site frame, independent of camera direction.
+for(let i=190;i<=250;i++){
+  const p=arrivalSample(i/10), [x,z]=survey(p.x,p.z)
+  assert(onApproach(p.x,p.z,0) && z>30)
+  for(const path of [returnSection,crossingSection,section]){
+    for(let j=0;j<=100;j++){
+      const [X,Z]=path(j/100).site
+      assert(Math.hypot(X-x,Z-z)>4.5,'Deck over driveway at '+i/10)
+    }
+  }
+}
+for(let x=54;x<=155;x+=.25)for(let z=-70;z<45;z+=.25){
   const [X,Z]=survey(x,z), k=localOffset(X,Z)
   assert(Math.hypot(X-k*deltaX-x,Z-k*deltaZ-z)<1e-7,'North approach inverse at '+[x,z])
 }

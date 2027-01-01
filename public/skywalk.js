@@ -115,7 +115,9 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
   slab(plan,deck+3.1,.14,0x885637,[],oak)
   // The outer slab projects beyond the screen. Turn the slats at
   // the stair and align the last run with the gallery across the join.
-  const side = -3.94+survey(99.6,southLink.glazing)[1]-survey(99.6,southLink.wall)[1]
+  // The end screen meets the stair shoe. Keep it on the stair grid
+  // even when the hotel end of the corridor is moved.
+  const side = -.07654
   const screen = [point(side,-8.8),point(side,-2.04),...edge.slice(1)]
   for (let i=1;i<screen.length;i++) {
     const [x,z]=screen[i-1], [X,Z]=screen[i]

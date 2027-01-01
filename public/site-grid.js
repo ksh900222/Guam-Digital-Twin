@@ -13,12 +13,12 @@ export const deltaX = 8.6, deltaZ = -58.8
 export const stairSeam=11.9
 const start=-15.55, foot=stairSeam, head=21.4, verge=84
 export const surveyEnd=95
-// The shop windows, kiosk and both ends of the North escalator are one
-// rigid footprint. Keep transitions beyond its doors, not across the shops.
-export const northPlate = { left:80.3, right:109, back:-45, front:-11.25 }
-export const plazaJoin={left:75,front:-9.75}
+// A shared translation for the Beach lobby, the two retail floors and
+// their escalators. The curb and stair use the independent drive grid.
+const lobby=14.8/-deltaZ, streetRun=16
+export const northPlate = { left:59.2, right:140.8, back:-45, front:23.3 }
 const cornerStart=140, cornerFront=-3
-export const surveySeams = [start,foot,head,surveyEnd,verge,northPlate.back,-115,northPlate.front,plazaJoin.front,cornerFront]
+export const surveySeams = [start,foot,head,surveyEnd,verge,northPlate.back,-115,northPlate.front,cornerFront]
 const run = verge-start
 const plateau = (verge-foot)/run
 const link = (surveyEnd-head)/plateau
@@ -43,10 +43,10 @@ planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], [-.75,-1,marata
 // opposite edge tapers out before the rotunda. A separate apron carries
 // the angled aquarium entrance and both flanks of the street crossing.
 // Finish the blend before the sloping cafe slab, including its side rails.
-const northRun=(foot-northPlate.front)/(1-plateau)
+const shopJoint=-11.25, northRun=(foot-shopJoint)/(1-plateau)
 planes.push(
-  [1,0,-52,northPlate.left-52], [-1,0,139,139-northPlate.right],
-  [0,-1,northPlate.front+northRun,northRun],
+  [1,0,-52,80.3-52], [-1,0,139,30],
+  [0,-1,shopJoint+northRun,northRun],
   [1,0,-arcadeEdge,cornerStart-arcadeEdge], [0,-1,verge,verge-cornerFront],
 )
 // Ease the return south of the feeder. Continuing the steep corner
@@ -57,17 +57,12 @@ planes.push(
 // The previous corner gradient put the outer hedge inside the walk.
 planes.push([1,.18,-147-.18*90,69], [1,-.42,.42*surveyEnd-146,39])
 export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
-// Move both shop floors, the coffee counter and the plaza flight to
-// the stair datum together. The return to the existing lobby is made
-// in the short link after the flight. Use the same limiting planes for
-// mesh placement, inverse walking steps and the room lighting lookup.
-planes.push([0,0,plateau,1],[1,0,-northPlate.right+plateau*26,26],
-  [0,-1,northPlate.back+plateau*80,80],[-1,0,plazaJoin.left+plateau*15,15],[0,1,-plazaJoin.front+plateau*13,13])
-// The inset lift lobby starts immediately behind the north slab.
-// Join the two independent walls in the gap, before the first window.
-// The diagonal end of the joint misses the adjoining plaza escalator.
-planes.push([0,1,-northPlate.front+plateau*.42,.42],
-  [1.7,1,-1.7*83-northPlate.front+plateau,1])
+// Limit the shift across the occupied rooms. Blend outside the lobby,
+// before the Route 14 pavement and beyond the pool-side doors. The same
+// planes are inverted below for walking and room lighting.
+planes.push([0,0,lobby,1],[1,0,-northPlate.right+lobby*streetRun,streetRun],
+  [0,-1,northPlate.back+lobby*80,80],[-1,0,northPlate.left+lobby*15,15],
+  [0,1,-northPlate.front+lobby*34,34])
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
@@ -75,9 +70,9 @@ const inverse = planes.map(([a,b,c,s])=>{
 })
 function ramp(p,x,z) {return (p[0]*x+p[1]*z+p[2])/p[3]}
 export const outsideGrid=(right,near)=>right<=52 || near>=surveyEnd && right<=146
-export const onStreetPlate=(left,right,far)=>left>=arcadeEdge &&
+export const onStreetPlate=(left,right,far)=>left>=northPlate.right+(1-lobby)*streetRun &&
   ramp(planes[10],left,far)>=1 && ramp(planes[11],right,far)>=1
-function sample(rows,x,z,landingSide=0){
+function sample(rows,x,z){
   if(outsideGrid(x,z)) return 0
   const south=Math.max(ramp(rows[6],x,z),Math.min(ramp(rows[7],x,z),ramp(rows[8],x,z),ramp(rows[5],x,z)))
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
@@ -86,14 +81,10 @@ function sample(rows,x,z,landingSide=0){
   const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),ramp(rows[11],x,z))
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
   const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),ramp(rows[11],x,z))
-  const landing=landingSide<0 ? 0 : landingSide>0 ? 1 :
-    Math.min(ramp(rows[24],x,z),ramp(rows[25],x,z))
-  const cap=Math.max(landing,ramp(rows[19],x,z),ramp(rows[20],x,z),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
+  const cap=Math.max(ramp(rows[19],x,z),ramp(rows[20],x,z),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
   return -Math.max(0,Math.min(1,cap,Math.max(hotel,road,north,corner)))
 }
 export const offset=(x,z)=>sample(planes,x,z)
-export const shopOffset=(x,z)=>sample(planes,x,z,-1)
-export const hallOffset=(x,z)=>sample(planes,x,z,1)
 export const localOffset=(x,z)=>sample(inverse,x,z)
 export function survey(x,z){
   const t=offset(x,z)
@@ -123,8 +114,7 @@ vec2 roomGrid(vec2 q){
   float road=min(${factors[9]},min(max(${factors[10]},branch),${factors[11]}));
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
   float corner=min(${factors[15]},min(${factors[16]},${factors[11]}));
-  float landingLimit=min(${factors[24]},${factors[25]});
-  float cap=max(max(landingLimit,${factors[23]}),max(max(${factors[19]},${factors[20]}),max(${factors[21]},${factors[22]})));
+  float cap=max(${factors[23]},max(max(${factors[19]},${factors[20]}),max(${factors[21]},${factors[22]})));
   float w=clamp(max(max(hotel,road),max(north,corner)),0.,min(cap,1.));
   return q+w*vec2(${deltaX},${deltaZ});
 }`
