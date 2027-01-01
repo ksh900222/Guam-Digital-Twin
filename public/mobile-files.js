@@ -50,6 +50,7 @@ export const modules = [
   'hyatt-walk.js',
   'hyatt-rooms.js',
   'motor-lanes.js',
+  'hotel-sites.js',
   'beach-arrival-tours.js',
   'shop-plan.js',
   'places.js',
@@ -158,7 +159,6 @@ export const modules = [
   'courts.js',
   'grill.js',
   'architecture.js',
-  'hotel-sites.js',
 ]
 export const images = [
   'm-brown_planks_04.jpg',

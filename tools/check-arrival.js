@@ -62,6 +62,36 @@ try {
         const roof=hit()
         if(!roof || roof.distance<1.65)throw Error('Missing or low canopy at '+[t,roof?.distance])
       }
+      // Inspect the built geometry, not just the poses of the two hotels.
+      // At each point under the diagonal tower the union of the roof,
+      // transfer beam and guest block must be solid above the room ceiling.
+      const profiles=[[45,141],[49,136],[52,144],[56,138],[58,134],
+        [60,124],[70,118],[76,111],[75,105],[80,105]]
+      const spans=profiles.map(()=>[]), m=new T.Matrix4()
+      scene.updateMatrixWorld(true)
+      scene.traverse(o=>{
+        if(!o.isInstancedMesh || o.geometry.type!=='BoxGeometry')return
+        for(let i=0;i<o.count;i++){
+          o.getMatrixAt(i,m)
+          m.premultiply(o.matrixWorld)
+          const e=m.elements
+          if(e[14]<95 || e[14]>165 || e[12]>95 || e[12]<30)continue
+          const h=Math.abs(e[5])/2, lo=e[13]-h, hi=e[13]+h
+          if(hi<16.05 || lo>18.3 || Math.abs(e[1])+Math.abs(e[9])>1e-6)continue
+          const inv=m.invert()
+          profiles.forEach(([x,z],j)=>{
+            const q=new T.Vector3(x,lo+h,z).applyMatrix4(inv)
+            if(Math.max(Math.abs(q.x),Math.abs(q.z))<=.5)spans[j].push([lo,hi])
+          })
+        }
+      })
+      spans.forEach((parts,j)=>{
+        let top=16.08
+        for(const [lo,hi] of parts.sort((a,b)=>a[0]-b[0])){
+          if(lo<=top+.001)top=Math.max(top,hi)
+        }
+        if(top<18.3)throw Error('Open hotel section at '+profiles[j]+' above '+top)
+      })
       const A=new T.Vector3(), B=new T.Vector3()
       for(let i=0;i<=80;i++){
         const {x,z}=arrivalSample(i/2)

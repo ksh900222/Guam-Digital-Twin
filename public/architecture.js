@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { hotelSites } from './hotel-sites.js'
+import { hotelSites, thaniJoint } from './hotel-sites.js'
 import { glazing } from './glazing.js'
 
 // Coordinates in each building's frame. Its balcony elevation faces +Z.
@@ -637,33 +637,52 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       W = 69.3,
       D = 24
     pose()
-    // A's roof over Aqua finishes at 16.8 m. The transfer deck
-    // spans it and the angled entrance without crossing the dining room.
-    const soffit=16.92
+    // The same bearing plane spans both lower roofs, including the
+    // triangular overlap above Aqua. Keep the spandrel below the glazing.
+    const { ceiling, deck, bearing, sill } = thaniJoint
+    const soffit = deck - bearing
     slab(0, (H + soffit) / 2, 0, W, H - soffit, D, wall)
-    slab(0,soffit+.19,0,W+.44,.38,D+.44,edge)
-    // The seaward end is carried by an enclosed bay beyond the terrace.
-    // The inboard corner clears the back of the dining terrace.
-    slab(32.4,8.5,0,4.5,17,D,wall)
-    for (const i of [22,26.8]) {
-      slab(i,8.5,-10.8,.88,17,.88,wall)
+    slab(0, (sill + soffit) / 2, 0, W + .44, sill - soffit, D + .44, edge)
+    slab(0, sill - .07, 12.21, W + .34, .1, .12, white)
+    // Return the seaward end to the back of the lobby. On this face
+    // the hall ends at z=146. The garden is open beyond the last bay.
+    slab(32.4, 8.5, 0, 4.5, 17, D, wall)
+    const [, z, angle] = hotelSites.thani
+    const first = (z - 11.65 * cos(angle) - 146) / sin(angle)
+    const last = W / 2 - 4.46
+    const span = last - first
+    pose((first + last) / 2, -11.65, PI)
+    slab(0, 8.31, 0, span, 16.54, .64, wall)
+    for (let j = 0; j < 3; j++) {
+      const y = 4.21 + j * 4.28
+      for (let i = 0; i < 4; i++) {
+        const x = (i - 1.5) * span / 4
+        window(x, y + 1.89, .37, span / 4 - .45, 3.29, lobby, 3, bronze)
+      }
+      slab(0, y, .38, span + .08, .25, .68, edge)
     }
-    // Recessed transfer beam and clerestory over the arrival, aligned
-    // with the end wall. Span across G, keeping the opening beneath it.
-    slab(-34.39,14.92,0,.52,4.03,23.84,wall)
-    pose(-34.65,0,-PI/2)
-    window(0,14.94,.04,22.78,3.32,lobby,14,bronze)
-    for (const h of [13.14,16.72]) slab(0,h,.21,24.2,.29,.65,edge)
-    pose()
-    // Keep the low link and reception on the door grid. The two
-    // bearing walls flank the lobby instead of passing through it.
-    frame(0,0,0)
-    slab(83.36,9.07,126.6,.48,15.8,35.2,wall)
-    // The restaurant has its own ceiling at 16.07. End the beam
-    // at the G facade and carry the tower above that ceiling.
-    slab(77.1,14.94,104.82,15.2,4,8.2,wall)
-    slab(70.22,16.52,127.5,26.46,.94,37.06,edge)
-    for (const x of [57.17,83.28]) slab(x,14.49,112.82,.36,4.95,7.66,wall)
+    // Entrance end wall and its lintel are attached to the same soffit.
+    pose(-W / 2, 0, -PI / 2)
+    const bottom = 12.88
+    slab(0, (bottom + deck) / 2, -.26, D, deck - bottom, .52, wall)
+    window(0, (bottom + soffit) / 2, .04, 22.78, soffit - bottom - .72, lobby, 14, bronze)
+    for (const h of [bottom + .14, soffit - .12]) slab(0, h, .21, 24.2, .29, .65, edge)
+    // Keep the G portal open below the return beam. Cap the actual
+    // hall, leaving the side windows clear all the way to their heads.
+    frame(0, 0, 0)
+    slab(83.36, 9.07, 126.6, .48, 15.8, 35.2, wall)
+    slab(77.1, (bottom + deck) / 2, 104.82, 15.2, deck - bottom, 8.2, wall)
+    slab(70.22, (ceiling + deck) / 2, 127.5, 26.84, deck - ceiling, 37.5, edge)
+    for (const x of [57.17, 83.28]) slab(x, 14.27, 109.24, .42, 4.56, .58, wall)
+    // Join the two roof edges above the motor court. The vehicle roof
+    // is oblique and ends before the straight sill at the lobby.
+    const cap = thaniJoint.pickupTop
+    slab(63.53, cap + .17, 105.1, 12.49, .31, 8.16, edge)
+    slab(63.53, cap + .35, 105.1, 12.44, .06, 8.11, 0x806d57)
+    frame(63.37, 0, 108.9, PI)
+    slab(0, 12.85, 0, 12.55, .44, .4, wall)
+    window(0, 14.48, .05, 11.82, 2.71, lobby, 8, bronze)
+    slab(0, 15.99, .1, 12.55, .24, .46, white)
     pose()
     slab(0, H + 0.73, 0.75, W + 0.28, 1.49, D + 1.9, wall)
     slab(0, H + 1.53, 0.75, W + 0.39, 0.15, D + 2.23, white)
@@ -736,7 +755,13 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
       slab(31.15,y,12.16,7.2,.35,.68,edge)
       window(31.15,y+2.36,12.07,6.53,4.02,lobby,4)
     }
-    for (let k = 0; k < 20; k++) window(-35.15 + k * 3.7, 17.32, 12.08, 3.47, 1.53, lobby, 2)
+    // One transom per balcony bay, inset from both end walls. The old
+    // fixed pitch projected glass beyond both corners and into the beam.
+    const bayWidth = W / 14
+    for (let k = 0; k < 14; k++) {
+      const x = (k - 6.5) * bayWidth
+      window(x, (sill + base) / 2 - .1, 12.07, bayWidth - .18, base - sill - .37, lobby, 3)
+    }
     for (const side of [-1, 1]) {
       pose((side * W) / 2, 0, (side * PI) / 2)
       const a = side * 5.86
@@ -756,7 +781,7 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     // The dining room in entrance.js is the top glazed storey.
     // Carry its roof directly on the piers, with no second glass box.
     frame(45, 0, 146, -PI / 2)
-    const soffit = 15.85
+    const soffit = thaniJoint.ceiling + .03
     const pier = (x,z,foot) => {
       const top = x < 0 && z > 0 ? 12.39 : soffit
       slab(x,(foot+top)/2,z,.72,top-foot,.72,0xeadac3)
@@ -773,13 +798,14 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
           pier(k < 0 ? -8.98 : 10.96,j*12.42,4.15)
         }
       }
-    const roof = soffit + .23
-    slab(0, roof+.17, 0, 23.42, .34, 26.42, 0xe4cba9)
-    slab(0, roof+.39, 0, 23.04, .1, 26.04, 0x687c3a)
-    for (let i = -1; i <= 1; i++) {
-      slab(i * 6.91, roof+.55, .25, 1.35, .23, .96, 0xd8d3c0)
-      slab(i * 6.91, roof+.72, .25, 1.04, .12, .64, 0x918a78)
-    }
+    // Join the wing to the hall roof in plan as well as in height.
+    // The indoor ceiling ends at y=16.08. Both slabs bear on that ceiling.
+    const { ceiling, deck } = thaniJoint
+    slab(0, (ceiling + deck) / 2, 0, 23.42, deck - ceiling, 26.42, 0xe4cba9)
+    slab(0, deck + .03, 0, 23.08, .06, 26.08, 0x687c3a)
+    // The projecting perimeter fascia meets the tops of the terrace piers.
+    slab(-11.52, 16.02, 0, .36, .36, 26.42, 0xe4cba9)
+    slab(0, 16.02, 13.04, 23.4, .36, .32, 0xe4cba9)
     frame(40, 0, 141.55, PI)
     window(0, 6.21, 0, 19, 3.96, lobby, 10, bronze)
     slab(0, 4.68, 0.35, 19, 1.05, 0.9, 0xc1a68a)

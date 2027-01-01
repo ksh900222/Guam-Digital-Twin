@@ -3,6 +3,7 @@ import { apron, limits, obstacles, driveLocal, point, inParcel } from './drive-g
 import { bay } from './drive-path.js'
 import { driveRoot, section, returnSection, crossingSection } from './drive-arrival.js'
 import { buildExterior } from './drive-exterior.js'
+import { thaniJoint } from './hotel-sites.js'
 import { safe } from './render-profile.js'
 
 async function finish(name) {
@@ -81,9 +82,13 @@ bool approach(vec3 p){
   // Keep the projecting end screen on its own full-width bay.
   if (p.y>8.26 && x>90.45 && x<99.53 && z<29.9) return false;
 
-  // The surveyed pickup ends at the lobby soffit. A vertical cut
-  // without an upper bound would slice the hotel and its shadow.
-  if (z > 91. && x < 89. && p.y > 16.85) return false;
+  // End the pickup inside the floor slab at the G entrance. Extending
+  // this cut through the restaurant opened the wall at z=109 and
+  // severed the corner of the diagonal tower from the lobby roof.
+  if (z > 91. && x < 89.) {
+    // Leave the full timber canopy on B until the roof joint starts.
+    if (p.y > (z < 101.05 ? 13.29 : ${thaniJoint.pickupTop})) return false;
+  }
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]

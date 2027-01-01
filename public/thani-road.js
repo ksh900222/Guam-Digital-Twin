@@ -1,3 +1,4 @@
+import { hotelSites, thaniJoint } from './hotel-sites.js'
 import { planDistance } from './site-grid.js'
 import { elephantGarden } from './thani-monument.js'
 import { plants } from './hyatt-botany.js'
@@ -353,9 +354,36 @@ function upperDrive(kit, { lamp, surface, u }) {
       block(x, y + 0.613, z, 0.22, 0.093, 0.282, 0xffd088, Math.atan2(z - Z, X - x), lamp)
     }
   }
-  // The hotel back wall is rotated relative to the G floor. Place the
-  // canopy and window jambs in the wall frame, independently of the road.
-  kit.frame(94.51, y0, 128, -Math.atan(0.39))
+  // The upper entrance stays on the curved drive. The opposite edge
+  // of this wing follows the inland face of the rotated guest block.
+  const fx = 94.51, fz = 128, yaw = -Math.atan(.39)
+  const [tx, tz, angle] = hotelSites.thani
+  const end = side => {
+    const z = fz + side * 14.85 * cos(yaw)
+    const outer = fx + side * 14.85 * sin(yaw)
+    const inner = tx + (-11.72 - (z - tz) * cos(angle)) / sin(angle)
+    return { z, outer, inner, side }
+  }
+  const north = end(-1), south = end(1)
+  const seat = thaniJoint.deck - y0
+  const crown = 14.69 + 5 * 3.23 + 1.61
+  function wing(low, high, left, right, inset, color) {
+    const path = new T.Shape()
+    path.moveTo(left - fx, fz - north.z)
+    path.lineTo(north.outer - inset - fx, fz - north.z)
+    path.lineTo(south.outer - inset - fx, fz - south.z)
+    path.lineTo(right - fx, fz - south.z)
+    path.closePath()
+    const g = new T.ExtrudeGeometry(path, {depth: high - low, bevelEnabled: false})
+    g.rotateX(-pi / 2)
+    put(g, fx, low, fz, 1, 1, 1, color)
+  }
+  // Stop at the lobby's exterior wall below the transfer slab. Above
+  // it the entire wedge bears on the hall and the entrance wing.
+  wing(-.08, seat, 83.34, 83.34, .16, 0xcbbba5)
+  wing(seat - thaniJoint.bearing, crown, north.inner, south.inner, .1, 0xe2d7c7)
+  wing(crown - .04, crown + .32, north.inner, south.inner, -.9, ivory)
+  kit.frame(fx, y0, fz, yaw)
   block(-0.5, 1.96, 0, 8.8, 4.76, 29, 0xb59d81)
   block(1.99, 4.19, 0, 5.35, 0.28, 21.57, ivory)
   block(-0.34, 7.4, 0, 1, 6.11, 31, 0x343437)
@@ -390,6 +418,8 @@ function upperDrive(kit, { lamp, surface, u }) {
       block(1.075, 6.18, z + 0.71, 0.07, 0.81, 0.26, 0xffe6b8, 0, lamp)
     }
   }
+  // Close the joint between the full-height panes and the service bays.
+  block(.26, 12.95, 0, 1.04, .42, 29.96, ivory)
   // The upper service bays are recessed between cream fins.
   for (let i = 0; i < 6; i++) {
     const y = 14.69 + i * 3.23
@@ -432,6 +462,23 @@ function upperDrive(kit, { lamp, surface, u }) {
     block(2.47, 7.04, z, 0.7, 5.6, 0.82, ivory)
     block(2.47, 4.775, z, 0.79, 0.68, 0.91, basalt)
     block(2.95, 6.2, z, 0.13, 0.943, 0.39, 0xffe0b5, 0, lamp)
+  }
+  // Return the window courses onto both formerly exposed ends.
+  for (const {z, outer, inner, side} of [north, south]) {
+    const width = outer - inner
+    kit.frame((outer + inner) / 2, y0, z, side < 0 ? pi : 0)
+    const count = Math.floor((width - 2) / 2.65)
+    for (let i = 0; i < 6; i++) {
+      const y = 14.69 + i * 3.23
+      for (let j = 0; j < count; j++) {
+        const x = (j - (count - 1) / 2) * 2.65
+        block(x, y, .045, 2.01, 1.83, .12, 0x405463, 0, glass)
+        block(x, y, .125, .063, 1.89, .083, black)
+        block(x, y - .976, .13, 2.11, .13, .29, ivory)
+      }
+    }
+    block(0, 12.95, .04, width, .42, .38, ivory)
+    block(0, crown + .14, .04, width, .36, .36, ivory)
   }
   kit.frame(0, y0, 0)
   for (const [x, z, h] of [

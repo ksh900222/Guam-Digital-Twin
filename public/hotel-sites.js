@@ -13,3 +13,13 @@ export const hotelSites = {
   beach: site(88.4, -30.1, 0, 24),
   thani: site(79.4, 102.2, -34.65, 143),
 }
+
+// Shared vertical section in world metres. The low floors follow the
+// rectangular hall, while the tower crosses both roofs diagonally.
+export const thaniJoint = {
+  ceiling: 16.04, // above the dining room clear height, within its ceiling
+  deck: 16.52,
+  bearing: .04,
+  sill: 16.96,
+  pickupTop: 12.79, // inside the third-floor slab
+}
