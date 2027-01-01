@@ -174,10 +174,24 @@ function coveredWalk(root,floor,path=section) {
 }
 // Close the exposed edges of the north shops along the court. The two
 // upper floors project past the kerb, leaving clearance below the soffit.
-function frontage(site,barriers,floor,stone,wood){
+function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   const mesh=new T.BoxGeometry()
   const batches=new Map([[stone,[]],[wood,[]]])
-  function wall(a,b){
+  const glazing=new T.MeshPhongMaterial({
+    envMap:sky, combine:T.MixOperation, reflectivity:.67, shininess:72,
+  })
+  // Outside reflections on a single sheet. The inside retains the
+  // original view through the gallery mullions toward the bridge.
+  glazing.onBeforeCompile=shader=>{
+    shader.uniforms.dusk=night
+    shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace(
+      '#include <envmap_fragment>',
+      '#include <envmap_fragment>\noutgoingLight *= 1. - .91 * dusk;')
+  }
+  const glassFace=new T.PlaneGeometry(1,1).rotateY(Math.PI)
+  batches.set(glazing,[])
+  const planting=[]
+  function wall(a,b,court=false){
     const angle=Math.atan2(a[1]-b[1],b[0]-a[0])
     const span=Math.hypot(b[0]-a[0],b[1]-a[1])
     const midX=(a[0]+b[0])/2,midZ=(a[1]+b[1])/2
@@ -186,7 +200,47 @@ function frontage(site,barriers,floor,stone,wood){
       const v=new T.Vector3(u,y,d).applyQuaternion(q).add(new T.Vector3(midX,floor,midZ))
       batches.get(m).push([new T.Matrix4().compose(v,q,new T.Vector3(w,h,depth)),new T.Color(c)])
     }
+    // The upper floor projects to x=92. Follow its actual cut, then
+    // turn along x+z=130.3. The recessed garden below stays at x=89.
+    const bays=Math.ceil(span/4.5)
+    if(court==='upper'){
+      panel(0,2.89,-.07,span+.17,.44,.54,stone,0xcac7ba)
+      panel(0,3.15,-.26,span+.12,.07,.21,wood,0x403c38)
+      panel(0,5.86,-.37,span+.04,5.36,1,glazing,0x648e9c)
+      for(const y of [3.26,6.22,8.51])panel(0,y,-.42,span+.12,.07,.14,wood,0x33474b)
+      for(let i=0;i<=bays*3;i++)
+        panel(span*(i/(bays*3)-.5),5.86,-.42,.056,5.38,.14,wood,0x37474a)
+      return
+    }
     barriers.add(...driveLocal(midX,midZ),span,.23,angle)
+    if(court==='garden'){
+      // Preserve the shop-side closure above the podium. Local -d
+      // faces the drive. The walkable area still ends at the kerb.
+      panel(0,5.61,0,span+.11,6.02,.18,stone,0xbdb39f)
+      panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
+      for(let i=0;i<span;i+=.34)panel(i-span/2,5.92,0,.13,4.97,.4,wood,0x76452f)
+      for(let i=0;i<bays;i++){
+        const u=span*(i/bays-.5)
+        panel(u,1.3,.29,.38,2.6,.49,stone,0xe8e0ce)
+        panel(u,.21,.29,.46,.42,.53,stone,0x8d8270)
+      }
+      panel(0,2.56,.16,span+.05,.16,.54,stone,0xeae1ce)
+      panel(0,.11,.02,span+.05,.22,.34,stone,0xbfb59b)
+      panel(0,.05,.27,span+.05,.11,.54,stone,0x544b35)
+      for(let j=0;j<span;j+=.52){
+        const t=j+midZ
+        const origin=new T.Vector3(j-span/2,0,.32+.13*Math.sin(t*5)).applyQuaternion(q)
+        const g=plants.geometries[Math.floor(j*5)%plants.geometries.length]
+        if(!g.boundingBox)g.computeBoundingBox()
+        const {min,max}=g.boundingBox
+        const h=.55+.23*Math.cos(t*2)+.57*Math.pow(Math.sin(t*.51),4)
+        const scale=h/(max.y-min.y)
+        origin.add(new T.Vector3(midX,floor+.10-min.y*scale,midZ))
+        const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),t*3)
+        planting.push([g,new T.Matrix4().compose(origin,turn,new T.Vector3(scale,scale,scale))])
+      }
+      return
+    }
     panel(0,4.31,0,span+.11,8.62,.18,stone,0xbdb39f)
     panel(0,.31,0,span,.62,.26,stone,0x756a5d)
     panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
@@ -268,13 +322,25 @@ function frontage(site,barriers,floor,stone,wood){
   slab(89.2,54.65,4.15,8.55,1.98,.24,stone,0xe3dccb)
   slab(89.2,55.64,4.57,8.55,.14,.7,stone,0xd6c9b2)
   for(let i=0;i<17;i++)slab(71.2+.8*i,53.16,2.675,.07,1.8,.05,wood,0x755338)
-  wall([89,25],[89,41.3])
-  wall([89,41.3],[77.9,52.4])
+  slab(90.52,31.63,2.69,3.33,13.46,.18,stone,0xe1d7c5)
+  wall([92,25],[92,38.3],'upper')
+  wall([92,38.3],[77.9,52.4],'upper')
+
+  wall([89,25],[89,41.3],'garden')
+  wall([89,41.3],[83.9,46.4],'garden')
+  wall([83.9,46.4],[77.9,52.4])
   wall([77.9,52.4],[71,52.4])
   wall([71,52.4],[71,59.6])
   wall([71,59.6],[55,59.6])
+  for(const g of plants.geometries){
+    const instances=planting.filter(([geo])=>geo===g)
+    if(!instances.length)continue
+    const hedge=new T.InstancedMesh(g,plants.material,instances.length)
+    instances.forEach(([,mat],i)=>hedge.setMatrixAt(i,mat))
+    site.add(hedge)
+  }
   for(const [m,items] of batches){
-    const facade=new T.InstancedMesh(mesh,m,items.length)
+    const facade=new T.InstancedMesh(m===glazing?glassFace:mesh,m,items.length)
     items.forEach(([mat,col],i)=>{facade.setMatrixAt(i,mat);facade.setColorAt(i,col)})
     facade.receiveShadow=true
     site.add(facade)
@@ -294,7 +360,7 @@ export async function arrivalSite({scene,grounds}) {
   const palmLeaves = grounds.driveAssets.leaf.clone()
   palmLeaves.onBeforeCompile = grounds.driveAssets.leaf.onBeforeCompile
   const palmTrunk = grounds.driveAssets.bark.clone()
-  await buildExterior(root,{
+  const {sky}=await buildExterior(root,{
     palmSite(x, z) {
       const [X, Z] = point(x, z)
       if (!inParcel(X, Z)) return null
@@ -313,7 +379,7 @@ export async function arrivalSite({scene,grounds}) {
   coveredWalk(site,floor+4.33)
   coveredWalk(site,floor+4.33,returnSection)
   coveredWalk(site,floor+4.33,crossingSection)
-  frontage(site,barriers,floor,masonry,timber)
+  frontage(site,barriers,floor,masonry,timber,sky,grounds.driveAssets.shrub,grounds.driveAssets.night)
   const shell=new Map()
   const depth=outer=>boundary(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),outer)
   const outsideDepth=depth(true),insideDepth=depth(false)

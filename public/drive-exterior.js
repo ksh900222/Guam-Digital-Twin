@@ -1,4 +1,4 @@
-import { drivewayCanopy, pickupSideDoor } from './drive-fixtures.js'
+import { drivewayCanopy, pickupSideDoor, entrancePrint } from './drive-fixtures.js'
 import { stairPlan, furnishBridge, galleryPost } from './skywalk.js'
 import { road, walk } from './drive-paving.js'
 import * as T from './three.module.min.js'
@@ -34,7 +34,13 @@ function courtMaterial(night) {
         float tone = .68 + .47*grain - .31*joint - .052*exp(-3.*tyre*tyre);
         vec2 lamp = vec2(q.x+clamp(round(-q.x/1.22),0.,16.)*1.22, abs(q.y)-2.04);
         float pool = 1. / (1. + .61*dot(lamp,lamp));
-        diffuseColor.rgb = mix(vec3(.49,.46,.42),vec3(.59,.411,.345),smoothstep(-57.,-48.,court.x))*tone;
+        diffuseColor.rgb = mix(vec3(.49,.46,.42),vec3(.42,.346,.295),smoothstep(-57.,-48.,court.x))*tone;
+        // Daylight from the court fades into the covered lane.
+        float sky = smoothstep(40.,57.,-court.x) * (1.-smoothstep(73.,90.,-court.x));
+        float grazing = pow(1.-abs(normalize(vViewPosition).y),3.);
+        float reflected = exp(-.23*q.y*q.y)*(.37+grain)*grazing;
+        float edge = smoothstep(1.,3.8,abs(q.y));
+        totalEmissiveRadiance += (1.-dusk)*sky*diffuseColor.rgb*(.53+.92*reflected-.25*edge);
         totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.68,.42) *
           ((.072 + .54*dusk)*pool + .028*(1.-dusk));`)
   }
@@ -67,7 +73,7 @@ export async function buildExterior(scene, detail) {
   streetGlass.reflectivity = 0.19
   const lamp = new T.MeshBasicMaterial({ color: 0xffe3a2 })
   const metal = new T.MeshStandardMaterial({ metalness: .36, roughness: .32 })
-  const soffit = new T.MeshStandardMaterial({ roughness: .82, emissive: 0x472f1d })
+  const soffit = new T.MeshStandardMaterial({ roughness: .82, emissive: 0x24190f })
   if (detail) soffit.onBeforeCompile = shader => {
     shader.uniforms.dusk = detail.night
     shader.fragmentShader = 'uniform float dusk;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
@@ -151,6 +157,19 @@ export async function buildExterior(scene, detail) {
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t }))
     mesh.position.set(x, y, z)
     mesh.rotation.y = a
+    levels[layer].add(mesh)
+  }
+  const prints=new Map()
+  function graphic(x,y,z,w,h,a,kind){
+    if(!prints.has(kind)){
+      const map=new T.CanvasTexture(entrancePrint(kind))
+      map.colorSpace=T.SRGBColorSpace
+      map.anisotropy=4
+      prints.set(kind,new T.MeshBasicMaterial({map,alphaTest:.42}))
+    }
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),prints.get(kind))
+    mesh.position.set(x,y,z)
+    mesh.rotation.y=a
     levels[layer].add(mesh)
   }
   const car = detail ? detail.parked(put) : await traffic({ night: { value: 0 } }, put)
@@ -473,6 +492,10 @@ export async function buildExterior(scene, detail) {
       const [x, z] = point(u, d)
       box(x, y, z, w, h, l, c, angle, m)
     }
+    function print(u,y,d,w,h,kind){
+      const [x,z]=point(u,d)
+      graphic(x,y,z,w,h,angle+PI,kind)
+    }
     function label(u, y, d, w, h, txt, fg, bg) {
       const [x, z] = point(u, d)
       sign(x, y, z, w, h, angle + PI, txt, fg, bg)
@@ -563,26 +586,10 @@ export async function buildExterior(scene, detail) {
     for (const [pier, width] of piers) {
       panel(pier, 3.58, 0.82, width, 7, 1.7, 0xe9edf1, cladding)
       panel(pier, 0.24, 0.82, width + 0.07, 0.32, 1.9, 0x828990)
-      panel(pier, 1.55, -0.09, width * 0.83, 2.31, 0.1, 0x1f567f)
-      // Underwater poster on the two street-facing columns.
-      for (let i = 0; i < 7; i++) {
-        const [x, z] = point(pier + width * (i - 3) * 0.1, -0.17)
-        put(
-          leaf,
-          x,
-          1.56 + 0.41 * sin(i * 1.9),
-          z,
-          width * 0.16,
-          0.22,
-          0.05,
-          [0x5083ac, 0xbac99d, 0x40a3be][i % 3],
-          angle,
-          base,
-          -0.4,
-        )
-      }
-      label(pier, 0.66, -0.17, width * 0.74, 0.32, 'AQUARIUM', '#d3e7ed', '#124460')
-      panel(pier, 2.74, -0.16, width * 0.9, 0.11, 0.48, 0x2b4d6e)
+      const poster=Math.min(1.96,width*.93)
+      panel(pier,1.46,-.095,poster+.05,2.05,.12,0x264e69)
+      print(pier,1.62,-.17,poster,2.34,'reef')
+      panel(pier,.46,-.15,poster+.08,.09,.25,0x315b72)
     }
     // The roof and ceiling span both bays. There is no wall between the pier
     // and the doors. Hide the overhead structure on the ground-only plan.
@@ -595,15 +602,20 @@ export async function buildExterior(scene, detail) {
     beam(...point(edge + 0.06, 0.33), ...cheek, 8.1, 2.1, 0.62, 0x342f2d)
     beam(...entry.jamb, ...cheek, 8.33, 2.55, 0.28, 0x504844)
     for (let j = 0; j < 3; j++) beam(...entry.jamb, ...cheek, 7.68 + 0.62 * j, 0.13, 0.39, 0x725f4f)
-    panel(0, 11.12, 0.19, 8.86, 6.9, 0.23, 0x36567c, streetGlass)
-    for (let k = -3; k <= 3; k++) panel(k * 1.34, 11.14, 0.03, 0.08, 6.9, 0.15, 0xd5dce4)
-    for (let k = 0; k < 5; k++) panel(0, 8 + k * 1.6, 0.03, 8.86, 0.09, 0.15, 0xd5dce4)
-    label(0, 7.7, -0.32, 8.88, 1.42, 'SEA GRILL', '#172532', '#f4f6f7')
-    label(0, 6.99, -0.33, 5.9, 0.37, 'R E S T A U R A N T', '#ffffff', '#823d36')
+    // Four tall panes recessed inside the pale surround.
+    panel(0,11.12,-.51,8.86,6.9,.21,0x1a4769,streetGlass)
+    for(const u of [-4.6,4.6])panel(u,11.14,-.5,1.58,7.13,.82,0xdce3e6,cladding)
+    panel(0,14.55,-.52,10.8,.94,.88,0xe5ebef,cladding)
+    for(let k=-2;k<=2;k++)panel(k*1.91,11.14,-.64,.068,6.9,.15,0xc5d1d7)
+    for(let k=0;k<4;k++)panel(0,8.52+k*1.76,-.69,7.69,.088,.18,0xb4cedd)
+    panel(0,7.63,-.77,8.3,.87,.25,0xb6c5cd)
+    print(0,7.87,-.93,8.31,1.69,'grill')
+    panel(0,7.11,-.89,8.56,.083,.35,0x344354)
+    label(0,6.94,-.96,4.73,.37,'R E S T A U R A N T','#9e252d','#f0eeee')
     layer = 0
     // The street-facing glazing and the doors beside SeaTrek share
     // the shaded entrance. The corner behind the pier is inferred.
-    const glazing = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.018, combine: T.MixOperation })
+    const glazing = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.04, combine: T.MixOperation })
     function entranceBay(a, b, hasDoors) {
       const dx = b[0] - a[0],
         dz = b[1] - a[1],
@@ -625,6 +637,7 @@ export async function buildExterior(scene, detail) {
       }
       part(mid, 0.2, -0.25, w, 0.06, 0.5, 0x484643)
       if (hasDoors) part(mid, 0.19, -1.04, 2.76, 0.018, 1.06, 0x36454d)
+      if(detail?.connected)return
       // Suspend the sign below the soffit, clear of the transom.
       for (const k of [-1, 1]) part(mid + k * span * 0.33, 5.79, -0.24, 0.04, 2.4, 0.04, 0x8b9596)
       part(mid, 3.96, -0.25, span + 0.05, 1.54, 0.1, 0x43505b)
@@ -674,6 +687,26 @@ export async function buildExterior(scene, detail) {
         )
       }
     }
+    // The hotel glazing sits farther back. Wrap the existing inner
+    // jambs with a continuous transom and dark, recessed door leaves.
+    if(detail?.connected){
+      const mid=-.28, face=5.29, width=4.96
+      panel(mid,5.59,face+.13,width,2.49,.13,0x222931)
+      panel(mid,3.89,face,width,1.45,.18,0x313f47)
+      label(mid,3.91,face-.104,width-.14,1.31,'SEA GRILL','#182736','#c5c6c1')
+      for(let j=0;j<4;j++){
+        const u=mid+width*(j-1.5)/4
+        panel(u,1.64,face+.08,width/4,2.98,.075,0x13232c,glazing)
+      }
+      for(let j=-2;j<=2;j++)panel(mid+j*width/4,1.63,face,.074,2.98,.11,0x9caeae)
+      for(const y of [.24,2.58,3.1])panel(mid,y,face,width,.09,.11,0x899c9f)
+      for(const side of [-1,1]){
+        panel(mid+.13*side,1.42,face-.11,.045,.75,.068,0xd1cebf,metal)
+        const [x,z]=point(mid+side*1.86,face-.76)
+        put(tube,x,.43,z,.34,.55,.34,0x434449)
+        put(detail.crown,x,1.15,z,.63,.76,.62,0x659053,side,detail.foliage)
+      }
+    }
     // The narrow bay remains on the aquarium side.
     {
       const u = 6.21
@@ -690,7 +723,7 @@ export async function buildExterior(scene, detail) {
     // Aquarium frontage sits beside the main arch.
     panel(7.89, 3.76, 0.47, 2.57, 7.52, 0.74, 0x9cb1bb)
     panel(7.89, 2.44, 0.06, 2.34, 4.6, 0.19, blue, glass)
-    label(7.89, 5.68, 0.03, 2.44, 0.67, 'AQUARIUM', '#153253', '#aac8d5')
+    print(7.89,6.01,-.08,2.52,2.81,'ocean')
     for (const y of [2.57, 4.56]) panel(7.89, y, -0.06, 2.34, 0.13, 0.13, ink)
     for (const k of [-1, 1]) panel(7.89 + k * 0.44, 1.32, -0.04, 0.08, 2.36, 0.13, ink)
   }
@@ -967,43 +1000,76 @@ export async function buildExterior(scene, detail) {
       const [x, z] = point(s, d)
       box(x, y, z, w, h, depth, c, angle, m)
     }
-    const shopGlass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.16, combine: T.MixOperation })
+    const shopGlass = new T.MeshPhongMaterial({ envMap: sky, reflectivity: 0.31, combine: T.MixOperation })
     // One tall display opening with a continuous sill and two jambs.
     const width = Math.hypot(start[0] - end[0], start[1] - end[1])
     panel(width / 2, 4.39, 0.38, width, 8.78, 0.7, 0xd6c6a7)
     const display = 3.75
-    panel(display, 4.02, -0.04, 3.32, 7.61, 0.12, 0x134762, shopGlass)
+    panel(display, 6.63, -.04, 3.32, 2.39, .12, 0x175787, shopGlass)
+    // A shallow recessed showcase behind the street glass.
+    const doorGlass=shopGlass.clone()
+    doorGlass.transparent=true
+    doorGlass.opacity=.28
+    doorGlass.depthWrite=false
+    panel(display,1.45,-.147,3.32,2.37,.028,0x388dbb,doorGlass)
+    panel(display,1.45,.002,3.32,2.37,.033,0x123847,streetGlass)
+    for(let j=-4;j<=4;j++){
+      const u=display+j*.34
+      panel(u,1.46,-.034,.042,2.26,.038,0x798f94)
+      for(const y of [.68,1.01,1.34])
+        panel(u,y,-.059,.291,.19,.04,[0x327a89,0x1c5c7d,0x90abb4][(j+5+Math.round(y*3))%3])
+    }
+    panel(display,2.41,-.036,3.2,.09,.056,0xb7d7df)
+    panel(display,1.49,-.082,3.23,.072,.085,0x698899)
+    if(detail)for(const offset of [-1.24,1.24]){
+      const [x,z]=point(display+offset,-.088)
+      put(detail.crown,x,1.24,z,.4,.83,.073,0x649567,angle,detail.foliage)
+    }
     for (const s of [2.09, 2.52, 4.98, 5.41]) panel(s, 4.02, -0.14, 0.06, 7.61, 0.11, 0xb2bcb7)
     for (const y of [0.23, 2.63, 3.48, 5.54, 7.82]) panel(display, y, -0.14, 3.34, 0.08, 0.12, ink)
     panel(display, 0.18, -0.12, 3.42, 0.16, 0.32, 0xa19c92)
-    panel(display, 4.97, -0.15, 3.32, 0.85, 0.08, 0x26638d)
-    for (let i = 0; i < 11; i++) {
-      const [x, z] = point(display + 0.29 * (i - 5), -0.21)
-      put(leaf, x, 4.9 + 0.18 * cos(i), z, 0.3, 0.128, 0.05, i % 2 ? 0x96bed0 : 0x4787a4, angle, base, 0.24)
+    function print(s,y,d,w,h,kind){
+      const [x,z]=point(s,d)
+      graphic(x,y,z,w,h,angle+PI,kind)
     }
-    panel(display, 3.39, -0.15, 3.32, 0.17, 0.08, 0xd0b27a)
-    for (const [s, y, w, h, text, fg, bg] of [
-      [display, 4.08, 3.32, 1.04, 'SeaTREK', '#e8ebdc', '#1b3756'],
-      [display, 3.04, 3.32, 0.48, 'AQUARIUM', '#f5e4ba', '#316b82'],
-      [0.99, 3.19, 1.55, 0.29, 'DUSIT THANI', '#252624', '#d1c29f'],
-      [0.99, 2.89, 1.55, 0.29, 'BUS', '#252624', '#d1c29f'],
-      [0.99, 2.59, 1.55, 0.29, 'ENTRANCE ↗', '#252624', '#d1c29f'],
-    ]) {
-      const [x, z] = point(s, -0.22)
-      sign(x, y, z, w, h, angle + PI, text, fg, bg)
-    }
+    panel(display,4.49,-.16,3.36,2.07,.14,0x123761)
+    print(display,4.49,-.24,3.29,1.97,'trek')
+    print(display,3.04,-.22,3.28,.76,'strip')
+    for(const s of [2.11,2.6,4.9,5.39])
+      panel(s,1.41,-.19,.055,2.38,.1,0xd4dedc)
+    panel(display,.31,-.19,3.3,.11,.11,0x889899)
+    panel(display,1.4,-.19,.036,2.39,.09,0x778491)
+    for(const side of [-1,1])panel(display+side*.09,1.36,-.27,.042,.53,.065,0xd0c4ac,metal)
+    panel(.96,3.15,-.036,1.36,.95,.084,0x736952)
+    print(.96,3.15,-.086,1.34,.94,'bus')
+    print(.96,1.46,-.06,.5,.61,'notice')
     beam(...end, -36.02, 6.43, 2.4, 4.8, 0.25, stone)
-    beam(-36.02, 6.43, -48.9, 8.22, 2.38, 4.76, 0.25, 0xe2d6c5)
+    beam(-36.02, 6.43, -48.9, 8.22, 2.38, 4.76, 0.25, 0xe3c392)
     beam(-36.02, 6.43, -48.9, 8.22, .19, .38, .32, 0x877d71)
     beam(-36.02, 6.43, -48.9, 8.22, 3.76, .052, .34, 0x59473c)
     beam(-48.9, 8.22, -48.9, 10.05, 2.38, 4.76, 0.25, stone)
     box(-48.9, 2.37, 8.19, 0.31, 4.74, 0.34, 0x4c4034)
     const yaw = Math.atan2(1.79, 12.88)
+    // Service bench, high return-air grille and the narrow notice
+    // between the doors. Follow the existing wall's tangent.
+    function service(x,y,d,w,h,l,c,m){
+      const z=6.43+(-36.02-x)*Math.tan(yaw)
+      box(x-d*sin(yaw),y,z-d*cos(yaw),w,h,l,c,yaw,m)
+    }
+    service(-39.63,3.26,.15,1.38,.51,.07,0x231e1c)
+    for(let j=0;j<6;j++)service(-39.63,3.08+j*.069,.21,1.31,.022,.05,0x786959,metal)
+    for(const x of [-36.68,-37.52]){
+      for(const dx of [-.31,.31])service(x+dx,.31,.56,.055,.42,.42,0x645e57,metal)
+      for(let j=0;j<4;j++)service(x,.54,.35+j*.13,.78,.063,.12,0x6c807b,metal)
+      for(let j=0;j<3;j++)service(x,.68+j*.132,.29,.78,.112,.07,0x657a7c,metal)
+    }
+    service(-42.27,1.74,.156,.34,.48,.025,0xfff6dc)
+    for(let j=0;j<4;j++)service(-42.27,1.87-j*.083,.174,.26,.02,.018,0x696659)
     for (const x of [-39.6, -44.7, -47.36]) {
       const z = 6.43 + (-36.02 - x) * Math.tan(yaw) - 0.18
       box(x, 1.32, z, 1.58, 2.53, 0.1, ink, yaw)
       for (const k of [-1, 1]) {
-        box(x + k * .37, 1.32, z - .07 - k * .37 * Math.tan(yaw), .72, 2.43, .05, 0x786e62, yaw)
+        box(x + k * .37, 1.32, z - .07 - k * .37 * Math.tan(yaw), .72, 2.43, .05, 0x5d574d, yaw)
         box(x + k * .12, 1.18, z - .12 - k * .12 * Math.tan(yaw), .145, .03, .063, 0xd6cabb, yaw, metal)
       }
       box(x, 2.64, z - .04, 1.76, .08, .2, 0x514943, yaw)
@@ -1012,11 +1078,13 @@ export async function buildExterior(scene, detail) {
       for (const k of [-1, 1]) put(tube, x + k * 0.83, 0.6, 5.42, 0.038, 0.93, 0.038, 0xca602b)
       box(x, 1.06, 5.42, 1.73, 0.072, 0.074, 0xca602b)
     }
+    box(-40.47,2.48,-1.87,.074,.5,.54,0x194167)
+    sign(-40.423,2.49,-1.87,.49,.16,PI/2,'TAXI',whiteCSS,'#194167')
     // Wayfinding board just inside the cone line.
     box(-27.97, 0.05, -2.86, 0.54, 0.07, 0.6, ink)
     put(tube, -27.97, 0.48, -2.86, 0.036, 0.96, 0.036, ink)
     box(-27.97, 1.14, -2.86, 0.08, 0.75, 0.67, blue)
-    sign(-27.92, 1.19, -2.86, 0.64, 0.25, PI / 2, '← HOTEL', whiteCSS, '#29536f')
+    graphic(-27.924,1.14,-2.86,.66,.74,PI/2,'stand')
     // Hide overhead panels, beams and lights in the ground-only view.
     layer = 1
     slab([start, end, entry.fold, entry.rear, [-41, 10.48], [-30.64, 14.9]], 4.48, 0.16, 0x776452)
@@ -1093,9 +1161,10 @@ export async function buildExterior(scene, detail) {
       box(x, 2.4, z, 0.98, 4.8, 0.95, 0x343941)
       box(x, 0.27, z, 1.25, 0.32, 1.35, 0x383737)
     }
-    beam(-41, -1.61, -55, -2.84, 2.37, 4.74, .58, 0x585653)
+    // Leave narrow sightlines at the ends of the dark divider.
+    beam(-42.1,-1.71,-53.22,-2.68,2.37,4.74,.53,0x403f3e)
     beam(-41, -1.61, -55, -2.84, .265, .52, .64, 0x373836)
-    for (let i=1; i<14; i++) {
+    for (let i=2; i<13; i++) {
       const z = -1.61 - i*1.23/14 + .297
       box(-41-i, 2.43, z, .017, 3.82, .018, 0x353434)
     }
@@ -1121,12 +1190,10 @@ export async function buildExterior(scene, detail) {
     )
     for (let j = 0; j < 9; j++) bush(-36.22 - j * 0.88, -6.05 - Math.min(j, 3) * 0.76 - j * 0.13, 0.58)
     box(entry.fold[0], 2.39, entry.fold[1], 0.96, 4.78, 1.01, 0x345364)
-    for (const [y, name] of [
-      [3.46, '← DUSIT'],
-      [2.51, 'TAXI'],
-      [1.72, 'PARKING'],
-    ])
-      sign(entry.fold[0] + 0.51, y, entry.fold[1], 0.9, 0.33, PI / 2, name, whiteCSS, '#315262')
+    graphic(entry.fold[0]+.487,2.52,entry.fold[1],.994,4.09,PI/2,'directory')
+    for(const side of [-1,1])box(entry.fold[0]+.48,2.5,entry.fold[1]+side*.51,.08,4.13,.045,0xa5aca7,0,metal)
+    if(detail)for(let j=0;j<5;j++)
+      put(detail.crown,entry.fold[0]+.57,.47,entry.fold[1]+.23*(j-2),.41,.32,.39,0x74884b,j,detail.foliage)
     for (const [x, z] of [
       [-38.66, -9.16],
       [-43.73, -9.54],
@@ -1284,7 +1351,7 @@ export async function buildExterior(scene, detail) {
     }
     const span = (y, h, d, t, c, m) => panel(length / 2, y, d, length, h, t, c, m)
     const top = wing ? 10.69 : 9.44
-    const frame = 0x373c42
+    const frame = 0x686f75
     const pane = new T.MeshPhongMaterial({
       envMap: sky,
       reflectivity: 0.2,
@@ -1321,13 +1388,13 @@ export async function buildExterior(scene, detail) {
       [8.72, top, wing ? 8 : 3, 0.077],
     ]) {
       const pitch = (high - low) / n
-      for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.069, 0x61656a)
+      for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.056, 0x8e979f)
     }
     const bays = Math.round(length / 0.64)
     // The first upright of the return is shared by both screens.
     for (let j = 0; j < (wing ? bays + 1 : bays); j++) {
       const u = (j * length) / bays
-      panel(u, (4.57 + top) / 2, -0.07, 0.047, top - 4.45, 0.09, frame)
+      panel(u, (4.57 + top) / 2, -0.07, 0.036, top - 4.45, 0.073, frame)
       for (const y of [5.68, 7.8, 8.72, top - 0.08]) panel(u, y, 0.36, 0.064, 0.061, 0.91, frame)
     }
     span(top, 0.07, -0.01, 0.1, frame)
@@ -1493,6 +1560,33 @@ export async function buildExterior(scene, detail) {
       for (let j = 0; j < 53; j++) {
         const x = -81 - .62 * j, z = -9 + j * .89
         put(detail.crown, x, 1.2, z, 3.3, 2.2 + cos(j), 3, 0x719142, j, detail.foliage)
+      }
+    }
+    if(detail?.connected){
+      // A low, continuous planted island ends before the cone line.
+      const bed=[[-65.48,-2.1],[-63.9,-2.12],[-62.88,-1.62],[-62.66,-.82],
+        [-62.78,3.63],[-63.17,4.54],[-63.83,4.86],[-65.06,4.44],[-65.48,3.58]]
+      slab(bed,0,.12,0x4b4c35)
+      bed.forEach(([x,z],i)=>beam(x,z,...bed[(i+1)%bed.length],.11,.22,.14,0xc4af88))
+      for(let i=0;i<19;i++){
+        const x=-64.1+.56*cos(2.1*i),z=-1.53+.32*i
+        const h=.92+.31*cos(.7*i)
+        put(detail.crown,x,.6,z,.83,h,.86,0x749544,2.4*i,detail.foliage)
+        detail.shrub(put,x,z,h+.42,1+i*.67)
+        put(detail.blades[1],x,.53,z,.72,h,h,0xacc65d,2.4*i,detail.leaf)
+      }
+      // The end of the cone line meets the planted edge of the court.
+      for(let i=0;i<6;i++)cone(-65.61-i*1.4,5.12+i*1.4)
+      for(let i=0;i<27;i++){
+        const x=-65.23-i*.46, z=3.2+i*.46
+        const h=.79+.32*cos(i*.77)
+        put(detail.crown,x,.42,z,.97,h,1.03,0x83a447,i*2.3,detail.foliage)
+        put(detail.blades[2],x,.28,z,.75,h,h,0xaac968,i*1.7,detail.leaf)
+      }
+      for(const [x,z,h] of [[-63.55,-.74,4.4],[-63.47,2.18,3.75],[-63.74,4.11,4.8]]){
+        put(tube,x,h/2,z,.12,h,.12,0xb9a585,0,detail.bark)
+        for(let j=0;j<12;j++)
+          put(detail.blades[j%4],x,h,z,.89,2.31,2.31,0xbcd261,2.4*j,detail.leaf,.18*cos(j))
       }
     }
     // One continuous wall runs from the screened gallery to the canopy.
