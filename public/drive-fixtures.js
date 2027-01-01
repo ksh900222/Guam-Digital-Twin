@@ -4,13 +4,13 @@ export function drivewayCanopy({ box, beam, put, tube, slab, soffit, metal, lamp
   rear, stairEdge, nextPier) {
   // Recessed lamps with a bronze reveal and a smaller luminous lens.
   // Keep the two rows aligned with the pools on the concrete below.
-  for (let j = 0; j <= 16; j++) {
+  for (let j = 0; j <= 13; j++) {
     const x = -35.4 - j * 1.22
     const high = j > 4
     const y = high ? 4.55 : 4.48
     const width = high ? 7.76 : 9.44
     const z0 = high ? 2.16 : 2.47
-    if(j<16)box(x-.61,y-.06,z0,.98,.094,width,0x75634e,0,soffit)
+    if(j<13)box(x-.61,y-.06,z0,.98,.094,width,0x75634e,0,soffit)
     box(x,y-.14,z0,.32,.34,width,0xd6b58a,0,soffit)
     box(x, y-.302, z0, .26, .038, width, 0xbfa47e, 0, soffit)
     for (const z of [.12,4.2]) {
@@ -19,24 +19,21 @@ export function drivewayCanopy({ box, beam, put, tube, slab, soffit, metal, lamp
       put(tube, x, y-.422, z, .053, .014, .053, 0xdabe92, 0, lamp)
     }
   }
-  for (const [z,end] of [[-1.23,-57.98],[5.68,-54.26]]) {
+  for (const [z,end] of [[-1.23,-51.73],[5.68,-51.71]]) {
     beam(-34.9, z, end, z, 4.36, .42, .29, 0xcbb192, soffit)
     beam(-34.9, z, end, z, 4.15, .044, .12, wood)
   }
   const pier = [-53.14, 6.52]
-  const eave = [-58.22, -1.92]
-  const corner = [-56.64, 4.15]
+  const eave = [-52.08, -1.92]
+  const corner = [-51.82, 4.15]
   // The last crossbeam is the outer edge of a filled canopy. Tie the
   // underside to both wings and stay on the road side of the stair slot.
-  slab([rear, [-40.6, 6.36], stairEdge, pier, corner, eave, [-55.13, -2.14]],
+  slab([rear, [-40.6, 6.36], stairEdge, pier, corner, eave, [-51.74, -2.14]],
     4.54, .26, 0xe1cab0, [], soffit)
-  for (const x of [-56.1,-54.2,-52.3]) {
-    const end = x < -55 ? 4.42 : 5.65
-    beam(x, -1.9, x, end, 4.515, .066, .046, 0x7c6552)
-  }
+  beam(-51.65, -1.9, -51.65, 5.65, 4.515, .066, .046, 0x7c6552)
   // Turn the trim down the angled edge to meet the last stair pier.
-  beam(-54.23, 5.68, ...corner, 4.36, .42, .29, 0xcbb192, soffit)
-  beam(-54.23, 5.68, ...corner, 4.15, .044, .12, wood)
+  beam(-51.71, 5.68, ...corner, 4.36, .42, .29, 0xcbb192, soffit)
+  beam(-51.71, 5.68, ...corner, 4.15, .044, .12, wood)
   beam(...eave, ...corner, 4.793, .073, .42, 0x665443)
   for (let i = 0; i < 9; i++) {
     const t = (i+.5)/9

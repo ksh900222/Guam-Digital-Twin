@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import { beyondStreet, onStreetPlate, outsideGrid, northPlate, surveySeams, offset, deltaX, deltaZ } from './site-grid.js'
+import { beyondStreet, onStreetPlate, outsideGrid, northPlate, plazaJoin, surveySeams, offset as gridOffset, shopOffset, hallOffset, deltaX, deltaZ } from './site-grid.js'
 
 // Place parts before batching, not by changing the camera lens. Thus
 // shadows, ray tests, LOD cells and the offline baker see the same geometry.
 // Split long axis-aligned spans exactly at survey changes. A median
 // split alone creates thousands of small strips along each paving joint.
-const seams = [[94,93,117,142,52,northPlate.left,northPlate.right,140], [], surveySeams]
+const seams = [[94,93,117,142,52,plazaJoin.left,northPlate.left,northPlate.right,140], [], surveySeams]
 function joint(e) {
   for (const axis of [0,8]) {
     const k=Math.abs(e[axis])>Math.abs(e[axis+2]) ? 0 : 2
@@ -46,6 +46,11 @@ export function placePart(g,m,mat,emit,rigid,depth=0){
   if(outsideGrid(x+r,z-s))return emit(g,m)
   // Castings, planters and posts are rigid objects, not sections of
   // paving. Use one common shift for each casting and its details.
+  // The south face of North and the pickup glazing are independent
+  // structures. No wall or slab spans the daylight court between them.
+  // Fit all vertices of either piece on the same side of this joint.
+  const atJoint=x>=81.85 && x<115 && z>-46 && z<0
+  const offset=atJoint ? z<northPlate.front ? shopOffset : hallOffset : gridOffset
   const anchor=mat.userData.surveyAnchor
   if(anchor)return emit(g,move(placed.copy(m),offset(...anchor)))
   const t=offset(x,z)

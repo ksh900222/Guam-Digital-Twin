@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { feeder } from '../public/approach-plan.js'
 import { marata } from '../public/marata-plan.js'
 import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
-import { hotelViews, linkWalk, galleryJoin, southWalk } from '../public/hotel-route.js'
+import {
+  hotelViews, linkWalk, galleryJoin, southWalk, shopLine, shopSteps, shopBranch,
+  sideAisle, northClimb, upperWalk, coffeeWalk, coffeeBack, plazaDown, landing,
+} from '../public/hotel-route.js'
 import { walkPlacement, onGallery, crossingSection, returnSection, section, returnStep } from '../public/drive-arrival.js'
 import { apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
 import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
@@ -11,6 +14,27 @@ import { pose } from '../public/drive-path.js'
 import { motorLanes } from '../public/motor-lanes.js'
 import { southAt } from '../public/south-walk-plan.js'
 
+// Both floors of the north wing and the short plaza flight must move
+// rigidly together. Check the ends of the corridor and both sides of
+// the shopfronts, including the strip between the two approaches.
+const [anchorX,anchorZ]=survey(...shopLine[0])
+for(const route of [shopLine,shopSteps,shopBranch,sideAisle,coffeeWalk,coffeeBack,northClimb,upperWalk,plazaDown]){
+  for(const [x,z] of route){
+    const [X,Z]=survey(x,z)
+    assert(Math.hypot(X-anchorX-(x-shopLine[0][0]),Z-anchorZ-(z-shopLine[0][1]))<1e-7,
+      'North shop shear at '+[x,z])
+  }
+}
+// A return that follows the shops would stretch the lower landing
+// into the court. Its window heads must stay behind the planted roof.
+for(const x of [landing.timber,landing.end]){
+  const [X,Z]=survey(x,landing.door)
+  assert(Z>47.42 && Z<48 && X>74.62 && X<79.7,'Lift lobby reveal at '+x)
+}
+for(let x=71;x<=118;x+=.25)for(let z=-70;z<4;z+=.25){
+  const [X,Z]=survey(x,z), k=localOffset(X,Z)
+  assert(Math.hypot(X-k*deltaX-x,Z-k*deltaZ-z)<1e-7,'North approach inverse at '+[x,z])
+}
 const rooms=['beach-lobby','palm-cafe','desk-counter','desk-inland','arcade','landing-up','plaza-rail',
   'north-fork','hall-shops','reef-glass','aquarium','south-esc','court-sign','sw-door']
 for(const id of rooms){

@@ -42,7 +42,9 @@ export const limits = [
   [83,40,116],[93.98,40,116],[94,40,82],[109,40,82],
 ]
 export function inParcel(X,Z){
-  if(X<71 && Z<59.6 || X<89 && Z<52.4 && X+Z<130.3 || X>121 && X<137 && Z>46 && Z<56)return false
+  // Match the lower landing and the diagonal shopfront in arrival-site.
+  if(X<80.8 && Z<52.4 || X<71.5 && Z<59.6)return false
+  if(X<95.1 && Z<33.1 && X+Z<116.8 || X>121 && X<137 && Z>46 && Z<56)return false
   if(Z<limits[0][0] || Z>=limits.at(-1)[0])return false
   for(let i=1;i<limits.length;i++){
     const [b,L,R]=limits[i]

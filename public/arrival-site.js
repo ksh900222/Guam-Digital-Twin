@@ -67,10 +67,15 @@ const volume = `
 bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
-  if (x < 71. && z < 59.6 || x < 89. && z < 52.4 && x+z < 130.3) return false;
+  // Cap the return at the top of the two-storey landing. Its lower
+  // doors and the escalator sit under the planted court, inside the hotel.
+  if (x>=71.5 && x<85. && z>=47.42 && z<54. && p.y>14.08)return true;
+  if (x < 80.8 && z < 52.4 && p.y<=7.08)return false;
+  if (x < 71.5 && z < 59.6 || x < 95.1 && z < 33.1 && x+z<116.8) return false;
   if (x > 121. && x < 137. && z>46. && z<56.) return false;
+  if (p.y>7.08 && x<103. && z<23.) return false;
+  if (x < 85. && z < 47.42 && z >= 31.8) return true;
   if (p.y>7.08 && x<85. && z<54.) return false;
-  if (p.y>7.1 && x < 92. && z < 46. && x+z<130.3) return false;
   if (z > 46. && z < 53.5 && x < 130. && p.y > 8.26) return false;
   if (x < 93.38 && z >= 46. && z < 55.6 && p.y > 8.26) return false;
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
@@ -200,8 +205,8 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       const v=new T.Vector3(u,y,d).applyQuaternion(q).add(new T.Vector3(midX,floor,midZ))
       batches.get(m).push([new T.Matrix4().compose(v,q,new T.Vector3(w,h,depth)),new T.Color(c)])
     }
-    // The upper floor projects to x=92. Follow its actual cut, then
-    // turn along x+z=130.3. The recessed garden below stays at x=89.
+    // The angled shop corner ends at the planted terrace. Keep its
+    // outside mullions clear of the café and both retail aisles.
     const bays=Math.ceil(span/4.5)
     if(court==='upper'){
       panel(0,2.89,-.07,span+.17,.44,.54,stone,0xcac7ba)
@@ -212,13 +217,18 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
         panel(span*(i/(bays*3)-.5),5.86,-.42,.056,5.38,.14,wood,0x37474a)
       return
     }
+    if(court==='return'){
+      panel(0,6.22,0,span+.1,6.72,.21,stone,0x423b32)
+      panel(0,9.62,-.05,span+.15,.17,.52,stone,0xe6dfd7)
+      for(let i=0;i<span;i+=.32)panel(i-span/2,6.23,-.16,.11,6.4,.34,wood,0x70402f)
+      return
+    }
     barriers.add(...driveLocal(midX,midZ),span,.23,angle)
     if(court==='garden'){
-      // Preserve the shop-side closure above the podium. Local -d
-      // faces the drive. The walkable area still ends at the kerb.
-      panel(0,5.61,0,span+.11,6.02,.18,stone,0xbdb39f)
+      // Finish the edge of the lower landing under the planted roof.
+      panel(0,1.42,0,span+.11,2.84,.18,stone,0xbdb39f)
       panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
-      for(let i=0;i<span;i+=.34)panel(i-span/2,5.92,0,.13,4.97,.4,wood,0x76452f)
+
       for(let i=0;i<bays;i++){
         const u=span*(i/bays-.5)
         panel(u,1.3,.29,.38,2.6,.49,stone,0xe8e0ce)
@@ -241,10 +251,10 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
       }
       return
     }
-    panel(0,4.31,0,span+.11,8.62,.18,stone,0xbdb39f)
+    panel(0,3.88,0,span+.11,7.76,.18,stone,0xbdb39f)
     panel(0,.31,0,span,.62,.26,stone,0x756a5d)
     panel(0,3.19,0,span,.28,.46,stone,0xeee7dd)
-    for(let i=0;i<span;i+=.34)panel(i-span/2,5.92,0,.13,4.97,.4,wood,0x76452f)
+    for(let i=0;i<span;i+=.34)panel(i-span/2,5.42,0,.13,4.28,.4,wood,0x76452f)
     for(let i=0;i<span;i+=3.3)panel(i-span/2,1.62,0,.22,3.24,.48,stone,0xe1dbcb)
   }
   // Carry the hotel pavement down to the asphalt. A clipped horizontal
@@ -302,10 +312,11 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   function slab(x,z,y,w,d,h,m,c){
     batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
   }
-  slab(78,53.21,2.77,14.1,1.72,.15,stone,0xd4ccb8)
-  slab(83.15,49.48,2.77,3.9,7.6,.15,stone,0xd4ccb8)
-  slab(84.98,50.45,3.58,.22,7.12,1.6,stone,0xe3dccb)
-  slab(78,54,3.58,14.1,.18,1.6,stone,0xe3dccb)
+  slab(78.25,53.2,2.77,13.5,1.6,.15,stone,0xd4ccb8)
+  slab(82.9,49.91,2.77,4.2,4.98,.15,stone,0xd4ccb8)
+  slab(84.98,50.71,3.58,.22,6.58,1.6,stone,0xe3dccb)
+  slab(78.25,54,3.58,13.5,.18,1.6,stone,0xe3dccb)
+
   // The stair slot ends at the first tread. Carry the soffit through
   // the bend above the vehicle, clear of the opening and handrails.
   slab(111.04,37.76,4.76,8.06,4.13,.16,stone,0xe8ddcc)
@@ -322,16 +333,39 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   slab(89.2,54.65,4.15,8.55,1.98,.24,stone,0xe3dccb)
   slab(89.2,55.64,4.57,8.55,.14,.7,stone,0xd6c9b2)
   for(let i=0;i<17;i++)slab(71.2+.8*i,53.16,2.675,.07,1.8,.05,wood,0x755338)
-  slab(90.52,31.63,2.69,3.33,13.46,.18,stone,0xe1d7c5)
-  wall([92,25],[92,38.3],'upper')
-  wall([92,38.3],[77.9,52.4],'upper')
-
-  wall([89,25],[89,41.3],'garden')
-  wall([89,41.3],[83.9,46.4],'garden')
-  wall([83.9,46.4],[77.9,52.4])
-  wall([77.9,52.4],[71,52.4])
-  wall([71,52.4],[71,59.6])
-  wall([71,59.6],[55,59.6])
+  for(const kind of ['upper','garden']){
+    wall([95.1,18],[95.1,21.7],kind)
+    wall([95.1,21.7],[83.7,33.1],kind)
+    wall([83.7,33.1],[71.5,33.1],kind)
+  }
+  wall([71.5,33.1],[71.5,47.42],'return')
+  wall([71.5,52.4],[71.5,59.6])
+  wall([71.5,59.6],[55,59.6])
+  wall([80.8,33.1],[80.8,52.4],'garden')
+  wall([80.8,52.4],[71.5,52.4],'garden')
+  slab(76.15,39.85,2.77,9.3,13.5,.15,stone,0xd4ccb8)
+  slab(76.15,39.85,2.91,9.3,13.5,.16,stone,0x4d5b3a)
+  slab(78.25,50.71,9.73,13.5,6.58,.18,stone,0xe6dfd7)
+  // Preserve the tall original street windows of the lift lobby.
+  // Only close the two solid returns beside them, outside the reveals.
+  for(const [x,w,n] of [[73.06,3.12,2],[82.35,5.3,4]]){
+    slab(x,47.45,3.52,w,.19,1.5,stone,0xe3dccb)
+    slab(x,47.42,6.91,w,.12,5.52,glazing,0x537480)
+    for(const y of [4.22,7.79,9.66])slab(x,47.38,y,w+.08,.22,.12,wood,0x41352c)
+    for(let i=0;i<=n;i++)slab(x-w/2+w*i/n,47.38,6.91,.084,.15,5.52,wood,0x312825)
+  }
+  // Low planters run along the exposed top of the lower concourse.
+  // Their roots sit on the roof, away from the road and stair opening.
+  for(let i=0;i<62;i++){
+    const g=plants.geometries[i%plants.geometries.length]
+    if(!g.boundingBox)g.computeBoundingBox()
+    const {min,max}=g.boundingBox
+    const h=(.92+.31*Math.sin(1.37*i)+.23*Math.cos(i*.36))/(max.y-min.y)
+    const root=new T.Matrix4().makeRotationY(i*2.4)
+    root.scale(new T.Vector3(h,h,h))
+    root.setPosition(79.53-i%3*.98,floor+2.99-min.y*h,33.9+i*.19)
+    planting.push([g,root])
+  }
   for(const g of plants.geometries){
     const instances=planting.filter(([geo])=>geo===g)
     if(!instances.length)continue
