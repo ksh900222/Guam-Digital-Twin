@@ -37,7 +37,7 @@ export function hotelLoop(outer) {
   for (const [i, at] of garageLane.entries()) {
     const [x, z] = at(0)
     add(x, z, 4.269, i > 25 && i < 68 ? 2.8 : 3.71)
-    if (i === 27) gate = length
+    if (i === 25) gate = length
   }
   add(158.55, 97.85, 4.26, 2.97)
   add(161.4, 96.24, 4.26, 3.31)

@@ -379,7 +379,15 @@ export async function entrance(scene, u, kit) {
   wall(57.36, 142.31, 0.18, 7.4)
   wall(70.17, 146, 25.82, 0.23)
   wall(83, 127.5, 0.23, 37)
-  wall(74.48, 109, 3.04, 0.22)
+  // Glazed return beside the sliding entrance, set behind the stone
+  // reveal. Only the central doors at x=71.5 are a walking opening.
+  wall(75.16,109.19,4.41,.042,0x765844,0,3.24,clear)
+  for(const x of [72.96,74.04,75.16,76.23,77.36])
+    wall(x,109.12,.082,.16,bronze,0,3.25,metal)
+  for(const y of [.13,2.38,3.19])box(75.16,y,109.12,4.4,.086,.14,bronze,metal)
+  wall(75.16,109.04,4.4,.45,0x938978,3.29,.68,stone)
+  box(75.16,3.26,109.03,4.45,.071,.48,walnut,wood)
+  for(const x of [72.98,77.36])wall(x,109.06,.16,.46,0x83796b,0,3.31,stone)
   facade(57.36, 109, 126.25, 0)
   lamps(58, 82, 132.1, 145)
   // The escalator passes through the former full-width partition.
@@ -1001,24 +1009,26 @@ export async function entrance(scene, u, kit) {
   for (const z of diningPlan.hostTables) dining(59.47, z, third, 0xb47550)
   planter(57.98, 128.05, .83, third)
   // Alfredo's occupies the farther opening along the same corridor.
-  for (const [x, z] of [
-    [59.26, 112.61],
-    [63.09, 113.13],
-    [59.63, 116.38],
-    [63.66, 116.28],
-    [60.28, 120.35],
-    [65.23, 120.43],
-    [69.07, 120.74],
-  ])
-    dining(x, z, third, 0x694b42)
-  for (let i = 0; i < 6; i++) box(59 + i * 2.6, third + 2.81, 116, 0.26, 0.23, 11.83, walnut, wood)
+  for (const [x,z] of diningPlan.alfredoTables) {
+    dining(x,z,third,0x694b42)
+    rod(x,third+.76,z,.568,.012,0xdccab4,plaster)
+    rod(x,third+.855,z,.059,.19,0x957053,metal)
+  }
+  for (let i = 0; i < 6; i++) box(59 + i * 2.6, third + 2.81, 118.34, .26,.23,17.88, walnut, wood)
+  for(const z of [124.38,125.89])box(65.8,third+.012,z,16.36,.014,.04,bronze,metal)
+
   for (const x of [60.06, 64.67, 69.08]) {
     rod(x, third + 2.52, 116.31, 0.017, 0.78, ink)
     rod(x, third + 2.11, 116.31, 0.29, 0.22, 0xffde99, glow)
     u.roomLights.add(x, third + 2.09, 116.31, 1.55)
   }
   shelf(69, 109.18, 4.85, third)
-  for (const x of [67.74, 70.78, 72.24]) dining(x, 123.14, third, 0x694b42)
+  // Recessed panels on the dining side of the divider.
+  for(let i=0;i<7;i++){
+    const x=58.74+2.19*i
+    box(x,third+1.39,127.512,2.16,2.69,.04,0x654334,wood)
+    box(x,third+.29,127.44,2.18,.04,.1,0xffc579,glow)
+  }
   for (const X of [65.84, 68.25, 70.94]) {
     box(X, third + 2.834, 121.87, 0.19, 0.2, 6.433, walnut, wood)
     u.roomLights.add(X, third + 2.59, 123.27, 0.82)
@@ -1425,12 +1435,11 @@ export async function entrance(scene, u, kit) {
       for (let i=0;i<3;i++) box((left+right)/2,second+3.779,z+i*.072,right-left,.032,.043,bronze)
     }
   }
-  // Open the café service wall to the drop-off court. Continue the
-  // mullions and expose the same parked vehicles to both levels.
-  for (let j = 0; j <= 5; j++) wall(76 + j * 1.34, 109, 0.058, 0.12, bronze, 0, 3.8, metal)
-  wall(79.35, 109, 6.66, 0.03, 0x93b8cd, 0, 3.79, clear)
-  for (const h of [0.1, 2.67, 3.71]) box(79.35, h, 109, 6.71, 0.084, 0.1, bronze, metal)
-  for (const x of [78.29, 78.61]) rod(x, 1.26, 109.13, 0.029, 0.94, 0xcebb97)
+  // 10:08–14. The service bay beyond the glass doorway is masonry.
+  wall(80.1,109,5.49,.18,0x817c72,0,3.94,stone)
+  for(let j=0;j<6;j++)for(let i=0;i<6;i++)
+    box(77.84+i*.902,.335+j*.652,108.878,.895,.643,.063,
+      [0x918d82,0x90877a,0x9c9386][(i+j*j)%3],stone)
   // Both menu screens face the queue, with the lit shelves behind.
   for(const k of [-1,1]){
     const x=gourmet.x-.572*k

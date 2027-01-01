@@ -10,10 +10,18 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
   const c = Math.cos(parkingYaw), s = Math.sin(parkingYaw)
   const stone = 0xe4ded1, concrete = 0xbbb9b1, trim = 0xfaf6ec, reveal = 0x6c7072
   const bronze = 0x695848, shadow = 0x343638, glass = 0x355566
-  const edge = 32, rear = 11.9, end = 89, south = 162
-  const toSouth = d => (tz + d*c - south) / s
-  const tail = toSouth(end)
-  const footprint = [[edge,rear],[edge,end],[tail,end],[-24,(south-tz-24*s)/c],[-24,rear]]
+  // The service court on the inland end is open to the sky. Follow
+  // the low roof in plan, stepping back at the Hyatt wing instead of
+  // extruding the long diagonal shadow down to the pool level.
+  const edge = 32, rear = 11.9, end = 81
+  const returns = [[-24,rear],[-24,18],[-12,40],[-12,56],[-6,63],[5,63],[5,73],[13,end]]
+  const footprint = [[edge,rear],[edge,end],...returns.slice().reverse()]
+  const toSouth = d => {
+    const i = returns.findIndex(([,v]) => v >= d)
+    if (i <= 0) return returns[0][0]
+    const [a,u] = returns[i-1], [b,v] = returns[i]
+    return a+(b-a)*(d-u)/(v-u)
+  }
   // Cut around the occupied lobby. Only the floors above its ceiling
   // extend to the full width of the guest block.
   const lobbySide = 83.61, lobbyEnd = 146.28
@@ -54,16 +62,16 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
     const width = face(footprint[i],footprint[(i+1)%footprint.length])
     const band = (y,h,depth,col) => block(width/2,y,0,width+.03,h,depth,col)
     band(roof+.44,.51,.24,trim)
-    if (i===4) continue
+    if (i===footprint.length-1) continue
     band(hall-.2,.53,.48,trim)
     band(roof-.63,.15,.26,concrete)
-    const bays = i === 0 ? 10 : Math.ceil(width/8.3), pitch = i === 0 ? 8 : width/bays
+    const bays = i === 0 ? 9 : Math.ceil(width/8.3), pitch = i === 0 ? 8 : width/bays
     // Deep open slots between actual floor edges, with recessed rails
     // and a solid stair and service bay at the corners.
     for (let j=0;j<bays;j++) {
       const span = Math.min(pitch, width-j*pitch)
       const x = pitch*j + span/2
-      const mouth = i===0 && portals.some(d=>Math.abs(end-d-x)<pitch/2)
+      const mouth = i===0 && (portals.some(d=>Math.abs(end-d-x)<pitch/2) || end-j*pitch===49)
       const core = !mouth && (j===0 || j===bays-1 || (i===0 && j===2))
       block(j*pitch+.32,(hall+y0)/2,-.25,.66,hall-y0,.84,stone)
       if (core) {
@@ -74,7 +82,7 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
         }
       } else {
         for(const [k,y] of levels.slice(0,-1).entries()) {
-          if (!k && mouth) continue
+          if (mouth && !k) continue
           block(x,y+.34,-.15,span,.68,.32,concrete)
           for (const h of [.76,1.02]) block(x,y+h,-.29,span,.061,.064,reveal)
           for (let u=-2;u<=2;u++) block(x+u*pitch/5,y+.86,-.29,.056,.39,.06,reveal)
@@ -83,7 +91,7 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
       // A single tall convention level, with a shaded foyer along the
       // bridge side. Do not repeat guest-room windows over the garage.
       block(j*pitch+.18,hall+4.45,.12,.36,8.92,.38,trim)
-      if (i===0 && j>2 && j<9) {
+      if (i===0 && j>1 && j<8) {
         block(x,hall+4.41,.07,span-.22,6.42,.22,glass)
         for(let n=1;n<=4;n++) block(x+(n/5-.5)*span,hall+4.41,.22,.073,6.45,.13,bronze)
         for(let n=0;n<4;n++) block(x,hall+1.21+n*2.13,.24,span,.095,.19,bronze)
@@ -94,9 +102,15 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
     }
     for (const y of levels.slice(1,-1)) band(y-.17,.32,.36,stone)
   }
+  // The southern service strip stops outside the circulation lane.
+  origin()
+  plate([[32,65],[40,65],[40,80],[36,86],[15,86],[13,81],[32,81]])(2,y0-2-.025,0x948d82)
+  for (let d=67;d<80;d+=2.65) block(35.4,y0+.005,d,5.7,.015,.085,trim)
+  block(25,y0+.1,85.6,20,.26,.36,concrete)
+  block(39.76,y0+.1,73.4,.34,.26,13,concrete)
   // End walls wrap the existing lobby, without introducing any columns
   // into public rooms or the cross passage below the tower.
-  for(let i=4;i<lower.length;i++){
+  for(let i=footprint.length-1;i<lower.length;i++){
     const width=face(lower[i],lower[(i+1)%lower.length])
     block(width/2,thaniJoint.deck/2,-.16,width+.02,thaniJoint.deck,.32,concrete)
   }
@@ -145,13 +159,30 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
   // doors behind the kerb. End the wall before the turn, leaving both
   // pedestrian and vehicle envelopes free at the bend.
   const entry = portals[0]
-  block(36,8.34,entry,8.08,.33,8.75,concrete)
+  // 35:02. The blade carrying STOP divides two openings. The left
+  // lintel projects farther than the recessed right-hand door frame.
+  block(34.5,8.48,entry,5.1,.63,8.7,concrete)
+  block(34.45,11.72,41.28,5.22,7.64,1.17,stone)
+  block(34.45,9.94,entry,5.18,3.59,8.42,stone)
+  block(36.92,7.98,entry,.34,.47,8.19,shadow)
+  block(35.97,8.27,45,8.06,.73,7.95,concrete)
+  block(39.55,9.04,45,.74,1.99,8.14,stone)
+  block(35.9,6.24,48.73,8.2,4.02,.47,stone)
+  block(32.8,5.72,45,.25,2.93,7.07,0x233033)
+  for(const z of [42,43.5,45,46.5,48]) block(33,5.75,z,.19,3,.1,bronze)
+  for(const a of [33.5,35,36.5,38,39.5]) block(a,7.88,45,.32,.41,7.8,reveal)
+  block(36.3,y0-.04,45,7.46,.116,7.13,concrete)
+  block(41.73,y0-.04,45,3.52,.115,2.02,concrete)
+  block(43,y0-.04,42.17,2.04,.114,5.42,concrete)
+  for(let n=0;n<6;n++)block(35+n*1.34,y0+.022,45,.022,.009,2.02,shadow)
+  // Light baffles keep the open-air decks distinct from the dark G aisle.
+  block(26.35,7.98,37,18.9,.2,7.96,0x3b3c40)
   for(const side of [-1,1]){
     const z=entry+side*4.06
-    block(30.55,6.22,z,18.9,4.04,.31,side<0?reveal:stone)
-    block(30.55,4.39,z-side*.28,18.9,.26,.31,0xe1af35)
-    block(30.55,7.69,z-side*.27,18.9,.17,.16,shadow)
-    block(36,8.56,z,8,.46,.46,stone)
+    block(29.03,6.22,z,15.86,4.04,.31,side<0?0x545557:0x827b70)
+    block(29.03,4.39,z-side*.28,15.86,.26,.31,0xe1af35)
+    block(29.03,7.69,z-side*.27,15.86,.17,.16,shadow)
+    block(34.5,8.56,z,5,.46,.46,stone)
     for(let j=0;j<5;j++){
       const a=23.3+3.52*j
       if(side>0){
@@ -161,22 +192,24 @@ export function parkingPodium({ frame, block, put, pole, car }, { lamp, label, y
       } else block(a,6.33,z+.19,.18,.46,.08,0xffe3a5,0,lamp)
     }
   }
-  for(const a of [32.8,36.1,39.4]) block(a,8.12,entry,.83,.09,.33,trim,0,lamp)
+  for(const a of [26.2,30.1,34.4]) block(a,7.84,entry,.83,.09,.33,trim,0,lamp)
   for(const [i,d] of portals.entries()){
-    const jamb = i ? edge : 40
+    const jamb = i ? edge : 38.37
     // Stop control on the concrete jamb, not over the driver's sightline.
     if(!i){
-      block(jamb+.15,6.33,d+3.92,.58,4.18,1.18,stone)
+      block(jamb-.68,6.33,d+4.28,2.12,4.18,1.49,stone)
       const sign=new T.CylinderGeometry(.46,.46,.05,8)
       sign.rotateZ(Math.PI/2)
       sign.rotateX(Math.PI/8)
-      put(sign,jamb+.47,6,d+3.92,1,1,1,0xfcfaf5)
-      put(sign,jamb+.51,6,d+3.92,1,.93,.93,0xb22223)
-      label(jamb+.54,6,d+3.92,.66,.32,[['STOP',.51,.82]],null,'white')
+      put(sign,jamb+.47,6,d+4.32,1,1,1,0xfcfaf5)
+      put(sign,jamb+.51,6,d+4.32,1,.93,.93,0xb22223)
+      label(jamb+.54,6,d+4.32,.66,.32,[['STOP',.51,.82]],null,'white')
       block(jamb+1.6,y0+.029,d,.33,.012,5.82,trim)
+      block(37.6,9.17,d+4.28,2.25,2.02,1.49,stone)
+      continue
     }
     block(jamb+.18,y0+3.53,d,.48,.6,4.05,shadow)
-    label(jamb+.43,y0+3.53,d,4,.58,[[i?'EXIT    ↑':'P     PARKING    ↑',.52,.54]],'#263334','#fff6dc')
+    label(jamb+.43,y0+3.53,d,4,.58,[['EXIT    ↑',.52,.54]],'#263334','#fff6dc')
     for(const j of [-1,1]) {
       block(jamb+.24,y0+.6,d+j*3.34,.22,1.2,.19,0xe4b238)
       for(let k=0;k<3;k++) block(jamb+.25,y0+.25+k*.32,d+j*3.34,.24,.13,.21,shadow)

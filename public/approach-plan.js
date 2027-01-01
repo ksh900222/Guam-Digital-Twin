@@ -1,4 +1,4 @@
-import { parkingPoint, portals } from './hotel-sites.js'
+import { parkingPoint, portals, garageFoot } from './hotel-sites.js'
 import { bay } from './drive-path.js'
 import { station, drivePose } from './drive-grid.js'
 import { offset, deltaX, deltaZ } from './site-grid.js'
@@ -131,7 +131,7 @@ const outward = [
   [71.5, 111.4],
   // Pedestrian strip behind the parked sedan, clear of its rear corner.
   [71.5, 108.68],
-  [78.4, 108.68],
+  [78.4, 108.42],
   [85, 107.94],
   [89, 106.7],
   [91.5, 102.58],
@@ -197,9 +197,15 @@ export const garageLane = nodes.map(([x, z], i) => {
   const l = Math.hypot(c - a, d - b)
   return offset => [x - ((d - b) * offset) / l, z + ((c - a) * offset) / l]
 })
-// Use the same width in the covered aisle and at both portals.
+// The pedestrian strip shares the apron level and ends at the inset
+// glazing, leaving the space occupied by the stop pier impassable.
 export function inGarageLane(x, z) {
   if (x < 95 || x > 161 || z < 96 || z > 148) return false
+  for (let i=1;i<garageFoot.length;i++) {
+    const [a,b]=garageFoot[i-1], dx=garageFoot[i][0]-a, dz=garageFoot[i][1]-b
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+    if ((x-a-t*dx)**2+(z-b-t*dz)**2 <= .91**2) return true
+  }
   for (let i = 1; i < nodes.length; i++) {
     const [a, b] = nodes[i - 1]
     if (Math.abs(x - a) > 8 || Math.abs(z - b) > 8) continue

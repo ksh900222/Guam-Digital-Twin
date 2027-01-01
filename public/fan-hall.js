@@ -465,7 +465,7 @@ function canopy(h,ceiling){
   for(let i=1;i<points.length;i++){
     const p=points[i-1],q=points[i],x=(p.x+q.x)/2,z=(p.z+q.z)/2
     const a=Math.atan2(p.z-q.z,q.x-p.x), W=q.distanceTo(p)
-    box(x,y+2.28,z,W+.022,4.56,.208,0xb0cede,plaster,a)
+    box(x,y+2.28,z,W+.022,4.56,.208,0x89b6d7,plaster,a)
     box(x,y+5.44,z-.09,W+.048,1.78,.27,ivory,plaster,a)
     for(const Y of [y+1.52,y+3.04]){
       box(x+sin(a)*.116,Y,z+cos(a)*.116,W+.022,.031,.041,bronze,metal,a)

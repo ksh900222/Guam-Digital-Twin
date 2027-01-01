@@ -182,13 +182,11 @@ export function buildCrossing(halls){
       [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
   }
   // Solid stone on both sides of the recessed G doors.
-  wall(door+.016,93.21,.32,4.37,drive,0,3,stone)
-  for(let j=0;j<6;j++)for(let i=0;i<5;i++)
-    box(door+.18,.25+j*.5,91.462+i*.874,.036,.495,.869,
-      [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
+  // The inland return is built with the cafe wall in entrance.js.
+  // A second stone course here would cover its recessed glazing.
   wall(door+.016,84.27,.32,3.38,drive,0,3,stone)
-  box(door+.027,3.12,88.48,.476,.159,4.86,bronze,metal)
-  for(const z of [86.11,90.85]){
+  box(door+.027,3.12,90.24,.476,.159,8.36,bronze,metal)
+  for(const z of [86.11,94.37]){
     box(door+.095,1.66,z,.228,3.31,.174,drive,stone)
     box(door+.221,1.62,z,.063,.47,.118,0xffdc95,glow)
   }

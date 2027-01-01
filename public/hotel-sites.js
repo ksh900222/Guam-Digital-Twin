@@ -28,6 +28,9 @@ export const thaniJoint = {
 // bridge, d runs inland. Keep both portal axes normal to the same wall.
 export const parkingYaw = hotelSites.thani[2] + Math.PI
 export const portals = [37, 53]
+// The side opening is reached on foot around the outside of the stop
+// pier. Its last few metres, hidden from the road, are approximate.
+export const garageFoot = [[43,39],[43,45],[34.6,45]].map(([a,d])=>parkingPoint(a,d))
 export function parkingPoint(a, d) {
   const [x, z] = hotelSites.thani
   const c = Math.cos(parkingYaw), s = Math.sin(parkingYaw)

@@ -58,7 +58,20 @@ function threshold(b, beam) {
       b(3.9625 + 1.025 * i, .019, -4.135 + j * 1.21, 1.01, .012, 1.195, (i + j) % 3 ? 0xb4a499 : 0xb8a89e)
   b(3.454, .024, .1, .12, .012, 9.68, 0x484745)
   b(7.55, .032, 3.73, 8.2, .014, .08, 0xe0d9c9)
+  // Tie the canopy to the deep beam on the far side of the recessed
+  // G doors. No geometry depends on whether the viewer arrived by car.
   b(11.8, 7.97, 0, .5, 1.24, 10, 0x78503a)
+  b(21.36,4.28,.96,1.38,1.06,7.98,0x463122)
+  b(21.36,3.76,.96,1.42,.13,8.06,0x252321)
+  for(let j=0;j<10;j++) b(20.65,3.91+j*.091,.96,.08,.063,7.93,0x936c4d)
+  b(14.96,4.1,4.8,5.48,1.61,.87,0x8d877a)
+  b(14.96,3.29,4.8,5.48,.12,1.02,0x634329)
+  b(12.17,1.76,4.85,.63,3.52,1.22,0x928d82)
+  b(12.54,1.68,4.95,.083,3.36,1.14,0x513a2c)
+  b(16.01,3.54,4.07,6.71,.46,.92,0x76695a)
+  b(16.01,3.31,4.07,6.71,.073,.93,0x51351e)
+  b(15.09,2.43,5.33,4.94,.1,.13,0x463529)
+  for(const s of [12.7,16.81])b(s,1.64,5.31,.103,3.28,.15,0x3d302b)
   b(11.52, 7.38, 0, .15, .13, 10, 0x49352c)
   for (let i = 0; i < 6; i++) {
     const s = 1.4 + 1.82 * i
@@ -89,6 +102,9 @@ bool approach(vec3 p){
     // Leave the full timber canopy on B until the roof joint starts.
     if (p.y > (z < 101.05 ? 13.29 : ${thaniJoint.pickupTop})) return false;
   }
+  // Transfer the last 22 cm to the hotel's stone return. The old
+  // clipping plane ran through the G facade and removed its front face.
+  if (x > 72.94 && z > 108.78) return false;
   if (x > 67.55 && z > 94. && p.y > 8.35) return false;
   ${limits.slice(1).map(([b,L,R],i)=>{
     const [a,l,r]=limits[i]

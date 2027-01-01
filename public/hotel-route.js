@@ -304,7 +304,8 @@ function atProa(x,z,clearance=.26){
 export const arcade = { left:69.64, right:74.38, front:-2.72, back:-5.02 }
 export const retailLip = z => {
   const t=ratio(z,-1.59,arcade.front)
-  return 74.51+.054*Math.min(3.6,Math.abs(z-1.36))**2-1.71*t*t*(3-2*t)
+  // Sweep around the seating island, then join the upper shop floor.
+  return 74.26+.115*Math.min(3.6,Math.abs(z-1.12))**2-2.24*t*t*(3-2*t)
 }
 // The stone border and timber share this continuous curve. The middle
 // portion is buried under the boat, so no extra step crosses the carpet.
@@ -336,7 +337,16 @@ export const fanReturn = [fanWalk.at(-1),fanWalk.at(-2),[fan.door,fan.side-.92],
 export const diningPlan = {
   door: [129.14, 131.87],
   neighbour: [125.28, 127.61],
-  doorLeaves: .74,
+  // 08:57. Leave the entrance aisle and a perpendicular service
+  // aisle open. Share furniture footprints with the renderer.
+  doorLeaves: .52,
+  alfredoTables: [
+    [59.48,112.61],[63.09,113.13],[69.35,113.13],
+    [59.63,116.38],[62.87,116.28],[68.79,116.28],
+    [60.28,120.35],[63.05,120.43],[69.07,120.74],
+    [59.71,124.03],[63.13,124.03],[69.39,123.79],[72.4,123.79],
+    [60.23,126.54],[63.63,126.54],[67.17,126.54],
+  ],
   pierX: 74.18,
   stepsX: 73.68,
   windowEnd: 134.5,
@@ -406,8 +416,10 @@ function diningPass(x, z, free, near) {
       between(z,p.neighbour[0]+p.doorLeaves+.29,p.neighbour[1]-.49)
   }
   if (z < p.neighbour[1]) {
-    const approach = 126.41 - 3.48 * ratio(69.7 - x, 0, 4.5)
-    return z < p.neighbour[1] - 0.36 && Math.abs(z - approach) < 0.8
+    if(z < 109.56 || z > p.neighbour[1]-.36 || x < 57.83)return false
+    if(near(69,109.18,2.7,.66))return false
+    if(x>72.88 && (z<125.99 || z>127.09))return false
+    return free || !p.alfredoTables.some(([a,b])=>near(a,b,1.49,.84))
   }
   if (
     z > p.end - 0.36 ||
@@ -784,8 +796,10 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if(x>60.78 && x<68.47 && z<=101.26)return true
     if(!rect(60.78,81.08,101.26,108.69)||rect(67.16,70.47,108.01,108.7))return false
     const [s,t]=driveLocal(x,z)
+    // Return of the pickup wall at the near jamb, in the same bay axes.
+    if(near(68.98,106.42,.64,.86))return false
     if(near(65.4,106.99,.32,.32)||near(73.25,106.99,.32,.32)||
-       near(69.11,108.78,.35,.36)||near(73.85,108.78,.35,.36)||
+       near(69.11,108.78,.35,.36)||near(77.37,108.9,.28,.2)||
        near(...drivePoint(...c.jeep),2.71,1.39)||
        near(...drivePoint(...c.van),2.71,1.39)||near(...drivePoint(...c.queue),2.71,1.39))return false
     return !(s>89.25&&t>86.08 || Math.abs(t-82.89)<.58&&s<82.67)
@@ -1030,9 +1044,10 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (z < 4.3) {
       if (z > 3.73 && x > 78.1) return false
       if(near(76.82,2.84,1.38,.37))return false
+      if(near(74.97,2.46,1.02,.27))return false
       if(x>75.67&&x<landing.head)return !near(l.drum[0],l.drum[1],.84,.84)
       if(z<arcade.front+.27 && x>=arcade.left-.27)return besideShops(x)
-      if(near(...fan.drum,.99,.99)||near(74.97,2.46,1.02,.27))return false
+      if(near(...fan.drum,.99,.99))return false
       if(Math.abs(x-65.95)<1.38 && Math.abs(z-benchAxis(x))<.735)return false
       const [sx,sz,a]=fan.screen
       const u=(x-sx)*Math.cos(a)-(z-sz)*Math.sin(a)
@@ -1760,7 +1775,7 @@ export const hotelViews = [
   ['reception', '로비층 · 프런트 데스크', 70.24, 132.59, 3.049, -0.045, 1],
   ['gold-stairs', '로비층 · 금빛 계단', 75.72, 133.19, Math.PI, 0.2, 1],
   ['aqua', '3층 · 아쿠아 입구', 74.87, 130.20, 2.055, .033, 2],
-  ['alfredos', '3층 · 알프레도스', 76.91, 126.31, 1.357, -0.083, 2],
+  ['alfredos', '3층 · 알프레도스', 75.92, 126.69, 1.445, -.09, 2],
   ['lifts', '로비층 · 엘리베이터 홀', 78.27, 125.95, -1.415, -.072, 1],
   ['link', '상가 2층 · 두짓플레이스 연결로', ...drivePoint(81.11,97), 0, -0.122, 1],
   ['drive', 'G층 정문 내려다보기', ...drivePoint(85.64,96.14), driveYaw, -0.47, 1],
@@ -1773,7 +1788,7 @@ export const hotelViews = [
   ['aquarium', '아쿠아리움 · 상가 아트리움', 117.04, -1.88, -2.03, -.31, 1],
   ['coffee', '북관 2층 · 호놀룰루 커피', ...coffeeWalk.at(-1),1.57,-.012,1],
   ['fan-hall', '두짓비치 · 곡면 홀', 79.98, 2.71, 1.44, 0.15, 1],
-  ['retail-steps', '두짓비치 · 전시 벽 아래 통로', 71.76, 7.24, 3.092, .145, 1, 65],
+  ['retail-steps', '두짓비치 · 매장 앞 곡선 단차', 73.2, 6.5, -.28, -.035, 1, 63],
   ['check-in', '두짓비치 · 체크인', 71.56,-9.96,.071,-.081, 1],
   ['aquarium-desk', '아쿠아리움 · 안내대 내려다보기', 118.7, -1.54, -2.73, -.691, 1],
   ['boutiques', '남관 · 레아레아 쇼윈도', 118.5, -2.55, -.92, -.02, 1],
