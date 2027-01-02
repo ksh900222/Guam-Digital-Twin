@@ -81,12 +81,10 @@ function blend(v,push,e){
   return (v-e/2)/(1-e+push)
 }
 const push=-.6*deltaX-.8*deltaZ
-const nearStart=8, nearSpan=39, farStart=194, farSpan=64
+const nearStart=8, nearSpan=39
 function street(t,back){
   const p=back?push:0
-  if(t<farStart+p*shops)
-    return 1-(1-shops)*blend((t-nearStart-p)/nearSpan,-p*(1-shops)/nearSpan,.36)
-  return shops-outlet*blend((t-farStart-p*shops)/farSpan,-p*outlet/farSpan,.22)
+  return 1-(1-shops)*blend((t-nearStart-p)/nearSpan,-p*(1-shops)/nearSpan,.36)
 }
 // The arcade's mitred outer wall reaches x=117. Keep the entire
 // diagonal passage on one plane, not just the centre of its walkway.
@@ -121,6 +119,9 @@ planes.push([1,0,-46,20],[0,1,8,24],[0,-1,49,96],[-1,0,77,40])
 const apronRun=(edge-east)/(1-court)
 planes.push([0,0,court,1],[1,0,-east+court*apronRun,apronRun],
   [1,0,-northPlate.right+lobby*16,16],[0,-1,-54+66,66],[0,1,14,14])
+// Spread the return over the Hyatt approach. The narrow Marata taper
+// otherwise pinches the drive and brings its two kerbs together.
+planes.push([1,0,-190,96],[0,-1,345,165],[0,1,-154,94])
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
@@ -135,7 +136,10 @@ function sample(rows,x,z){
   const south=Math.max(ramp(rows[6],x,z),Math.min(ramp(rows[7],x,z),ramp(rows[8],x,z),ramp(rows[5],x,z)))
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
   const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
-  const branch=Math.min(ramp(rows[17],x,z),ramp(rows[18],x,z))
+  const apron=ramp(rows[33],x,z)
+  const tie=Math.max(Math.min(apron,ramp(rows[35],x,z)),
+    Math.min(ramp(rows[18],x,z),Math.max(apron,ramp(rows[34],x,z))))
+  const branch=Math.min(ramp(rows[17],x,z),tie)
   const tail=street(.6*x+.8*z-stationZero,rows===inverse)
   const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),tail)
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
@@ -193,14 +197,87 @@ function fit(x,z,[a,b,rows]){
   }
   return t>0 ? [x+t*a,z+t*b] : [x,z]
 }
+// Chainage and rightward offset on the outlet tangent. The two arcs are
+// fitted between rigid shop bays. Lengths and radii interpolate ground
+// picks on a north-up aerial (crossing 188 and the road near Onigiri).
+// Do not use the edge of a roof as a point on the kerb.
+const originX=225.68526315789473, originZ=170.76052631578948
+const bends=[]
+function bend(start,end,length,angle){
+  const prev=bends.at(-1)
+  const a=prev?.angle || 0, c=Math.cos(a), s=Math.sin(a)
+  const x=prev ? prev.X+(start-prev.end)*c : start
+  const y=prev ? prev.Y-(start-prev.end)*s : 0
+  const radius=length/(angle-a), cx=x-radius*s, cy=y-radius*c
+  const S=Math.sin(angle), C=Math.cos(angle)
+  bends.push({start,end,x,y,a,c,s,radius,cx,cy,angle,S,C,
+    X:cx+radius*S,Y:cy+radius*C,rate:(angle-a)/(end-start)})
+}
+bend(117,119.5,8,.16)
+bend(149,176,30.5,.29)
+// Beyond the last modelled block continue the terrain parallel to the
+// original grid. An infinite tangent would cross the western seam.
+const horizon=320
+function strip(t,d){
+  for(const b of bends){
+    if(t<b.start)return [b.x+(t-b.start)*b.c+d*b.s,b.y-(t-b.start)*b.s+d*b.c]
+    if(t<b.end){
+      const a=b.a+(t-b.start)*b.rate
+      return [b.cx+(b.radius+d)*Math.sin(a),b.cy+(b.radius+d)*Math.cos(a)]
+    }
+  }
+  const b=bends.at(-1), v=Math.min(t,horizon)-b.end
+  return [b.X+v*b.C+d*b.S+Math.max(0,t-horizon),b.Y-v*b.S+d*b.C]
+}
+// Keep the Hyatt side of the parcel stationary. End the normal sections
+// before the centre of curvature. Use straight ties to the western seam.
+const lip=-40, seam=-150
+function forward(t,d){
+  if(d>=lip)return strip(t,d)
+  const [x,y]=strip(t,lip), w=(d-seam)/(lip-seam)
+  return [t+w*(x-t),d+w*(y-lip)]
+}
+function unstrip(x,y){
+  for(const b of bends){
+    const f=(x-b.x)*b.c-(y-b.y)*b.s
+    if(f<=0)return [b.start+f,(x-b.x)*b.s+(y-b.y)*b.c]
+    if((x-b.X)*b.C-(y-b.Y)*b.S<=0){
+      const u=x-b.cx,v=y-b.cy
+      return [b.start+(Math.atan2(u,v)-b.a)/b.rate,Math.hypot(u,v)-b.radius]
+    }
+  }
+  const b=bends.at(-1),t=b.end+(x-b.X)*b.C-(y-b.Y)*b.S
+  const v=Math.max(0,t-horizon)/b.C
+  return [Math.min(t,horizon)+v,(x-b.X-v)*b.S+(y-b.Y)*b.C]
+}
+function backward(x,y){
+  const p=unstrip(x,y)
+  if(p[1]>=lip && p[0]>=117)return p
+  // Intersect the tie with the row y. Only needed beyond the west walk.
+  let lo=117,hi=Math.max(x+90,300),w
+  for(let i=0;i<40;i++){
+    const t=(lo+hi)/2,[a,b]=strip(t,lip)
+    w=(y-seam)/(b-seam)
+    if(t+w*(a-t)<x)lo=t
+    else hi=t
+  }
+  return [lo,seam+w*(lip-seam)]
+}
+function register([x,z],back){
+  const a=x-originX,b=z-originZ
+  const t=104+.6*a+.8*b,d=.8*a-.6*b
+  if(t<=117 || d<=seam)return [x,z]
+  const [s,u]=back?backward(t,d):forward(t,d)
+  return [x+.6*(s-t)+.8*(u-d),z+.8*(s-t)-.6*(u-d)]
+}
 function avenue(x,z){
   if(z< -12 && x>128)return fit(x,z,northFit)
-  if(z>55)return fit(x,z,southFit)
+  if(z>55)return register(fit(x,z,southFit),false)
   return [x,z]
 }
 function basePoint(x,z){
   if(z< -12 && x>128)return fit(x,z,northBack)
-  if(z>55)return fit(x,z,southBack)
+  if(z>55)return fit(...register([x,z],true),southBack)
   return [x,z]
 }
 export const localOffset=(x,z)=>sample(inverse,...basePoint(x,z))
@@ -241,7 +318,54 @@ function undo([dx,dz,planes]){
   return 'q+=vec2('+dx.toFixed(10)+','+dz.toFixed(10)+')*clamp('+terms.reduce((a,b)=>'min('+a+','+b+')')+',0.,1.);'
 }
 const factors = inverse.map(([a,b,c,s])=> 'dot(vec3(q,1.),vec3('+[a,b,c].map(k=>(k/s).toFixed(10)).join(',')+'))')
+// The shop light shader needs the same normal-section inverse as walking.
+// Generate the tangent and circle tests from the geometry above.
+const pair=(x,y)=>'vec2('+x.toFixed(9)+','+y.toFixed(9)+')'
+const last=bends.at(-1)
+const stripShader=`
+vec2 unstrip(vec2 q){
+  vec2 d;
+  ${bends.map(b=>`
+  d=q-${pair(b.x,b.y)};
+  if(dot(d,${pair(b.c,-b.s)})<=0.)return vec2(${b.start}.+dot(d,${pair(b.c,-b.s)}),dot(d,${pair(b.s,b.c)}));
+  if(dot(q-${pair(b.X,b.Y)},${pair(b.C,-b.S)})<=0.){
+    d=q-${pair(b.cx,b.cy)};
+    return vec2(${b.start}.+(atan(d.x,d.y)-${b.a.toFixed(8)})/${b.rate},length(d)-${b.radius.toFixed(8)});
+  }`).join('')}
+  d=q-${pair(last.X,last.Y)};
+  float t=${last.end}.+dot(d,${pair(last.C,-last.S)});
+  float v=max(0.,t-${horizon}.)/${last.C};
+  return vec2(min(t,${horizon}.)+v,dot(d-vec2(v,0.),${pair(last.S,last.C)}));
+}
+vec2 westEdge(float t){
+  ${bends.map(b=>`
+  if(t<${b.start}.)return ${pair(b.x+lip*b.s,b.y+lip*b.c)}+(t-${b.start}.)*${pair(b.c,-b.s)};
+  if(t<${b.end.toFixed(2)}){
+    float a=${b.a.toFixed(8)}+(t-${b.start}.)*${b.rate};
+    return ${pair(b.cx,b.cy)}+${(b.radius+lip).toFixed(8)}*vec2(sin(a),cos(a));
+  }`).join('')}
+  return ${pair(last.X+lip*last.S,last.Y+lip*last.C)}+(min(t,${horizon}.)-${last.end}.)*${pair(last.C,-last.S)}+vec2(max(0.,t-${horizon}.),0.);
+}
+vec2 streetPlan(vec2 q){
+  mat2 axes=mat2(.6,.8,.8,-.6);
+  vec2 local=axes*(q-${pair(originX,originZ)})+vec2(104.,0.);
+  if(local.x<=117. || local.y<=${seam}.)return q;
+  vec2 p=unstrip(local);
+  if(p.y<${lip}. || p.x<117.){
+    float lo=117.,hi=max(local.x+90.,300.),w=0.;
+    for(int i=0;i<18;i++){
+      float t=(lo+hi)*.5;
+      vec2 edge=westEdge(t);
+      w=(local.y+${-seam}.)/(edge.y+${-seam}.);
+      if(mix(t,edge.x,w)<local.x)lo=t;
+      else hi=t;
+    }
+    p=vec2(lo,${seam}.+w*${lip-seam}.);
+  }
+  return q+axes*(p-local);
+}`
 export const roomGrid = `
+${stripShader}
 float outletFit(float v,float p){
   float e=.06, r=1.+p+e-v;
   if(r<=0.)return 1.;
@@ -260,16 +384,17 @@ float gridBlend(float v,float push,float e){
   return (v-e*.5)/(1.-e+push);
 }
 vec2 roomGrid(vec2 q){
+  q=streetPlan(q);
   ${undo(northBack)}
   ${undo(southBack)}
   float south=max(${factors[6]},min(${factors[7]},min(${factors[8]},${factors[5]})));
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
-  float branch=min(${factors[17]},${factors[18]});
+  float apron=${factors[33]};
+  float tie=max(min(apron,${factors[35]}),min(${factors[18]},max(apron,${factors[34]})));
+  float branch=min(${factors[17]},tie);
   float station=dot(q,vec2(.6,.8))-${stationZero};
-  float tail=station<${farStart+push*shops}
-    ? 1.-${1-shops}*gridBlend((station-${nearStart+push})/${nearSpan}.,${-push*(1-shops)/nearSpan},.36)
-    : ${shops}-${outlet}*gridBlend((station-${farStart+push*shops})/${farSpan}.,${-push*outlet/farSpan},.22);
+  float tail=1.-${1-shops}*gridBlend((station-${nearStart+push})/${nearSpan}.,${-push*(1-shops)/nearSpan},.36);
   float road=min(${factors[9]},min(max(${factors[10]},branch),tail));
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
   float corner=min(${factors[15]},min(${factors[16]},tail));

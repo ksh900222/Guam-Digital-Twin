@@ -37,22 +37,44 @@ for(const [x,z] of [north.start,station(south,-9.55,104),[126,-43.31],[83.08,-32
 // the outlet alone missed almost four metres of extra carriageway.
 const exit=survey(...station(south,-south.half,104))
 assert(Math.hypot(exit[0]-218.045263,exit[1]-176.490526)<1e-5)
-for(let t=55;t<=193;t++){
+// A cross-section on the two curved portions is normal to its local
+// tangent. Use a short baseline to avoid a chord error at arc boundaries.
+for(let t=55;t<=301;t+=.25){
   const [a,b]=survey(...station(south,-south.half,t))
   const [c,d]=survey(...station(south,south.half,t))
-  const [x,z]=survey(...station(south,0,t))
-  const [X,Z]=survey(...station(south,0,t+.1))
+  const [x,z]=survey(...station(south,0,t-.0001))
+  const [X,Z]=survey(...station(south,0,t+.0001))
   const width=Math.abs((c-a)*(Z-z)-(d-b)*(X-x))/Math.hypot(X-x,Z-z)
   assert(Math.abs(width-2*south.half)<1e-6,'South kerbs at '+t)
+  for(const side of [-12.5,0,12.5]){
+    const [u,v]=station(south,side,t)
+    const [p,q]=planPoint(...survey(u,v))
+    assert(Math.hypot(p-u,q-v)<1e-6,'Pavement inverse at '+[side,t])
+  }
 }
-// The same translation at the jambs, corners and centre preserves
-// width, depth and square corners, even across the end of the fit.
+// Map picks in the registered site frame. F checks the nearest axis,
+// without assuming an entrance corresponds to a specific chainage.
+function miss(t,x,z){
+  const [a,b]=survey(...station(south,0,t))
+  return Math.hypot(a-x,b-z)
+}
+assert(miss(188,267.88,253.14)<1)
+assert(Math.min(...Array.from({length:81},(_,i)=>miss(254+i/4,283.41,327.78)))<1)
+// Check both sides of the west tie and the terrain past the last lot.
+for(let x=160;x<=540;x+=4)for(let z=160;z<=480;z+=4){
+  const [u,v]=planPoint(...survey(x,z))
+  assert(Math.hypot(u-x,v-z)<1e-6,'Fold in the southern grid at '+[x,z])
+}
+// Each shop may rotate. Both edges and the diagonal must stay rigid.
 for(const {id,site,left,right,back,front} of shops){
   if(site.x<=140 || site.z<=15)continue
   const [x,z]=site.at(left,front),[X,Z]=survey(x,z)
+  const [ex,ez]=survey(...site.at(right,front))
+  const c=(ex-X)/(right-left), s=(ez-Z)/(right-left)
+  assert(Math.abs(Math.hypot(c,s)-1)<1e-6,'Shop width '+id)
   for(const u of [left,(left+right)/2,right])for(const v of [front,(front+back)/2,back]){
     const [a,b]=site.at(u,v),[A,B]=survey(a,b),[p,q]=planPoint(A,B)
-    assert(Math.hypot(A-X-a+x,B-Z-b+z)<1e-6,'Skewed shop '+id)
+    assert(Math.hypot(A-X-c*(u-left)+s*(v-front),B-Z-s*(u-left)-c*(v-front))<1e-6,'Skewed shop '+id)
     assert(Math.hypot(p-a,q-b)<1e-6,'Shop inverse '+id)
   }
 }

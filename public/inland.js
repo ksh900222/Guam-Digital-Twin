@@ -498,6 +498,15 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     }
     return false
   }
+  // The rear wing of Park Arcade extends beyond the road clearing.
+  // Reserve the whole shop footprint, including the spread of a crown.
+  const southRooms = Object.values(storefronts).filter(q=>q.site.z>110)
+  function overShop(x,z,r){
+    return southRooms.some(({site,left,right,back,front})=>{
+      const [a,b]=site.local(x,z)
+      return Math.hypot(Math.max(left-a,0,a-right),Math.max(back-b,0,b-front)) < 1.8*r
+    })
+  }
   // Skip only the crowns that overhang the hotel approach. Keep their RNG draws.
   const approachClearing = (x, z) =>
     marataFloor(x,z,10) != null ||
@@ -545,7 +554,7 @@ export async function inland(scene, { block, put, frame, flush, cliff, trees }) 
     )
       continue
     const r = rand() * 4 + 2.4
-    if (approachClearing(x, z) || frontage(x, z) || (x < 36 && z < -6 && z > -53)) {
+    if (approachClearing(x, z) || frontage(x, z) || overShop(x,z,r) || (x < 36 && z < -6 && z > -53)) {
       rand()
       continue
     }

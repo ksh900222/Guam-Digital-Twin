@@ -37,9 +37,9 @@ export const south = {
     [110, 0, thaniApron],
     [137, 0, 3.87],
     [198, 0, 3.78],
-    [226, -3, 3.71],
-    [260, -9, 3.63],
-    [301, -26, 3.76],
+    [226, -3.45, 3.71],
+    [260, -10.5, 3.63],
+    [301, -21.35, 3.76],
   ],
   crossings: [93, 188, 258],
   trees: [84, 117, 132, 147, 163, 178, 211, 225, 240, 249, 286, 297],
@@ -71,10 +71,13 @@ export function section(r, t) {
     shift = q[1] + delta * l + radius * (right - l) * u * u
     slope = l + u * (right - l)
   }
-  return [shift, a[2] + grade * (t - a[0]), slope]
+  // The slab edges follow the original transverse grid. Convert normal
+  // metres to that grid for the lanes, kerbs, signals and collision mask.
+  return [shift, a[2] + grade * (t - a[0]), slope, r===south ? Math.hypot(1,slope) : 1]
 }
 export function station(r, d, t) {
-  const u = d + section(r, t)[0],
+  const [shift,,,scale] = section(r,t),
+    u = scale*d + shift,
     c = Math.cos(r.yaw),
     s = Math.sin(r.yaw)
   return [r.start[0] + c * u + s * t, r.start[1] - s * u + c * t]
@@ -332,8 +335,8 @@ export function corridor(x, z, pad = 0) {
     t = a * s + b * c
   const end = Math.max(r.knots[0][0] - t, t - r.knots.at(-1)[0])
   if (end > pad) return
-  const [shift, h] = section(r, t),
-    d = c * a - s * b - shift
+  const [shift, h,, scale] = section(r, t),
+    d = (c * a - s * b - shift)/scale
   const width = r === south && d < 0 && t < 98 ? (t < 89 ? 8.85 : 8.32) : 5.4
   const edge = Math.max(end, Math.abs(d) - r.half - width)
   if (edge <= pad) return { r, d, t, h, edge }

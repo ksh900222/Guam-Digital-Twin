@@ -5,7 +5,7 @@ import { survey } from './site-grid.js'
 import { lite } from './render-profile.js'
 export const grid = {
   width: 144,
-  rows: 768,
+  rows: 896,
   levels: 32,
   step: 0.8,
   start: -326,

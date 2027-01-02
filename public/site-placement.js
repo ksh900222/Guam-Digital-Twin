@@ -54,7 +54,7 @@ export function placePart(g,m,mat,emit,rigid,depth=0){
   if(courtyard && ((g.type==='CylinderGeometry' && Math.max(r,s)<.29 && Math.abs(e[4])+Math.abs(e[6])<1e-6) ||
       mat.userData.leaf || mat.userData.rosette))
     return emit(g,move(placed.copy(m),x,z))
-  if(mat.userData.vehicle || mat.userData.contact || (mat.userData.leaf && e[13]>7)) return emit(g,move(placed.copy(m),x,z))
+  if(g.userData.frond || mat.userData.vehicle || mat.userData.contact || (mat.userData.leaf && e[13]>7)) return emit(g,move(placed.copy(m),x,z))
   const box=g.type==='BoxGeometry' || (g.type==='PlaneGeometry' && g.parameters.width===1 && g.parameters.height===1 && g.attributes.position.count===4 && u.z===0 && w.z===0)
   const outline = !box && Math.max(r,s)>4 && g.attributes.position.count<5000 &&
     ['PlaneGeometry','BufferGeometry','ExtrudeGeometry','ShapeGeometry'].includes(g.type)

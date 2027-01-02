@@ -177,8 +177,21 @@ function street(scene, r, k) {
   // A station break is shared by every band. A half-millimetre overlap
   // keeps independent float32 instance transforms watertight at the joins.
   function band(d, a, b, w, h, top, col, mat) {
-    const [x, y] = section(r, a),
-      [X, Y] = section(r, b)
+    const [x, y,, left] = section(r, a),
+      [X, Y,, right] = section(r, b)
+    // Join the two projected widths at the same chainages as the kerbs.
+    if (left !== right && w >= 1) {
+      const g = new T.BoxGeometry(w,h,b-a+.0005)
+      const p = g.attributes.position
+      for(let i=0;i<p.count;i++){
+        const far=p.getZ(i)>0
+        p.setX(i,(d+p.getX(i))*(far?right:left)+(far?X:x))
+        p.setY(i,p.getY(i)+(far?Y:y))
+      }
+      g.userData.siteShell=true
+      k.put(g,0,top-h/2,(a+b)/2,1,1,1,col,0,mat)
+      return
+    }
     // Across the southern survey transition, adjacent paving stations
     // share a tessellated surface instead of two skewed slab edges.
     if(r===south && a<122 && b>0 && w>=6 && h>=.9) {
@@ -194,8 +207,8 @@ function street(scene, r, k) {
       k.put(g,d+(x+X)/2,(y+Y-h)/2+top,(a+b)/2,1,1,1,col,0,mat)
       return
     }
-    B(d + (x + X) / 2, (y + Y - h) / 2 + top, (a + b) / 2, w, h, b - a + 0.0005, col, 0, mat, 0, 0, [
-      X - x,
+    B((d*(left+right) + x + X) / 2, (y + Y - h) / 2 + top, (a + b) / 2, w*(left+right)/2, h, b - a + 0.0005, col, 0, mat, 0, 0, [
+      X - x + d*(right-left),
       Y - y,
     ])
   }
@@ -207,7 +220,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [85, 89, 98, 110, ...Array.from({length:33},(_,i)=>194+i*2), 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
+      ...(r === south ? [85, 89, 98, 110, 117, 117.5, 118, 118.5, 119, 119.5, 149, 176, ...Array.from({length:33},(_,i)=>194+i*2), 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
@@ -264,9 +277,9 @@ function street(scene, r, k) {
   const t0 = r === north ? lo : hi
   const dir = r === north ? -1 : 1
   const end = (d, w, rise, col, mat) => {
-    const [x, y] = section(r, t0),
+    const [x, y,, scale] = section(r, t0),
       [u, h] = section(r, t0 + dir * 6)
-    B(d + (x + u) / 2, (y + h) / 2 + rise - 0.75, t0 + dir * 3, w, 0.9, 6, col, 0, mat, 0, 0, [
+    B(d*scale + (x + u) / 2, (y + h) / 2 + rise - 0.75, t0 + dir * 3, w*scale, 0.9, 6, col, 0, mat, 0, 0, [
       dir * (u - x),
       dir * (h - y - 0.6),
     ])
@@ -285,8 +298,8 @@ function street(scene, r, k) {
     for (const side of [-1, 1]) {
       const a = t + side * 8
       if (a - 1.62 < lo || a + 1.62 > hi) continue
-      const [off, h, m] = section(r, a)
-      const x = off + side * W * 0.78,
+      const [off, h, m, scale] = section(r, a)
+      const x = off + side * W * 0.78 * scale,
         angle = Math.atan(m) + (side > 0 ? pi : 0)
       band(side * W * 0.78, a - 1.13, a + 1.13, 0.19, 0.012, -0.141, white)
       for (const j of [-1, 1]) {
@@ -312,9 +325,12 @@ function street(scene, r, k) {
         band(0, t + side * 2 - 0.105, t + side * 2 + 0.105, 2 * W, 0.011, -0.138, 0xe5ddd0, k.plaster)
         band(side * (W + 1), t - 2.1, t + 2.1, 2, 0.147, 0.001, 0xd4c5ad, paving)
       }
-    } else
+    } else {
+      if (r === south && t === 188)
+        band(0, t - 2.02, t + 2.02, 2 * W, 0.01, -0.152, 0xb45b48, paving)
       for (let d = -W + 0.6; d < W; d += 1.04)
         band(d, t - 1.8, t + 1.8, 0.51, 0.013, -0.145, 0xe2dcd0, k.plaster)
+    }
     for (const side of [-1, 1])
       band(side * W * 0.515, t + side * 3.2 - 0.19, t + side * 3.2 + 0.19, W * 0.87, 0.013, -0.145, white)
   }
@@ -324,18 +340,18 @@ function street(scene, r, k) {
   // Flush covers and double gutters interrupt the long runs of pavers.
   for (let t = lo + 5; t < hi - 2; t += 12.52) {
     if (r.crossings.some((a) => Math.abs(t - a) < 5)) continue
-    const [off, h, m] = section(r, t)
+    const [off, h, m, scale] = section(r, t)
     const tilt = -Math.atan2(section(r, t + 1)[1] - h, Math.hypot(1, m))
-    const x = off + W + 1.69
+    const x = off + (W + 1.69)*scale
     put(pole, x, h + 0.001, t, 0.33, 0.012, 0.33, 0x524b43, Math.atan(m), undefined, tilt)
     put(pole, x, h + 0.006, t, 0.294, 0.009, 0.294, 0x746e63, Math.atan(m), k.plaster, tilt)
     for (let j = -2; j <= 2; j++)
       band(W + 1.69, t + j * 0.076 - 0.012, t + j * 0.076 + 0.012, 0.43, 0.006, 0.013, 0x4d4741)
   }
   for (const [i, t] of r.trees.entries()) {
-    const [off, h, slope] = section(r, t)
+    const [off, h, slope, scale] = section(r, t)
     for (const s of [-1, 1]) {
-      const x = off + s * (W + 1.05)
+      const x = off + s * (W + 1.05)*scale
       if ((i + (s > 0 ? 1 : 0)) % 2) {
         B(x, h + 0.075, t, 1.45, 0.19, 1.81, 0x897b5d, Math.atan(slope))
         // Allow for the folded tips of the lowest fronds above the footway.

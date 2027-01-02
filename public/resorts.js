@@ -460,6 +460,9 @@ function foxtail(bend) {
   return g
 }
 const tails = [1.87, 1.08, 0.68, 0.32].map(foxtail)
+// Keep local blade coordinates for the wind shader. The displacement
+// grows quadratically from the attachment at the crown.
+for (const g of [...blades, ...plumes, ...tails]) g.userData.frond = true
 const plumeMaterial = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
 plumeMaterial.onBeforeCompile = (s) => {
   s.uniforms.breeze = wind
