@@ -172,19 +172,15 @@ export function buildCrossing(halls){
     const [X,Z]=drivePoint(far-.2,z)
     u.roomLights.add(X,2.17,Z,.84)
   }
-  // Stone spandrel and service strip above the glass. Keep the
-  // full-height grid open behind the sculpture at the foot of the escalator.
-  // The tall lobby window stays at the garden end. Over the pickup
-  // portal the exterior reads as a continuous stone spandrel from C1.
-  wall(door+.018,89.06,.29,12.91,drive,2.98,4.62,stone)
-  for(let j=0;j<9;j++) for(let i=0;i<13;i++){
-    box(door+.18,3.245+j*.51,83.1+i*.99,.036,.504,.984,
+  // End the pickup spandrel at the jamb (x=70). The return behind
+  // the luggage carts belongs to the two-storey arrivalHall glazing.
+  const jamb=87
+  wall(door+.018,(jamb+95.515)/2,.29,95.515-jamb,drive,2.98,4.62,stone)
+  for(let j=0;j<9;j++) for(let i=4;i<13;i++){
+    const lo=Math.max(jamb,83.1+i*.99-.492),hi=83.1+i*.99+.492
+    box(door+.18,3.245+j*.51,(lo+hi)/2,.036,.504,hi-lo,
       [0x918d85,0x828280,0x8d8982,0x84817e][(i*3+j+j*i)%4],stone)
   }
-  // Solid stone on both sides of the recessed G doors.
-  // The inland return is built with the cafe wall in entrance.js.
-  // A second stone course here would cover its recessed glazing.
-  wall(door+.016,84.27,.32,3.38,drive,0,3,stone)
   box(door+.027,3.12,90.24,.476,.159,8.36,bronze,metal)
   for(const z of [86.11,94.37]){
     box(door+.095,1.66,z,.228,3.31,.174,drive,stone)

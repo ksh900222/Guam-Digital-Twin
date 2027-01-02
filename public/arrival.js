@@ -1,4 +1,3 @@
-import { pickupSideDoor } from './drive-fixtures.js'
 import {ocean} from './ocean-plan.js'
 import {cafePost} from './rail-plan.js'
 import { lobbyEsc, gourmet, thaniDesk } from './hotel-route.js'
@@ -47,49 +46,34 @@ export function arrivalHall({
     box(x,.785,106.99,.158,.084,.158,0xffda9b,glow)
     u.roomLights.add(x,.83,106.99,.78)
   }
-  // Keep the side door below its lintel. The apron has daylight
-  // between supports above the low stone return (11:10–11).
-  for(const [x,w,h] of [[61,6,2.55],[66.55,2.1,4.48]]){
-    wall(x,109,w,.34,0x807e74,0,h,stone)
-    box(x,h,109,w,.085,.39,0xd2cfc3,stone)
-    for(let j=0;j<Math.floor(h/.64);j++){
-      box(x,.64*j+.32,108.817,w,.012,.022,0x4d4841,metal)
-      for(let k=1;k<w-1;k+=1.3)
-        box(x-w/2+k+.5*(j%2),.64*j+.64,108.817,.012,.63,.022,0x4d4841,metal)
+  // Descending sightline at 02:16–19. The carts stand inside the
+  // two-storey glazing, behind the load-bearing line at z=115.
+  // The earlier side entrance is on the angled drive, not in this grid.
+  const tint=new T.MeshPhongMaterial({
+    transparent:true,opacity:.54,shininess:55,depthWrite:false,side:T.DoubleSide,
+  })
+  for(const [a,b,n] of [[58,64,4],[64,65.5,1],[65.5,68.5,2]]) {
+    const w=(b-a)/n
+    for(let j=0;j<n;j++){
+      const x=a+j*w
+      box(x+w/2,H/2,109.08,w-.09,H-.12,.039,0x34505a,tint)
+      if(j || a===58)wall(x,109.1,.104,.23,bronze,0,H,metal)
     }
+    for(const y of [.13,2.8,5.5,H-.09])
+      box((a+b)/2,y,109.1,b-a,y===2.8?.22:.105,.24,bronze,metal)
   }
-  // 10:00–10:05. A single glazed return on the low wall beside the G
-  // door. The sightline from the upper walkway passes through the panes.
-  const tint=new T.MeshPhongMaterial({transparent:true,opacity:.81,
-    shininess:55,depthWrite:false,side:T.DoubleSide})
-  for(let i=0;i<6;i++){
-    const x=58.5+i
-    box(x,4.61,108.66,.98,4.04,.036,0x304c60,tint)
-    box(x-.5,4.61,108.63,.049,4.14,.127,bronze,metal)
-  }
-  for(const h of [2.61,5.24,6.67])box(61,h,108.63,6,.078,.132,bronze,metal)
-  box(64.75,4.88,108.64,1.55,.82,.22,0x877f71,stone)
-  box(64.75,6.04,108.66,1.42,1.5,.036,0x304c60,tint)
-  box(64.75,6.8,108.63,1.52,.08,.132,bronze,metal)
-  box(64.75,3.89,108.53,1.7,.115,.46,oak,wood)
-  wall(64.75,109,1.5,.34,0x807e74,3.85,.63,stone)
-  // Fit the transom beneath the existing lintel, between its stone jambs.
-  pickupSideDoor((s,y,q,w,h,d,c,m)=>
-    box(64.75+(s-1.92)*.63,y*.86,108.68+(q-4.99),w*.63,h*.86,d,c,m),
-    { glass:new T.MeshPhongMaterial({emissive:0x24322c,shininess:55}),
-      masonry:stone, metal, lamp:glow, wood:0x78503a })
-  for(const x of [64,65.5])wall(x,108.81,.24,.53,0x948874,0,7.47,stone)
+  for(const x of [64,65.5])wall(x,109.08,.24,.53,0x948874,0,H,stone)
   for (let i = 7; i <= 10; i++) {
     const x = 58 + 1.5 * i
-    wall(x, 109, 0.12, 0.25, bronze, i === 9 ? 2.8 : 0, i === 9 ? H - 2.8 : H, metal)
+    wall(x, 109.13, 0.12, 0.25, bronze, i === 9 ? 2.8 : 0, i === 9 ? H - 2.8 : H, metal)
     if (i === 10) break
     const start = i === 8 || i === 9 ? 2.81 : 0
-    wall(x + 0.75, 109, 1.385, 0.019, 0x88949c, start, H - start, pane)
-    wall(x + 0.75, 108.973, 1.385, 0.014, 0x292729, start, H - start, dark)
+    wall(x + 0.75, 109.08, 1.385, 0.019, 0x88949c, start, H - start, pane)
+    wall(x + 0.75, 109.04, 1.385, 0.014, 0x292729, start, H - start, dark)
     if (i < 8) box(x + 0.75, 0.074, 109, 1.4, 0.14, 0.23, bronze, metal)
   }
   for (const h of [2.8, 5.5, H - 0.09])
-    box(70.25, h, 109, 5.58, h === 2.8 ? 0.22 : 0.105, 0.24, bronze, metal)
+    box(70.75, h, 109.125, 4.5, h === 2.8 ? 0.22 : 0.105, 0.24, bronze, metal)
   wall(57.67, 109, 0.69, 0.33, 0xbeab92, 0, H, stone)
   for (const k of [-1, 1]) {
     wall(71.5 + k * 1.302, 109, 0.372, 0.056, 0x95adb7, 0, 2.72, pane)
@@ -97,26 +81,6 @@ export function arrivalHall({
     rod(71.5 + k * 1.166, 1.24, 108.89, 0.026, 0.82, silver, metal)
   }
   box(71.5, 0.009, 109.28, 2.24, 0.018, 1.8, 0x343333)
-  wall(68.71, 108.72, 2.47, 0.48, 0x717276, 0, H, stone)
-  for (let j = 0; j < 10; j++) box(68.71, 0.43 * j, 108.473, 2.48, 0.008, 0.01, 0x655d59)
-  for (const k of [-1, 0, 1]) wall(68.71 + k * 0.65, 108.471, 0.008, 0.01, 0x696461, 0, 4)
-  box(68.71, 1.68, 108.404, 1.29, 1.29, 0.128, 0xc9a16b, metal)
-  box(68.71, 1.68, 108.307, 0.99, 0.99, 0.097, 0xe8bd85, metal)
-  panel(68.71, 1.68, 108.25, 0.97, 0.97, PI, (c) => {
-    const g = c.createLinearGradient(0, 0, 768, 540)
-    g.addColorStop(0, '#d3ae78')
-    g.addColorStop(0.55, '#f9e0b8')
-    g.addColorStop(1, '#cda774')
-    c.fillStyle = g
-    c.fillRect(0, 0, 768, 768)
-    c.fillStyle = '#4b2b18'
-    c.textAlign = 'center'
-    c.font = 'bold 104px Georgia'
-    c.fillText('Dusit Thani', 384, 380)
-    c.font = '31px Georgia'
-    c.fillText('G U A M   •   R E S O R T', 384, 441)
-    c.fillRect(205, 469, 358, 4)
-  })
   planter(70.23, 108.37, 0.73)
   for (const x of [59.1, 65.14, 70.02]) {
     const z = x === 70.02 ? 115.79 : 115.11

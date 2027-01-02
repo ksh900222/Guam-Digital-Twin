@@ -114,7 +114,8 @@ try {
         const n=Math.ceil(length*10)
         for(let j=0;j<=n;j++){
           const X=A+(C-A)*j/n, Z=B+(D-B)*j/n
-          for(const side of [-1.05,0,1.05]){
+          // Check both sides of a 1.84 m body, including a 1.05 m lateral offset.
+          for(const side of [-1.97,-1.05,-.92,0,.92,1.05,1.97]){
             const u=X+side*(D-B)/length,v=Z-side*(C-A)/length
             const [x,z]=planPoint(u,v)
             if(!(onApproach(x,z,0) ? streetPass(x,z) : grounds.allowed(x,z,x,z,false,0)))throw Error('Vehicle blocked '+[i,x,z,side])

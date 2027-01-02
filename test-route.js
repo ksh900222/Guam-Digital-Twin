@@ -1099,10 +1099,23 @@ try {
       const d=distance(a,b)
       if(isFinite(d))throw Error('G drive blocked '+[...a,...b,d])
     }
-    // Look above each parapet from the bridge, then below its cap.
-    for(const [x,z,dx,dz] of [[59.88,98,.55,0],[63.45,109,0,.5],[64.75,109,0,.5]]){
-      const blocked=h=>isFinite(distance(new T.Vector3(x+dx,h,z-dz),new T.Vector3(x-dx,h,z+dz)))
-      if(blocked(floor+1.45)||!blocked(x===64.75?8.44:6.9))throw Error('Apron parapet '+[x,z])
+    // The garden parapet stays solid below its cap. The hall behind
+    // the luggage carts has glazing on both storeys, not a second parapet.
+    const parapet=h=>isFinite(distance(new T.Vector3(60.43,h,98),new T.Vector3(59.33,h,98)))
+    if(parapet(floor+1.45)||!parapet(6.9))throw Error('Garden parapet')
+    const panes=[]
+    window.testScene.traverseVisible(o=>{if(o.isInstancedMesh&&o.material.transparent)panes.push(o)})
+    for(const x of [63.45,64.75,66.25,67.75,68.71]){
+      for(const y of [5.9,8.44,10.54]){
+        const a=new T.Vector3(x,y,108.52), b=new T.Vector3(x,y,109.18)
+        if(isFinite(distance(a,b)))throw Error('Solid across G window '+[x,y])
+        cast(ray,a,b)
+        if(!ray.intersectObjects(panes,false).length)throw Error('Missing G pane '+[x,y])
+      }
+      for(const y of [4.26+2.8,4.26+5.5]){
+        if(!isFinite(distance(new T.Vector3(x,y,108.52),new T.Vector3(x,y,109.18))))
+          throw Error('Missing G transom '+[x,y])
+      }
     }
     console.log('Upper bridge, vehicle roof and shared G arrival doors passed')
     // 11:22. Rays between slats must reach the garden. Raise them 63 mm

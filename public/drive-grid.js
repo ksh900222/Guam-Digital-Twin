@@ -27,10 +27,12 @@ export function arrivalSample(t) {
 
 // Keep the through lanes, median, shopfronts and uphill pavement on
 // the boulevard grid. The forecourt meets the kerb at the driveway.
-export const apron={edge:154.2, width:1.9, start:25.5, end:43.5, rise:.16}
+export const apron={edge:154.2, width:1.9, start:25.5, flare:1.9, end:43.5, rise:.16}
 export function apronGrade(X,Z){
-  if(Z<apron.start || Z>apron.end || X<apron.edge || X>apron.edge+apron.width)return
-  return (X-apron.edge)/apron.width
+  const {start,end,edge,width,flare}=apron
+  if(Z<start-flare || Z>end || X<edge || X>edge+width)return
+  // Two triangular faces meet on the diagonal at the north kerb.
+  return Math.max((X-edge)/width,(start-Z)/flare)
 }
 // Western seam follows the garden behind the G pickup. Leave the
 // lagoon, its slide, the planted roof and the footpath on the resort
@@ -43,8 +45,12 @@ export const limits = [
   [78.25,62.4,115],[79,61.85,115],[83,59.21,116],
   [86.8,56.42,116],[93.98,56.1,116],[94,56.1,82],[109,58,82],
 ]
+// The taxi pocket fits below the retail slab. Its end returns, collision
+// and ground-floor cut share these world stations.
+export const taxiBay={west:110.65,east:123.65,back:25.05,front:28.7,top:7.08}
 export function inParcel(X,Z){
   if(X>=132 && X<149.5 && Z<26)return false
+  if(X>=taxiBay.west && X<=taxiBay.east && Z>=taxiBay.back && Z<taxiBay.front)return true
   if(Z<28.7 && X<139 || X<74 && Z<38.4)return false
   if(Z<limits[0][0] || Z>=limits.at(-1)[0])return false
   for(let i=1;i<limits.length;i++){

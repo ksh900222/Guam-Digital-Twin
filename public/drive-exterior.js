@@ -589,9 +589,9 @@ export async function buildExterior(scene, detail) {
     for (const [pier, width] of piers) {
       panel(pier, 3.58, 0.82, width, 7, 1.7, 0xe9edf1, cladding)
       panel(pier, 0.24, 0.82, width + 0.07, 0.32, 1.9, 0x828990)
-      const poster=Math.min(1.96,width*.93)
+      const poster=Math.min(2.26,width*.93)
       panel(pier,1.46,-.095,poster+.05,2.05,.12,0x264e69)
-      print(pier,1.62,-.17,poster,2.34,'reef')
+      print(pier,1.81,-.17,poster,2.72,'reef')
       panel(pier,.46,-.15,poster+.08,.09,.25,0x315b72)
     }
     // The roof and ceiling span both bays. There is no wall between the pier
@@ -1008,6 +1008,10 @@ export async function buildExterior(scene, detail) {
     const width = Math.hypot(start[0] - end[0], start[1] - end[1])
     panel(width / 2, 4.39, 0.38, width, 8.78, 0.7, 0xd6c6a7)
     const display = 3.75
+    for(const u of [1.92,5.58]){
+      panel(u,4.38,-.14,.29,8.76,.32,0xc2bdab)
+      panel(u,.24,-.19,.31,.38,.39,0x747069)
+    }
     panel(display, 6.63, -.04, 3.32, 2.39, .12, 0x175787, shopGlass)
     // A shallow recessed showcase behind the street glass.
     const doorGlass=shopGlass.clone()
@@ -1164,13 +1168,11 @@ export async function buildExterior(scene, detail) {
       box(x, 2.4, z, 0.98, 4.8, 0.95, 0x343941)
       box(x, 0.27, z, 1.25, 0.32, 1.35, 0x383737)
     }
-    // Leave narrow sightlines at the ends of the dark divider.
-    beam(-42.1,-1.71,-53.22,-2.68,2.37,4.74,.53,0x403f3e)
-    beam(-41, -1.61, -55, -2.84, .265, .52, .64, 0x373836)
-    for (let i=2; i<13; i++) {
-      const z = -1.61 - i*1.23/14 + .297
-      box(-41-i, 2.43, z, .017, 3.82, .018, 0x353434)
-    }
+    // The taxi is visible between the three piers, across a continuous
+    // raised island. The sill still blocks travel in both directions.
+    beam(-41,-1.61,-55,-2.84,.265,.52,.64,0x373836)
+    beam(-41,-1.61,-55,-2.84,4.47,.54,.76,0x434341)
+    beam(-41,-1.61,-55,-2.84,.535,.045,.68,0xb09752)
     for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
     // A second, much shorter island begins at the directory. Its far
     // edge and the pale supports outline the lane behind the cones.
@@ -1207,8 +1209,9 @@ export async function buildExterior(scene, detail) {
     // The road is continuous behind the barrier. Close the mouth from
     // the directory back to the round corner, not the lane beside the taxi.
     for (let j = 0; j < 6; j++) cone(-33.48 + j * 1.75, -3.37 + j * 0.31)
-    detail?.barriers.add(-42,-5.83,2.18,4.8,-1.94)
-    car(1, -42, 0.03, -5.83, -1.94, 0xffbd04)
+    const taxi=[-44.05,-5.53], heading=-1.71
+    detail?.barriers.add(...taxi,2.18,4.8,heading)
+    car(1,taxi[0],.03,taxi[1],heading,0xffbd04)
     passage()
     gallery()
     layer = 0
@@ -1300,6 +1303,10 @@ export async function buildExterior(scene, detail) {
     beam(-67.84, 24.52, ...galleryJamb, 2.38, 4.76, 0.25, 0x465356)
     beam(-41, 5.07, -50.2, 5.07, 0.11, 0.22, 0.16, 0xa54538)
     beam(-50.2, 5.07, -54.64, 5.88, 0.11, 0.22, 0.16, 0xa54538)
+    // Outline the first landing from the lane without entering the stair
+    // or moving either end of the existing handrails.
+    box(pier[0],2.23,pier[1],.53,4.46,.54,0x433932)
+    beam(-49.1,5.86,...pier,4.16,.35,.31,0x584333)
     const columns = [pier, [-56.73, 7.8], [-59.76, 8.63], [-60.42, 17.25], [-64.9, 20.54], [-69, 23.7]]
     for (const [x, z] of columns) {
       box(x, .24, z, .346, .23, .346, 0x393331, 0, metal)
@@ -1354,12 +1361,12 @@ export async function buildExterior(scene, detail) {
     }
     const span = (y, h, d, t, c, m) => panel(length / 2, y, d, length, h, t, c, m)
     const top = wing ? 10.69 : 9.44
-    const frame = 0x686f75
+    const frame = 0x506474
     const pane = new T.MeshPhongMaterial({
       envMap: sky,
       reflectivity: 0.2,
       combine: T.MixOperation,
-      emissive: wing ? 0x338bcd : 0x132930,
+      emissive: wing ? 0x214963 : 0x132930,
     })
     // Two recessed openings in the bridge and a long ribbon on the return.
     span(7.04, 4.88, 1.14, 0.22, 0xc0c2c7, cladding)
@@ -1391,13 +1398,13 @@ export async function buildExterior(scene, detail) {
       [8.72, top, wing ? 8 : 3, 0.077],
     ]) {
       const pitch = (high - low) / n
-      for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.056, 0x8e979f)
+      for (let i = 0; i < n; i++) span(low + pitch * (i + 0.5), h, 0, 0.144, 0xb1bbc1)
     }
-    const bays = Math.round(length / 0.64)
+    const bays = Math.round(length / 1.09)
     // The first upright of the return is shared by both screens.
     for (let j = 0; j < (wing ? bays + 1 : bays); j++) {
       const u = (j * length) / bays
-      panel(u, (4.57 + top) / 2, -0.07, 0.036, top - 4.45, 0.073, frame)
+      panel(u, (4.57 + top) / 2, -0.07, 0.047, top - 4.45, 0.073, frame)
       for (const y of [5.68, 7.8, 8.72, top - 0.08]) panel(u, y, 0.36, 0.064, 0.061, 0.91, frame)
     }
     span(top, 0.07, -0.01, 0.1, frame)
@@ -1409,8 +1416,13 @@ export async function buildExterior(scene, detail) {
     slab(forecourt, 4.63, 0.23, stone)
     slab(forecourt, 9.24, 0.21, stone)
     const cladding = new T.MeshStandardMaterial({ roughness: 0.77, emissive: 0x555e6d })
-    screenBay(left, fold, false, cladding)
-    screenBay(fold, right, true, cladding)
+    // The retail hall projects over the taxi pocket. Wrap its existing
+    // glass with the same blades as the bridge instead of clipping the
+    // return behind that facade. Keep the directory on its ground pier.
+    const bend = detail?.connected ? [-35.37,-3.53] : fold
+    const end = detail?.connected ? [-23.23,-4.01] : right
+    screenBay(left, bend, false, cladding)
+    screenBay(bend, end, true, cladding)
     beam(...right, -23.23, -8.36, 7.44, 5.88, 0.2, blue, glass)
     // Short rooftop shade behind the left end of the bridge.
     beam(-36.5, 6.31, -37.28, -1.32, 10.24, 1.66, 0.12, blue, glass)
@@ -1594,7 +1606,7 @@ export async function buildExterior(scene, detail) {
         put(detail.blades[1],x,.53,z,.72,h,h,0xacc65d,2.4*i,detail.leaf)
       }
       // The end of the cone line meets the planted edge of the court.
-      for(let i=0;i<6;i++)cone(-65.61-i*1.4,5.12+i*1.4)
+      for(let i=0;i<6;i++)cone(-65.94-i*1.4,4.82+i*1.4)
       for(let i=0;i<27;i++){
         const x=-65.23-i*.46, z=3.2+i*.46
         const h=.79+.32*cos(i*.77)
@@ -1686,26 +1698,40 @@ export async function buildExterior(scene, detail) {
       [-1, 12.6],
       [18.6, 33],
     ]) {
-      b((lo + hi) / 2, 4.27, 5.42, hi - lo, 8.54, 0.52, stone)
+      // The first opening is a separate, closed side door. Stop the
+      // stone courses at the two reveals, including their collision.
+      const left=.72, right=3.12, head=4.56
+      function course(a,e,y,h,q,d,color,material,gap=0) {
+        function piece(start,end) {
+          if(end-start>gap)b((start+end)/2,y,q,end-start-gap,h,d,color,material)
+        }
+        if (y-h/2>=head || e<=left || a>=right) piece(a,e)
+        else {
+          piece(a,left)
+          piece(right,e)
+        }
+      }
+      course(lo,hi,4.27,8.54,5.42,.52,stone)
+      if(lo<left){
+        b(1.92,6.55,5.42,2.4,3.98,.52,stone)
+        for(const u of [left-.09,right+.09])b(u,2.28,5.66,.18,4.56,1.12,stone)
+        b(1.92,4.535,5.68,2.4,.05,1.18,wood)
+        b(1.92,.092,5.61,2.4,.184,1.14,stone)
+        b(1.92,2.24,6.22,2.4,4.48,.15,ink)
+      }
       for (let i = 0; i < 11; i++) {
         const start = lo - (i % 2) * 0.68
         for (let j = start; j < hi; j += 1.36) {
           const a = Math.max(j, lo),
             e = Math.min(j + 1.36, hi)
-          b(
-            (a + e) / 2,
-            i * 0.76 + 0.38,
-            5.13,
-            e - a - 0.012,
-            0.749,
-            0.081,
+          course(a,e,i*.76+.38,.749,5.13,.081,
             [0xb8ae9f, 0xc4b9a8, 0xada597, 0xbab1a4][Math.floor(rand() * 4)],
-            detail?.masonry,
+            detail?.masonry,.012,
           )
         }
       }
     }
-    b(15.6, 6.02, 5.4, 6, 5.08, 0.5, stone)
+    if (!detail?.connected) b(15.6, 6.02, 5.4, 6, 5.08, 0.5, stone)
     // Only the standalone study needs its own glazing. In the
     // connected site the fixed lobby facade carries the complete frame.
     if (!detail?.connected) {
@@ -1749,7 +1775,7 @@ export async function buildExterior(scene, detail) {
     if (detail?.connected) {
       // A garden-side return, set back from the fascia. Keep the gap
       // between the low wall and the ceiling open towards the trees.
-      for (const [x, z] of [[-98.9, 51.35], [-100.67, 59.85]])
+      for (const [x, z] of [[-99.55, 51.35], [-101.62, 60.34]])
         box(x, 4.21, z, .78, 8.42, .78, stone)
       const corner = [-101.54, 61.92]
       const end = bay(-.35, 5.67)
@@ -1805,10 +1831,9 @@ export async function buildExterior(scene, detail) {
       }
     }
     layer = 2
-    b(3.01, 2.24, 5, 0.2, 4.51, 0.25, ink)
-    pickupSideDoor(b, {
+    pickupSideDoor((s,y,q,...args)=>b(s,y,q+1.1,...args), {
       glass: new T.MeshPhongMaterial({
-        envMap: sky, reflectivity: .075, combine: T.MixOperation, emissive: 0x24322c,
+        envMap: sky, reflectivity: .055, combine: T.MixOperation, emissive: 0x0c1514,
       }),
       masonry: detail?.masonry, metal, lamp, wood,
     })
@@ -1931,7 +1956,7 @@ export async function buildExterior(scene, detail) {
     slab([bay(0, 5.1), bay(32, 5.1), bay(32, 7.4), bay(0, 7.4)], 4.45, 4.46, stone)
     // The leading edge is above the turning lane, not a wall at grade.
     const nose = detail?.connected
-      ? [frontAt(rightJamb), canopyCorner, [-101.28, 47.55], [-101.33, 62.3], bay(-1.4, 5), bay(rightJamb, 5.15)]
+      ? [frontAt(rightJamb), canopyCorner, [-101.7, 47.55], [-101.94, 62.3], bay(-1.4, 5), bay(rightJamb, 5.15)]
       : [frontAt(rightJamb), frontAt(leftJamb), bay(leftJamb, 5), bay(rightJamb, 5.15)]
     const trim = detail?.pickupTrim ?? base
     slab(nose, 8.42, 0.5, wood, [], trim)
@@ -1952,10 +1977,10 @@ export async function buildExterior(scene, detail) {
     // Keep the vehicles on the same grid as the pickup bay. Stop short
     // of the clear passage from the passenger side to the hotel door.
     if (detail) {
-      park(1, 8.48, 2.62, 0x255055)
+      park(1, 8.48, 3.59, 0x255055)
       park(0, 17.1, 1.61, 0xb8c4cd)
       park(2, 20.3, -1.52, white)
-      for(const [s,q] of [[8.48,2.62],[17.1,1.61],[20.3,-1.52]])
+      for(const [s,q] of [[8.48,3.59],[17.1,1.61],[20.3,-1.52]])
         detail.barriers.add(...bay(s,q),4.85,2.14,-bayAngle)
       detail.threshold(b, beam, trim)
       return

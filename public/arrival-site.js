@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { apron, limits, obstacles, driveLocal, point, inParcel } from './drive-grid.js'
+import { apron, taxiBay, limits, obstacles, driveLocal, point, inParcel } from './drive-grid.js'
 import { bay } from './drive-path.js'
 import { driveRoot, section, returnSection, crossingSection } from './drive-arrival.js'
 import { buildExterior } from './drive-exterior.js'
@@ -34,21 +34,21 @@ function threshold(b, beam, trim) {
   const lamp = new T.MeshBasicMaterial({ color: 0xffe7b8 })
   // Turn the left wall gradually into the existing pickup bay. Finish the
   // apron on the open side of the cut, never across the moving camera.
-  beam(...bay(3.5, -4.88), ...bay(6.8, -2.49), 3.7, 7.4, .34, 0xc5b7a4)
-  b(9.17, 3.7, -2.49, 4.98, 7.4, .34, 0xc5b7a4)
-  b(9.17, .17, -2.28, 4.98, .34, .14, 0xb1a696)
+  beam(...bay(3.5, -4.88), ...bay(6.8, -3.35), 3.7, 7.4, .34, 0xc5b7a4)
+  b(9.17, 3.7, -3.35, 4.98, 7.4, .34, 0xc5b7a4)
+  b(9.17, .17, -3.14, 4.98, .34, .14, 0xb1a696)
   for (let j = 0; j < 10; j++)
-    b(9.2, .37 + j * .74, -2.32, 4.91, .014, .01, 0x6d6d69)
+    b(9.2, .37 + j * .74, -3.18, 4.91, .014, .01, 0x6d6d69)
   for (const s of [7.3, 10.1]) {
-    b(s, 1.8, -2.27, .27, .44, .11, 0x3f372a)
-    b(s, 1.8, -2.2, .23, .39, .04, 0xffecc1, lamp)
+    b(s, 1.8, -3.13, .27, .44, .11, 0x3f372a)
+    b(s, 1.8, -3.06, .23, .39, .04, 0xffecc1, lamp)
   }
   // The wall continues alongside the van up to the first hotel pier.
   // Keep its seams parallel to the filmed bay. In the approach camera
   // they meet the same vanishing point as the long edge of the kerb.
-  const end = 22.56, start = 12.42, offset = -2.99
+  const end = 22.56, start = 12.42, offset = -3.57
   const length = end-start, mid = (start+end)/2
-  beam(...bay(11.63,-2.49), ...bay(start,offset),2,4,.26,0xc5b7a4)
+  beam(...bay(11.63,-3.35), ...bay(start,offset),2,4,.26,0xc5b7a4)
   b(mid,2,offset,length,4,.26,0xc5b7a4)
   b(mid,.23,offset+.16,length,.35,.09,0x9e9482)
   for(let j=1;j<=5;j++) b(mid,j*.72,offset+.134,length,.016,.016,0x817971)
@@ -61,29 +61,59 @@ function threshold(b, beam, trim) {
   // Tie the canopy to the deep beam on the far side of the recessed
   // G doors. No geometry depends on whether the viewer arrived by car.
   b(11.8, 7.97, 0, .5, 1.24, 10, 0x78503a)
-  b(21.36,4.28,.96,1.38,1.06,7.98,0x463122)
-  b(21.36,3.76,.96,1.42,.13,8.06,0x252321)
-  for(let j=0;j<10;j++) b(20.65,3.91+j*.091,.96,.08,.063,7.93,0x936c4d)
+  // A continuous louvered apron hangs from the bridge and bears on
+  // the two returns. Keep the clearance over the exit and the garage.
+  // The soffit runs with the hotel. Turn its leading edge across
+  // the bay, leaving the pedestrian strip at z=108.4 behind the pier.
+  b(17.51,4.16,.25,1.59,1.34,7.82,0x412e21,trim)
+  b(17.51,3.49,.25,1.65,.14,7.92,0x281f19,trim)
+  for(let j=0;j<13;j++)b(16.67,3.63+j*.095,.25,.13,.061,7.92,0x926d4b,trim)
+  b(17.51,1.74,-3.55,1.84,3.48,.36,0x948677)
+  beam(...driveLocal(75.45,107.04),...driveLocal(76.24,107.04),1.74,3.48,.62,0x948677)
   // End the stone reveal at the actual sliding doors, which are
   // parallel to the lobby, not the kerb. The two planes meet at the pier.
-  b(12.17,1.76,4.85,.63,3.52,1.22,0x928d82)
+  b(12.17,1.76,4.68,.63,3.52,1.58,0x928d82)
+  b(12.17,5.41,4.68,.63,3.82,1.58,0xa39584,trim)
+  // Fixed sidelights between the door and far return.
+  // Fixed lower grille and a continuous sill in front of the glass.
+  beam(...driveLocal(73.18,106.99),...driveLocal(75.72,106.99),.16,.32,.36,0x655749)
+  const sidelight=new T.MeshPhongMaterial({
+    transparent:true,opacity:.47,side:T.DoubleSide,depthWrite:false,shininess:54,
+  })
+  for(const x of [73.85,75.05]){
+    beam(...driveLocal(x-.6,106.99),...driveLocal(x+.6,106.99),1.5,3,.045,0x324745,sidelight)
+    beam(...driveLocal(x-.65,106.99),...driveLocal(x-.55,106.99),1.5,3,.12,0x36271f)
+  }
+  for(const y of [.12,2.24,2.94])
+    beam(...driveLocal(73.18,106.99),...driveLocal(75.72,106.99),y,.103,.13,0x36271f)
   b(12.54,1.68,4.95,.083,3.36,1.14,0x513a2c)
   beam(...bay(12.42,5.24), ...driveLocal(69.62,108.9),1.65,3.3,.26,0x928d82)
   // Field 10:08–14. The full-height stone wall and its timber
   // ceiling turn with the lane until they meet the straight lobby soffit.
   // Keep the joints in the same batch as the uncut leading eave.
-  beam(...bay(3.5,-4.88), ...bay(6.8,-2.49),7.93,1.16,.34,0xc5b7a4,trim)
-  b(9.17,7.93,-2.49,4.98,1.16,.34,0xc5b7a4,trim)
-  beam(...bay(11.63,-2.49), ...bay(start,offset),5.63,3.34,.26,0xc5b7a4,trim)
+  beam(...bay(3.5,-4.88), ...bay(6.8,-3.35),7.93,1.16,.34,0xc5b7a4,trim)
+  b(9.17,7.93,-3.35,4.98,1.16,.34,0xc5b7a4,trim)
+  beam(...bay(11.63,-3.35), ...bay(start,offset),5.63,3.34,.26,0xc5b7a4,trim)
   b(15.37,5.63,offset,5.98,3.34,.26,0xc5b7a4,trim)
-  b(9.75,7.9,1.24,6.1,1.1,7.82,0x855d40,trim)
-  for(const s of [7.1,9.1,11.1])b(s,7.32,1.24,.072,.085,7.77,0xcdb692,trim)
+  b(9.75,7.9,.83,6.1,1.1,8.68,0x855d40,trim)
+  for(const s of [7.1,9.1,11.1])b(s,7.32,.83,.072,.085,8.65,0xcdb692,trim)
   b(10.04,5.66,5.26,5.28,3.52,.3,0xb6ac99,trim)
-  b(15.51,5.43,4.96,6.05,4.36,.4,0xaaa092,trim)
-  b(15.51,3.36,4.83,6.18,.26,.79,0x8c7352,trim)
-  b(15.51,3.226,4.83,6.2,.058,.8,0x715137,trim)
-  // Close the splayed underside back to z=109 without another transom.
-  beam(...driveLocal(69.24,107.93),...driveLocal(74.64,107.93),3.41,.37,2.15,0x805c3e,trim)
+  // A single lintel square with the sliding doors. The stone jamb
+  // turns the corner at the lane, below the full depth of the soffit.
+  function head(y,h,d,color){
+    beam(...driveLocal(69.24,107.83),...driveLocal(76.57,107.83),y,h,d,color,trim)
+  }
+  head(5.24,4.32,1.94,0xa99c89)
+  for(let row=0;row<6;row++){
+    for(let i=0;i<6;i++){
+      const a=Math.max(69.24,69.24+1.44*i-(row%2)*.72)
+      const b=Math.min(76.57,69.24+1.44*(i+1)-(row%2)*.72)
+      if(b>a)beam(...driveLocal(a+.006,106.84),...driveLocal(b-.006,106.84),
+        3.44+row*.72,.71,.056,[0xb5a899,0xb1a696,0xbcae9d][(row+i)%3],trim)
+    }
+  }
+  head(3.05,.14,1.91,0x715137)
+  head(2.96,.048,1.92,0x4a3327)
   // Close the underside of the short link at the road-side
   // bearing, leaving the daylight opening *after* the bridge intact.
   beam(...driveLocal(78.43,104.88), ...driveLocal(82.11,104.88),3.88,.16,8.24,0x855939,trim)
@@ -106,6 +136,7 @@ bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
   if (x>=132. && x<149.5 && z<26.) return false;
+  if (x>=${taxiBay.west} && x<=${taxiBay.east} && z>=${taxiBay.back} && z<${taxiBay.front} && p.y<${taxiBay.top}) return true;
   if (z<28.7 && x<139. || x<74. && z<38.4) return false;
   // The rear of the Beach salon is one storey above the approach.
   // Carry its slab through to the back of the terrace screen. Only the
@@ -292,6 +323,18 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
     floor-rise/2-thickness*Math.cos(slope)/2,(start+end)/2)
   ramp.scale(new T.Vector3(Math.hypot(width,rise)+.03,thickness,end-start))
   batches.get(stone).push([ramp,new T.Color(0x65615b)])
+  // Feather the leading edge to the asphalt under the outer wheel.
+  // Use the same diagonal as apronGrade, leaving the old kerb in place.
+  const high=[edge,floor,start], low=[edge+width,floor-rise,start]
+  const toe=[edge,floor-rise,start-apron.flare]
+  const flare=new T.BufferGeometry()
+  flare.setAttribute('position',new T.Float32BufferAttribute([
+    ...high,...low,...toe, ...low,edge+width,floor-rise,toe[2],...toe,
+  ],3))
+  flare.computeVertexNormals()
+  const lip=new T.Mesh(flare,new T.MeshStandardMaterial({color:0x65615b,roughness:.86}))
+  lip.receiveShadow=true
+  site.add(lip)
   // The planted garden is nine centimetres below the drive. Close
   // that exposed vertical edge along the common parcel stations.
   for (let i = 1; i < limits.length; i++) {
@@ -358,19 +401,27 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
     slab(80.04,z,1.17,.37,.44,2.45,stone,0xe9e3d6)
     slab(80.04,z,.17,.48,.59,.36,wood,0x775745)
   }
-  // Continue the slatted garden screen around the east return.
-  // The upper band steps down past the last high bay of the hall.
-  slab(80.07,38.9,4.13,.14,13.86,3.34,wood,0x554638)
-  for(let j=0;j<=30;j++)
-    slab(80.19,32.03+j*.453,4.13,.18,.085,3.34,wood,0x88593a)
-  for(let j=0;j<11;j++)
-    slab(80.29,38.84,2.68+j*.284,.09,13.8,.076,wood,0x9b6e49)
-  for(const y of [2.4,5.89])slab(80.16,38.93,y,.45,14.05,.18,stone,0xe9dfcf)
+  // Return the coping into the garden, below the salon. The former
+  // freestanding two-storey timber screen obscured the bend.
+  barriers.add(...driveLocal(79.76,36.84),.36,16.67)
+  barriers.add(...driveLocal(73.95,45.12),11.97,.36)
+  for(let i=0;i<19;i++){
+    const geo=plants.geometries[i%plants.geometries.length]
+    if(!geo.boundingBox)geo.computeBoundingBox()
+    const {min,max}=geo.boundingBox, scale=(.77+.32*Math.cos(i*2.7))/(max.y-min.y)
+    const m=new T.Matrix4().makeRotationY(i*2.4).scale(new T.Vector3(scale,scale,scale))
+    planting.push([geo,m.setPosition(79.63,floor+2.49-min.y*scale,29+i*.85)])
+  }
   wall([74,28.6],[106.6,28.6],'garden')
   wall([80.1,28.6],[90.45,28.6],'upper')
   wall([99.53,28.6],[106.6,28.6],'upper')
-  for(const kind of ['upper','garden']){
-    wall([110.65,28.6],[139,28.6],kind)
+  wall([taxiBay.west,28.6],[139,28.6],'upper')
+  wall([taxiBay.east,28.6],[139,28.6],'garden')
+  wall([taxiBay.west,taxiBay.back],[taxiBay.east,taxiBay.back],'garden')
+  for(const x of [taxiBay.west,taxiBay.east]){
+    const z=(taxiBay.front+taxiBay.back)/2, depth=taxiBay.front-taxiBay.back
+    slab(x,z,1.42,.18,depth,2.84,stone,0xbdb39f)
+    barriers.add(...driveLocal(x,z),.18,depth)
   }
   slab(108.625,28.6,1.43,4.05,.22,2.86,stone,0xbdb39f)
   slab(108.65,33.08,4.55,4.05,7.8,.24,stone,0xdbcbb6)
