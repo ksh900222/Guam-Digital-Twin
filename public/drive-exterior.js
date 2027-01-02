@@ -1174,6 +1174,19 @@ export async function buildExterior(scene, detail) {
     beam(-41,-1.61,-55,-2.84,4.47,.54,.76,0x434341)
     beam(-41,-1.61,-55,-2.84,.535,.045,.68,0xb09752)
     for (let j = 0; j < 5; j++) bush(-54 - j * 0.68, -2.64, 1.65)
+    // Only the last pier returns to the garden. Keep the taxi bays
+    // open and terminate this wall behind the existing island kerb.
+    beam(-53.8,-2.96,-56.1,-3.31,2.36,4.72,.24,0x4a4941)
+    beam(-53.8,-2.96,-53.53,-1.99,2.36,4.72,.3,0x484542)
+    beam(-53.53,-1.99,-55.02,-1.94,2.36,4.72,.23,0x4a4941)
+    beam(-56.1,-3.31,-56.1,-4.34,2.36,4.72,.24,0x4a4941)
+    // Carry the planter edge back to the last bay above the greenery.
+    beam(-56.1,-3.31,-63.95,-3.74,4.64,.53,.43,0x555046)
+    for(const x of [-56.11,-60.16,-63.85]){
+      const z=-3.31+(x+56.1)*.055
+      box(x,2.23,z,.29,4.46,.33,0x645b4c)
+    }
+    beam(-53.8,-2.96,-56.1,-3.31,.24,.42,.29,0x655946)
     // A second, much shorter island begins at the directory. Its far
     // edge and the pale supports outline the lane behind the cones.
     island(
@@ -1234,7 +1247,7 @@ export async function buildExterior(scene, detail) {
     }
     const rail = glass.clone()
     rail.transparent = true
-    rail.opacity = 0.77
+    rail.opacity = 0.25
     rail.depthWrite = false
     const rise = (deck - bottom) / 30
     for (let flight = 0; flight < 2; flight++) {
@@ -1242,8 +1255,8 @@ export async function buildExterior(scene, detail) {
       for (let j = 0; j < 15; j++) {
         const h = 0.14 + (j + 1 + 15 * flight) * rise
         const s = offset + (j + 0.5) * tread
-        stair(s, h - 0.115, 0, tread, 0.23, 1.89, 0x433c37)
-        stair(s - tread / 2, h - 0.014, 0, 0.052, 0.03, 1.89, white)
+        stair(s, h - 0.115, 0, tread, 0.23, 1.89, 0x62584a)
+        stair(s - tread / 2, h - 0.014, 0, 0.039, 0.018, 1.89, 0xb1a796)
       }
       const run = offset + mid / 2,
         y = 0.14 + (flight + 0.5) * 15 * rise,
@@ -1251,8 +1264,8 @@ export async function buildExterior(scene, detail) {
         len = Math.hypot(mid, 15 * rise)
       stair(run, y - 0.17, 0, len, 0.28, 1.89, stone, base, angle)
       for (const d of [-0.96, 0.96]) {
-        stair(run, y - 0.08, d, len, 0.41, 0.19, white, base, angle)
-        stair(run, y + 0.57, d, len, 0.81, 0.05, 0x458878, rail, angle)
+        stair(run, y - 0.08, d, len, 0.26, 0.13, 0xbab09e, base, angle)
+        stair(run, y + 0.57, d, len, 0.81, 0.028, 0x759b8f, rail, angle)
         stair(run, y + 1.08, d, len, 0.054, 0.053, 0x53615c, base, angle)
         for (let j = 0; j <= 3; j++)
           stair(offset + (mid * j) / 3, 0.68 + (flight * 15 + j * 5) * rise, d, 0.04, 1.1, 0.05, ink)
@@ -1262,7 +1275,7 @@ export async function buildExterior(scene, detail) {
     stair(center, 2.64, 0, landing, 0.28, 2.05, stone)
     stair(center, 1.39, 0.54, 0.46, 2.78, 0.46, stone)
     for (const d of [-0.96, 0.96]) {
-      stair(center, 3.35, d, landing, 0.94, 0.055, 0x458878, rail)
+      stair(center, 3.35, d, landing, 0.94, 0.028, 0x759b8f, rail)
       stair(center, 3.86, d, landing, 0.054, 0.053, 0x53615c)
     }
     const slot = [point(-0.12, -1.13), point(length, -1.13), point(length, 1.13), point(-0.12, 1.13)]
@@ -1303,6 +1316,11 @@ export async function buildExterior(scene, detail) {
     beam(-67.84, 24.52, ...galleryJamb, 2.38, 4.76, 0.25, 0x465356)
     beam(-41, 5.07, -50.2, 5.07, 0.11, 0.22, 0.16, 0xa54538)
     beam(-50.2, 5.07, -54.64, 5.88, 0.11, 0.22, 0.16, 0xa54538)
+    // A narrow cheek pier outside the stair shoe. The stair pitch,
+    // tread widths and both rails keep the shared walk coordinates.
+    stair(.45,2.22,-1.42,.24,4.44,.26,0x5b5146)
+    stair(.45,.26,-1.42,.31,.32,.32,0x66503e)
+    stair(.45,4.16,-1.42,.52,.23,.51,wood)
     // Outline the first landing from the lane without entering the stair
     // or moving either end of the existing handrails.
     box(pier[0],2.23,pier[1],.53,4.46,.54,0x433932)
@@ -1605,10 +1623,29 @@ export async function buildExterior(scene, detail) {
         detail.shrub(put,x,z,h+.42,1+i*.67)
         put(detail.blades[1],x,.53,z,.72,h,h,0xacc65d,2.4*i,detail.leaf)
       }
+      // Tuck the planting against the back of the turning kerb.
+      for(let i=0;i<7;i++){
+        const x=-60.9-i*.43,z=-1.33+i*.56
+        detail.shrub(put,x,z,.94+.33*sin(i),i*2.08)
+      }
+      // Join the planted island and the verge. No raised edge
+      // crosses the paved strip on the lane side of the cones.
+      const verge=[[-55.02,-1.79],[-57.2,-1.58],[-60.36,-1.15],
+        [-61.58,-.34],[-62.17,1.46],[-62.47,3.54],[-63.12,4.62],
+        [-64.02,4.95],[-65.19,4.58],[-67.42,5.62],[-71.18,9.24],[-76,13]]
+      slab([...verge,[-74,1],[-64,-3.5],[-55,-3.6]],.015,.105,0x617147)
+      for(let i=1;i<verge.length;i++){
+        const a=verge[i-1],b=verge[i]
+        beam(...a,...b,.117,.23,.18,0xada490)
+        beam(...a,...b,.232,.02,.18,0xcab89c)
+      }
+      // Continue the red walk edge around the service wing corner.
+      beam(-70.35,23.92,-72.36,27.18,.117,.22,.18,0x993e35)
+      beam(-72.36,27.18,-72.08,29.14,.117,.22,.18,0x993e35)
       // The end of the cone line meets the planted edge of the court.
       for(let i=0;i<6;i++)cone(-65.94-i*1.4,4.82+i*1.4)
       for(let i=0;i<27;i++){
-        const x=-65.23-i*.46, z=3.2+i*.46
+        const x=-65.72-i*.46, z=3.06+i*.46
         const h=.79+.32*cos(i*.77)
         put(detail.crown,x,.42,z,.97,h,1.03,0x83a447,i*2.3,detail.foliage)
         put(detail.blades[2],x,.28,z,.75,h,h,0xaac968,i*1.7,detail.leaf)
@@ -1982,7 +2019,7 @@ export async function buildExterior(scene, detail) {
       park(2, 20.3, -1.52, white)
       for(const [s,q] of [[8.48,3.59],[17.1,1.61],[20.3,-1.52]])
         detail.barriers.add(...bay(s,q),4.85,2.14,-bayAngle)
-      detail.threshold(b, beam, trim)
+      detail.threshold(b, beam, trim, detail.masonry)
       return
     }
     park(1, 11.4, 3.05, 0x255055)

@@ -133,6 +133,11 @@ export function furnishBridge({ box, put, tube, beam, slab, plan, slot, edge, sc
       const pillar=j%5===0 && i!==3
       box(u,deck+1.55,v,pillar?.28:.06,3.1,pillar?.28:.06,pillar?cream:bronze,Math.atan2(z-Z,X-x),pillar?plaster:oak)
     }
+    // The folded road-facing return has closely spaced exterior blades.
+    // Keep the interior handrail and the clear walking width intact.
+    if(i>=3 && i<screen.length-1){
+      for(let j=0;j<8;j++)run(.6+j*.37,.063,.114,0x665043,oak,-.094)
+    }
     if(i!==2 && i!==3)run(.97,.059,.064,0xc5bdb1,steel,.21)
   }
   const wall=[[-3.94,-9.2],[-3.94,2.81],[-2.28,4.43],[7.38,4.43],[8.02,8.44],[18.34,13.68],[16.61,15.24]]
