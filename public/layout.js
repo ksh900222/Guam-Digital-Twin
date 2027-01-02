@@ -76,9 +76,15 @@ export const beachIslets = [
 // Bambu's side door opens on a wider landing than the pool stair.
 // Retain the two stair-end survey points. The shoulder is estimated
 // from the event layout, not a dimensioned construction drawing.
-export const shallow = [
+// Shared outside corner of the stair parapet and the terrace glazing.
+// The short return to the hall is a landing, open to the pool stair.
+export const parapet = { x:50.42, z:13.24, cap:.12 }
+export const terraceEdge = [
   ...db([[12,310],[175,271]]),
-  [51.65,26], [50.42,23.7], [50.42,11.7], [61.55,11.7],
+  [51.65,26], [parapet.x,23.7], [parapet.x,parapet.z+parapet.cap],
+]
+export const shallow = [
+  ...terraceEdge, [parapet.x,11.7], [61.55,11.7],
 ]
 export const flume = db([
   [340, 662],

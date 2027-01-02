@@ -15,7 +15,7 @@ import {buildCrossLane} from './cross-lane.js'
 import {onApron,laneRise,planter} from './cross-lane-plan.js'
 import {buildSunDeck} from './sundeck.js'
 import {buildOchre} from './ochre.js'
-import {ochrePass,onOchre,elevation} from './ochre-plan.js'
+import {ochrePass,onOchre,elevation,top as ochreTop} from './ochre-plan.js'
 import { buildHouse } from './house.js'
 import { carts, houseLane, atGrill, link, pathHeight, gateZ } from './house-plan.js'
 import { buildSplash } from './splash.js'
@@ -599,7 +599,13 @@ export async function gardens(scene, u, kit) {
     `,
       )
   }
-  solid(site.shallow, D, 2.58, mosaic, 0x61b0c0)
+  // The stair landing and the terrace used to overlap at the same
+  // elevation. Trace the exposed perimeter once for both layers.
+  const paving = [
+    ...site.terraceEdge, [ochreTop,site.parapet.z+.1],
+    [ochreTop,4.03], [52.54,4.03], [52.54,11.7], site.shallow.at(-1),
+  ]
+  solid(paving, D, 2.58, mosaic, 0x61b0c0)
   const terraceStone = new T.MeshStandardMaterial({ roughness: 0.66 })
   terraceStone.userData.finish = 'stone'
   terraceStone.onBeforeCompile = (s) => {
@@ -630,11 +636,11 @@ export async function gardens(scene, u, kit) {
     `,
       )
   }
-  solid(site.shallow, D + 2.578, 0.014, terraceStone, 0xfff4e1)
+  solid(paving, D + 2.578, 0.014, terraceStone, 0xfff4e1)
   for (const u of [41, 132])
     for (let j = 0; j < 5; j++) plant(...site.beach(u, 354 + 92 * j), 0.85, 0, D + 2.58)
-  for(let i=1;i<site.shallow.length-2;i++)
-    rail(...site.shallow[i], ...site.shallow[i+1], D + 2.58)
+  for(let i=1;i<site.terraceEdge.length-1;i++)
+    rail(...site.terraceEdge[i], ...site.terraceEdge[i+1], D + 2.58)
   // Both photographed spans have a crown. Walk height, rubber runner,
   // tile margins, glazing, handrails and lights share one profile.
   const matting = runner()

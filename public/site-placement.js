@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { beyondStreet, onStreetPlate, outsideGrid, northPlate, surveySeams, survey } from './site-grid.js'
+import { deltaZ, onStreetPlate, outsideGrid, northPlate, surveySeams, survey } from './site-grid.js'
 
 // Place parts before batching, not by changing the camera lens. Thus
 // shadows, ray tests, LOD cells and the offline baker see the same geometry.
@@ -46,10 +46,9 @@ export function placePart(g,m,mat,emit,rigid,depth=0){
   // paving. Use one common shift for each casting and its details.
   const anchor=mat.userData.surveyAnchor
   if(anchor)return emit(g,move(placed.copy(m),...anchor))
-  // Only use the one-translation fast path outside the fitted road ends.
-  if(z-s>=-12 && z+s<=55 && onStreetPlate(x-r,x+r,z+s))
-    return emit(g,move(placed.copy(m),x,z))
-  if(x-r>224 && z-s>200 && beyondStreet(x-r,z-s))
+  // On this plate the input to the second fit is already 58.8 m
+  // farther south. Test its bounds in that frame, including the ends.
+  if(z-s-deltaZ>=-12 && z+s-deltaZ<=55 && onStreetPlate(x-r,x+r,z+s))
     return emit(g,move(placed.copy(m),x,z))
   const courtyard=x>82 && x<121 && z>0 && z<85
   if(courtyard && ((g.type==='CylinderGeometry' && Math.max(r,s)<.29 && Math.abs(e[4])+Math.abs(e[6])<1e-6) ||

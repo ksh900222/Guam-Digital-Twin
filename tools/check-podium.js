@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { diningPlan, hotelHeight, hotelPass, hotelViews, shopfrontWalk } from '../public/hotel-route.js'
+import { diningPlan, hotelHeight, hotelPass, hotelViews, retailLip, shopfrontWalk } from '../public/hotel-route.js'
 import { garageFoot, parkingPoint, portals } from '../public/hotel-sites.js'
 import { fromDropoff, garageLane, inGarageLane } from '../public/approach-plan.js'
 import { arrivalSample } from '../public/drive-grid.js'
@@ -15,7 +15,9 @@ function bothWays(level, path, height) {
         const a=x+(X-x)/i, b=z+(Z-z)/i
         assert(hotelPass(a,b,level,false,x,z),'blocked at '+[level,a,b])
         const y=hotelHeight(a,b,level,4.17)
-        assert(Math.abs(y-h)<.025,'step at '+[level,a,b,h,y])
+        const nosings=level===1 && Math.max(z,b)<=2.74 && Math.min(z,b)>-4.95
+          ? [0,.4].reduce((n,d)=>n+Number(a>=retailLip(b)+d)-Number(x>=retailLip(z)+d),0) : 0
+        assert(Math.abs(y-h-.12*nosings)<.025,'step at '+[level,a,b,h,y])
         if(height!==undefined)assert(Math.abs(y-height)<.01)
         x=a;z=b;h=y
       }

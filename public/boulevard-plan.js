@@ -102,7 +102,8 @@ const side = [
   P(160.39, 54.6),
   P(160.39, 45),
   P(160.33, 38.86),
-  P(159.85, 31.86),
+  // Pass on the plaza side of the drive entrance post at (159.9,-32.3).
+  P(159.05, 31.86),
   P(153.11, 31.82),
   main[1],
 ]

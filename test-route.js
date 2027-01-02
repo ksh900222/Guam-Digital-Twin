@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, cafePassTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, terraceGlassX, gatePoint, terraceGate, proaPoint, islandOffset, salonGroups,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, carpetLip, terraceGlassX, gatePoint, terraceGate, proaPoint, islandOffset, salonGroups,
       well,
       mall,
       checkin,
@@ -319,6 +319,17 @@ try {
     }
     const {southAt,shadeRows,terraces,southPath,grillPoint,frontageShift}=await import('./south-walk-plan.js')
     const {boulevardTours:outdoor,flights:outsideStairs}=await import('./boulevard-plan.js')
+    // The two red pavement tours share the last turn across the filmed
+    // entrance. Its posts are outside the hotel collision solver.
+    const curb=outdoor[17]
+    for(let i=1;i<curb.length;i++){
+      const [x,z]=curb[i-1], [a,b]=curb[i]
+      const n=Math.ceil(Math.hypot(a-x,b-z)/.025)
+      for(let k=0;k<=n;k++){
+        const u=x+(a-x)*k/n, v=z+(b-z)*k/n
+        if(!walkable(u,v,0))throw Error('Blocked boulevard return '+[u,v])
+      }
+    }
     for(const {x,w,foot,top} of outsideStairs){
       const z=-(foot+top)/2
       for(const side of [-1,1])for(const level of [0,1]){
@@ -482,13 +493,19 @@ try {
     }
     if (grounds.height(71.75,9.96,1)-grounds.height(67.5,9.96,1)<.2)
       throw Error('Timber treads must turn toward the side landing')
-    for(const [z,run] of [[10,6],[7.68,1.09]]){
-      const low=grounds.height(74.4,z,1)
-      for(let j=0;j<=40;j++){
-        const x=74.4+run*j/40
-        if(Math.abs(grounds.height(x,z,1)-low-.24*j/40)>.002)
-          throw Error('Discontinuous gallery approach '+[x,z])
-      }
+    // The six-metre ramp and the stone stair beside it share landings,
+    // but only the ramp has a continuous longitudinal grade.
+    const rampBase=grounds.height(74.4,10,1)
+    for(let j=0;j<=40;j++){
+      const x=74.4+6*j/40
+      if(Math.abs(grounds.height(x,10,1)-rampBase-.24*j/40)>.002)
+        throw Error('Discontinuous gallery approach '+x)
+      const stairX=74.4+1.09*j/40
+      if(Math.abs(grounds.height(stairX,7.68,1)-rampBase-(j<20?.12:.24))>.002)
+        throw Error('Missing cafe tread '+stairX)
+    }
+    for(const [x,y] of [[74.2,6.99],[74.35,7.11],[74.5,7.11],[74.71,7.23],[75.18,7.23]]){
+      if(Math.abs(grounds.height(x,1.269,1)-y)>.002)throw Error('Retail tread '+x)
     }
     const wood = grounds.height(checkin.center, 3.2, 1)
     for(const [x,z] of [[70.12,7.23],[71.75,7.68],[71.75,10],[74.4,10]]){
@@ -559,8 +576,9 @@ try {
       let a=x,b=z
       for(let j=1;j<=130;j++){
         const u=x+(X-x)*j/130,v=z+(Z-z)*j/130
+        const steps=[0,.4].reduce((n,d)=>n+Number(u>=carpetLip(v)+d)-Number(a>=carpetLip(b)+d),0)
         if(!grounds.allowed(u,v,a,b,false,1) ||
-           Math.abs(grounds.height(a,b,1)-grounds.height(u,v,1))>.026)
+           Math.abs(grounds.height(u,v,1)-grounds.height(a,b,1)-.12*steps)>.026)
           throw Error('Obstruction beside proa '+[u,v])
         a=u;b=v
       }

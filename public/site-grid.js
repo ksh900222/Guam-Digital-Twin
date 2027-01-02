@@ -32,13 +32,18 @@ const planes = [
 // Route 14 shares the hotel datum along the North shops, the circular
 // roof and the full width of the intersection. Never unwind the 58.8 m
 // translation across the five metres between the palms and the kerb.
-// The last plane is normal to the south pavement (0.6,0.8), so both
-// kerbs at each station get the same shift down to the Marata junction.
-const marata = 12.2 + .75*168.9 + 1.25*198 // southAt(0,198), a shared paving joint
+// Distance down the south tangent from southAt(0,0). Keep the shift
+// constant across a section, including both pavements and the shop bays.
+const stationZero=.6*168.9+.8*12.2
+const streetPlane=(end,span)=>[-.6,-.8,stationZero+end,span]
+const shops=.89, outlet=(198-104)/190
+// Finish exactly on the paving joint five metres before the crossing.
+// A change of slope inside a rigid kerb slab opens a gap on both walks.
+const returnSpan=(253-195)/outlet
 // The arcade's mitred outer wall reaches x=117. Keep the entire
 // diagonal passage on one plane, not just the centre of its walkway.
 const arcadeEdge = 117
-planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], [-.75,-1,marata,1.25*190])
+planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], streetPlane(38+shops*110,110))
 // Continue onto the existing stair plateau at the first landing. The
 // opposite edge tapers out before the rotunda. A separate apron carries
 // the angled aquarium entrance and both flanks of the street crossing.
@@ -56,7 +61,6 @@ planes.push(
 // Use the same gentle gradient across the feeder and both its footways.
 // The previous corner gradient put the outer hedge inside the walk.
 planes.push([1,.18,-147-.18*90,69], [1,-.42,.42*surveyEnd-146,39])
-export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 // Limit the shift across the occupied rooms. Blend outside the lobby,
 // before the Route 14 pavement and beyond the pool-side doors. The same
 // planes are inverted below for walking and room lighting.
@@ -66,6 +70,10 @@ planes.push([0,0,lobby,1],[1,0,-northPlate.right+lobby*streetRun,streetRun],
 // Keep both rows of Bambu glazing on the same plate as its door.
 // Taper across the open deck, reaching zero at the existing pool stair.
 planes.push([1,0,-46,20],[0,1,8,24],[0,-1,49,96],[-1,0,77,40])
+// ABC through the last bay at station 193.66 translate as a unit.
+// Return between that bay and the Hyatt crossing (258), retaining the
+// old net shift past the crossing. Constant planes invert unchanged.
+planes.push([0,0,shops,1],streetPlane(195+shops*returnSpan,returnSpan),[0,0,shops-outlet,1])
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
@@ -81,9 +89,11 @@ function sample(rows,x,z){
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
   const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
   const branch=Math.min(ramp(rows[17],x,z),ramp(rows[18],x,z))
-  const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),ramp(rows[11],x,z))
+  const retail=Math.min(ramp(rows[28],x,z),Math.max(ramp(rows[29],x,z),ramp(rows[30],x,z)))
+  const tail=Math.max(ramp(rows[11],x,z),retail)
+  const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),tail)
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
-  const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),ramp(rows[11],x,z))
+  const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),tail)
   const cap=Math.max(ramp(rows[19],x,z),ramp(rows[20],x,z),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
   const salon=Math.min(lobby,ramp(rows[24],x,z),ramp(rows[25],x,z),ramp(rows[26],x,z),ramp(rows[27],x,z))
   return -Math.max(0,salon,Math.min(1,cap,Math.max(hotel,road,north,corner)))
@@ -97,7 +107,12 @@ export const offset=(x,z)=>sample(planes,x,z)
 // Each ramp is the minimum of affine half-planes. Along its own shift
 // vector its inverse uses the same planes with adjusted denominators.
 const northFit=[28,-10, [[1,0,-128,24],[0,-1,-12,42]]]
-const southFit=[-9,52, [[1,3,-484,114],[1,0,-145,18],[0,1,-55,58]]]
+// The outlet kerb at station 104 already included the old street
+// offset. Apply only the remaining translation. End the transition
+// before ABC, normal to the street, clear of the hotel parcel.
+const correction=shops-outlet
+const southFit=[-9+deltaX*correction,52+deltaZ*correction,
+  [[1,0,-145,20],[0,1,-55,35],[.75,1,-163.75,85]]]
 function inverseFit([dx,dz,rows]){
   return [-dx,-dz,rows.map(([a,b,c,d])=>{
     const span=d+a*dx+b*dz
@@ -146,7 +161,7 @@ export function bearing(x,z,dx,dz){
 }
 function undo([dx,dz,planes]){
   const terms=planes.map(([a,b,c,d])=>'dot(vec3(q,1.),vec3('+[a,b,c].map(n=>(n/d).toFixed(10)).join(',')+'))')
-  return 'q+=vec2('+dx+'.0,'+dz+'.0)*clamp('+terms.reduce((a,b)=>'min('+a+','+b+')')+',0.,1.);'
+  return 'q+=vec2('+dx.toFixed(10)+','+dz.toFixed(10)+')*clamp('+terms.reduce((a,b)=>'min('+a+','+b+')')+',0.,1.);'
 }
 const factors = inverse.map(([a,b,c,s])=> 'dot(vec3(q,1.),vec3('+[a,b,c].map(k=>(k/s).toFixed(10)).join(',')+'))')
 export const roomGrid = `
@@ -157,9 +172,11 @@ vec2 roomGrid(vec2 q){
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
   float branch=min(${factors[17]},${factors[18]});
-  float road=min(${factors[9]},min(max(${factors[10]},branch),${factors[11]}));
+  float retail=min(${factors[28]},max(${factors[29]},${factors[30]}));
+  float tail=max(${factors[11]},retail);
+  float road=min(${factors[9]},min(max(${factors[10]},branch),tail));
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
-  float corner=min(${factors[15]},min(${factors[16]},${factors[11]}));
+  float corner=min(${factors[15]},min(${factors[16]},tail));
   float cap=max(${factors[23]},max(max(${factors[19]},${factors[20]}),max(${factors[21]},${factors[22]})));
   float salon=min(min(min(${factors[19]},${factors[27]}),${factors[24]}),min(${factors[25]},${factors[26]}));
   float w=max(salon,clamp(max(max(hotel,road),max(north,corner)),0.,min(cap,1.)));

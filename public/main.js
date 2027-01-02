@@ -1470,7 +1470,10 @@ function render(now) {
   }
   const view=placement()
   const floor = belowArch ? riverDeck : view.height
-  floorY = free.checked ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
+  // Ease only the eye across the fan hall nosings. Feet and collision
+  // queries stay on the flat tread, including when walking backwards.
+  const onTreads=x>=61.55 && x<78.75 && z>=-4.95 && z<11.7 && Math.abs(floorY-floor)<.3
+  floorY = free.checked || onTreads ? T.MathUtils.damp(floorY, floor, 10, dt) : floor
   camera.position.set(
     x,
     floorY + eyeHeight + (!swimming && $('bob').checked ? 0.019 * Math.sin(phase * 2) : 0),

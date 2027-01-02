@@ -1,6 +1,6 @@
 // 03:36–03:44, north edge of the main pool. The turn beyond the top
 // step is inferred between the visible parapet and the existing terrace.
-import { beach } from './layout.js'
+import { beach, parapet } from './layout.js'
 export const kiosk = beach(592, 715)
 export const foot = 40.86,
   axis = 6.47,
@@ -37,11 +37,15 @@ export function ochrePass(x, z, onPath) {
   if (x >= 58.02 && x <= 58.57 && z < 13.02 && z > 11.7) return false
   if (x < 48.24 && x > top && z >= 7.78 && z < 12.45) return false
   if (x > 49 && x < 50.72 && z >= 4.6 && z < 7.4) return false
+  // Keep the approach open on the stair side. Round the end of the
+  // parapet with the same clearance used on the terrace glass.
+  if (x >= top && z >= parapet.z-.1-.27 && z < 13.8 &&
+      x <= parapet.x+parapet.cap+.38) return false
   if (upper(x, z))
     return (
       (x > 46.82 && x < 52.1 && z > 5.38 && z < 12.87) ||
       (x <= 46.82 && Math.abs(z - axis) < 0.64) ||
-      (x > 50.5 && z > 12.01 && z < 13.8 && (x > 51.8 || z < 12.87))
+      (x > 50.5 && z > 12.01 && z < 13.8 && (x > parapet.x+parapet.cap+.38 || z < 12.87))
     )
   if (x >= foot && x < top && z >= axis - 1.08 && z <= axis + 1.08) return Math.abs(z - axis) < 0.64
   if (x >= 40.12 && x < foot && z >= 5.12 && z < 5.65) return false
@@ -52,7 +56,6 @@ export function ochrePass(x, z, onPath) {
   }
   if (z < 5 && x >= 22 && x < 37) return z > 4.36
   if (x >= 38 && x <= 46.84 && z > 7.46 && z < 9.07) return false
-  if (x >= top && x <= 51.44 && z >= 13.32 && z < 13.7) return false
   // Eight outward faces, with clearance for the projecting counter.
   const dx = Math.abs(x - kiosk[0]),
     dz = Math.abs(z - kiosk[1])

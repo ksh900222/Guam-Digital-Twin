@@ -472,6 +472,9 @@ export function cafeStepX(z,t){
 }
 const courtFlight=(x,z)=>between(x,landing.head,landing.foot)&&Math.abs(z-landing.axis)<1.46
 const courtBase=(x,z)=>between(x,landing.head,landing.end)&&between(z,landing.door,landing.rail)
+// Two flat treads per flight, with the upper level beginning at the
+// second nosing. Use the same intermediate curve as the café mesh.
+const flightHeight=(x,first,second,rise)=>x<first ? 0 : x<second ? rise/2 : rise
 export function beachFloor(x, z) {
   const { deck, hall } = checkin
   if(inNorth(x,z)&&x<shops.left && between(z,shops.pink,shops.start))
@@ -485,11 +488,15 @@ export function beachFloor(x, z) {
   if (z < -4.95) return hall
   if (x < 61.55) return deck
   if(z>=checkin.end)return deck
-  const timber=deck+(fan.mid-deck)*ratio(x-carpetLip(z),0,fan.run)
-  if(z<=2.74)return timber+(hall-fan.mid)*ratio(x-retailLip(z),0,fan.run)
+  const lip=carpetLip(z)
+  const timber=deck+flightHeight(x,lip,lip+fan.run/2,fan.mid-deck)
+  if(z<=2.74){
+    const edge=retailLip(z)
+    return timber+flightHeight(x,edge,edge+fan.run/2,hall-fan.mid)
+  }
   const w=cafeWing
   if (z<w.rail && x>=cafeStepX(z,0))
-    return fan.mid+(hall-fan.mid)*ratio(x,cafeStepX(z,0),cafeStepX(z,1))
+    return fan.mid+flightHeight(x,cafeStepX(z,0),cafeStepX(z,.5),hall-fan.mid)
   if (x>=w.foot && z>=w.rail && z<=w.edge+.14)
     return fan.mid+(hall-fan.mid)*ratio(x,w.foot,w.head)
   return timber

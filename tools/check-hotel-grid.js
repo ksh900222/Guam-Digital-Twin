@@ -1,6 +1,7 @@
 // Fast geometric checks, independent of lighting and render profile.
 import assert from 'node:assert/strict'
 import { lagoon, smallSlide, backGarden, wallBend, fork, coveSwim, lawn, eastRoof } from '../public/layout.js'
+import { shops } from '../public/shop-plan.js'
 import { feeder } from '../public/approach-plan.js'
 import { marata } from '../public/marata-plan.js'
 import { survey, planPoint } from '../public/site-grid.js'
@@ -30,6 +31,29 @@ for(const [x,z] of [north.start,station(south,-9.55,104),[126,-43.31],[83.08,-32
   for(let i=-65;i<=65;i++){
     const [a,b]=planPoint(...survey(x+i/2,z+i))
     assert(Math.hypot(a-x-i/2,b-z-i)<1e-6,'Plan inverse at '+[x,z,i])
+  }
+}
+// Keep the registered hotel outlet and both kerbs together. A fit at
+// the outlet alone missed almost four metres of extra carriageway.
+const exit=survey(...station(south,-south.half,104))
+assert(Math.hypot(exit[0]-218.045263,exit[1]-176.490526)<1e-5)
+for(let t=55;t<=193;t++){
+  const [a,b]=survey(...station(south,-south.half,t))
+  const [c,d]=survey(...station(south,south.half,t))
+  const [x,z]=survey(...station(south,0,t))
+  const [X,Z]=survey(...station(south,0,t+.1))
+  const width=Math.abs((c-a)*(Z-z)-(d-b)*(X-x))/Math.hypot(X-x,Z-z)
+  assert(Math.abs(width-2*south.half)<1e-6,'South kerbs at '+t)
+}
+// The same translation at the jambs, corners and centre preserves
+// width, depth and square corners, even across the end of the fit.
+for(const {id,site,left,right,back,front} of shops){
+  if(site.x<=140 || site.z<=15)continue
+  const [x,z]=site.at(left,front),[X,Z]=survey(x,z)
+  for(const u of [left,(left+right)/2,right])for(const v of [front,(front+back)/2,back]){
+    const [a,b]=site.at(u,v),[A,B]=survey(a,b),[p,q]=planPoint(A,B)
+    assert(Math.hypot(A-X-a+x,B-Z-b+z)<1e-6,'Skewed shop '+id)
+    assert(Math.hypot(p-a,q-b)<1e-6,'Shop inverse '+id)
   }
 }
 // The roof axes use north-up bearings. Test both ends and the corners

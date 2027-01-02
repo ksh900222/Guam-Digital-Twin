@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { parapet } from './layout.js'
 import { warning } from './details.js'
 import { kiosk, axis, foot, top, rise, profile, garden } from './ochre-plan.js'
 const V = T.Vector3,
@@ -89,22 +90,11 @@ export function buildOchre({ kit, world, tube, solid, clump, D, grit, timber, re
       }
     }
   }
-  // Turn along the existing café corner. Fill the triangular gap to
-  // the shallow terrace rather than laying a second floor across it.
-  const rim = [
-    [top, 4.03],
-    [52.54, 4.03],
-    [52.54, 11.7],
-    [59.33, 11.7],
-    [51.405, 13.317085],
-    [top, 13.317085],
-  ]
-  solid(rim, D, rise - 0.04, grit, 0xaf603e)
-  solid(rim, D + rise - 0.04, 0.052, grit, 0xf0dfcc)
+  // The upper landing and terrace share a single paved slab in gardens.
   for (const [x, z, u, v] of [
     [top, 4.1, top, 5.53],
-    [top, 7.42, top, 13.24],
-    [top, 13.24, 51.41, 13.24],
+    [top, 7.42, top, parapet.z],
+    [top, parapet.z, parapet.x+parapet.cap, parapet.z],
     [top, 4.1, 52.43, 4.1],
   ]) {
     edge(x, z, u, v, 1, 0.2, clay, rise)
