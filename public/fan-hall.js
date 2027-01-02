@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { fan, landing as court, terraceGlassX, salonGroups, checkin, terraceGate, gatePoint, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
+import { fan, landing as court, terraceGlassX, salonGroups, carpetSets, checkin, terraceGate, gatePoint, cafeWing, cafeStepX, retailLip, carpetLip, deskGaps, benchAxis, islandOffset } from './hotel-route.js'
 
 const { PI:pi, sin,cos }=Math
 const {deck,hall}=checkin
@@ -728,11 +728,74 @@ function bar(h){
 }
 
 // The two colours run along the room, from the bar to the door.
+// At 13:53 the leading pair has a low, open dark rail. Taller upholstered
+// chairs sit across the table behind them. Keep the timber approach empty.
+function carpetLounge({part,box,cloth,wood,metal,cushion}){
+  const y=deck+.016, dark=0x302423, fabric=0xd5cdbc
+  const plinth=new T.CylinderGeometry(.189,.243,.29,32)
+  const drum=new T.CylinderGeometry(1,1,1,40)
+  const disc=(x,y,z,r,h,c,m)=>part(drum,x,y,z,r,h,r,c,m)
+  // The curved back follows the rear and sides of the short seat.
+  const rim=new T.Shape()
+  rim.moveTo(-.342,.097)
+  rim.lineTo(-.342,.174).quadraticCurveTo(-.342,.323,-.192,.323)
+  rim.lineTo(.192,.323).quadraticCurveTo(.342,.323,.342,.174)
+  rim.lineTo(.342,.097).lineTo(.302,.097).lineTo(.302,.174)
+  rim.quadraticCurveTo(.302,.283,.192,.283).lineTo(-.192,.283)
+  rim.quadraticCurveTo(-.302,.283,-.302,.174).lineTo(-.302,.097)
+  rim.closePath()
+  const rail=new T.ExtrudeGeometry(rim,{depth:.106,bevelThickness:.006,bevelSize:.006,bevelSegments:2})
+  rail.rotateX(-pi/2)
+  for(const group of carpetSets){
+    const {x,z,radius,chairs,stool}=group
+    disc(x,y+.024,z,.265,.048,dark,metal)
+    part(plinth,x,y+.19,z,1,1,1,0x48362f,wood)
+    disc(x,y+.36,z,.201,.055,dark,wood)
+    disc(x,y+.402,z,radius,.04,ink,metal)
+    disc(x,y+.422,z,radius+.001,.006,0x896c4f,metal)
+    disc(x,y+.431,z,radius-.009,.012,0x413a38,wood)
+    if(stool){
+      disc(stool.x,y+.038,z,stool.radius-.032,.076,ink,metal)
+      disc(stool.x,y+.204,z,stool.radius,.265,0x392e30,cloth)
+      disc(stool.x,y+.35,z,stool.radius,.067,0x463a3a,cloth)
+    }
+    for(const chair of chairs){
+      const {x:X,z:Z,yaw:a,low,footX,footZ,width,depth}=chair
+      const pad=(dx,h,dz,w,b,d,color,tilt=0)=>
+        part(cushion,X+dx*cos(a)+dz*sin(a),y+h,Z+dz*cos(a)-dx*sin(a),w,b,d,color,cloth,a,tilt)
+      // The feet terminate on top of the carpet, not the slab below it.
+      for(const k of [-1,1]){
+        for(const j of [-1,1]){
+          const dx=k*footX, dz=j*footZ
+          box(X+dx*cos(a)+dz*sin(a),y+.11,Z+dz*cos(a)-dx*sin(a),.033,.22,.036,dark,wood,a)
+        }
+        if(low){
+          box(X+k*.316*cos(a)-.15*sin(a),y+.393,Z-.15*cos(a)-k*.316*sin(a),.035,.43,.044,ink,wood,a)
+          box(X+k*.306*cos(a),y+.109,Z-k*.306*sin(a),.023,.032,footZ*2+.035,dark,wood,a)
+        }
+      }
+      box(X,y+.224,Z,width-.032,.062,depth-.037,dark,wood,a)
+      pad(0,.317,.032,width-.028,.151,depth-.077,fabric)
+      pad(0,.391,.032,width-.031,.018,depth-.084,0xbfaf98)
+      pad(0,.412,.032,width-.035,.073,depth-.084,0xe0d6c3)
+      if(low){
+        part(rail,X,y+.547,Z,1,1,1,ink,wood,a)
+      }else{
+        // Reclined shell with an inset back pad and a stitched edge.
+        pad(0,.688,-.241,width,.811,.155,0xcac0ac,-.12)
+        pad(0,.735,-.159,width-.047,.702,.128,0xdcd4c6,-.12)
+        pad(0,1.071,-.201,width-.055,.022,.124,0xd3c5af,-.12)
+      }
+    }
+  }
+}
+
 function loungeSeats(h){
   const {part,rod,cloth,wood,metal,cushion,seat,glow}=h
   const foot=new T.CylinderGeometry(.25,.166,1,24)
   const y=deck+.018
   for(const [x,z,i] of salonGroups){
+    if(i===2)continue
     rod(x,y+.038,z,.34,.047,shale)
     part(foot,x,y+.263,z,1,.42,1,0x93522e,wood)
     rod(x,y+.488,z,.467,.047,0x201d22,metal)
@@ -747,34 +810,10 @@ function loungeSeats(h){
       pad(0,.385,.011,.59,.134,.492,c,cloth)
       for(const side of [-1,1])pad(side*.296,.477,-.028,.052,.152,.386,c,cloth)
     }
-    if(i===2)continue
     rod(x+(i===1?.745:-.745),y+.052,z+.21,.218,.072,shale)
     rod(x+(i===1?.745:-.745),y+.25,z+.21,.235,.357,0x473b3b,cloth)
   }
-  // 13:52. Two low three-seat groups along the open edge of the carpet.
-  const horseshoe=new T.Shape()
-  horseshoe.absarc(0,0,.328,.08*pi,.92*pi,false)
-  horseshoe.absarc(0,0,.289,.92*pi,.08*pi,true)
-  horseshoe.closePath()
-  const back=new T.ExtrudeGeometry(horseshoe,{depth:.114,bevelThickness:.006,bevelSize:.005,bevelSegments:2})
-  back.rotateX(-pi/2)
-  for(const [x,z] of [...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.tillTables]){
-    const timber=x>64, y=(timber?mid:deck)+.018
-    rod(x,y+.458,z,.362,.038,ink,metal)
-    rod(x,y+.236,z,.051,.446,bronze)
-    if(!timber)rod(x+.519,y+.202,z,.214,.36,ink,cloth)
-    for(const k of [-1,1]){
-      const Z=z+(timber?fan.tillSeat[1]:.727)*k, X=x+(timber?fan.tillSeat[0]:0)*k
-      for(const i of [-1,1])for(const j of [-1,1])
-        rod(X+i*fan.seatFoot[0],y+.153,Z+j*fan.seatFoot[1],.019,.304,ink)
-      rod(X,y+.289,Z,.295,.048,ink,wood)
-      part(cushion,X,y+.375,Z,.552,.154,.521,0xdcd1bf,cloth,-k*.52)
-      const yaw=timber?(k===1?-2.36:.78):-k*2.56
-      for(const a of [-.84,.84])
-        rod(X-.305*sin(yaw+a),y+.448,Z-.305*cos(yaw+a),.024,.321,ink)
-      part(back,X,y+.558,Z,1,1,1,ink,wood,yaw)
-    }
-  }
+  carpetLounge(h)
   for(const z of fan.windowSeats){
     seat(53.04,z,pi/2,y,0xd8bfa4,2.18,0xdccbb2)
     for(const k of [-1,1]){

@@ -5,7 +5,7 @@ import {ocean,loungeFootprints} from './ocean-plan.js'
 import {stairLounge as suite,overlook} from './rail-plan.js'
 import {artBay} from './boutique-plan.js'
 import {spaPlan as spa, spaDeck} from './spa-plan.js'
-import { fan, balcony, landing, driveFrame, crossing, screens, southLink, bendNodes, liftHall, lobbyWindow, windowSeats, seatX, gourmet, shopBay, beachFloor,inNorth,checkin,rise,turn,lobbyStair,thaniDesk,diningPlan as dining } from './hotel-route.js'
+import { fan, carpetSets, balcony, landing, driveFrame, crossing, screens, southLink, bendNodes, liftHall, lobbyWindow, windowSeats, seatX, gourmet, shopBay, beachFloor,inNorth,checkin,rise,turn,lobbyStair,thaniDesk,diningPlan as dining } from './hotel-route.js'
 import * as T from './three.module.min.js'
 import { reflectPlane } from './plane-mirror.js'
 
@@ -437,8 +437,7 @@ export function interiorFinish(u, type, floor, rise) {
           if(h<.18){
             vec2 pitch=vec2(${(fan.rows[1]-fan.rows[0]).toFixed(3)},${(fan.tables[1]-fan.tables[0]).toFixed(3)});
             vec2 seat=abs(mod(p.xz-vec2(${fan.rows[0]},${fan.tables[0]})+.5*pitch,pitch)-.5*pitch);
-            if(p.x>59.9)seat=abs(mod(p.xz-vec2(${fan.aisleRow},${fan.aisleTables[0]})+.5*pitch,pitch)-.5*pitch);
-            if((p.x>54.48&&p.x<59.015&&p.z>.86&&p.z<9.55)||(p.x>59.94&&p.x<61.58&&p.z>1.15&&p.z<7.52))
+            if(p.x>54.48&&p.x<59.015&&p.z>.86&&p.z<9.55)
               light*=.59+.41*smoothstep(.49,1.185,length(seat));
           }
         }
@@ -922,6 +921,23 @@ export function interiorFinish(u, type, floor, rise) {
           outgoingLight+=lounge*vec3(.048,.041,.034)*(.2+aperture)*rim;
         #endif
         #ifdef RUG
+          // This runner sits over the slab. Shade the actual feet and
+          // plinths here rather than stamping circles on the timber.
+          if(abs(p.y-6.766)<.025 && p.x>59.3 && p.x<63.8 && p.z>2.1 && p.z<8.1){
+            float contact=5.,shade=5.;
+            ${carpetSets.map(({x,z,stool,chairs})=>`{
+              vec2 delta=p.xz-vec2(${x},${z});
+              contact=min(contact,length(delta)-.265);
+              ${stool?`contact=min(contact,distance(p.xz,vec2(${stool.x},${stool.z}))-.19);`:''}
+              ${chairs.map(q=>`{
+                vec2 v=p.xz-vec2(${q.x},${q.z});
+                vec2 seat=abs(mat2(${q.c},${q.s},${-q.s},${q.c})*v);
+                shade=min(shade,length(max(seat-vec2(.21,.18),0.)));
+                contact=min(contact,distance(seat,vec2(${q.footX},${q.footZ})));
+              }`).join('\n              ')}
+            }`).join('\n            ')}
+            outgoingLight*=(1.-.43*exp(-6.*shade))*(1.-.76*exp(-23.*max(0.,contact)));
+          }
           if(p.x>101.23&&p.x<111.53&&p.z>0.&&p.z<8.&&p.y>8.55){
             float contact=min(length(p.xz-vec2(108.14,2.69))-.65,length(p.xz-vec2(108.34,4.66))-1.23);
             outgoingLight*=(.72+.2*marble(42.*faceUV))*(1.-.67*exp(-5.*max(contact,0.)));
@@ -1168,18 +1184,6 @@ export function interiorFinish(u, type, floor, rise) {
             }
             outgoingLight=mix(outgoingLight,reflected,(bay?.16:foyer?.32:1.-.81*stairBlend)*(1.-smoothstep(.012,.06,abs(floorPlane-p.y)))*(spaWood?.075+.048*max(0.,1.-R.y):(span?.069:hall?.29:beach?.214:level>1.5?.092:oceanRoom?.164+.19*smoothstep(38.,48.,p.x)*(1.-smoothstep(54.,57.4,p.x)):.164+.156*lounge)+.31*grit+.237*pow(1.-max(0.,R.y),3.)));
           }
-        }
-        // The small chair feet are narrower than a texel of the contact
-        // atlas. Keep their contact shadows even on the phone atlas.
-        if(boatDeck && p.x>65.5 && p.x<69.5 && p.z>1.35 && p.z<5.35){
-          float foot=10., shade=10.;
-          ${fan.tillTables.map(([x,z])=>`{
-            vec2 delta=p.xz-vec2(${x},${z});
-            vec2 seat=abs(delta-(delta.x+delta.y<0.?-1.:1.)*vec2(${fan.tillSeat}));
-            shade=min(shade,min(length(seat),length(delta)*1.35));
-            foot=min(foot,min(length(seat-vec2(${fan.seatFoot})),max(0.,length(delta)-.031)));
-          }`).join('\n          ')}
-          outgoingLight*=(1.-.32*exp(-8.*shade*shade))*(1.-.65*exp(-28.*foot));
         }
         if(level==1. && p.z>134. && p.x<67.){
           vec2 localDesk=p.xz-vec2(${ocean.welcome});

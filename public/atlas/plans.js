@@ -2798,7 +2798,6 @@ function model({ arcade, shopfrontWalk, upperCourt, upperWalk, kiosk, coffeeWalk
     'M'+X(22.28)+' '+Y(68.94)+'H'+X(26),'#418aa5',3)
   for(const [x,z,row] of salonGroups)dot(X(z),Y(x),2.6,row?'#b08c67':'#403a42')
   for(const z of fan.lowTables)dot(X(z),Y(fan.lowRow),2.1,'#544332')
-  for(const [x,z] of fan.tillTables)dot(X(z),Y(x),2.2,'#544332')
   const trace=points=>'M'+points.map(([x,z])=>X(z)+' '+Y(x)).join('L')
   line(trace(fan.bed),'#78935f',4)
   const {halfX,halfZ}=fan.pedestal

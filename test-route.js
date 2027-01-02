@@ -147,7 +147,7 @@ try {
       upperCourt,upperWalk,upperLoop,agencyVisit,coffeeRise,coffeeWalk,courtLoop,sideAisle,kiosk,shopSteps,shopLine,shopReturn,shopBranch,plaza,plazaWalk,plazaDown,directoryWalk,desk,deskWalk,deskReturn,palmWalk,deskCross,north,northPoint,diningWalk,stairUp,stairDown,stairPassage,stairDesk,stairDetail,stairBack,diningPlan,aquaHall,aquaAisle,northWalk,lobbyEsc,
       linkWalk, crossWalk, southWalk, liftWalk, liftExit, sideWalk, loungeWalks, liftTours, liftHall, drivePoint, crossing, courtDoorTours, courtDoorShots, crossingAngle, screenViews, screenTours, wellTours, bayTours, hallTours, reefTours, voidTours, trenchTours, coffeeCornerTours, cafePassTours, mallFlights, baySwing, southLink,
       wellWalk,
-      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, carpetLip, terraceGlassX, gatePoint, terraceGate, proaPoint, islandOffset, salonGroups,
+      shopWalk, aquariumWalk, aquariumReturn, southTour, landing, courtWalk, seatsWalk, fanWalk, proaWalk, fanReturn, fan, carpetLip, terraceGlassX, gatePoint, terraceGate, proaPoint, islandOffset, salonGroups, carpetSets,
       well,
       mall,
       checkin,
@@ -517,8 +517,25 @@ try {
       if(Math.abs(wood-grounds.height(x,z,1)-.24)>.001 || Math.abs(shop-wood-.24)>.001)
         throw Error('Missing one pair of hall steps '+[x,z])
     }
-    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.bed,...fan.tillTables,...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.glassPlants.map(z=>[terraceGlassX(z)+.6,z]),fan.bar,fan.stage,...salonGroups,[72.54,-.887]]){
+    for(const [x,z] of [[fan.front,1.1],[fan.door-1.23,fan.side],fan.drum,fan.windowDrum,fan.boat,...fan.bed,...fan.lowTables.map(z=>[fan.lowRow,z]),...fan.glassPlants.map(z=>[terraceGlassX(z)+.6,z]),fan.bar,fan.stage,...salonGroups,[72.54,-.887]]){
       if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked through hall glazing or furniture '+[x,z])
+    }
+    // Reproduce the former blanket furniture stops in both directions.
+    // Finish the second line just short of the existing boat plinth.
+    for(const [a,b,z] of [[69.12,64.4,1.64],[70.67,67.98,5.02],[68.22,65.91,2.54],[69.35,67.07,4.12]]){
+      for(const sign of [-1,1]){
+        let x=sign<0?a:b
+        for(let j=1;j<=100;j++){
+          const target=x+sign*(a-b)/100
+          if(!grounds.allowed(target,z,x,z,false,1) || Math.abs(grounds.height(target,z,1)-wood)>.001)
+            throw Error('Obstruction on proa timber '+[target,z])
+          x=target
+        }
+      }
+    }
+    for(const {chairs,stool} of carpetSets){
+      for(const {x,z} of stool?[...chairs,stool]:chairs)
+        if(grounds.allowed(x,z,x-.03,z,false,1))throw Error('Walked into carpet seat '+[x,z])
     }
     if(Math.hypot(fan.windowDrum[0]-fan.hinge,fan.windowDrum[1]-fan.side)>fan.windowRadius ||
         terraceGlassX(16)-terraceGlassX(12)<3)throw Error('Disconnected drum or squared glazing')

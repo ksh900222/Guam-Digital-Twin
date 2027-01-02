@@ -257,8 +257,7 @@ export const fan = {
   galleryPier:[77.94,16.8], alcove:[79.95,14.32],
   boat:[pedestal.x,pedestal.z], pedestal,
   terracePots:[[68.15,16.83,1.16],[77.32,16.18,1.14],[78.62,16.13,.86]],
-  glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
-  tillSeat:[.401,.403], seatFoot:[.183,.18],
+  glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24],
   bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
   screen:[71.38,-1.65,-.31], screenHalf:1.83,
@@ -267,7 +266,8 @@ export const fan = {
   bar:[58.02,-2.69], barWidth:6.48, stage:[53.51,2.04],
   rows:[55.55,57.8], tables:[2.28,4.38,6.48,8.58],
   // 14:47, facing the bar. Short ivory bank beside the aisle.
-  aisleRow:60.74, aisleTables:[3.94,6.24],
+  // Leave the terrace return clear of the upholstered backs.
+  aisleRow:60.88, aisleTables:[3.94,6.24],
   windowSeats:[6.06,8.57],
 }
 // 13:24, 13:53, 14:38. Fit the angled glass between the timber
@@ -292,6 +292,34 @@ export const salonGroups = [
   ...fan.rows.flatMap((x,row)=>fan.tables.map(z=>[x,z,row])),
   ...fan.aisleTables.map(z=>[fan.aisleRow,z,2])
 ]
+// Estimated furniture footprints for the carpet beside the boat.
+// Rendering, contact shadows and the walker's clearance use this same pose.
+export const carpetSets = [...fan.aisleTables,...fan.lowTables].map((z,i)=>{
+  const low=i>=fan.aisleTables.length
+  const x=low?fan.lowRow:fan.aisleRow
+  const chairs=(low?[.13,Math.PI-.13]:[.085,Math.PI+.085,1.58]).map(yaw=>{
+    const c=Math.cos(yaw),s=Math.sin(yaw),offset=low?.766:.78
+    return {x:x-s*offset,z:z-c*offset,yaw,c,s,low,
+      width:low?.696:.704,depth:low?.654:.692,footX:low?.306:.271,footZ:.229}
+  })
+  return {x,z,radius:low?.365:.409,chairs,stool:low?{x:x+.618,z,radius:.222}:null}
+})
+function carpetFurniture(x,z){
+  if(x<59.3||x>63.3||z<2.38||z>7.84)return false
+  const clearance=.22
+  for(const group of carpetSets){
+    const {stool,chairs}=group
+    if(Math.hypot(x-group.x,z-group.z)<group.radius+clearance ||
+       (stool && Math.hypot(x-stool.x,z-stool.z)<stool.radius+clearance))return true
+    for(const chair of chairs){
+      const dx=x-chair.x,dz=z-chair.z
+      const u=Math.abs(dx*chair.c-dz*chair.s)-chair.width/2
+      const v=Math.abs(dx*chair.s+dz*chair.c)-chair.depth/2
+      if(Math.max(0,u)**2+Math.max(0,v)**2<clearance**2)return true
+    }
+  }
+  return false
+}
 function atProa(x,z,clearance=.26){
   const p=fan.pedestal
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
@@ -868,9 +896,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
     if (atProa(x,z) || Math.hypot(x-columnX,z-columnZ)<fan.windowRadius+.25 ||
         near(columnX,columnZ-.81,.59,.36) || near(...fan.glassPot,.54,.54) ||
         near(60.87,9.19,.47,.47))return false
-    if(fan.bed.some(([a,b])=>Math.hypot(x-a,z-b)<.66) ||
-       fan.tillTables.some(([a,b])=>Math.hypot(x-a,z-b)<1.03))return false
-    if (fan.lowTables.some(b=>near(fan.lowRow,b,.81,1.28)))return false
+    if(fan.bed.some(([a,b])=>Math.hypot(x-a,z-b)<.66) || carpetFurniture(x,z))return false
     if (portal(x,z) || corner(x,z)) {
       if(z>fan.side-.37 && x<61.86) return Math.abs(x-fan.door)<.76
       if(x<fan.front+.38 || z< -4.49) return false
@@ -879,7 +905,7 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       if(z<fan.bar[1]+1.44 && Math.abs(x-fan.bar[0])<fan.barWidth/2+.26)return false
       if(near(61.51,-1.42,.51,.55)||near(53.65,-3.52,.58,.6))return false
       if(fan.windowSeats.some(b=>near(53.55,b,.89,1.39)))return false
-      return !salonGroups.some(([a,b])=>near(a,b,1.27,1.35))
+      return !salonGroups.some(([a,b,row])=>row!==2 && near(a,b,1.27,1.35))
     }
     if(level===1 && inStreet(x,z) && (x>100.42 || z< -41))return streetPass(x,z)
     if(inNorth(x,z))return northPass(...northLocal(x,z),level,...northLocal(px,pz))
