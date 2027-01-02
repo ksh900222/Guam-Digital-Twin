@@ -28,6 +28,8 @@ import {
   section,
   median,
   corridor,
+  landingDepth,
+  landingEdge,
   driveway,
   roadPass,
   roadFloor,
@@ -212,12 +214,35 @@ function street(scene, r, k) {
       Y - y,
     ])
   }
+  // Pave the fan between the lowered crosswalk and both continuations
+  // of the hotel walk. Each row shares the collision profile above.
+  function landingBand(a,b,cross) {
+    const kerb = W + (cross ? 2 : 0)
+    for (const part of cross ? ['ramp','walk','border','grass'] : ['walk','border','grass']) {
+      const g = new T.BoxGeometry(1, .18, b-a+.0005)
+      const p = g.attributes.position
+      for (let i=0;i<p.count;i++) {
+        const t = p.getZ(i)>0 ? b : a
+        const limit = landingDepth(t) ?? landingEdge.at(-1)[1]
+        const [shift,y,,scale] = section(r,t)
+        const inner = part==='ramp' ? W+1 : part==='walk' ? kerb : part==='border' ? limit : limit+.12
+        const outer = part==='ramp' ? kerb : part==='walk' ? limit : part==='border' ? limit+.12 : 27
+        const near=p.getX(i)>0
+        p.setX(i, shift-scale*(near ? inner : outer))
+        p.setY(i, y+p.getY(i)-.09+(part==='border' ? .024 : part==='grass' ? -.012 : part==='ramp' && near ? -.15 : 0))
+      }
+      g.userData.siteShell=true
+      const tint=part==='ramp' ? 0xd9b689 : part==='walk' ? 0xdac0a5 : part==='border' ? 0xb6a590 : 0x8da653
+      k.put(g,0,0,(a+b)/2,1,1,1,tint,0,part==='walk' ? paving : k.plaster)
+    }
+  }
   const starts = r.knots.map((p) => p[0]),
     lo = starts[0],
     hi = starts.at(-1)
   const cuts = [
     ...new Set([
       ...starts,
+      ...(r === south ? landingEdge.map(([t])=>t) : []),
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
       ...(r === south ? [85, 89, 98, 110, 117, 117.5, 118, 118.5, 119, 119.5, 149, 176, ...Array.from({length:33},(_,i)=>194+i*2), 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
@@ -232,26 +257,28 @@ function street(scene, r, k) {
     band(0, a, b, 2 * W, 1, -0.16, 0x555457, k.asphalt)
     if (split) band(0, a, b, 2.27, 0.113, -0.055, 0x7c963f, k.plaster)
     for (const side of [-1, 1]) {
+      const landing = r === south && side < 0 && landingDepth(t) !== undefined
       const drive = side < 0 && r === south && driveway(t)
       const reef = r === north && side < 0 && Math.abs(t + 135) < 5.35
       const plaza = r === south && side < 0 && t < 98
       const back = plaza ? (t < 89 ? 10.94 : 9) : drive && t < 130 ? 9 : 6
-      band(
-        side * (W + back / 2),
+      if (!landing || cross) band(
+        side * (W + (landing ? 1 : back) / 2),
         a,
         b,
-        back,
+        landing ? 1 : back,
         0.92,
         drive ? -0.082 : cross ? -0.15 : 0,
         drive ? 0x827e78 : 0xede6df,
         drive ? k.asphalt : paving,
       )
+      if (landing) landingBand(a,b,cross)
       if (!drive && !cross && !reef) {
         band(side * W, a, b, 0.21, 0.19, 0.012, 0xb9ac95, k.plaster)
         band(side * (W - 0.28), a, b, 0.36, 0.012, -0.153, 0x897e70, k.plaster)
         band(side * (W + 0.19), a, b, 0.21, 0.022, 0.006, 0xcab9aa, k.plaster)
         if (side < 0 && r === north && t < -43) band(-W - 9.05, a, b, 6.22, 1.55, -0.038, 0x779553, k.plaster)
-        if (!plaza && side < 0 && (r === south || t < -52) && !(r === south && Math.abs(t - 218) < 2.8)) {
+        if (!landing && !plaza && side < 0 && (r === south || t < -52) && !(r === south && Math.abs(t - 218) < 2.8)) {
           band(-W - 5.12, a, b, 1.82, 0.067, 0.027, 0x759434, k.plaster)
           band(-W - 4.18, a, b, 0.09, 0.08, 0.029, 0xac9b7e)
         }
@@ -263,7 +290,7 @@ function street(scene, r, k) {
       if (plaza) {
         for (const j of [1.35, 3.1, 6.63, 8.74]) band(-W - j, a, b, 0.125, 0.024, 0.008, 0xd0b189, k.plaster)
       }
-      if (cross)
+      if (cross && !landing)
         band(side * (W + 4.1), a, b, 4, 0.159, 0, r === north && t > -21 ? 0xf2ebe1 : 0xe1ad77, paving)
       if (split) band(side * 1.22, a, b, 0.18, 0.16, -0.009, 0xcbb08a)
       if (!cross) {

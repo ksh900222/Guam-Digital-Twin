@@ -1,9 +1,8 @@
-import { appendLane } from './motor-lanes.js'
+import { appendLane, signalPhase, green, amber } from './motor-lanes.js'
 import { survey } from './site-grid.js'
 import { marata } from './marata-plan.js'
 import { garageLane, feeder, feederHeight } from './approach-plan.js'
 import { south, section, station } from './route14-plan.js'
-import { cycle, green, amber, offset } from './motor-lanes.js'
 
 // An unbroken right-turn circuit. Distance zero is on the straight, so
 // no car needs to appear or fade while leaving the hotel.
@@ -79,10 +78,10 @@ export function hotelLoop(outer) {
     car.yaw = Math.atan2(b.X - a.X, b.Z - a.Z)
     car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.X - a.X, b.Z - a.Z))
     car.y = (a.y + b.y) / 2 + 0.014
-    // Until the boulevard bends its station and lane arc length agree.
+    // Use the outer lane’s rendered distance for leader and merge gaps.
     car.roadS =
       car.s >= merge || car.s <= exit
-        ? outer.startSouth - 78 + 0.6 * (car.x - south.start[0]) + 0.8 * (car.z - south.start[1])
+        ? outer.southDistance(0.6 * (car.x - south.start[0]) + 0.8 * (car.z - south.start[1]))
         : NaN
   }
   const cars = [
@@ -94,7 +93,7 @@ export function hotelLoop(outer) {
     pose(car)
     outer.merging.push(car)
   }
-  const intersection = outer.startSouth + 104 - 78
+  const intersection = outer.southDistance(104)
   const [crossX, crossZ] = station(south, -12.4, 102)
   function step(dt, time, viewer) {
     const [X,Z] = viewer ? survey(viewer.x,viewer.z) : []
@@ -116,7 +115,7 @@ export function hotelLoop(outer) {
         if (car.s <= yieldLine && other.s > intersection - 24 && other.s < intersection + 8)
           gap = Math.min(gap, yieldLine - car.s)
       }
-      const phase = (time + offset(south, 188)) % cycle
+      const phase = signalPhase(south, 188, time)
       if (car.s <= signal && phase >= green && (phase >= green + amber || signal - car.s > car.v ** 2 / 6))
         gap = Math.min(gap, signal - car.s)
       if (!car.served) {

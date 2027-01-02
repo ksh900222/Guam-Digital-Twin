@@ -1,4 +1,4 @@
-import { cycle, green, amber, offset } from './motor-lanes.js'
+import { cycle, green, amber, offset, signalPeriod, crossingCycle, walkStart, walkEnd, flashEnd } from './motor-lanes.js'
 // Details along Pale San Vitores. Distances are relative to the kerb,
 // so a bend moves the pole, the suspended lantern and its footing together.
 import * as T from './three.module.min.js'
@@ -55,10 +55,20 @@ function signalGlass(k) {
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
-      float phase=mod(driveTime+round(vColor.r*${cycle}.),${cycle}.);
+      float period=vColor.b>.5?${crossingCycle}.:${cycle}.;
+      float phase=mod(driveTime+round(vColor.r*${cycle}.),period);
       float lens=phase<${green}.?2.:(phase<${green + amber}.?1.:0.);
       vec3 on=lens==0.?vec3(2.5,.034,.009):lens==1.?vec3(2.5,1.,.012):vec3(.014,1.81,.66);
-      diffuseColor.rgb=abs(lens-vColor.g*2.)<.2?on:vec3(.017,.022,.024);
+      if(vColor.b>.5 && abs(abs(vColor.g-.5)-.25)<.1){
+        bool walk=phase>=${walkStart}. && phase<${walkEnd}.;
+        bool flash=phase>=${walkEnd}. && phase<${flashEnd}. && fract(phase)>.55;
+        bool person=vColor.g>.5;
+        vec3 symbol=person?vec3(1.85,2.,1.98):vec3(2.4,.09,.008);
+        if (person!=walk) discard;
+        diffuseColor.rgb=symbol*(flash ? .08:1.);
+      }else{
+        diffuseColor.rgb=abs(lens-vColor.g*2.)<.2?on:vec3(.017,.022,.024);
+      }
       `,
       )
   }
@@ -68,6 +78,8 @@ function signalGlass(k) {
 export function signal(k, r, t, side, pose) {
   const { put, block: B, pole, ball, frame, lit } = k
   k.lenses ??= signalGlass(k)
+  const crossing=signalPeriod(r,t)===crossingCycle
+  const code=j=>new T.Color(offset(r,t)/cycle,j,crossing?1:0)
   const [x, z] = pose ?? station(r, side * (r.half + 0.5), t)
   const [, y, slope] = section(r, t)
   frame(x, pose?.[2] ?? y, z, (pose?.[3] ?? r.yaw + Math.atan(slope)) + (side > 0 ? PI : 0))
@@ -103,15 +115,39 @@ export function signal(k, r, t, side, pose) {
     B(d, 6.14, 0, 0.079, 0.66, 0.082, zinc)
     for (let j = 0; j < 3; j++) {
       const h = 6.055 - j * 0.333
-      put(ball, d, h, -0.119, 0.124, 0.124, 0.049, new T.Color(offset(r, t) / cycle, j / 2, 0), 0, k.lenses)
+      put(ball, d, h, -0.119, 0.124, 0.124, 0.049, code(j / 2), 0, k.lenses)
       B(d, h + 0.136, -0.21, 0.315, 0.036, 0.256, 0x181d1d)
     }
   }
-  B(0.13, 2.63, 0.22, 0.514, 0.58, 0.32, dark)
-  B(0.13, 2.63, 0.388, 0.425, 0.464, 0.017, 0x191919)
-  for (let i = -2; i <= 2; i++)
-    B(0.132 + i * 0.044, 2.68, 0.402, 0.029, 0.139 - 0.02 * Math.abs(i), 0.012, 0xff511b, 0, lit)
-  B(0.132, 2.563, 0.402, 0.19, 0.103, 0.013, 0xff511b, 0, lit)
+  if (crossing) {
+    // Roadside repeater and cross-street face on the same housing.
+    // Quarter steps in the lens channel encode the hand and walker.
+    B(.13,2.63,.22,.57,.63,.57,dark)
+    for(const across of [false,true]){
+      function panel(u,v,w,h,tint,roll=0,depth=.012){
+        B(across ? .43+depth:.13+u,2.63+v,across ? .22-u:.52+depth,
+          w,h,.014,tint,across?PI/2:0,tint===dark?k.matte:k.lenses,0,roll)
+      }
+      panel(0,0,.53,.58,dark,0,0)
+      const hand=code(.25), person=code(.75)
+      panel(.015,-.063,.18,.16,hand)
+      for(let i=0;i<4;i++)panel(-.06+i*.05,.048,.036,.21-.033*Math.abs(i-1),hand)
+      panel(-.099,-.04,.047,.147,hand,.55)
+      const limb=(x,y,w,h,roll=0)=>panel(x,y,w,h,person,roll,.014)
+      limb(.024,.15,.074,.073)
+      limb(0,.029,.058,.148,-.21)
+      limb(-.058,.05,.033,.119,-.92)
+      limb(.057,.047,.033,.119,.95)
+      limb(-.057,-.104,.042,.181,-.58)
+      limb(.051,-.104,.042,.181,.56)
+    }
+  } else {
+    B(0.13, 2.63, 0.22, 0.514, 0.58, 0.32, dark)
+    B(0.13, 2.63, 0.388, 0.425, 0.464, 0.017, 0x191919)
+    for (let i = -2; i <= 2; i++)
+      B(0.132 + i * 0.044, 2.68, 0.402, 0.029, 0.139 - 0.02 * Math.abs(i), 0.012, 0xff511b, 0, lit)
+    B(0.132, 2.563, 0.402, 0.19, 0.103, 0.013, 0xff511b, 0, lit)
+  }
   B(0.158, 1.15, 0, 0.153, 0.32, 0.214, 0xe5b143)
 }
 
@@ -241,7 +277,7 @@ export function roadside(scene, k) {
       B(-1.18, -0.395, 0, 6.28, 0.745, 4.55, 0x7b9b47, 0, k.plaster)
       for (let i = 0; i < 3; i++) {
         const z = (i - 1) * 1.31
-        if (Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 174)) continue
+        if ((t + z > 177.5 && t + z < 196) || Math.abs(t + z - 218) < 3.6 || (t + z > 112 && t + z < 174)) continue
         trees.clump(-0.22 + sin(t + i) * 0.35, -0.16, z, 1.69, 1.41 + 0.29 * cos(i + t), i + t)
         plant(0.8, -0.12, z, 0.95, 1.03, i + t, i % 2 ? 0x93b43e : 0x57772c)
       }
@@ -255,6 +291,27 @@ export function roadside(scene, k) {
       }
     }
   }
+  // The northbound footage shows a lawn, a light roof and an open
+  // roadside face behind the split. Approximate the canopy and its
+  // shaded edge without opening a through route into the planting bed.
+  verge(south,188,-22.4)
+  const roofAngle=PI/6
+  put(new T.CylinderGeometry(3.85,3.91,.18,6),0,.006,0,1,1,1,0xb7aa92,0,k.plaster)
+  put(new T.CylinderGeometry(.32,4.33,1.59,6),0,3.52,0,1,1,1,0xf4e7c8,0,k.plaster)
+  put(new T.CylinderGeometry(4.34,4.34,.135,6),0,2.70,0,1,1,1,0x74634c,0,k.plaster)
+  for(let i=0;i<6;i++){
+    const a=2*i*roofAngle
+    B(3.31*sin(a),1.36,3.31*cos(a),.15,2.72,.15,0x5d4b39,a)
+    const b=a+roofAngle
+    B(2.87*sin(b),2.55,2.87*cos(b),3.35,.2,.16,0x544833,b)
+    k.beam(new T.Vector3(0,4.37,0),new T.Vector3(4.31*sin(a),2.76,4.31*cos(a)),.035,0xb8a988)
+  }
+  for(const z of [-1.14,1.14]){
+    B(3.07,.29,z,.55,.42,2.16,0x9c927f)
+    for(let j=-1;j<=1;j++)B(3.07+j*.19,.532,z,.178,.065,2.18,0x76503b)
+  }
+  for(const [d,t,r,h] of [[2.65,-3.48,.92,.5],[3.52,-3.1,.71,.44],[3.09,3.7,1.14,.53],[4.32,4.46,.88,.42]])
+    trees.clump(d,-.08,t,r,h,t)
   for (const t of roadSeats) {
     verge(south, t, -14.01)
     B(0, 0.46, 0, 0.59, 0.128, 2.29, 0x846855, 0, k.plaster)

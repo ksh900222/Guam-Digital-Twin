@@ -11,6 +11,7 @@ import {
   spine,
   crest,
   streetSignals,
+  corridor,
 } from './route14-plan.js'
 import { roadside } from './boulevard-plan.js'
 import { arc, bend, southAt } from './south-walk-plan.js'
@@ -20,6 +21,31 @@ export const green = 21
 export const amber = 3
 // The JP zebra and the side street immediately after it share a controller.
 export const offset = (r, t) => (r === north ? (t < -50 ? 2 : 15) : t < 130 ? 8 : t < 230 ? 21 : 4)
+// Estimated timings, in seconds of the traffic clock. Leave three
+// seconds after amber to clear the stripes, seven to start, then
+// seventeen to finish (26 m / 1.58 m/s), and a final all-stop second.
+export const walkStart = green + amber + 3
+export const walkEnd = walkStart + 7
+export const flashEnd = walkEnd + 17
+export const crossingCycle = flashEnd + 1
+export const protectedCrossings = [188, 258]
+export function signalPeriod(road, t) {
+  return road === south && protectedCrossings.some(s => Math.abs(s-t) < 4) ? crossingCycle : cycle
+}
+export function signalPhase(road, t, time) {
+  return (time + offset(road, t)) % signalPeriod(road, t)
+}
+// Check a guided leg while its start is still on the pavement. The same
+// target stays admitted during clearance. Manual controls remain available.
+export function awaitWalk(x,z,a,b,time) {
+  if (x<240 || z<120) return false
+  const start=corridor(x,z)
+  if (start?.r!==south || Math.abs(start.d)<south.half || signalPeriod(south,start.t)===cycle) return false
+  const end=corridor(a,b)
+  if (end?.r!==south || start.d*end.d>=0 || Math.abs(start.t-end.t)>1) return false
+  const phase=signalPhase(south,start.t,time)
+  return phase<walkStart || phase>=walkEnd
+}
 const clamp = (x, max) => Math.min(max, Math.max(0, x))
 
 // Both the through lanes and the hotel circuit are parameterised by
@@ -43,7 +69,7 @@ export function appendLane(points,x,z,y,speed) {
 }
 
 function lane(side, outer, index) {
-  const points = [],
+  const chain = [], points = [],
     stops = []
   const d = side * (outer ? 7.32 : 3.47)
   let length = 0
@@ -52,17 +78,18 @@ function lane(side, outer, index) {
     for (let t = road.knots[0][0]; t <= road.knots.at(-1)[0]; t++) {
       const v = d * (road.half / 9.55)
       add(station(road, v, t), section(road, t)[1] - 0.16)
+      if (road === south) chain.push(length)
       if (streetSignals.some(([r, z]) => r === road && z === t)) {
         // Stop on the approach to the compound junction, not between its two crossings.
         if (road === north && t === -17 && side > 0) continue
-        stops.push({ s: length, phase: offset(road, t), setback: 6.6 })
+        stops.push({ s: length, phase: offset(road, t), period: signalPeriod(road,t), setback: 6.6 })
       }
     }
   }
   end(north)
   for (let t = -11; t <= crest; t++) {
     add(curveAt(t, (d * spine(t)[4]) / 9.55), junctionHeight(t) - 0.16)
-    if (side > 0 && t === 0) stops.push({ s: length, phase: offset(north, 0), setback: 15.75 })
+    if (side > 0 && t === 0) stops.push({ s: length, phase: offset(north, 0), period: cycle, setback: 15.75 })
   }
   for (let z = -93; z <= -7; z++) add([172.05 + d, z], 4.1 + roadside(-z))
   const turn = length
@@ -74,6 +101,13 @@ function lane(side, outer, index) {
 
   const forward = side < 0
   const along = (s) => (forward ? s : length - s)
+  // The hotel loop merges into this lane. Interpolate travelled
+  // metres, including the change in arc length on the southern bend.
+  function southDistance(t) {
+    const u = clamp(t - south.knots[0][0], chain.length - 1)
+    const i = Math.min(Math.floor(u), chain.length - 2)
+    return along(chain[i] + (chain[i + 1] - chain[i]) * (u - i))
+  }
   for (const light of stops) light.s = along(light.s) - light.setback
   // Front and rear wheelbase samples smooth headings over changes of grade.
   function sample(s, out) {
@@ -145,7 +179,7 @@ function lane(side, outer, index) {
       for (const light of stops) {
         const gap = light.s - car.s
         if (gap < 0 || gap > 34) continue
-        const phase = (time + light.phase) % cycle
+        const phase = (time + light.phase) % light.period
         if (phase < green) continue
         // A driver too close to brake at the onset of amber clears the junction.
         if (phase < green + amber && gap < (car.v * car.v) / 6) continue
@@ -172,7 +206,7 @@ function lane(side, outer, index) {
       pose(car)
     }
   }
-  return { cars, length, stops, step, sample, merging, startSouth }
+  return { cars, length, stops, step, sample, merging, startSouth, southDistance }
 }
 
 export function motorLanes() {

@@ -306,6 +306,22 @@ function coffeeLanding(x, z) {
   return { part: 'plaza', h: ch + jpCoffee[3] + (b < 3.27 ? 0.014 : 0.048 - step * 0.07) }
 }
 const plazaAt = (x, z) => forecourt((x - x0) * c - (z - z0) * s, (x - x0) * s + (z - z0) * c)
+// Outer paving edge, measured from the street axis. The hotel-side
+// walk forks across the lawn at the red crossing. Estimated from
+// north-up aerial ground lines and the northbound walk at 31:26.
+export const landingEdge = [
+  [179, 13.73], [182, 15.1], [185, 17.55], [187, 18.35],
+  [189, 18.35], [191, 17.5], [194, 15.55], [195, 15.55],
+]
+export function landingDepth(t) {
+  if (t < landingEdge[0][0] || t >= landingEdge.at(-1)[0]) return
+  for (let i = 1; i < landingEdge.length; i++) {
+    const [b, v] = landingEdge[i]
+    if (t > b) continue
+    const [a, u] = landingEdge[i - 1]
+    return u + (v - u) * (t - a) / (b - a)
+  }
+}
 export function corridor(x, z, pad = 0) {
   if (x < 105) return
   if (!pad) {
@@ -337,6 +353,12 @@ export function corridor(x, z, pad = 0) {
   if (end > pad) return
   const [shift, h,, scale] = section(r, t),
     d = (c * a - s * b - shift)/scale
+  if (r === south && d < 0 && !pad) {
+    const outer = landingDepth(t)
+    // Reserve the lawn as a solid margin so the wider hotel mask cannot
+    // admit a diagonal step around the paving edge.
+    if (outer !== undefined && -d < 21) return { r, d, t, h, edge: -d - outer + .32 }
+  }
   const width = r === south && d < 0 && t < 98 ? (t < 89 ? 8.85 : 8.32) : 5.4
   const edge = Math.max(end, Math.abs(d) - r.half - width)
   if (edge <= pad) return { r, d, t, h, edge }
@@ -377,6 +399,7 @@ export const streetSignals = [
 export const marquee = 160
 export const roadSeats = [146, 237, 291]
 export function roadPass(q) {
+  if (q.edge > 0) return false
   if (q.part === 'plaza') return true
   if (q.part === 'drive') return !q.blocked
   if (q.part) return centralPass(q)

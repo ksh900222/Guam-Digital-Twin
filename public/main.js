@@ -7,6 +7,7 @@ import { marataFloor, marataViews } from './marata-plan.js'
 import {arrivalViews,apron,firstStep} from './beach-arrival-tours.js'
 import { shopFloor, shopViews } from './shop-plan.js'
 import { avenueViews, corridor, centralLevel } from './route14-plan.js'
+import { awaitWalk } from './motor-lanes.js'
 import { locations } from './places.js'
 import { inPickup, approachArea, approachViews, inGarageLane, vehicleView, sharedView, fromDropoff, inSharedCourt } from './approach-plan.js'
 import { lite, safe, offerRetry, switchPhoneMode } from './render-profile.js'
@@ -639,7 +640,9 @@ function aerial(enable) {
 $('aerial').onclick = () => aerial(!overhead)
 // The drive menu and the automatic visit share one clock and curve.
 let riding = false, driveTime = 0
+let admittedCrossing
 function walk(a) {
+  admittedCrossing = null
   if (a) aerial(false)
   if (riding) return setMotion(a ? 1 : 0)
   if(a && preset===driveStart)return startArrival(0,true)
@@ -1341,6 +1344,14 @@ function render(now) {
       const target=walkTarget(route[0])
       const [a, b] = target,
         d = planDistance(x,z,a,b)
+      if (level===0 && route[0]!==admittedCrossing && !onStair && x>240 && z>120) {
+        if (awaitWalk(x,z,a,b,time)) {
+          const turn=bearing(x,z,a-x,b-z)-yaw
+          yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,seconds*3.5)
+          continue
+        }
+        admittedCrossing=route[0]
+      }
       const pace = (guide ? atriumPace(route[0], route.at(-1)) : undefined) ?? 1.58
       // Local metres vary across the survey seams. Cap a step by the
       // distance travelled on the built floor, preserving its plan segment.
