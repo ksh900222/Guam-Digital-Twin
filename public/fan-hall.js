@@ -44,8 +44,9 @@ export function fanHall(h, ceiling){
   salon(h,ceiling)
   exhibitionBay(h)
   canopy(h,ceiling)
-  proa(h)
-  carpetBed(h)
+  const plant=displayPlants(h)
+  proa(h,plant)
+  carpetBed(h,plant)
   bar(h)
 }
 
@@ -481,9 +482,70 @@ function canopy(h,ceiling){
   wall(72.8,-2.16,.81,.81,0x403934,mid,y-mid,metal)
 }
 
+// Close to the proa the pots are seen from both the timber and carpet.
+// A small set of folded, twisting blades is shared by all three crowns
+// and the underplanting. Start every petiole on a cane, not at the rim.
+function displayPlants({part,box,leaves,stone,wood,metal}){
+  const stalk=new T.CylinderGeometry(.69,1,1,7)
+  const up=new T.Vector3(0,1,0)
+  function stem(a,b,r,c){
+    const v=b.clone().sub(a),p=a.clone().lerp(b,.5)
+    part(stalk,p.x,p.y,p.z,r,v.length()+r,r,c,wood,new T.Quaternion().setFromUnitVectors(up,v.normalize()))
+  }
+  const forms=[.18,.48,.79,1.06].map((bend,i)=>{
+    const g=new T.PlaneGeometry(1,1,6,12)
+    const {position:v,uv}=g.attributes
+    for(let j=0;j<v.count;j++){
+      const t=uv.getY(j), side=2*uv.getX(j)-1
+      const width=Math.pow(Math.max(0,sin(pi*t)),.58+i*.054)*(.38+.26*t)
+      const twist=.39*sin(t*4+i)*t+.13*i-.2
+      const fold=width*(.12*Math.abs(side)+.058*side*side+.028*sin(25*t+i)*side)
+      const a=bend*t
+      const cross=side*width
+      v.setXYZ(j,-cross*cos(twist)+.12*sin(i+4*t)*t,
+        sin(2*a)/(2*bend)+cross*.19*sin(twist)*sin(2*a)-fold*sin(2*a),
+        (1-cos(2*a))/(2*bend)-cross*.19*sin(twist)*cos(2*a)+fold*cos(2*a))
+      // Positive U beyond the ordinary leaf atlas tags the ribbed face.
+      uv.setX(j,uv.getX(j)+2)
+    }
+    g.computeVertexNormals()
+    return g
+  })
+  const colours=[0x27452b,0x39632f,0x284f35,0x476734,0x395c28,0x597939]
+  return function plant(x,y,z,seed,size,rim){
+    let state=seed
+    const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+    const tall=!!rim
+    if(tall){
+      box(x,y-.003,z,2*rim,.018,2*rim,ink,metal)
+      box(x,y+.007,z,2*rim-.035,.01,2*rim-.035,0x2e2219,stone)
+    }
+    for(let k=0;k<3;k++){
+      const a=k*2*pi/3+seed, r=(tall?.026+.043*rand():.065+.089*rand())*size
+      const root=new T.Vector3(x+r*sin(a),y-.014,z+r*cos(a))
+      const height=size*(tall?.325-.092*k+.085*rand():.06+.058*rand())
+      const crown=root.clone().add(new T.Vector3(.055*sin(a)*size,height,.055*cos(a)*size))
+      stem(root,crown,(tall?.021:.009)*size,0x51432a)
+      for(let i=0;i<6;i++){
+        const angle=i*2.4+k*1.8+seed+.43*rand(), f=i/5
+        const tilt=.12+.85*f+.23*rand()+(tall?0:.28)
+        const start=root.clone().lerp(crown,.98-.49*f)
+        const petiole=(.09+.12*rand())*size
+        const base=start.clone().addScaledVector(new T.Vector3(sin(angle)*sin(tilt),cos(tilt),cos(angle)*sin(tilt)),petiole)
+        stem(start,base,.0068*size,0x506232)
+        const length=(.296+.173*rand()-.059*f)*size
+        const width=length*(tall?.33+.29*rand():.19+.32*rand())
+        const blade=forms[Math.min(3,Math.floor(f*2.56+rand()))]
+        part(blade,base.x,base.y,base.z,width,length,length,colours[Math.floor(rand()*colours.length)],
+          leaves,angle,tilt-.18,.41*(rand()-.5))
+      }
+    }
+  }
+}
+
 // At 4:56–59 the bed ends short of the terminal, leaving a crossing
 // to the carpet. Rounded ends share the same centreline as collision.
-function carpetBed(h){
+function carpetBed(h,plant){
   const {part,stone,wood,rod}=h
   const path=new T.CatmullRomCurve3(fan.bed.map(([x,z])=>new T.Vector3(x,0,z)))
   for(const [r,Y,H,c,m] of [[.37,0,.53,walnut,wood],[.395,.53,.052,brass,stone],[.32,.582,.012,0x38271e,stone]]){
@@ -500,12 +562,23 @@ function carpetBed(h){
   for(const [i,[x,z]] of fan.bed.entries()){
     if(i===1){
       part(new T.CylinderGeometry(.25,.16,.83,4),x,deck+.999,z,1,1,1,ink,h.metal,pi/4)
-      h.planter(x,z,.76,deck+1.003,0,true)
-    }else h.planter(x,z,i%2?.45:.65,deck+.22,1,true)
+      plant(x,deck+1.414,z,37,1.14,.177)
+    }
+    // Small shaded chips sit below the crowns, within the curved soil bed.
+    for(let j=1;j<=14;j++){
+      const a=2.4*j+i, r=.067*Math.sqrt(j)
+      part(h.sphere,x+r*sin(a),deck+.596,z+r*cos(a),.034+.012*cos(a),.009+.006*sin(a),.019,
+        [0x37241c,0x58402d,0x261c15][j%3],wood,a)
+    }
+    // Break the continuous row into clusters on alternating sides.
+    for(const side of [-1,1]){
+      const size=[.78,.51,.68,.77,.63][i]
+      plant(x+side*.151,deck+.595,z+side*.108,140+19*i+side,size*(side<0?.81:1))
+    }
   }
 }
 
-function proa(h){
+function proa(h,plant){
   const {box,rod,wood,metal,stone,part,leaves,blade,cloth}=h
   const {halfX:w,halfZ:d,radius:r}=pedestal
   h.frame(pedestal.x,0,pedestal.z,pedestal.yaw)
@@ -538,7 +611,7 @@ function proa(h){
     for(let j=-5;j<=5;j++)box(x+j*.085+islandOffset(sign*(d-.06)),deck+.379,z+sign*(d-.06),.012,.514,.015,bronze,wood)
     const Z=z+sign*(d-.58),X=x+islandOffset(Z-z)+sign*.31
     part(new T.CylinderGeometry(.22,.145,.99,4),X,deck+1.261,Z,1,1,1,ink,metal,pi/4)
-    h.planter(X,Z,.48,deck+1.46,0,true)
+    plant(X,deck+1.756,Z,84+sign,sign<0?.91:.99,.156)
     // The carpet side has a continuous low stone ledge below the pots.
     for(let i=0;i<10;i++){
       const v=sign*(i+.5)*(d-r)/10
@@ -691,9 +764,9 @@ function loungeSeats(h){
     rod(x,y+.236,z,.051,.446,bronze)
     if(!timber)rod(x+.519,y+.202,z,.214,.36,ink,cloth)
     for(const k of [-1,1]){
-      const Z=z+(timber?.403:.727)*k, X=x+(timber?.401:0)*k
+      const Z=z+(timber?fan.tillSeat[1]:.727)*k, X=x+(timber?fan.tillSeat[0]:0)*k
       for(const i of [-1,1])for(const j of [-1,1])
-        rod(X+i*.183,y+.153,Z+j*.18,.019,.304,ink)
+        rod(X+i*fan.seatFoot[0],y+.153,Z+j*fan.seatFoot[1],.019,.304,ink)
       rod(X,y+.289,Z,.295,.048,ink,wood)
       part(cushion,X,y+.375,Z,.552,.154,.521,0xdcd1bf,cloth,-k*.52)
       const yaw=timber?(k===1?-2.36:.78):-k*2.56

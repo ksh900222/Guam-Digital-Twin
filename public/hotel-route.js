@@ -258,6 +258,7 @@ export const fan = {
   boat:[pedestal.x,pedestal.z], pedestal,
   terracePots:[[68.15,16.83,1.16],[77.32,16.18,1.14],[78.62,16.13,.86]],
   glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
+  tillSeat:[.401,.403], seatFoot:[.183,.18],
   bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
   screen:[71.38,-1.65,-.31], screenHalf:1.83,

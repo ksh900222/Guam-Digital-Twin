@@ -89,6 +89,7 @@ export function interiorFinish(u, type, floor, rise) {
       mat3 basis=mat3(modelMatrix*instanceMatrix);
       roomN=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
       localPos=position;
+      ${type==='LEAF'?'if(uv.x>1.5)localPos=vec3(uv.x-2.5,uv.y,2.);':''}
     `,
       )
     s.fragmentShader =
@@ -984,9 +985,20 @@ export function interiorFinish(u, type, floor, rise) {
       #endif
       #ifdef LEAF
         if(court&&drive.y<78.1)outgoingLight*=.32+.3*marble(p.xy*2.14);
-        float vein=abs(localPos.x);
-        outgoingLight*=1.08+.081*sin(100.*(localPos.y-vein))+.21*abs(n.y)+.52*smoothstep(-.46,.5,localPos.y)+.37*sky*abs(n.x);
-        outgoingLight+=vec3(.025,.032,.006)*pow(max(0.,dot(R,normalize(vec3(-.5,1.,.2)))),9.);
+        if(localPos.z>1.5){
+          float rib=abs(localPos.x);
+          float t=localPos.y;
+          float midrib=1.-smoothstep(.008,.025+fwidth(rib),rib);
+          float veins=sin(83.*(t-.36*rib-.11*localPos.x*localPos.x));
+          float gloss=pow(max(0.,dot(R,normalize(vec3(-.57,.86,.44)))),16.);
+          vec3 tint=gl_FrontFacing?vec3(.83,.95,.86):vec3(1.13,1.16,.91);
+          outgoingLight*=tint*(.64+.5*t+.26*abs(n.y)+.34*midrib+.061*veins);
+          outgoingLight+=vec3(.055,.071,.039)*gloss*(.26+.74*dayLight);
+        }else{
+          float vein=abs(localPos.x);
+          outgoingLight*=1.08+.081*sin(100.*(localPos.y-vein))+.21*abs(n.y)+.52*smoothstep(-.46,.5,localPos.y)+.37*sky*abs(n.x);
+          outgoingLight+=vec3(.025,.032,.006)*pow(max(0.,dot(R,normalize(vec3(-.5,1.,.2)))),9.);
+        }
       #endif
       #ifdef TIMBER
         if(screenRun && h>2.92 && n.y<-.8){
@@ -1062,12 +1074,23 @@ export function interiorFinish(u, type, floor, rise) {
         }
         // Follow the height of the curved timber landing around the
         // proa, including the section that reaches beyond the salon.
+        bool boatDeck=beach && abs(p.y-6.99)<.015 && p.x>61.72 && p.x<75.33 &&
+          p.z> -4.92 && (p.z<5.6 || (p.x>63. && p.x<74.41 && p.z<11.51));
+        float finish=.0;
         if(hall && p.y>6.78 || beach && abs(p.y-6.99)<.015 &&
            p.x>63. && p.x<74.41 && p.z>=5.6 && p.z<11.51){
           vec2 board=p.xz/vec2(.159,1.42);
           board.y+=cellHash(vec2(floor(board.x),.31));
           float joint=max(abs(fract(board.x)-.5),abs(fract(board.y)-.5));
           float tone=.89+.19*cellHash(floor(board))+.045*sin(84.*p.x+sin(6.*p.z));
+          if(boatDeck){
+            // Cut the grain along the existing long joints. Filter the
+            // fibres in the distance and vary the varnish per board.
+            finish=cellHash(floor(board)+vec2(3.41,15.));
+            float fibres=board.x*39.+2.6*sin(p.z*2.5+finish*5.)+.78*sin(board.x*9.+p.z*4.);
+            float figure=sin(board.x*9.+.89*sin(p.z*2.)+finish*6.);
+            tone*=.92+.13*finish+.063*figure+.051*sin(fibres)*(1.-smoothstep(.9,3.,fwidth(fibres)));
+          }
           outgoingLight*=vec3(.38,.312,.282)*tone*(1.-.15*smoothstep(.477,.5,joint));
         }
 
@@ -1115,12 +1138,48 @@ export function interiorFinish(u, type, floor, rise) {
           if(stairSide)blur+=2.9*stairBlend;
           if(bay||foyer)blur+=3.;
           blur+=lounge*(-.31+.49*marble(p.xz*1.3));
-          vec3 reflected=textureLod(floorImage,st+variation*(hall?.0024:.0011),blur+R.y+grit*2.).rgb;
-          if(hall){
-            vec2 d=vec2(.002,.018);
-            reflected=(reflected*2.+textureLod(floorImage,st+d,blur).rgb+textureLod(floorImage,st-d,blur).rgb)*.25;
+          if(boatDeck){
+            // Project the reflected ray to the salon's glazed return.
+            // The timber facing the bar sees a much broader, dimmer
+            // lobe. The mirror still supplies the actual occluders.
+            float travel=max(0.,p.x-${fan.hinge})/max(.08,-R.x);
+            float windowZ=p.z+travel*R.z;
+            float glazing=smoothstep(6.3,9.45,windowZ)*smoothstep(.08,.5,-R.x)
+                         *(1.-smoothstep(4.6,6.5,travel*R.y));
+            float slope=pow(1.-clamp(R.y,0.,1.),4.);
+            float polish=glazing*dayLight;
+            float rough=mix(2.47,1.32,polish)+finish*.58+.2*variation;
+            vec2 along=normalize((floorVP*vec4(0.,0.,1.,0.)).xy+vec2(.0001));
+            vec2 spread=along*(.003+.006*finish);
+            vec2 uvMirror=st+along*.0014*variation;
+            vec3 sheen=textureLod(floorImage,uvMirror,rough).rgb*.5+
+              (textureLod(floorImage,uvMirror+spread,rough).rgb+
+               textureLod(floorImage,uvMirror-spread,rough).rgb)*.25;
+            // The low-resolution mirror compresses the bright exterior.
+            // Recover that contrast only on rays returning from the glass.
+            sheen*=1.+polish*2.9*smoothstep(.06,.34,sheen.g);
+            float spec=(.022+.012*finish+.043*slope+.031*dusk+polish*(.092+.12*slope));
+            outgoingLight=mix(outgoingLight,sheen,spec*mix(.35,1.,ao));
+          }else{
+            vec3 reflected=textureLod(floorImage,st+variation*(hall?.0024:.0011),blur+R.y+grit*2.).rgb;
+            if(hall){
+              vec2 d=vec2(.002,.018);
+              reflected=(reflected*2.+textureLod(floorImage,st+d,blur).rgb+textureLod(floorImage,st-d,blur).rgb)*.25;
+            }
+            outgoingLight=mix(outgoingLight,reflected,(bay?.16:foyer?.32:1.-.81*stairBlend)*(1.-smoothstep(.012,.06,abs(floorPlane-p.y)))*(spaWood?.075+.048*max(0.,1.-R.y):(span?.069:hall?.29:beach?.214:level>1.5?.092:oceanRoom?.164+.19*smoothstep(38.,48.,p.x)*(1.-smoothstep(54.,57.4,p.x)):.164+.156*lounge)+.31*grit+.237*pow(1.-max(0.,R.y),3.)));
           }
-          outgoingLight=mix(outgoingLight,reflected,(bay?.16:foyer?.32:1.-.81*stairBlend)*(1.-smoothstep(.012,.06,abs(floorPlane-p.y)))*(spaWood?.075+.048*max(0.,1.-R.y):(span?.069:hall?.29:beach?.214:level>1.5?.092:oceanRoom?.164+.19*smoothstep(38.,48.,p.x)*(1.-smoothstep(54.,57.4,p.x)):.164+.156*lounge)+.31*grit+.237*pow(1.-max(0.,R.y),3.)));
+        }
+        // The small chair feet are narrower than a texel of the contact
+        // atlas. Keep their contact shadows even on the phone atlas.
+        if(boatDeck && p.x>65.5 && p.x<69.5 && p.z>1.35 && p.z<5.35){
+          float foot=10., shade=10.;
+          ${fan.tillTables.map(([x,z])=>`{
+            vec2 delta=p.xz-vec2(${x},${z});
+            vec2 seat=abs(delta-(delta.x+delta.y<0.?-1.:1.)*vec2(${fan.tillSeat}));
+            shade=min(shade,min(length(seat),length(delta)*1.35));
+            foot=min(foot,min(length(seat-vec2(${fan.seatFoot})),max(0.,length(delta)-.031)));
+          }`).join('\n          ')}
+          outgoingLight*=(1.-.32*exp(-8.*shade*shade))*(1.-.65*exp(-28.*foot));
         }
         if(level==1. && p.z>134. && p.x<67.){
           vec2 localDesk=p.xz-vec2(${ocean.welcome});
