@@ -633,7 +633,8 @@ export async function gardens(scene, u, kit) {
   solid(site.shallow, D + 2.578, 0.014, terraceStone, 0xfff4e1)
   for (const u of [41, 132])
     for (let j = 0; j < 5; j++) plant(...site.beach(u, 354 + 92 * j), 0.85, 0, D + 2.58)
-  rail(...site.shallow[1], ...site.shallow[2], D + 2.58)
+  for(let i=1;i<site.shallow.length-2;i++)
+    rail(...site.shallow[i], ...site.shallow[i+1], D + 2.58)
   // Both photographed spans have a crown. Walk height, rubber runner,
   // tile margins, glazing, handrails and lights share one profile.
   const matting = runner()
@@ -2633,7 +2634,7 @@ export async function gardens(scene, u, kit) {
       return abs(z - 124) < 0.86
     }
     if (inside(x, z, site.shallow)) {
-      if (z < 13.8 || z > 47.87 || x < 51.74 + 0.021 * (z - 13) || x > 59.65) return false
+      if (z < 12.06 || z > 47.87 || !inside(x-.38,z,site.shallow) || x > 59.65) return false
       if (abs(z - 16.94) < 0.96 && x > 52.88 && x < 58.69) return false
       if ([14.18, 19.64].some((c) => abs(z - c) < 0.33) && (abs(x - 52.98) < 0.34 || abs(x - 58.36) < 0.34))
         return false

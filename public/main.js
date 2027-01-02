@@ -1,7 +1,7 @@
 import { apron as roadApron, apronGrade, onApproach } from './drive-grid.js'
 import { arrivalSample, walkPlacement, onGallery, endZ, galleryPace, onReturn, returnPace, returnStep, stairCoordinates, stairExit, stairTurn } from './drive-arrival.js'
 import { arrivalSite } from './arrival-site.js'
-import { offset, localOffset, deltaX, deltaZ, planDistance, bearing, survey, toWorld } from './site-grid.js'
+import { planPoint, planDistance, bearing, survey, toWorld } from './site-grid.js'
 import { compactSurfaces } from './mobile-detail.js'
 import { marataFloor, marataViews } from './marata-plan.js'
 import {arrivalViews,apron,firstStep} from './beach-arrival-tours.js'
@@ -88,7 +88,7 @@ const hemi = new T.HemisphereLight(0xdbefff, 0xffeac9, 1.65)
 const sun = new T.DirectionalLight(0xfff4df, 2.82)
 sun.castShadow = !safe
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 68, bottom: -68, near: 1, far: 380 })
-sun.shadow.mapSize.setScalar(lite ? 1024 : 4096)
+sun.shadow.mapSize.setScalar(lite ? 2048 : 4096)
 sun.shadow.bias = -0.000024
 sun.shadow.normalBias = 0.017
 scene.add(sun, sun.target, hemi)
@@ -1320,10 +1320,9 @@ function render(now) {
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
     if (!auto && (dx || dz)) {
-      const t=offset(x,z)
-      const diff=t-localOffset(x+deltaX*t+dx,z+deltaZ*t+dz)
-      dx+=deltaX*diff
-      dz+=deltaZ*diff
+      const [X,Z]=survey(x,z), [a,b]=planPoint(X+dx,Z+dz)
+      dx=a-x
+      dz=b-z
       if(!onStair)dx=returnStep(x,z,level,dx)
     }
     // If switched off while in a pool, let the walker reach the bank.

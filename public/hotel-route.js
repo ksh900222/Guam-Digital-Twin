@@ -260,7 +260,7 @@ export const fan = {
   glassPlants:[11.85,15.57], lowRow:62.13, lowTables:[6.24], tillTables:[[66.72,2.54],[68.27,4.12]],
   bed:[[61.96,4.73],[62.12,4.15],[62.17,3.54],[62.05,2.92],[61.82,2.46]],
   // 14:52. The seats turn towards the till, away from the shop window.
-  screen:[72.26,-1.31,-.31],
+  screen:[71.38,-1.65,-.31], screenHalf:1.83,
   // 14:45–47, from the terrace. The stage and both banks of chairs
   // share the lower carpet with the bar. Leave the aisle to the boat.
   bar:[58.02,-2.69], barWidth:6.48, stage:[53.51,2.04],
@@ -339,12 +339,12 @@ export const diningPlan = {
   neighbour: [125.28, 127.61],
   // 08:57. Leave the entrance aisle and a perpendicular service
   // aisle open. Share furniture footprints with the renderer.
-  doorLeaves: .52,
+  doorLeaves: .31,
   alfredoTables: [
     [59.48,112.61],[63.09,113.13],[69.35,113.13],
     [59.63,116.38],[62.87,116.28],[68.79,116.28],
     [60.28,120.35],[63.05,120.43],[69.07,120.74],
-    [59.71,124.03],[63.13,124.03],[69.39,123.79],[72.4,123.79],
+    [59.71,124.03],[63.13,124.03],[69.39,124.03],[72.04,124.03],
     [60.23,126.54],[63.63,126.54],[67.17,126.54],
   ],
   pierX: 74.18,
@@ -418,7 +418,7 @@ function diningPass(x, z, free, near) {
   if (z < p.neighbour[1]) {
     if(z < 109.56 || z > p.neighbour[1]-.36 || x < 57.83)return false
     if(near(69,109.18,2.7,.66))return false
-    if(x>72.88 && (z<125.99 || z>127.09))return false
+    if(x>73.26 && (z<p.neighbour[0]+p.doorLeaves+.29 || z>p.neighbour[1]-.49))return false
     return free || !p.alfredoTables.some(([a,b])=>near(a,b,1.49,.84))
   }
   if (
@@ -453,7 +453,7 @@ export const landing = {
   benchWindows:[83.37,85.55], drum:[78.56,3.646,.565],
   tables:[[83.91,6.08],[86.44,6.27],[84.12,8.84],[86.73,8.54]],
   stools:Array.from({length:5},(_,i)=>[76.19,4.95+i*.48]),
-  sign:[85.46,2.86], coffeeEnd:75.49, counter:[78.11,81.94,3.46,6.07],
+  sign:[85.46,2.86], coffeeEnd:76.54, counter:[78.11,81.94,3.46,6.07],
 }
 // 13:47–49. Looking inland from the proa, the short stone flight and
 // the glazed ramp run side by side to the same opening under the gallery.
@@ -503,7 +503,7 @@ export const northPoint=(x,z)=>[77.05-z,x-98.9]
 // 19:19–19:46, 3F North. ACE faces the lounge at the stair head.
 // The floor plan gives adjacency; spans and the doorway are video estimates.
 export const upperCourt={
-  end:107.54, front:-27.24, rear:-20.41, opposite:-38.77,
+  returnRail:84.14, end:107.54, front:-27.24, rear:-20.41, opposite:-38.77,
   ace:96.33, corner:104.78, door:[99.37,101.86], wave:92.45,
   lounge:[102.04,-33.41], heart:[103.89,-33.41],
   tables:[94.91,92.01,86.94], tableZ:-30.043,
@@ -741,7 +741,7 @@ export function hotelHeight(x, z, level, D) {
 function galleryPass(x,z){
   const g=upperCourt
   const near=([a,b],w,d)=>Math.abs(x-a)<w && Math.abs(z-b)<d
-  if(x<82.71||x>g.end-.39||z<g.opposite+.29)return false
+  if(x<82.76||x>g.end-.39||z<g.opposite+.29)return false
   if(z>g.front-.26){
     // Open central bay, then the reception side of the rental counter.
     return z< -24.91 && x>g.door[0]+.24 && x<g.door[1]-.24
@@ -751,7 +751,7 @@ function galleryPass(x,z){
   if(g.pots.some(([a,b])=>Math.hypot(a-x,b-z)<.613))return false
   if(g.stands.some(X=>near([X,g.front-.34],.497,.454)))return false
   // Account for the return rail on either side of the step-off.
-  return !between(x,83.46,96.49) || !between(z,-36.79,-30.44) ||
+  return !between(x,g.returnRail-.24,96.49) || !between(z,-36.79,-30.44) ||
     (x>=96.05 && Math.abs(z-kiosk.axis)<1.2)
 }
 function northPass(x,z,level,px,pz){
@@ -1052,8 +1052,8 @@ export function hotelPass(x, z, level, free = false, px = x, pz = z) {
       const [sx,sz,a]=fan.screen
       const u=(x-sx)*Math.cos(a)-(z-sz)*Math.sin(a)
       const v=(x-sx)*Math.sin(a)+(z-sz)*Math.cos(a)
-      if(Math.abs(u)<3.12 && v<.72 && z>arcade.front-.05)return false
-      if(Math.abs(u)<2.44 && v>.42 && v<1.54)return false
+      if(Math.abs(u)<fan.screenHalf+.27 && v<.72 && z>arcade.front-.05)return false
+      if(Math.abs(u)<fan.screenHalf-.06 && v>.42 && v<1.54)return false
       return !rect(64.67,67.23,-4.1,-3.59)
     }
     if (rect(landing.counter[0]-.3, 82, 4, landing.counter[3]+.33)) return false

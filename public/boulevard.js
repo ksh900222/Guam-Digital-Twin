@@ -1,6 +1,6 @@
 import { wovenGlass, boutiqueStone } from './retail-finishes.js'
 import { paintShop } from './retail-art.js'
-import { deltaX, deltaZ } from './site-grid.js'
+import { roomGrid } from './site-grid.js'
 import { exterior } from './exteriors.js'
 import { ledge, pier } from './shop-shell.js'
 import * as T from './three.module.min.js'
@@ -27,11 +27,11 @@ function pavement() {
   const mat = new T.MeshLambertMaterial({ emissive: 0x17100c })
   mat.onBeforeCompile = (s) => {
     s.vertexShader =
-      'varying vec2 plazaUV;\n' +
+      roomGrid + 'varying vec2 plazaUV;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-    plazaUV=((instanceMatrix*vec4(position,1.)).xz+vec2(${deltaX},${deltaZ}))*vec2(1.,-1.);`,
+    plazaUV=roomGrid((instanceMatrix*vec4(position,1.)).xz)*vec2(1.,-1.);`,
       )
     s.fragmentShader =
       'varying vec2 plazaUV;\n' +

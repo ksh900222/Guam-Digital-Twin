@@ -354,7 +354,7 @@ function kiosk(h){
   box(center,y+.924,4.196,span+.04,.068,1.02,ivory,stone)
   showcase(center,3.025,span-.04,false)
   for(let j=0;j<3;j++){
-    const x=tip+.42+.56*j
+    const x=tip+span*(j+.5)/3
     rod(x,y+1.021,4.32,.11,.136,espresso,metal)
     rod(x,y+1.202,4.32,.084,.257,0xccb68e,railPane)
     rod(x,y+1.338,4.32,.104,.026,steel,metal)
@@ -364,7 +364,7 @@ function kiosk(h){
   for(const x of [tip+.2,a-.21])
     wall(x,4.39,.075,.075,charcoal,y+.946,lintel-y-.946,metal)
   box(center,lintel,4.39,span,.17,.094,charcoal,metal)
-  h.planter(tip+.11,4.38,.468,y+.957,0)
+  h.planter(a-.17,3.84,.36,y+.957,0)
   // Shallow display niches continue around the warm side.
   wall(a+.492,5.58,.243,.823,0x746453,y+.47,.57,wood)
   box(a+.36,y+1.027,5.612,.75,.045,.90,ivory,stone)

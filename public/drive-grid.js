@@ -1,16 +1,13 @@
 // One translation between the metre grid of the filmed approach and the
 // resort. Do not feed the exterior mesh through the hotel's survey warp.
 import { bay, pose } from './drive-path.js'
-import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
+import { survey, planPoint } from './site-grid.js'
 
 const [doorX,doorZ] = bay(15.6,5.9)
 const originX=71.5-doorX, originZ=109-doorZ
 export const point = (x,z) => [originX+x, originZ+z]
 export const driveLocal = (X,Z) => [X-originX, Z-originZ]
-export function planPoint(X,Z) {
-  const k=localOffset(X,Z)
-  return [X-deltaX*k,Z-deltaZ*k]
-}
+export { planPoint }
 export const station=(x,z)=>planPoint(...point(x,z))
 // Approach in the resort-side lane of the surveyed boulevard. Match
 // both position and tangent at the first steering key of the filmed turn.

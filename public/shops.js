@@ -1,6 +1,7 @@
 import { giftWindow, petalVeins } from './retail-finishes.js'
 import * as T from './three.module.min.js'
 import { shops } from './shop-plan.js'
+import { survey, roomGrid } from './site-grid.js'
 import { lite, safe } from './render-profile.js'
 
 // Single atlas for counter menus, woven panels and wall graphics. No
@@ -85,7 +86,7 @@ function counterArt() {
         [0, 1],
       ]) {
         const u = (a - 0.5) * w
-        const [X, Z] = q.site.at(x + u * Math.cos(yaw), z - u * Math.sin(yaw))
+        const [X, Z] = survey(...q.site.at(x + u * Math.cos(yaw), z - u * Math.sin(yaw)))
         pos.push(X, y + q.site.y + q.floor + (b - 0.5) * h, Z)
         uv.push(
           ((i % 2) * 512 + 4 + a * 504) / 1024,
@@ -153,12 +154,14 @@ function finishFor(q, night) {
     s.uniforms.shopShade = { value: occlusion }
     s.uniforms.plan = { value: new T.Vector4(L, q.back, width, depth) }
     s.vertexShader =
-      'varying vec3 shopPos; varying vec3 grain; uniform vec4 entry;\n' +
+      roomGrid + 'varying vec3 shopPos; varying vec3 grain; uniform vec4 entry;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
    #include <begin_vertex>
-   vec3 pShop=(instanceMatrix*vec4(position,1.)).xyz-entry.xyz;
+   vec3 pShop=(instanceMatrix*vec4(position,1.)).xyz;
+   pShop.xz=roomGrid(pShop.xz);
+   pShop-=entry.xyz;
    float c=cos(entry.w), sn=sin(entry.w);
    shopPos=vec3(c*pShop.x-sn*pShop.z,pShop.y,c*pShop.z+sn*pShop.x);
    grain=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));`,
@@ -309,7 +312,13 @@ export function buildShops(scene, k) {
     // Shells and opening returns cast shadows. The other batches are local
     // to this room and can go dormant independently of the outer arcade.
     const floor = tiki ? 0x855536 : dos || pub ? 0x925438 : pika ? 0x9a6147 : 0xe2d4bc
-    B(X, -0.105, M, W, 0.21, D, floor)
+    if(q.kind==='gallery'){
+      // The southern street fit crosses the gallery. Use one connected
+      // slab, so adjacent tiles share vertices even across a slope break.
+      const slab=new T.BoxGeometry(W,.21,D,64,1,16)
+      slab.userData.siteShell=true
+      k.put(slab,X,-.105,M,1,1,1,floor,0,mat)
+    }else B(X, -0.105, M, W, 0.21, D, floor)
     B(X, H + 0.06, M, W, 0.12, D + 0.11, tiki ? wood : coffee || pub ? iron : pika ? dark : wall)
     B(X, H / 2, Z, W, H, 0.14, wall)
     for (const x of [L, R]) {

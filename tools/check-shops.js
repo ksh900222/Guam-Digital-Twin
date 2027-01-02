@@ -60,7 +60,7 @@ try {
   await p.click('#place')
   const result = await p.evaluate(async () => {
     const { T, grounds, scene, u, run } = window.testShops
-    const { survey, localOffset, deltaX, deltaZ } = await import('./site-grid.js')
+    const { survey, planPoint } = await import('./site-grid.js')
     const { shops } = await import('./shop-plan.js')
     const tours = run()
     const bad = []
@@ -138,10 +138,10 @@ try {
           mesh.raycast(ray, hits)
           if (hits.length) {
             const e = m.elements
-            const shift = localOffset(e[12], e[14])
+            const center = planPoint(e[12], e[14])
             return [
               'obstruction',
-              ...q.site.local(e[12] - shift * deltaX, e[14] - shift * deltaZ),
+              ...q.site.local(...center),
               e[13] - q.site.y,
               ...new T.Vector3().setFromMatrixScale(m).toArray(),
             ].map((t) => (typeof t === 'number' ? +t.toFixed(3) : t))

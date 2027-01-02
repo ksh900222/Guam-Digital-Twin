@@ -35,6 +35,7 @@ export async function loadExteriors() {
     geo.setAttribute('normal', new T.BufferAttribute(normal, 3, true))
     geo.setAttribute('color', new T.BufferAttribute(tint, 3, true))
     geo.setIndex(new T.BufferAttribute(new Uint16Array(buffer, offset, count), 1))
+    geo.userData.siteShell = true
     shells.set(name, geo)
     offset += count * 2
   }

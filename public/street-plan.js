@@ -44,7 +44,8 @@ export function streetPass(x, z) {
     b = blocks
   if (s > 4.82 && v > -1 && v < 2.03) return false
   if (Math.abs(v) < 0.34 && Math.abs(s) < 3.45) return Math.abs(s) < 0.98
-  if (v < 0) return inArcade(x, z, 1.76) && !(v > -1 && s > 1.36)
+  // Keep shoulders clear of the display plinths projecting 25 cm.
+  if (v < 0) return inArcade(x, z, 1.56) && !(v > -1 && s > 1.36)
   if (s < b.shop + 0.37 || s > 6.73 || v > 14.38 - 0.35 * Math.abs(s) || (v < 0.36 && Math.abs(s) > 0.98))
     return false
   const near = ([a, d], w, h) => Math.abs(s - a) < w && Math.abs(v - d) < h

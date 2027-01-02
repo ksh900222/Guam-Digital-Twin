@@ -63,13 +63,16 @@ export const beyondStreet=(left,near)=>left>=158 && near+.75*left>=marata
 planes.push([0,0,lobby,1],[1,0,-northPlate.right+lobby*streetRun,streetRun],
   [0,-1,northPlate.back+lobby*80,80],[-1,0,northPlate.left+lobby*15,15],
   [0,1,-northPlate.front+lobby*34,34])
+// Keep both rows of Bambu glazing on the same plate as its door.
+// Taper across the open deck, reaching zero at the existing pool stair.
+planes.push([1,0,-46,20],[0,1,8,24],[0,-1,49,96],[-1,0,77,40])
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
   return [a,b,c,divisor]
 })
 function ramp(p,x,z) {return (p[0]*x+p[1]*z+p[2])/p[3]}
-export const outsideGrid=(right,near)=>right<=52 || near>=surveyEnd && right<=146
+export const outsideGrid=(right,near)=>right<=46 || near>=surveyEnd && right<=146
 export const onStreetPlate=(left,right,far)=>left>=northPlate.right+(1-lobby)*streetRun &&
   ramp(planes[10],left,far)>=1 && ramp(planes[11],right,far)>=1
 function sample(rows,x,z){
@@ -82,31 +85,74 @@ function sample(rows,x,z){
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
   const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),ramp(rows[11],x,z))
   const cap=Math.max(ramp(rows[19],x,z),ramp(rows[20],x,z),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
-  return -Math.max(0,Math.min(1,cap,Math.max(hotel,road,north,corner)))
+  const salon=Math.min(lobby,ramp(rows[24],x,z),ramp(rows[25],x,z),ramp(rows[26],x,z),ramp(rows[27],x,z))
+  return -Math.max(0,salon,Math.min(1,cap,Math.max(hotel,road,north,corner)))
 }
 export const offset=(x,z)=>sample(planes,x,z)
-export const localOffset=(x,z)=>sample(inverse,x,z)
+// Register the two road ends independently, in the horizontal world
+// plane. Units are metres along model X and Z, before the 0.39 rad yaw.
+// Fit the centre of the northern X and the *west* kerb of the southern
+// outlet (not the east branch). Ground picks are approximate. Keep the
+// hotel plate, both central crossings and the filmed turn stationary.
+// Each ramp is the minimum of affine half-planes. Along its own shift
+// vector its inverse uses the same planes with adjusted denominators.
+const northFit=[28,-10, [[1,0,-128,24],[0,-1,-12,42]]]
+const southFit=[-9,52, [[1,3,-484,114],[1,0,-145,18],[0,1,-55,58]]]
+function inverseFit([dx,dz,rows]){
+  return [-dx,-dz,rows.map(([a,b,c,d])=>{
+    const span=d+a*dx+b*dz
+    if(span<=0)throw Error('Fold in avenue grid')
+    return [a,b,c,span]
+  })]
+}
+const northBack=inverseFit(northFit), southBack=inverseFit(southFit)
+function fit(x,z,[a,b,rows]){
+  let t=1
+  for(const plane of rows) t=Math.min(t,ramp(plane,x,z))
+  return t>0 ? [x+t*a,z+t*b] : [x,z]
+}
+function avenue(x,z){
+  if(z< -12 && x>128)return fit(x,z,northFit)
+  if(z>55)return fit(x,z,southFit)
+  return [x,z]
+}
+function basePoint(x,z){
+  if(z< -12 && x>128)return fit(x,z,northBack)
+  if(z>55)return fit(x,z,southBack)
+  return [x,z]
+}
+export const localOffset=(x,z)=>sample(inverse,...basePoint(x,z))
+export function planPoint(X,Z){
+  const [x,z]=basePoint(X,Z), t=sample(inverse,x,z)
+  return [x-t*deltaX,z-t*deltaZ]
+}
 export function survey(x,z){
   const t=offset(x,z)
-  return [x+t*deltaX,z+t*deltaZ]
+  return avenue(x+t*deltaX,z+t*deltaZ)
 }
 export function toWorld(v){
-  const t=offset(v.x,v.z)
-  v.x+=t*deltaX
-  v.z+=t*deltaZ
+  const [x,z]=survey(v.x,v.z)
+  v.x=x
+  v.z=z
   return v
 }
 export function planDistance(x,z,a,b){
-  const dt=offset(a,b)-offset(x,z)
-  return Math.hypot(a-x+deltaX*dt,b-z+deltaZ*dt)
+  const [u,v]=survey(x,z),[s,t]=survey(a,b)
+  return Math.hypot(s-u,t-v)
 }
 export function bearing(x,z,dx,dz){
-  const dt=offset(x+dx,z+dz)-offset(x,z)
-  return Math.atan2(-dx-deltaX*dt,-dz-deltaZ*dt)
+  const [u,v]=survey(x,z),[s,t]=survey(x+dx,z+dz)
+  return Math.atan2(u-s,v-t)
+}
+function undo([dx,dz,planes]){
+  const terms=planes.map(([a,b,c,d])=>'dot(vec3(q,1.),vec3('+[a,b,c].map(n=>(n/d).toFixed(10)).join(',')+'))')
+  return 'q+=vec2('+dx+'.0,'+dz+'.0)*clamp('+terms.reduce((a,b)=>'min('+a+','+b+')')+',0.,1.);'
 }
 const factors = inverse.map(([a,b,c,s])=> 'dot(vec3(q,1.),vec3('+[a,b,c].map(k=>(k/s).toFixed(10)).join(',')+'))')
 export const roomGrid = `
 vec2 roomGrid(vec2 q){
+  ${undo(northBack)}
+  ${undo(southBack)}
   float south=max(${factors[6]},min(${factors[7]},min(${factors[8]},${factors[5]})));
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
@@ -115,6 +161,7 @@ vec2 roomGrid(vec2 q){
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
   float corner=min(${factors[15]},min(${factors[16]},${factors[11]}));
   float cap=max(${factors[23]},max(max(${factors[19]},${factors[20]}),max(${factors[21]},${factors[22]})));
-  float w=clamp(max(max(hotel,road),max(north,corner)),0.,min(cap,1.));
+  float salon=min(min(min(${factors[19]},${factors[27]}),${factors[24]}),min(${factors[25]},${factors[26]}));
+  float w=max(salon,clamp(max(max(hotel,road),max(north,corner)),0.,min(cap,1.)));
   return q+w*vec2(${deltaX},${deltaZ});
 }`

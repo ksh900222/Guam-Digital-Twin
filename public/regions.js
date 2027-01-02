@@ -1,4 +1,4 @@
-import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
+import { survey, planPoint } from './site-grid.js'
 import { RoomBatch } from './room-batch.js'
 import { mobileDetail } from './mobile-detail.js'
 import { indexInstances, instancePass } from './instance-visibility.js'
@@ -218,7 +218,7 @@ export function regions(scene, renderer, u, grounds) {
     fullBuffers = renderer.shadowMap.enabled !== false && (renderer.shadowMap.needsUpdate || shadowVersion !== u.shadowVersion)
     shadowVersion = u.shadowVersion
     const p = camera.position,
-      y=p.y, t=localOffset(p.x,p.z), x=p.x-t*deltaX, z=p.z-t*deltaZ
+      y=p.y, [x,z]=planPoint(p.x,p.z)
     camera.updateMatrixWorld()
     camera.getWorldDirection(front)
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))

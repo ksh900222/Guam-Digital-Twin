@@ -87,6 +87,36 @@ function passage(kit, light) {
       1,
       col,
     )
+  // Each side, including the ceiling and walking surface, needs the
+  // same survey stations as the display bays. Spanning a bend with
+  // one long extruded polygon pulled the wall across the walking line.
+  function strip(left, right, y, height, color, material) {
+    const vertices = []
+    const quad = (a,b,c,d) => vertices.push(...a,...b,...c,...a,...c,...d)
+    let prev
+    for (let i=1; i<left.length; i++) {
+      const length = side => Math.hypot(side[i][0]-side[i-1][0],side[i][1]-side[i-1][1])
+      const n = Math.ceil(Math.max(length(left),length(right))/1.6)
+      for (let j=prev ? 1 : 0; j<=n; j++) {
+        const at = (side,h) => {
+          const [x,z]=side[i-1], [X,Z]=side[i]
+          return [x+(X-x)*j/n,h,z+(Z-z)*j/n]
+        }
+        const next = [at(left,0),at(right,0),at(right,height),at(left,height)]
+        if (!prev) quad(...next)
+        else for(let k=0;k<4;k++){
+          const l=(k+1)%4
+          quad(prev[k],next[k],next[l],prev[l])
+        }
+        prev=next
+      }
+    }
+    quad(...prev.reverse())
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    geo.computeVertexNormals()
+    put(geo,0,y,0,1,1,1,color,0,material)
+  }
   // Clip the outside envelope at the vehicle court. The mitre for the
   // aisle alone would extend the east wall 2.5 m into the pickup lane.
   const wing = (w) => {
@@ -104,13 +134,12 @@ function passage(kit, light) {
       inner = wing(sign * 2.24)
     if (sign < 0) outer[0][1] = inner[0][1]
     else outer[0][1] = inner[0][1] = -30.57
-    shell([...outer, ...inner.reverse()], -0.32, 4.16, white)
+    strip(sign<0 ? outer : inner, sign<0 ? inner : outer, -.32, 4.16, white)
   }
   block(125.25, 1.75, -25.16, 16.5, 4.14, 2.32, white)
   const edges = [aisleEdge(-2.08), aisleEdge(2.08)]
   const ribbon = (w, y, h, col, m) => {
-    const poly = [...aisleEdge(-w), ...aisleEdge(w).reverse()].map(([x, z]) => [x, -z])
-    put(terrace(poly, h), 0, y, 0, 1, 1, 1, col, 0, m)
+    strip(aisleEdge(-w), aisleEdge(w), y, h, col, m)
   }
   ribbon(2.12, -0.23, 0.23, 0xc4b9ad, floor)
   ribbon(2.25, 3.57, 0.23, white, satin)

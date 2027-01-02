@@ -73,12 +73,13 @@ export const beachIslets = [
     [43.18,31.48],[45.05,30.72],[46.66,30.83],[47.91,32.68],[48.44,35.4],
   ],
 ]
-export const shallow = db([
-  [12, 310],
-  [175, 271],
-  [219, 757],
-  [13, 829],
-])
+// Bambu's side door opens on a wider landing than the pool stair.
+// Retain the two stair-end survey points. The shoulder is estimated
+// from the event layout, not a dimensioned construction drawing.
+export const shallow = [
+  ...db([[12,310],[175,271]]),
+  [51.65,26], [50.42,23.7], [50.42,11.7], [61.55,11.7],
+]
 export const flume = db([
   [340, 662],
   [398, 649],

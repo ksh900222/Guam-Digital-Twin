@@ -1,7 +1,7 @@
 import { parkingPoint, portals, garageFoot } from './hotel-sites.js'
 import { bay } from './drive-path.js'
 import { station, drivePose } from './drive-grid.js'
-import { offset, deltaX, deltaZ } from './site-grid.js'
+import { survey } from './site-grid.js'
 // Metres relative to the G landing. The overhead link, not the canopy
 // silhouette, fixes the two openings and the turn into the covered drive.
 export const splitter = [105.4, 92.6]
@@ -64,8 +64,8 @@ export const courtCars = [[112.6,32.3,0xf1eeea],[116.65,34.25,0x645e56]]
 // Vehicles stay rigid even where the two paving grids meet.
 export const shuttle = [119.7,88.21]
 function parked(x,z,[a,b],w,d) {
-  const t=offset(x,z)-offset(a,b)
-  return Math.abs(x-a+t*deltaX)<w && Math.abs(z-b+t*deltaZ)<d
+  const [u,v]=survey(x,z), [p,q]=survey(a,b)
+  return Math.abs(u-p)<w && Math.abs(v-q)<d
 }
 export const apronCones = [16,18.5,21,23.5,26,29,32].map(z => [gardenKerb(z)+.34,z])
 export const cones = [36,38.6,41.4,44]

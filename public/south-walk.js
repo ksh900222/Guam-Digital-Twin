@@ -215,9 +215,16 @@ export function southWalk(scene, kit, ctx, base) {
       }
     }
   }
-  B(-5.47, -0.265, 39, 10.94, 0.53, 78.001, white, pavers)
-  B(9.55, -0.45, 39, 19.1, 0.58, 78.001, asphalt, ctx.road.asphalt)
-  B(21.84, -0.33, 39, 5.51, 0.66, 78.001, white, ctx.road.paving)
+  // Match the breakpoints on both sides of the kerb for the full
+  // diagonal frontage, including the turn off the southern drive.
+  function band(x,y,width,height,color,material){
+    const g=new T.BoxGeometry(width,height,78.001,Math.ceil(width),1,104)
+    g.userData.siteShell=true
+    put(g,x,y,39,1,1,1,color,0,material)
+  }
+  band(-5.47,-.265,10.94,.53,white,pavers)
+  band(9.55,-.45,19.1,.58,asphalt,ctx.road.asphalt)
+  band(21.84,-.33,5.51,.66,white,ctx.road.paving)
   B(9.54, -0.136, 39, 2.58, 0.15, 78, 0x819542, ctx.road.plaster)
   for (const d of [0, 8.26, 10.82, 19.1]) B(d, -0.088, 38.92, 0.15, 0.194, 77.84, d === 0 ? yellow : 0xdaa574)
   for (const d of [4.07, 14.9])

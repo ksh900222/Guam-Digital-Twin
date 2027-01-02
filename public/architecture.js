@@ -532,7 +532,10 @@ export function architecture({ tower, put, block, pole, ball, frame, matte, flus
     for (let i = 0; i < 18; i++) {
       let a = left + i * unit,
         mid = a + 1.44
-      const start = a>=cutL-.001 && a<cutR-.001 ? cap : base
+      // Above the North atrium the rotated tower is in world metres.
+      // Include the angled cheek of the first bay over Applewoods.
+      // The orthogonal gallery owns the full depth below the transfer.
+      const start = a + unit > -6.3 && a < cutR ? cap : base
       slab(a + 2.94, (H + start) * 0.5, 11.55, 0.21, H - start, 1.32, sand)
       slab(a + 4.29, (H + start) * 0.5, 11.95, 0.22, H - start, 2.21, sand)
       for (let j = 0; j < stories; j++) {

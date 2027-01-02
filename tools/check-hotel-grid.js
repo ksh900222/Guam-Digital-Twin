@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { lagoon, smallSlide, backGarden, wallBend, fork, coveSwim, lawn, eastRoof } from '../public/layout.js'
 import { feeder } from '../public/approach-plan.js'
 import { marata } from '../public/marata-plan.js'
-import { survey, localOffset, deltaX, deltaZ } from '../public/site-grid.js'
+import { survey, planPoint } from '../public/site-grid.js'
 import {
   indoor, hotelViews, linkWalk, galleryJoin, southWalk, shopLine, shopSteps, shopBranch,
   sideAisle, northClimb, upperWalk, coffeeWalk, coffeeBack, plazaDown, landing,
@@ -12,7 +12,7 @@ import {
 import { walkPlacement, onGallery, crossingSection, returnSection, section, returnStep } from '../public/drive-arrival.js'
 import { stairPlan } from '../public/skywalk.js'
 import { point, apron, apronGrade, arrivalSample, drivePose, onApproach } from '../public/drive-grid.js'
-import { roadPass, corridor, roadFloor } from '../public/route14-plan.js'
+import { roadPass, corridor, roadFloor, north, south, station } from '../public/route14-plan.js'
 import { pose, bearing as mapBearing, bay } from '../public/drive-path.js'
 import { hotelSites } from '../public/hotel-sites.js'
 import { placePart } from '../public/site-placement.js'
@@ -20,6 +20,18 @@ import { Matrix4 } from '../public/three.module.min.js'
 import { motorLanes } from '../public/motor-lanes.js'
 import { southAt } from '../public/south-walk-plan.js'
 
+// Independent road ends must round-trip across both slope changes.
+// The two central crossings remain stationary in world metres.
+for(const [x,z] of [[172.05,-33.1],[172.05,-8.85]]) {
+  const [a,b]=survey(x,z)
+  assert(Math.hypot(a-163.45,b-z-58.8)<1e-6)
+}
+for(const [x,z] of [north.start,station(south,-9.55,104),[126,-43.31],[83.08,-32.52],[59.32,9.96]]){
+  for(let i=-65;i<=65;i++){
+    const [a,b]=planPoint(...survey(x+i/2,z+i))
+    assert(Math.hypot(a-x-i/2,b-z-i)<1e-6,'Plan inverse at '+[x,z,i])
+  }
+}
 // The roof axes use north-up bearings. Test both ends and the corners
 // of a bay at deck and parapet height. The shift used for the low
 // entrance wings must never shear these frames or move individual parts.
@@ -103,8 +115,8 @@ for(let i=190;i<=250;i++){
   }
 }
 for(let x=54;x<=155;x+=.25)for(let z=-70;z<45;z+=.25){
-  const [X,Z]=survey(x,z), k=localOffset(X,Z)
-  assert(Math.hypot(X-k*deltaX-x,Z-k*deltaZ-z)<1e-7,'North approach inverse at '+[x,z])
+  const [X,Z]=survey(x,z), [a,b]=planPoint(X,Z)
+  assert(Math.hypot(a-x,b-z)<1e-7,'North approach inverse at '+[x,z])
 }
 const rooms=['beach-lobby','palm-cafe','desk-counter','desk-inland','arcade','landing-up','plaza-rail',
   'north-fork','hall-shops','reef-glass','aquarium','south-esc','court-sign','sw-door']
@@ -149,8 +161,8 @@ for (const r of marata) {
   const width = Math.abs((c-a)*(Z-z)-(d-b)*(X-x))/Math.hypot(X-x,Z-z)
   assert(width > 6, 'Marata pavement centres at '+r.s)
   for (const side of [-4.7,0,4.7]) {
-    const [u,v]=r.at(side), [p,q]=survey(u,v), shift=localOffset(p,q)
-    assert(Math.hypot(p-deltaX*shift-u,q-deltaZ*shift-v)<1e-6, 'Marata inverse at '+r.s)
+    const [u,v]=r.at(side), [p,q]=survey(u,v), [dx,dz]=planPoint(p,q)
+    assert(Math.hypot(dx-u,dz-v)<1e-6, 'Marata inverse at '+r.s)
   }
 }
 // Measure across the fitted street, not along the skewed plan's Z axis.
@@ -160,8 +172,8 @@ for (let x = 162; x < 222; x += .5) {
   const [c,d] = survey(x + .5, feeder(x + .5) - 4.68)
   function normal(offset) {
     const [p,q] = survey(x, z + offset)
-    const shift = localOffset(p,q)
-    assert(Math.hypot(p - deltaX * shift - x, q - deltaZ * shift - z - offset) < 1e-6, 'Feeder inverse at ' + x)
+    const [u,v] = planPoint(p,q)
+    assert(Math.hypot(u - x, v - z - offset) < 1e-6, 'Feeder inverse at ' + x)
     return ((p-a)*(b-d) + (q-b)*(c-a)) / Math.hypot(a-c,b-d)
   }
   assert(normal(-3.735) - normal(-5.625) > 1.1, 'Feeder sidewalk at ' + x)

@@ -179,6 +179,21 @@ function street(scene, r, k) {
   function band(d, a, b, w, h, top, col, mat) {
     const [x, y] = section(r, a),
       [X, Y] = section(r, b)
+    // Across the southern survey transition, adjacent paving stations
+    // share a tessellated surface instead of two skewed slab edges.
+    if(r===south && a<122 && b>0 && w>=6 && h>=.9) {
+      const span=b-a+.001
+      const g=new T.BoxGeometry(w,h,span,Math.ceil(w/.8),1,Math.ceil(span/.8))
+      const p=g.attributes.position
+      for(let i=0;i<p.count;i++){
+        const t=p.getZ(i)/span
+        p.setX(i,p.getX(i)+t*(X-x))
+        p.setY(i,p.getY(i)+t*(Y-y))
+      }
+      g.userData.siteShell=true
+      k.put(g,d+(x+X)/2,(y+Y-h)/2+top,(a+b)/2,1,1,1,col,0,mat)
+      return
+    }
     B(d + (x + X) / 2, (y + Y - h) / 2 + top, (a + b) / 2, w, h, b - a + 0.0005, col, 0, mat, 0, 0, [
       X - x,
       Y - y,

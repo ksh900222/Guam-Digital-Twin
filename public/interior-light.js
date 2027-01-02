@@ -1,4 +1,4 @@
-import { roomGrid, localOffset, deltaX, deltaZ } from './site-grid.js'
+import { roomGrid, planPoint } from './site-grid.js'
 import { lite, safe } from './render-profile.js'
 import { roomTiles, readRoomTile } from './room-tiles.js'
 import {ocean,loungeFootprints} from './ocean-plan.js'
@@ -1310,9 +1310,7 @@ function floorShadows(objects, base, rise) {
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m)
       bounds.copy(o.geometry.boundingBox).applyMatrix4(m)
-      const t = localOffset(m.elements[12], m.elements[14])
-      const x = m.elements[12] - t*deltaX,
-        z = m.elements[14] - t*deltaZ
+      const [x,z]=planPoint(m.elements[12],m.elements[14])
       const west = z < 27
       const n = west ? 3 : Math.round((bounds.min.y - base) / rise)
       if (n < 0 || n > 3 || (!west && n === 3)) continue
@@ -1370,7 +1368,7 @@ export function floorReflections(scene, objects, floor, base, rise, u) {
     lastSun
   return (renderer, camera) => {
     const { x:X, y, z:Z } = camera.position
-    const shift=localOffset(X,Z), x=X-deltaX*shift, z=Z-deltaZ*shift
+    const [x,z]=planPoint(X,Z)
     height.value = -100
     if (
       (x < (z<= -4.95?45.8:z<12?52.45:56.86) && !(x>31.9&&z>134.4&&z<157.6&&y>8.55)) ||

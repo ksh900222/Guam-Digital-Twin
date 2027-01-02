@@ -1,4 +1,4 @@
-import { survey, localOffset, deltaX, deltaZ } from './site-grid.js'
+import { survey, planPoint } from './site-grid.js'
 import { printedMap, nextStage } from './mobile-detail.js'
 import { lite } from './render-profile.js'
 import {oceanLounge} from './ocean-lounge.js'
@@ -94,6 +94,19 @@ export async function entrance(scene, u, kit) {
   const leaves = interiorFinish(u, 'LEAF', base, rise)
   leaves.side = T.DoubleSide
   const clay = new T.CylinderGeometry(1, 0.72, 1, 20)
+  // Curved laminas share a buried stem. Vary the fold, droop and
+  // length independently to break the radial silhouette by the glass.
+  const foliage = [0,1,2].map(kind=>{
+    const g=new T.PlaneGeometry(1,1,2,9), p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i)*2, t=p.getY(i)+.5
+      const w=Math.pow(Math.max(0,sin(pi*t)),.72)*(.36+.21*t)
+      p.setXYZ(i,u*w+.11*sin(5*t+kind)*t,t,
+        (.12+.064*kind)*t*t+.049*Math.abs(u)*w+u*.046*sin(t*6+kind)*t)
+    }
+    g.computeVertexNormals()
+    return g
+  })
   function planter(x, z, s = 1, y = 0, form, crownOnly=false) {
     const kind = form ?? (
       x === 79.66 || (y === 2 * rise && x === diningPlan.palm[0])
@@ -110,6 +123,17 @@ export async function entrance(scene, u, kit) {
         rod(x, y + (0.11 + j * 0.054) * s, z, (0.257 + 0.0074 * j) * s, 0.017 * s, 0x39302b, metal)
     }
     rod(x, y + 0.645 * s, z, 0.32 * s, 0.032, bronze, plaster)
+    }
+    if(!crownOnly && x>=48 && x<=85 && z>=-22 && z<=24 && kind!==1){
+      rod(x,y+.654*s,z,.29*s,.02*s,0x35261c,plaster)
+      for(let i=0;i<19;i++){
+        const a=i*2.399+x+.19*sin(z+i*5), t=(i+.5)/19
+        const length=s*(1.42-.61*t+.16*sin(i*7.64+z))
+        part(foliage[i%3],x,y+.616*s,z,s*(.17+.105*cos(a*3)**2),length,length,
+          [0x66863e,0x365a2b,0x55773a,0x294c23,0x83974b][i%5],leaves,
+          a,.086+.99*t+.057*sin(5*a),.17*sin(z+i))
+      }
+      return
     }
     for (let i = 0; i < (kind === 0 ? 18 : kind === 1 ? 9 : 32); i++) {
       const a = i * 2.4 + x,
@@ -1003,7 +1027,7 @@ export async function entrance(scene, u, kit) {
   wall(wing.back,(wing.far+157.5)/2,.19,157.5-wing.far,cream,third,2.94)
   for (const z of [109, 146]) wall(70.17, z, 25.82, 0.21, cream, third, 2.95)
   for (const x of [79.61, 83]) wall(x, 127.5, 0.19, 36.8, cream, third, 2.95)
-  restaurantFront(halls)
+  restaurantFront({...halls,windowPane})
   // Keep the corner clear down the entrance sight line. The 08:45
   // frame shows low dining chairs along the far window.
   for (const z of diningPlan.hostTables) dining(59.47, z, third, 0xb47550)
@@ -1011,7 +1035,9 @@ export async function entrance(scene, u, kit) {
   // Alfredo's occupies the farther opening along the same corridor.
   for (const [x,z] of diningPlan.alfredoTables) {
     dining(x,z,third,0x694b42)
-    rod(x,third+.76,z,.568,.012,0xdccab4,plaster)
+    rod(x,third+.76,z,.591,.024,0xf9efdc,cloth)
+    rod(x,third+.702,z,.579,.105,0xe6d4bf,cloth)
+    for(const k of [-1,1])rod(x+k*.36,third+.785,z,.137,.016,0xfff6ed,plaster)
     rod(x,third+.855,z,.059,.19,0x957053,metal)
   }
   for (let i = 0; i < 6; i++) box(59 + i * 2.6, third + 2.81, 118.34, .26,.23,17.88, walnut, wood)
@@ -1257,15 +1283,16 @@ export async function entrance(scene, u, kit) {
   wall((endNorth+north.door)/2, -5.05, north.door-endNorth, 0.12, cream, hall, 8)
   wall((87.5+north.door)/2, -5.05, 87.5-north.door, 0.12, cream, hall + 3.6, 4.4)
   slab(endNorth,87.5,-24,-19.2,upper)
-  slab(endNorth,87.5,-6.65,-4.95,upper)
-  slab(endNorth,62.35,-19.2,-6.65,upper)
-  slab(68.22,87.5,-19.2,-6.65,upper)
+  const railZ=77.05-upperCourt.returnRail
+  slab(endNorth,87.5,railZ,-4.95,upper)
+  slab(endNorth,62.35,-19.2,railZ,upper)
+  slab(68.22,87.5,-19.2,railZ,upper)
   for(const X of [62.35,68.22]){
-    rail(X,-19.2,X,-6.65,upper)
+    rail(X,-19.2,X,railZ,upper)
     // Close the short returns beside the stair, keep the landing open.
     rail(X,-19.2,X<65?64.08:66.92,-19.2,upper)
   }
-  rail(62.35,-6.65,68.22,-6.65,upper)
+  rail(62.35,railZ,68.22,railZ,upper)
   wall(back3,-14.5,.18,18.96,cream,upper,3.69)
   box(midNorth, upper + 3.71, -14.5, 87.56-endNorth, 0.24, 19.12, cream)
   northFrame(north.stairs, 0, north.foot, pi / 2)
@@ -1531,10 +1558,8 @@ export async function entrance(scene, u, kit) {
   const updateCourt=beachCourt(scene,kit,panel,u)
   const visitor = new T.Vector3()
   return (renderer, camera, wingVisitor) => {
-    const t=localOffset(camera.position.x,camera.position.z)
-    visitor.copy(camera.position)
-    visitor.x-=deltaX*t
-    visitor.z-=deltaZ*t
+    const [px,pz]=planPoint(camera.position.x,camera.position.z)
+    visitor.set(px,camera.position.y,pz)
     updateStreet(visitor)
     updateCourt(visitor)
     const { x, y, z } = camera.position

@@ -832,7 +832,7 @@ try {
       ...desk.belts.map(x=>[x,-14.46,1]),[desk.palm,-8.53,1], [60.84,-20,1], [68,-20.17,1],
       ...desk.piers.map(p=>[...p,1]),
       [104.75, 63, 1],
-      [...fan.pier,1],[76.11,3.4,1],[...fan.screen.slice(0,2),1],
+      [...fan.pier,1],[landing.coffeeEnd+.62,3.4,1],[...fan.screen.slice(0,2),1],
       [...mall.counter,0], [...mall.counter,1], [...mall.columns[0],1],
       [92.2,.5,1], [...mall.columns[1],1], ...mall.directory.map(([x,z])=>[x,z,1]), [92.98,-3.53,1], [mall.landing-1,mall.front+.1,1], [128.23,6.68,1], [119.44,mall.agency.glass,1], [122.21,3.83,0], [106,.05,1], [111.6,-3.31,1], [...mall.exhibit.pier,1], [mall.exhibit.bench,2.91,1],
       [mall.exhibit.screen,2.86,1], [mall.exhibit.end-.04,5.62,1], [112.19,3.56,1], [...mall.dais.slice(0,2),1], ...mall.cases.map(pt=>[...pt,1]), [103.8,.78,1],
@@ -843,6 +843,7 @@ try {
     ]) {
       if (grounds.allowed(x, z, x, z - 0.04, false, l)) throw Error('Missing solid or railing ' + [x, z, l])
     }
+    if(!grounds.allowed(76.11,3.4,76.11,3.36,false,1))throw Error("Former coffee tip still blocks the shop floor")
   })
   console.log('Hotel views, landings, atrium guards, two-way stairs and connecting walk passed')
   // The walk solver deliberately ignores objects on a flight. Trace the
@@ -859,7 +860,7 @@ try {
     const ray = new T.Raycaster()
     ray.layers.enableAll()
     ray.layers.disable(4) // These rays use the original hotel survey, before assembly.
-    const {toWorld,localOffset,deltaX,deltaZ} = await import('./site-grid.js')
+    const {toWorld,planPoint:floorCoordinates} = await import('./site-grid.js')
     // Cast against the built scene, then measure the hit in the same
     // local floor plan as the dimension and clearance assertions.
     function cast(ray,from,to){
@@ -868,8 +869,8 @@ try {
       ray.set(origin,v.normalize())
     }
     function planPoint(hit){
-      const {x,y,z}=hit.point, t=localOffset(x,z)
-      return new T.Vector3(x-t*deltaX,y,z-t*deltaZ)
+      const {x,y,z}=hit.point, [a,b]=floorCoordinates(x,z)
+      return new T.Vector3(a,y,b)
     }
     function distance(from,to){
       cast(ray,from,to)
@@ -1301,6 +1302,10 @@ try {
       ['court-flower',courtTours[0]],['court-outside',courtTours[11]],
       ['court-down',toAquariumDoor],['court-up',fromAquariumDoor],
       ...[0,11,12,14].map(i=>['street-threshold',streetTours[i]]),
+      // Both edges of each usable gallery, including the former
+      // facade crossings. Test the return direction as well.
+      ...[124.56,126,127.44].map(x=>['street-link',[[x,-41],[x,-46],[x,-41]]]),
+      ...[82.83,83.08,83.8].map(x=>['upper-table',[[x,-31],[x,-34],[x,-31]]]),
       ['upper-land',upperWalk],['upper-fleet',agencyVisit],['upper-table',upperLoop],
       ['cafe-turn',coffeeWalk],['coffee',coffeeRise],['cafe-rest',courtLoop],['cafe-givenchy',sideAisle],['north-steps',shopSteps],['north-door',shopLine],['north-back',shopReturn],['north-side',shopBranch],
       ['plaza-silver',directoryWalk],['plaza-down',plazaWalk],

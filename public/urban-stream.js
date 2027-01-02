@@ -1,5 +1,5 @@
 import { lightbox } from './jewellery-art.js'
-import { toWorld, planDistance, bearing, offset, deltaX, deltaZ } from './site-grid.js'
+import { toWorld, planDistance, bearing, survey } from './site-grid.js'
 // Resident street envelopes own the collision and distant silhouette. This
 // layer only adds detail. A cell is an admission/eviction unit, never a wall.
 import * as T from './three.module.min.js'
@@ -355,14 +355,14 @@ export function streetWorld(scene, u, grounds, stats) {
     if(key!=='pack' && key!=='hat' && key!=='shade'){
       for(const i of [0,8]){
         const dx=m[i]/2, dz=m[i+2]/2
-        const dt=offset(x+dx,z+dz)-offset(x-dx,z-dz)
-        m[i]+=deltaX*dt
-        m[i+2]+=deltaZ*dt
+        const [a,b]=survey(x+dx,z+dz), [c,d]=survey(x-dx,z-dz)
+        m[i]=a-c
+        m[i+2]=b-d
       }
     }
-    const dt=offset(x,z)
-    m[12]+=deltaX*dt
-    m[14]+=deltaZ*dt
+    const [X,Z]=survey(x,z)
+    m[12]=X
+    m[14]=Z
     const i = b.m.count++
     b.m.setMatrixAt(i, dummy.matrix)
     if (key !== 'glass' && key !== 'shade') b.m.setColorAt(i, pigment)

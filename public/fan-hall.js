@@ -633,17 +633,17 @@ function bar(h){
   // Shared local axes keep seats, lamps and collision bounds aligned.
   const [sx,sz,a]=fan.screen
   h.frame(sx,0,sz,a)
-  wall(0,0,5.71,.9,walnut,mid,.989,wood)
-  box(0,mid+.996,0,5.764,.052,.93,bronze,wood)
-  for(const X of [-2.48,-.94,1.15,2.29])planter(X,0,.614,mid+1.003,1)
-  for(const X of [-1.66,.09,1.73]){
+  wall(0,0,2*fan.screenHalf,.9,walnut,mid,.989,wood)
+  box(0,mid+.996,0,2*fan.screenHalf+.054,.052,.93,bronze,wood)
+  for(const X of [-1.47,.12,1.48])planter(X,0,.614,mid+1.003,1)
+  for(const X of [-.79,.82]){
     for(let j=0;j<4;j++){
       const path=new T.CatmullRomCurve3(Array.from({length:9},(_,i)=>new T.Vector3(.142*sin(i*.967+j*1.45),i*.218,.116*cos(i*.75+j))))
       part(new T.TubeGeometry(path,23,.023,6,false),X,mid+1,.11,1,1,1,0xc0975c,wood)
     }
   }
-  for(const X of [-1.19,-.19,.86])seat(X,.87,0,mid,0xaba298,.769)
-  for(const X of [-2.04,1.81]){
+  for(const X of [-.51,.51])seat(X,.87,0,mid,0xaba298,.769)
+  for(const X of [-1.26,1.26]){
     rod(X,mid+.294,.88,.031,.558,brass)
     rod(X,mid+.046,.88,.211,.045,bronze)
     rod(X,mid+.594,.88,.318,.053,0xba8a55,wood)

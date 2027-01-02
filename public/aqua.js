@@ -355,7 +355,7 @@ export function aqua({ box, rod, part, wall, cushion, wood, metal, cloth, stone,
 
 // From the switchback landing, the stair wall runs past the guard and
 // returns into a deep reveal. The podium sits beyond the narrow opening.
-export function restaurantFront({ box, part, rod, metal, wood, plaster, stone, railPane, glow, lettering, u }) {
+export function restaurantFront({ box, part, rod, metal, wood, plaster, stone, railPane, windowPane, glow, lettering, u }) {
   const y = rise * 2,
     brass = 0xa7906f,
     jamb = 0x30231e,
@@ -380,7 +380,16 @@ export function restaurantFront({ box, part, rod, metal, wood, plaster, stone, r
   section(plan.wing.back, end, stepsX, end, 0.22, 0x543728, wood)
   // The host and the window tables share one open floor (08:45).
   // Only the exterior facade in entrance.js carries glazing here.
-  section(plan.wing.back, split, pierX, split, 0.15, 0x786354, wood)
+  // Keep the shared partition and its footprint. The end of the
+  // service screen is inferred from the view past the first tables.
+  const divider = 67.99, width = divider-plan.wing.back
+  section(divider, split, pierX, split, .15, 0x786354, wood)
+  box(divider-width/2,y+.45,split,width,.9,.15,0x614537,wood)
+  box(divider-width/2,y+.91,split,width,.046,.192,brass,metal)
+  box(divider-width/2,y+1.49,split,width,1.12,.022,0xd3d8cf,windowPane)
+  box(divider-width/2,y+2.49,split,width,.90,.15,0x786354,wood)
+  for(let i=0;i<=5;i++)
+    box(divider-width*i/5,y+1.49,split,.054,1.14,.08,jamb,metal)
   const slots = [
     [133.46, 133.94],
     [134.67, 135.08],
@@ -499,10 +508,10 @@ export function restaurantFront({ box, part, rod, metal, wood, plaster, stone, r
   for (const Z of [side, split - 0.04]) box(74.37, y + 1.47, Z, 0.38, 2.94, 0.093, jamb, metal)
   lettering(74.512, y + 1.645, 124.84, .76, .126, Math.PI / 2, 'ALFREDO’S', '#ce9760')
   box(74.183, y + 0.013, (side + split) / 2, 0.77, 0.026, split - side, 0x372a26, wood)
-  for (const Z of [side + plan.doorLeaves - .06, split - 0.21]) {
-    box(73.68, y + 1.453, Z, 0.98, 2.9, 0.031, 0x94aaca, railPane)
-    rod(73.36, y + 1.142, Z, 0.017, 0.76, brass)
-    for (const h of [0.052, 2.872]) box(73.68, y + h, Z, 0.99, 0.046, 0.051, jamb, metal)
+  for (const Z of [side + plan.doorLeaves - .06, split - 0.11]) {
+    box(73.93, y + 1.137, Z, .56, 2.25, .018, 0xc3bcb0, railPane)
+    rod(73.71, y + 1.142, Z, 0.017, 0.76, brass)
+    for (const h of [0.052, 2.229]) box(73.93, y + h, Z, .574, 0.046, 0.051, jamb, metal)
   }
   // Reflected frames stay on the restaurant side of the landing.
   for (let i = 0; i < 4; i++) {

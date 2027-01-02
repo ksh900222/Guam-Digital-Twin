@@ -130,7 +130,7 @@ export function junction(scene, k) {
   frame(0, 0, 0)
   // Landing between the curved railing and the upper corner, not the lower carriageway.
   B(153.12, 6.551, -91, 8.71, 1.352, 6.02, 0xdec6b2, 0, paving)
-  B(150.8, 6.53, -95.5, 8.64, 1.382, 3.15, 0xdec6b2, 0, paving)
+  B(151.28, 6.53, -95.5, 9.6, 1.382, 3.15, 0xdec6b2, 0, paving)
   // Return wall to the elevated terrace. Ease the difference in level
   // towards the crest instead of ending in a floating slab over the hill.
   for (let i = 0; i < 12; i++) {
