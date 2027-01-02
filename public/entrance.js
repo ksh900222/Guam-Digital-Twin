@@ -220,7 +220,7 @@ export async function entrance(scene, u, kit) {
         rod(x, y + 3.75, z, 0.077, 0.013, 0xffe1ae, glow)
       }
   }
-  function panel(x, y, z, w, h, a, paint, lit = false, pitch = 0) {
+  function panel(x, y, z, w, h, a, paint, lit = false, pitch = 0, project = survey) {
     const width = lite ? 256 : 768
     const height = Math.max(1, Math.min(width * 2, Math.round((width * h) / w)))
     const map = printedMap(width, height, ctx => {
@@ -238,7 +238,7 @@ export async function entrance(scene, u, kit) {
     // Decals are standalone meshes. Fit both ends to the same wall
     // as the instanced sign cabinet, including the skew south frontage.
     const dx=w*.5*Math.cos(a), dz=-w*.5*Math.sin(a)
-    const [u,v]=survey(x-dx,z-dz), [U,V]=survey(x+dx,z+dz)
+    const [u,v]=project(x-dx,z-dz), [U,V]=project(x+dx,z+dz)
     mesh.position.set((u+U)/2, y + base, (v+V)/2)
     mesh.scale.x=Math.hypot(U-u,V-v)/w
     a=Math.atan2(v-V,U-u)

@@ -1,3 +1,4 @@
+import { survey } from './site-grid.js'
 // Follow the road builders' five coordinate systems in travel order.
 // Integrate arc length once so steep and curved segments don't change speed.
 import {
@@ -21,16 +22,32 @@ export const amber = 3
 export const offset = (r, t) => (r === north ? (t < -50 ? 2 : 15) : t < 130 ? 8 : t < 230 ? 21 : 4)
 const clamp = (x, max) => Math.min(max, Math.max(0, x))
 
+// Both the through lanes and the hotel circuit are parameterised by
+// travelled metres in the rendered site. Densify long plan segments
+// before projection so the wheels follow the paving through a bend.
+export function appendLane(points,x,z,y,speed) {
+  const a = points.at(-1)
+  const n = a ? Math.max(1,Math.ceil(4*Math.hypot(x-a.x,z-a.z))) : 1
+  for (let j=1;j<=n;j++) {
+    const t=j/n
+    const p=j===n ? {x,z,y,speed} : {
+      x:a.x+(x-a.x)*t, z:a.z+(z-a.z)*t, y:a.y+(y-a.y)*t,
+      speed:speed===undefined ? undefined : a.speed+(speed-a.speed)*t,
+    }
+    ;[p.X,p.Z]=survey(p.x,p.z)
+    const prev=points.at(-1)
+    p.s=prev ? prev.s+Math.hypot(p.X-prev.X,p.Z-prev.Z,p.y-prev.y) : 0
+    points.push(p)
+  }
+  return points.at(-1).s
+}
+
 function lane(side, outer, index) {
   const points = [],
     stops = []
   const d = side * (outer ? 7.32 : 3.47)
   let length = 0
-  function add([x, z], y) {
-    const prev = points.at(-1)
-    if (prev) length += Math.hypot(x - prev.x, z - prev.z, y - prev.y)
-    points.push({ x, y, z, s: length })
-  }
+  const add = ([x,z],y) => length = appendLane(points,x,z,y)
   function end(road) {
     for (let t = road.knots[0][0]; t <= road.knots.at(-1)[0]; t++) {
       const v = d * (road.half / 9.55)
@@ -74,6 +91,8 @@ function lane(side, outer, index) {
     out.x = a.x + (b.x - a.x) * f
     out.z = a.z + (b.z - a.z) * f
     out.y = a.y + (b.y - a.y) * f
+    out.X = a.X + (b.X - a.X) * f
+    out.Z = a.Z + (b.Z - a.Z) * f
     return out
   }
   const a = {},
@@ -83,8 +102,8 @@ function lane(side, outer, index) {
     sample(car.s + 1.39, b)
     sample(car.s, car)
     car.y = (a.y + b.y) * 0.5 + 0.014
-    car.yaw = Math.atan2(b.x - a.x, b.z - a.z)
-    car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z))
+    car.yaw = Math.atan2(b.X - a.X, b.Z - a.Z)
+    car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.X - a.X, b.Z - a.Z))
   }
   const cars = [], merging = []
   const count = outer ? 6 : 8
@@ -106,6 +125,7 @@ function lane(side, outer, index) {
     cars.push(car)
   }
   function step(dt, time, viewer) {
+    const [X,Z] = viewer ? survey(viewer.x,viewer.z) : []
     // Read all leaders before advancing any lane occupant, including at the wrap.
     for (let i = 0; i < count; i++) {
       const car = cars[i],
@@ -133,8 +153,8 @@ function lane(side, outer, index) {
       }
       // A walking visitor has priority when crossing, even with the clock paused.
       if (viewer && Math.abs(viewer.y - car.y - 1.6) < 2.3) {
-        const dx = viewer.x - car.x,
-          dz = viewer.z - car.z
+        const dx = X - car.X,
+          dz = Z - car.Z
         const f = dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)
         if (f > 0 && f < 20 && Math.abs(dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw)) < 1.58)
           target = Math.min(target, Math.sqrt(5 * clamp(f - 4, 20)), clamp(f - 3.6, 20))

@@ -6,7 +6,7 @@ import { motorLanes } from '../public/motor-lanes.js'
 import { outside } from '../public/street-plan.js'
 import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
 import { inBed } from '../public/boulevard-plan.js'
-import { portalPoint, portalSolid } from '../public/rotunda-plan.js'
+import { courtWalk, portalPoint, portalSolid } from '../public/rotunda-plan.js'
 import { southPath } from '../public/south-walk-plan.js'
 import { survey, localOffset, offset, planDistance } from '../public/site-grid.js'
 
@@ -16,6 +16,18 @@ for (const [x,z,a,b] of [
   [81.5,-45,109,-11.25],[87,-25,91,-25],[87,-25,87,-21],[91,-25,87,-21],
   [142,-12,152,-7],[153,-23,158,-23],[142.25,-26.5,172.05,-21],[155.75,-11.24,155.75,-17.73],[160,-44,160,-7]]) {
   assert(Math.abs(planDistance(x,z,a,b)-Math.hypot(x-a,z-b))<1e-6)
+}
+// The actual intermediate waypoints must use the same translation
+// as the centre of the portico, including on the reverse walk.
+const [cx,cz] = survey(142.25,-26.5)
+for (const [x,z] of courtWalk) {
+  const [u,v] = survey(x,z)
+  assert(Math.hypot(u-cx-x+142.25,v-cz-z-26.5)<1e-6, 'Portico shear at '+[x,z])
+}
+for (const t of [25.9,38,50.6,195,198,253]) {
+  const centre = s => survey(...station(south,0,s))
+  const [x,z] = centre(t-.1), [u,v] = centre(t), [a,b] = centre(t+.1)
+  assert(Math.cos(Math.atan2(v-z,u-x)-Math.atan2(b-v,a-u))>Math.cos(Math.PI/180), 'Hard corner at '+t)
 }
 // Check both portal piers, the return walk and the gap in the verge.
 for (const u of [-3.82,3.82]) assert(portalSolid(...portalPoint(u,0)))
@@ -64,7 +76,7 @@ try {
         window.fastWalk=true
         let n=0,step=0,prev=start.height,passedBay=false,passedDoor=false
         const toG=key==='r14-thani'||key==='r14-abc-thani'
-        while(auto && ++n<10000){
+        while(auto && ++n<16000){
           render(then+65)
           if(toG){
             if(level!==0 || x>226.1 || floorY>4.4) throw Error(key+' left ground approach')
@@ -256,7 +268,7 @@ try {
         m.premultiply(o.matrixWorld)
         const box = g.boundingBox.clone().applyMatrix4(m)
         if (box.max.x < 126 || box.max.y < 3 || box.min.y > 21) continue
-        if (box.max.x - box.min.x < 0.2 || box.max.z - box.min.z < 0.2) continue
+        if (box.max.x - box.min.x < .001 || box.max.z - box.min.z < .001) continue
         slabs.push({ box, g, m, filmed:exterior.has(o) })
       }
     })
@@ -310,7 +322,7 @@ try {
   assert.equal(results.length, avenueViews.length + 12)
   console.table(results)
   for (const [name, steps, rise, delta, start] of results) {
-    assert(steps > 5 && steps < 10000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
+    assert(steps > 5 && steps < 16000 && rise < 0.21 && delta < 0.01 && start < 0.01, name)
   }
   assert.deepEqual(errors, [])
   console.log(wk ? 'WebKit phone' : 'Chrome', 'Route 14, district tabs, search and aerial view passed')

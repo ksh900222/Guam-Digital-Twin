@@ -61,12 +61,12 @@ export function section(r, t) {
       q = r.knots[j],
       v = r.knots[j + 1]
     if (!p || !v) continue
-    const radius = Math.min(10, (v[0] - q[0]) * 0.48, (q[0] - p[0]) * 0.48)
+    const radius = Math.min(r===south && q[0]===198 ? 4 : 10, (v[0] - q[0]) * 0.48, (q[0] - p[0]) * 0.48)
     const delta = t - q[0]
     if (Math.abs(delta) >= radius) continue
     const l = (q[1] - p[1]) / (q[0] - p[0]),
       right = (v[1] - q[1]) / (v[0] - q[0])
-    if (!l || !right) continue
+    if ((!l || !right) && !(r===south && q[0]===198)) continue
     const u = (delta + radius) / (2 * radius)
     shift = q[1] + delta * l + radius * (right - l) * u * u
     slope = l + u * (right - l)

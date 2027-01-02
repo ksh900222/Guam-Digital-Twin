@@ -45,7 +45,7 @@ function mosaic(night) {
   return m
 }
 
-export function beachCourt(scene, kit, panel, u) {
+export function beachCourt(scene, kit, decal, u) {
   const { block, put, frame, flush, pole, ball, D, matte } = kit
   const light = new T.MeshBasicMaterial({ color: 0xffdfa4 })
   light.userData.streetEmitter = true
@@ -94,12 +94,30 @@ export function beachCourt(scene, kit, panel, u) {
   const soft = new T.MeshLambertMaterial({ emissive: 0x332d28 })
   const clay = new T.MeshStandardMaterial({ roughness: 0.24 })
   const base = D + 0.09
-  frame(0, base, 0)
+  // Place the full drum, including its door leaves and curtain wall,
+  // in one rigid frame. Only surrounding paving is on the blended grid.
+  // Standalone lettering and batched parts share the same anchor.
+  let project=survey
+  const panel=(x,y,z,w,h,a,draw,lit,pitch)=>decal(x,y,z,w,h,a,draw,lit,pitch,project)
+  function anchor(dx,dz){
+    const translate=(x,z)=>[x+dx,z+dz]
+    return active=>{
+      kit.siteFrame(active)
+      project=active?translate:survey
+      if(active)frame(dx,base,dz)
+      else frame(0,base,0)
+    }
+  }
+  const drumFrame=anchor(courtX-X,courtZ-Z)
+  drumFrame(true)
   const box = (x, y, z, w, h, d, c, m = matte, a = 0, t = 0, r = 0) => block(x, y, z, w, h, d, c, a, m, t, r)
   const drum = new T.CylinderGeometry(1, 1, 1, 96)
   const cyl = (x, y, z, r, h, c, m = matte) => put(r > 2 ? drum : pole, x, y, z, r, h, r, c, 0, m)
   const orb = (x, y, z, w, h, d, c, m = matte) => put(ball, x, y, z, w, h, d, c, 0, m)
   const lamp = (x, y, z, r = 0.092) => cyl(x, y, z, r, 0.036, white, light)
+  // Join the recessed doorway apron to the south wall of the arcade.
+  // The tile edge stops at the entry kerb, above the approach subgrade.
+  box(135.55-courtX+X,-.178,25.18-courtZ+Z,8.1,.31,7.28,0xc7ae97)
   // Decorated paving sits flush with the portico and the kerb.
   cyl(X, -0.205, Z, R + 0.35, 0.404, 0xb5aba2)
   put(new T.CircleGeometry(R, 120), X, 0.004, Z, 1, 1, 1, 0xffffff, 0, mosaic(u.night), -PI / 2)
@@ -236,7 +254,15 @@ export function beachCourt(scene, kit, panel, u) {
       )
     }
   }
-  const context = { stone, trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
+  // A shop bay spanning the two survey frames would extrude through
+  // the aquarium doors. Keep the row, its glass and signs together.
+  const fixedAt=(x,z)=>{
+    const [a,b]=survey(x,z)
+    return anchor(a-x,b-z)
+  }
+  const hallFrame=fixedAt(139,-2.36), bendFrame=fixedAt(152,2.52)
+  const rowFrame=anchor(-1.4,28)
+  const context = { bendFrame, rowFrame, drumFrame, hallFrame, stone, trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
   const moveDoors=arrivalDoors(scene,kit,context,base)
   streetHall(context)
   pickup(context)
@@ -245,6 +271,7 @@ export function beachCourt(scene, kit, panel, u) {
   exitGallery(context)
   boulevard(context)
   frontage(context)
+  hallFrame(false)
   southWalk(scene,kit,context,base)
   flush(scene, true)
   frame(0, 0, 0)
@@ -553,12 +580,14 @@ function exitGallery({box,metal}) {
   // Keep the planting low at the point of the turn, not behind a glass screen.
   box(101.76,.11,-18.17,1.97,.23,2.17,0x82755f)
 }
-function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {
+function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, light, matte }) {
   const blue = 0x125278
   // Open under the corner of the upper gallery. The doors sit behind
   // the large outer pier on the hotel side of the bay.
+  bendFrame(true)
   box(144.42, 6.89, 1.9, 16.57, 5.45, 8.98, white)
   box(147.43, 2.18, 0.066, 9.36, 4.42, 4.69, pearl)
+  hallFrame(true)
   box(139.76, 7.93, -5.955, 7.7, 5.88, 7.15, white)
   box(139.78, 4.98, -6.94, 7.56, 0.36, 6.06, white)
   // The narrow return beside the sign has a deep cornice and a
@@ -569,6 +598,7 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
   for (let j = 0; j <= 5; j++) box(136.27 + 1.48 * j, 7.97, -9.617, 0.119, 4.62, 0.162, pearl)
   for (let j = 0; j <= 1; j++) box(139.94, 5.711 + j * 1.48, -9.615, 7.54, 0.104, 0.156, pearl)
   for (let j = 0; j < 4; j++) lamp(138.26 + j * 1.32, 4.795, -8.91)
+  hallFrame(false)
   // 09:42, Relax Guam. Deep open portico, paired poster cases and a
   // separate line of glazing at the rear under the restaurant name.
   const bay = (u,y,d,w,h,depth,color,m=matte) => {
@@ -778,9 +808,12 @@ function frontage({ box, orb, cyl, panel, put, ball, lamp, glass, metal, soft, l
     c.textAlign = 'center'
     c.fillText('AQUARIUM OF GUAM', 384, 680)
   })
+  // Carry the existing lower passage around the return of the hall.
+  box(136.25,-.144,-2.4,2.36,.28,2.6,0xbfb3a0,soft)
+  hallFrame(true)
   // Continuous floor to the existing lower concourse. A single glazed
   // entrance with fixed sidelights and open centre is set in the recess.
-  box(140.02, -0.132, -1.06, 7.89, 0.264, 6.3, 0xbfb3a0, soft)
+  box(139.97, -0.132, -1.06, 7.99, 0.264, 6.3, 0xbfb3a0, soft)
   box(140.88, 1.914, 2.05, 9.57, 4, 0.17, white)
   box(142.51, 2.11, -1.77, 0.209, 4.348, 7.13, white)
   box(138.88, 3.91, -1.622, 6.89, 0.25, 7.211, white)

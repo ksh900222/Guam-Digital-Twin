@@ -3,7 +3,7 @@
 import { hotelLoop } from './hotel-loop.js'
 import { motorLanes } from './motor-lanes.js'
 import { textureRoot, lite } from './render-profile.js'
-import { toWorld, bearing, planPoint } from './site-grid.js'
+import { planPoint } from './site-grid.js'
 import * as T from './three.module.min.js'
 export async function traffic(u, put) {
   const loader = new T.TextureLoader()
@@ -200,19 +200,19 @@ function movingFleet(u, fleet, shadow, shade) {
       dt = Math.min(0.07, now - (last ?? now))
     last = now
     for (const m of draw) m.count = 0
-    // Lane poses and yield distances use the local road grid.
+    // Crossing triggers are on the plan. Vehicle poses use site metres.
     const [x,z]=planPoint(p.x,p.z)
     viewer.set(x,p.y,z)
     for (const l of lanes) {
       if (dt > 0) l.step(dt, now, viewer)
       for (const a of l.cars) {
-        toWorld(sphere.center.set(a.x, a.y + 0.87, a.z))
+        sphere.center.set(a.X, a.y + 0.87, a.Z)
         const distance = p.distanceTo(sphere.center)
         if (distance > range || !frustum.intersectsSphere(sphere)) continue
         const { mesh, scale, state } = cars[a.kind]
         const j = mesh.count++
         dummy.position.set(sphere.center.x, a.y, sphere.center.z)
-        dummy.rotation.set(a.pitch, bearing(a.x,a.z,-Math.sin(a.yaw),-Math.cos(a.yaw)), 0, 'YXZ')
+        dummy.rotation.set(a.pitch, a.yaw, 0, 'YXZ')
         dummy.scale.copy(scale)
         dummy.updateMatrix()
         mesh.setMatrixAt(j, dummy.matrix)

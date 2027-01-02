@@ -105,6 +105,7 @@ const volume = `
 bool approach(vec3 p){
   float x=p.x, z=p.z;
   if (z < ${limits[0][0].toFixed(4)} || z >= ${limits.at(-1)[0].toFixed(4)}) return false;
+  if (x>=132. && x<149.5 && z<26.) return false;
   if (z<28.7 && x<139. || x<74. && z<38.4) return false;
   // The rear of the Beach salon is one storey above the approach.
   // Carry its slab through to the back of the terrace screen. Only the
@@ -330,8 +331,7 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
     for(let i=.14;i<width;i+=.28)
       panel(i-width/2,(height+3.88)/2,.14,.105,height-4,.16,wood,0x84573a)
   }
-  bay(134.42,17.91,4.88,11.4,Math.PI)
-  bay(136.98,19.92,4.18,11.4,Math.PI/2)
+
   bay(144.92,53.05,3.64,10,0)
   bay(146.68,53.32,1.63,9.96,Math.PI/2)
   bay(146.01,54.04,1.59,9.96,0)
@@ -343,6 +343,10 @@ function frontage(site,barriers,floor,stone,wood,sky,plants,night){
   function slab(x,z,y,w,d,h,m,c){
     batches.get(m).push([new T.Matrix4().makeScale(w,h,d).setPosition(x,floor+y,z),new T.Color(c)])
   }
+  // Continuous sill under the garden wall and the dropped edge where
+  // the drive paving meets the radial portico tiles.
+  slab(129.8,28.36,-.23,18.4,1.14,.34,stone,0xa38d72)
+  slab(144.25,25.97,-.226,10.6,.46,.34,stone,0xae896e)
   slab(111.04,37.76,4.76,8.06,4.13,.16,stone,0xe8ddcc)
   // The end of the gallery is over a planted strip, behind the
   // turn, not in the north shop window. Return the plinth under the

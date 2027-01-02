@@ -364,31 +364,34 @@ export async function buildExterior(scene, detail) {
     }
     // Preserve the roof circle and carry the recessed ground glazing
     // up to the high eave so it clears the sightline to the return.
-    const cx = -21.78,
-      cz = -5.64,
-      radius = 5.8,
-      innerRadius = radius - 2.6
-    for (let i = 0; i < 36; i++) {
-      const a = (i * PI) / 18
-      const r = innerRadius
-      box(cx + (r - 0.18) * cos(a), 4.68, cz + (r - 0.18) * sin(a), 0.16, 9.36, 0.55, 0x334f77, -a, streetGlass)
-      box(cx + (r - 0.07) * cos(a), 4.68, cz + (r - 0.07) * sin(a), 0.18, 9.36, 0.09, 0xe3e6ed, -a)
-      box(
-        cx + (radius - 0.18) * cos(a),
-        10.68,
-        cz + (radius - 0.18) * sin(a),
-        0.16,
-        2.64,
-        1.02,
-        0x314f7a,
-        -a,
-        streetGlass,
-      )
-      box(cx + (radius - 0.07) * cos(a), 10.68, cz + (radius - 0.07) * sin(a), 0.18, 2.64, 0.09, 0xe3e6ed, -a)
+    // The connected scene supplies the detailed entrance and its doors.
+    if (!detail?.connected) {
+      const cx = -21.78,
+        cz = -5.64,
+        radius = 5.8,
+        innerRadius = radius - 2.6
+      for (let i = 0; i < 36; i++) {
+        const a = (i * PI) / 18
+        const r = innerRadius
+        box(cx + (r - 0.18) * cos(a), 4.68, cz + (r - 0.18) * sin(a), 0.16, 9.36, 0.55, 0x334f77, -a, streetGlass)
+        box(cx + (r - 0.07) * cos(a), 4.68, cz + (r - 0.07) * sin(a), 0.18, 9.36, 0.09, 0xe3e6ed, -a)
+        box(
+          cx + (radius - 0.18) * cos(a),
+          10.68,
+          cz + (radius - 0.18) * sin(a),
+          0.16,
+          2.64,
+          1.02,
+          0x314f7a,
+          -a,
+          streetGlass,
+        )
+        box(cx + (radius - 0.07) * cos(a), 10.68, cz + (radius - 0.07) * sin(a), 0.18, 2.64, 0.09, 0xe3e6ed, -a)
+      }
+      put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, 0xd7dbe1)
+      put(tube, cx, 4.5, cz, innerRadius, 0.25, innerRadius, 0xd7dbe1)
+      for (const y of [9.36, 12]) put(tube, cx, y, cz, radius, 0.32, radius, 0xf9fafb)
     }
-    put(tube, cx, 0.24, cz, innerRadius, 0.48, innerRadius, 0xd7dbe1)
-    put(tube, cx, 4.5, cz, innerRadius, 0.25, innerRadius, 0xd7dbe1)
-    for (const y of [9.36, 12]) put(tube, cx, y, cz, radius, 0.32, radius, 0xf9fafb)
     // Mall footprint above the shaded forecourt.
     const mall = [
       [-65.02, -15.48],

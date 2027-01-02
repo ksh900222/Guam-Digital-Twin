@@ -143,10 +143,16 @@ for(let x=54;x<=155;x+=.25)for(let z=-70;z<45;z+=.25){
   assert(Math.hypot(a-x,b-z)<1e-7,'North approach inverse at '+[x,z])
 }
 const rooms=['beach-lobby','palm-cafe','desk-counter','desk-inland','arcade','landing-up','plaza-rail',
-  'north-fork','hall-shops','reef-glass','aquarium','south-esc','court-sign','sw-door']
+  'north-fork','hall-shops','reef-glass','aquarium','south-esc','court-sign','court-up','court-lobby','court-flower','court-outside']
 for(const id of rooms){
   const [,,x,z,,,floor]=hotelViews.find(([key])=>key===id)
   assert(!onGallery(x,z,floor) && !onApproach(x,z,floor),id)
+}
+// The south pavement tour now starts outside, on the flat apron.
+// Its indoor counterpart (court-up) must still use the hall floor.
+{
+  const [,,x,z,,,floor]=hotelViews.find(([key])=>key==='sw-door')
+  assert(!onGallery(x,z,floor) && onApproach(x,z,floor) && apronGrade(...survey(x,z))===undefined,'sw-door')
 }
 const site=(x,z)=>onGallery(x,z,1)?walkPlacement(x,z,1).site:survey(x,z)
 for(const [x,z,dx,dz] of [[99.6,-2,1,0],[88.1,-23,0,1],[103,galleryJoin.z,0,1],[97,11.6,1,0],[102.2,11.6,1,0]]){

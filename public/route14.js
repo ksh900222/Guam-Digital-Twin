@@ -207,7 +207,7 @@ function street(scene, r, k) {
       ...starts,
       ...starts.slice(1, -1).flatMap((t) => [-9, -6, -3, 3, 6, 9].map((delta) => t + delta)),
       ...r.crossings.flatMap((t) => [t - 5, t - 2.2, t + 2.2, t + 5]),
-      ...(r === south ? [85, 89, 98, 110, 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
+      ...(r === south ? [85, 89, 98, 110, ...Array.from({length:33},(_,i)=>194+i*2), 195, 209, 215.2, 220.8, 257, 258, 283] : [-140.35, -129.65]),
     ]),
   ].sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {

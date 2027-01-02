@@ -15,7 +15,36 @@ const start=-15.55, foot=stairSeam, head=21.4, verge=84
 export const surveyEnd=95
 // A shared translation for the Beach lobby, the two retail floors and
 // their escalators. The curb and stair use the independent drive grid.
-const lobby=14.8/-deltaZ, streetRun=16
+const lobby=14.8/-deltaZ
+// The round lobby is on the north side of the driveway. Register the
+// ten bays together, keeping the crossing and the boulevard fixed.
+// The setback is estimated. Solve the transverse offset from the
+// original centre-to-crossing baseline, not the apparent roof edge.
+const court=.75, setback=-deltaZ*(1-court)
+const advance=29.8-deltaX*(1-court)-Math.sqrt(29.8**2+5.5**2-(5.5+setback)**2)
+const inner=140.5, west=140.8+advance, east=150+advance
+const edge=162.5, dx=edge-east-deltaX*(1-court)
+// The outer paving seam lies on the connector from the last bay to
+// the street. Intersect it with the 10 by 5 metre diagonal.
+const dot=8*dx+5*setback, norm=dx*dx+setback*setback
+const joint=east+(edge-east)*36/(dot+Math.sqrt(dot*dot+36*norm))
+const step=(edge-east)/Math.sqrt(norm)
+const ties=[[inner,inner],[140.8,west],[150,east],[152,joint],
+  [153,joint+step],[158,joint+6*step],[edge,edge]]
+function frontage(x,z,back=false){
+  if(x<=inner || x>=edge)return x
+  const weight=Math.min(1,(z+54)/10,-z/7)
+  if(weight<=0)return x
+  let u=inner
+  for(let i=1;i<ties.length;i++){
+    const a=ties[i-1][0], [b,q]=ties[i]
+    const v=b+(q-b)*weight
+    if(back ? x<=v : x<=b)return back ? a+(b-a)*(x-u)/(v-u) : u+(v-u)*(x-a)/(b-a)
+    u=v
+  }
+}
+const streetRun=(west-inner)/(court-lobby)
+
 export const northPlate = { left:59.2, right:140.8, back:-45, front:23.3 }
 const cornerStart=140, cornerFront=-3
 export const surveySeams = [start,foot,head,surveyEnd,verge,northPlate.back,-115,northPlate.front,cornerFront]
@@ -35,15 +64,34 @@ const planes = [
 // Distance down the south tangent from southAt(0,0). Keep the shift
 // constant across a section, including both pavements and the shop bays.
 const stationZero=.6*168.9+.8*12.2
-const streetPlane=(end,span)=>[-.6,-.8,stationZero+end,span]
 const shops=.89, outlet=(198-104)/190
-// Finish exactly on the paving joint five metres before the crossing.
-// A change of slope inside a rigid kerb slab opens a gap on both walks.
-const returnSpan=(253-195)/outlet
+// Integral of a trapezoidal slope profile. Given projected station
+// v=t+push*f(t), recover f directly on the two quadratic shoulders.
+// Use the same inverse in room lighting and the walking controller.
+function blend(v,push,e){
+  if(v<=0)return 0
+  if(v>=1+push)return 1
+  const k=2*e*(1-e)
+  const r=Math.min(v,1+push-v)
+  if(r<e+push*e*e/k){
+    const t=2*r/(1+Math.sqrt(1+4*push*r/k))
+    const h=t*t/k
+    return v===r?h:1-h
+  }
+  return (v-e/2)/(1-e+push)
+}
+const push=-.6*deltaX-.8*deltaZ
+const nearStart=8, nearSpan=39, farStart=194, farSpan=64
+function street(t,back){
+  const p=back?push:0
+  if(t<farStart+p*shops)
+    return 1-(1-shops)*blend((t-nearStart-p)/nearSpan,-p*(1-shops)/nearSpan,.36)
+  return shops-outlet*blend((t-farStart-p*shops)/farSpan,-p*outlet/farSpan,.22)
+}
 // The arcade's mitred outer wall reaches x=117. Keep the entire
 // diagonal passage on one plane, not just the centre of its walkway.
 const arcadeEdge = 117
-planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], streetPlane(38+shops*110,110))
+planes.push([1,0,24-arcadeEdge,24], [1.42,-1,verge-1.42*146,83], [0,0,1,1])
 // Continue onto the existing stair plateau at the first landing. The
 // opposite edge tapers out before the rotunda. A separate apron carries
 // the angled aquarium entrance and both flanks of the street crossing.
@@ -64,16 +112,15 @@ planes.push([1,.18,-147-.18*90,69], [1,-.42,.42*surveyEnd-146,39])
 // Limit the shift across the occupied rooms. Blend outside the lobby,
 // before the Route 14 pavement and beyond the pool-side doors. The same
 // planes are inverted below for walking and room lighting.
-planes.push([0,0,lobby,1],[1,0,-northPlate.right+lobby*streetRun,streetRun],
+planes.push([0,0,lobby,1],[1,0,-inner+lobby*streetRun,streetRun],
   [0,-1,northPlate.back+lobby*80,80],[-1,0,northPlate.left+lobby*15,15],
   [0,1,-northPlate.front+lobby*34,34])
 // Keep both rows of Bambu glazing on the same plate as its door.
 // Taper across the open deck, reaching zero at the existing pool stair.
 planes.push([1,0,-46,20],[0,1,8,24],[0,-1,49,96],[-1,0,77,40])
-// ABC through the last bay at station 193.66 translate as a unit.
-// Return between that bay and the Hyatt crossing (258), retaining the
-// old net shift past the crossing. Constant planes invert unchanged.
-planes.push([0,0,shops,1],streetPlane(195+shops*returnSpan,returnSpan),[0,0,shops-outlet,1])
+const apronRun=(edge-east)/(1-court)
+planes.push([0,0,court,1],[1,0,-east+court*apronRun,apronRun],
+  [1,0,-northPlate.right+lobby*16,16],[0,-1,-54+66,66],[0,1,14,14])
 const inverse = planes.map(([a,b,c,s])=>{
   const divisor = s-a*deltaX-b*deltaZ
   if(divisor<=0) throw Error('Fold in hotel grid')
@@ -81,24 +128,37 @@ const inverse = planes.map(([a,b,c,s])=>{
 })
 function ramp(p,x,z) {return (p[0]*x+p[1]*z+p[2])/p[3]}
 export const outsideGrid=(right,near)=>right<=46 || near>=surveyEnd && right<=146
-export const onStreetPlate=(left,right,far)=>left>=northPlate.right+(1-lobby)*streetRun &&
-  ramp(planes[10],left,far)>=1 && ramp(planes[11],right,far)>=1
+export const onStreetPlate=(left,right,far)=>left>=edge &&
+  ramp(planes[10],left,far)>=1 && .6*right+.8*far<=stationZero+nearStart
 function sample(rows,x,z){
   if(outsideGrid(x,z)) return 0
   const south=Math.max(ramp(rows[6],x,z),Math.min(ramp(rows[7],x,z),ramp(rows[8],x,z),ramp(rows[5],x,z)))
   const s=Math.max(ramp(rows[0],x,z),Math.min(ramp(rows[4],x,z),south))
   const hotel=Math.min(s,ramp(rows[1],x,z),ramp(rows[2],x,z),ramp(rows[3],x,z))
   const branch=Math.min(ramp(rows[17],x,z),ramp(rows[18],x,z))
-  const retail=Math.min(ramp(rows[28],x,z),Math.max(ramp(rows[29],x,z),ramp(rows[30],x,z)))
-  const tail=Math.max(ramp(rows[11],x,z),retail)
+  const tail=street(.6*x+.8*z-stationZero,rows===inverse)
   const road=Math.min(ramp(rows[9],x,z),Math.max(ramp(rows[10],x,z),branch),tail)
   const north=Math.min(ramp(rows[12],x,z),ramp(rows[13],x,z),ramp(rows[14],x,z),ramp(rows[2],x,z))
   const corner=Math.min(ramp(rows[15],x,z),ramp(rows[16],x,z),tail)
-  const cap=Math.max(ramp(rows[19],x,z),ramp(rows[20],x,z),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
+  const cap=Math.max(ramp(rows[19],x,z),Math.min(ramp(rows[20],x,z),Math.max(ramp(rows[28],x,z),ramp(rows[29],x,z))),
+    Math.min(ramp(rows[30],x,z),Math.max(ramp(rows[31],x,z),ramp(rows[32],x,z))),ramp(rows[21],x,z),ramp(rows[22],x,z),ramp(rows[23],x,z))
   const salon=Math.min(lobby,ramp(rows[24],x,z),ramp(rows[25],x,z),ramp(rows[26],x,z),ramp(rows[27],x,z))
   return -Math.max(0,salon,Math.min(1,cap,Math.max(hotel,road,north,corner)))
 }
-export const offset=(x,z)=>sample(planes,x,z)
+// Separate the aquarium's lower concourse from the circular portico.
+// The rear edge of the counter clears the ten bays. Retain the retail
+// floor west of the junction and the drive on the far side.
+const recess=7.2
+function hallZ(x,z,back=false){
+  if(x<=135.45 || x>=140.8 || z<=-30 || z>=7)return z
+  const d=recess*Math.min(1,(x-135.45)/1.55,(140.8-x)/.3)
+  const a=back?d:0
+  return z+(back?d:-d)*Math.min(1,(z+30)/(19-a),(7-z)/(4+a))
+}
+export function offset(x,z){
+  z=hallZ(x,z)
+  return sample(planes,frontage(x,z),z)
+}
 // Register the two road ends independently, in the horizontal world
 // plane. Units are metres along model X and Z, before the 0.39 rad yaw.
 // Fit the centre of the northern X and the *west* kerb of the southern
@@ -121,9 +181,25 @@ function inverseFit([dx,dz,rows]){
   })]
 }
 const northBack=inverseFit(northFit), southBack=inverseFit(southFit)
+// Round only the top of the outlet fit. Keep the original gradient
+// through the garage feeder and finish before the first shop jamb.
+function outletFit(v,p){
+  const e=.06, r=1+p+e-v
+  if(r<=0)return 1
+  if(r>=(2+p)*e)return v/(1+p)
+  const t=2*r/(1+Math.sqrt(1+p*r/e))
+  return 1-t*t/(4*e)
+}
 function fit(x,z,[a,b,rows]){
   let t=1
-  for(const plane of rows) t=Math.min(t,ramp(plane,x,z))
+  for(const plane of rows){
+    let value=ramp(plane,x,z)
+    if(plane===southFit[2][2] || plane===southBack[2][2])
+      value=outletFit(value*plane[3]/85,plane[3]/85-1)
+    if(plane===northFit[2][1] || plane===northBack[2][1])
+      value=blend(value*plane[3]/42,plane[3]/42-1,.18)
+    t=Math.min(t,value)
+  }
   return t>0 ? [x+t*a,z+t*b] : [x,z]
 }
 function avenue(x,z){
@@ -139,10 +215,13 @@ function basePoint(x,z){
 export const localOffset=(x,z)=>sample(inverse,...basePoint(x,z))
 export function planPoint(X,Z){
   const [x,z]=basePoint(X,Z), t=sample(inverse,x,z)
-  return [x-t*deltaX,z-t*deltaZ]
+  const v=z-t*deltaZ,u=frontage(x-t*deltaX,v,true)
+  return [u,hallZ(u,v,true)]
 }
 export function survey(x,z){
-  const t=offset(x,z)
+  z=hallZ(x,z)
+  x=frontage(x,z)
+  const t=sample(planes,x,z)
   return avenue(x+t*deltaX,z+t*deltaZ)
 }
 export function toWorld(v){
@@ -161,10 +240,40 @@ export function bearing(x,z,dx,dz){
 }
 function undo([dx,dz,planes]){
   const terms=planes.map(([a,b,c,d])=>'dot(vec3(q,1.),vec3('+[a,b,c].map(n=>(n/d).toFixed(10)).join(',')+'))')
+  if(planes===northBack[2]){
+    const p=planes[1][3]/42
+    terms[1]='gridBlend('+terms[1]+'*'+p+','+(p-1)+',.18)'
+  }
+  if(planes===southBack[2]){
+    const p=planes[2][3]/85
+    terms[2]='outletFit('+terms[2]+'*'+p+','+(p-1)+')'
+  }
   return 'q+=vec2('+dx.toFixed(10)+','+dz.toFixed(10)+')*clamp('+terms.reduce((a,b)=>'min('+a+','+b+')')+',0.,1.);'
 }
 const factors = inverse.map(([a,b,c,s])=> 'dot(vec3(q,1.),vec3('+[a,b,c].map(k=>(k/s).toFixed(10)).join(',')+'))')
 export const roomGrid = `
+float outletFit(float v,float p){
+  float e=.06, r=1.+p+e-v;
+  if(r<=0.)return 1.;
+  if(r>=(2.+p)*e)return v/(1.+p);
+  float t=2.*r/(1.+sqrt(1.+p*r/e));
+  return 1.-t*t/(4.*e);
+}
+float gridBlend(float v,float push,float e){
+  if(v<=0.)return 0.;
+  if(v>=1.+push)return 1.;
+  float k=2.*e*(1.-e),r=min(v,1.+push-v);
+  if(r<e+push*e*e/k){
+    float t=2.*r/(1.+sqrt(1.+4.*push*r/k)),h=t*t/k;
+    return v==r?h:1.-h;
+  }
+  return (v-e*.5)/(1.-e+push);
+}
+vec2 hallPlan(vec2 q){
+  float d=${recess}*clamp(min((q.x-135.45)/1.55,(140.8-q.x)/.3),0.,1.);
+  q.y+=d*clamp(min((q.y+30.)/(19.-d),(7.-q.y)/(4.+d)),0.,1.);
+  return q;
+}
 vec2 roomGrid(vec2 q){
   ${undo(northBack)}
   ${undo(southBack)}
@@ -172,13 +281,24 @@ vec2 roomGrid(vec2 q){
   float t=max(${factors[0]},min(${factors[4]},south));
   float hotel=min(t,min(${factors[1]},min(${factors[2]},${factors[3]})));
   float branch=min(${factors[17]},${factors[18]});
-  float retail=min(${factors[28]},max(${factors[29]},${factors[30]}));
-  float tail=max(${factors[11]},retail);
+  float station=dot(q,vec2(.6,.8))-${stationZero};
+  float tail=station<${farStart+push*shops}
+    ? 1.-${1-shops}*gridBlend((station-${nearStart+push})/${nearSpan}.,${-push*(1-shops)/nearSpan},.36)
+    : ${shops}-${outlet}*gridBlend((station-${farStart+push*shops})/${farSpan}.,${-push*outlet/farSpan},.22);
   float road=min(${factors[9]},min(max(${factors[10]},branch),tail));
   float north=min(min(${factors[12]},${factors[13]}),min(${factors[14]},${factors[2]}));
   float corner=min(${factors[15]},min(${factors[16]},tail));
-  float cap=max(${factors[23]},max(max(${factors[19]},${factors[20]}),max(${factors[21]},${factors[22]})));
+  float cap=max(${factors[23]},max(max(max(${factors[19]},min(${factors[30]},max(${factors[31]},${factors[32]}))),min(${factors[20]},max(${factors[28]},${factors[29]}))),max(${factors[21]},${factors[22]})));
   float salon=min(min(min(${factors[19]},${factors[27]}),${factors[24]}),min(${factors[25]},${factors[26]}));
   float w=max(salon,clamp(max(max(hotel,road),max(north,corner)),0.,min(cap,1.)));
-  return q+w*vec2(${deltaX},${deltaZ});
+  q+=w*vec2(${deltaX},${deltaZ});
+  float blendX=clamp(min((q.y+54.)/10.,-q.y/7.),0.,1.);
+  float prev=${inner};
+  ${ties.slice(1).map(([x,u],i)=>{
+    const a=ties[i][0]
+    return `float next${i}=mix(${x.toFixed(8)},${u.toFixed(8)},blendX);
+  if(q.x>prev && q.x<=next${i})return hallPlan(vec2(${a.toFixed(8)}+(q.x-prev)*${(x-a).toFixed(8)}/(next${i}-prev),q.y));
+  prev=next${i};`
+  }).join('\n  ')}
+  return hallPlan(q);
 }`

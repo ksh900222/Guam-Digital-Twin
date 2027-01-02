@@ -1317,6 +1317,7 @@ function render(now) {
     const returning=!onStair && onReturn(x,z,level)
     const seconds = dt * factor / ticks * (span ? galleryPace : returning && auto ? returnPace : 1)
     const step = (seconds * 1.66) / Math.max(1, Math.hypot(f, r))
+    const drivewayStep=!onStair && !level && onApproach(x,z,0)
     let dx = step * (r * Math.cos(yaw) - f * Math.sin(yaw)),
       dz = step * (-r * Math.sin(yaw) - f * Math.cos(yaw))
     if (!auto && (dx || dz)) {
@@ -1344,7 +1345,8 @@ function render(now) {
       // distance travelled on the built floor, preserving its plan segment.
       const budget=pace*seconds
       let move=Math.min(1,budget/Math.max(.00001,d))
-      if(move<1 && planDistance(x,z,x+(a-x)*move,z+(b-z)*move)>budget*1.001){
+      const onDrive=drivewayStep && onApproach(a,b,0)
+      if(!onDrive && move<1 && planDistance(x,z,x+(a-x)*move,z+(b-z)*move)>budget*1.001){
         let lo=0,hi=move
         for(let i=0;i<10;i++){
           const f=(lo+hi)/2
@@ -1355,6 +1357,14 @@ function render(now) {
       }
       dx = (a - x) * move
       dz = (b - z) * move
+      // The filmed apron is drawn in site metres. A straight segment
+      // between inverse-projected keys can cut back through the shops.
+      if(onDrive && move<1){
+        const [X,Z]=survey(x,z), [A,B]=survey(a,b)
+        const [u,v]=planPoint(X+(A-X)*move,Z+(B-Z)*move)
+        dx=u-x
+        dz=v-z
+      }
       if (guide) {
         const look = !onStair && onApproach(x,z,level) ? null : corridor(x,z) || shopFloor(x,z)!=null || marataFloor(x,z)!=null ? null : onSite(x,z) ? hyattLook(x,z,dx,dz) : hotelLook(x, z, level, dx, dz, route.at(-1))
         const turn = (look ? bearing(x,z,look[0]-x,look[1]-z) : bearing(x,z,dx,dz)) - yaw
@@ -1397,12 +1407,19 @@ function render(now) {
     }
     // Check a diagonal as a single motion before resolving a slide along
     // either axis. Substeps keep low frame rates from skipping thin obstacles.
-    const steps = Math.ceil(Math.hypot(dx, dz) / 0.085)
+    const siteStep=drivewayStep && onApproach(x+dx,z+dz,0)
+    const startSite=siteStep && survey(x,z), endSite=siteStep && survey(x+dx,z+dz)
+    const steps = Math.ceil((siteStep ? Math.hypot(endSite[0]-startSite[0],endSite[1]-startSite[1]) : Math.hypot(dx,dz)) / 0.085)
     for (let i = 0; i < steps; i++) {
       const lastX = x,
         lastZ = z
-      const a = dx / steps,
-        b = dz / steps
+      let a=dx/steps,b=dz/steps
+      if(siteStep && steps>1){
+        const t=(i+1)/steps
+        const [u,v]=planPoint(startSite[0]+(endSite[0]-startSite[0])*t,startSite[1]+(endSite[1]-startSite[1])*t)
+        a=u-x
+        b=v-z
+      }
       if (pass(x + a, z + b)) {
         x += a
         z += b

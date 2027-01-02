@@ -76,7 +76,9 @@ export function southPass(x, z) {
 }
 const P = southAt
 export const southPath = [
-  [140.45, -7.58],
+  // Start on the aquarium side of the arrival drive. The indoor
+  // lobby tours stop at the opposite doors, across the lower court.
+  [141.34, -10.14],
   // Stay on the apron in front of the pillars in both directions.
   [141.34, -11.8],
   [145.8, -13.55],
@@ -103,7 +105,7 @@ export const southPath = [
 ]
 // Keep the reverse sightline used by the presenter separate from travel.
 const views = [
-  ['door', '수족관에서', 0, [143, -11.55], -0.047, 78],
+  ['door', '수족관 앞 보도', 0, [143, -11.55], -0.047, 78],
   ['corner', '기둥 바깥쪽', 4, [159, -1], 0.069, 82],
   ['curve', '수족관 옆 통로', 7, P(-8, 5.4), 0.14, 81],
   ['reach', '상단 격자', 8, P(-8, 11.2), 0.17, 76],
@@ -134,7 +136,7 @@ export function southLook(x, z, last) {
   if (!ahead && last !== southPath[0]) return null
   const [, s] = localSouth(x, z)
   if (x < 153.5) {
-    if (x < 142) return ahead ? [144,-12,.05] : [140.45,-6.18,-.06]
+    if (x < 142) return ahead ? [144,-12,.05] : [141.34,-9.14,-.06]
     return ahead ? [155,-6,.06] : [141.34,-11.8,.06]
   }
   if (s < 0)

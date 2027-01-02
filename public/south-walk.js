@@ -81,7 +81,7 @@ function brick(night) {
 
 // The outer edge of the road has a tighter radius than the promenade.
 // All bands share radial stations, including the end at the driveway.
-function streetBend({ box, put, matte, road }, pavers) {
+function streetBend({ bendFrame, box, put, matte, road }, pavers) {
   function band(a, b, y, c, m = matte) {
     const xyz = [],
       idx = []
@@ -139,6 +139,7 @@ function streetBend({ box, put, matte, road }, pavers) {
   }
   // The aquarium spans the drive. Leave the sightline under both parts
   // of the bridge clear all the way to the recessed return of the arcade.
+  bendFrame(true)
   box(149.5, 6.42, 10.61, 13.84, 4.18, 8.78, white)
   box(149.5, 4.28, 10.61, 13.86, 0.12, 8.81, 0x60473b)
   box(150.36, -0.122, 10.92, 15.78, 0.216, 13.32, 0xae9f95, road.asphalt)
@@ -163,6 +164,7 @@ function streetBend({ box, put, matte, road }, pavers) {
 export function southWalk(scene, kit, ctx, base) {
   const pavers = brick(ctx.road.night)
   streetBend(ctx, pavers)
+  ctx.bendFrame(false)
   const { box: B, orb: E, cyl: C, lamp, metal, glass, light, soft, matte, put, ball } = ctx
   kit.frame(origin[0], base, origin[1], bend)
   const { contact, plaster, pane, lit } = ctx.road

@@ -155,7 +155,11 @@ export function boulevard(ctx) {
   B(144.39, -0.08, 33.78, 8.68, 0.156, 1.923, white, paint)
   B(154.5, -0.18, 33.51, 9.75, 0.343, 2.58, white, paint)
   B(149.14, -0.226, 34, 17, 0.442, 1.82, white, paint)
-  B(145.68, -0.25, 44.9, 23.64, 0.5, 20.24, white, paint)
+  // Follow the registration across the full lower landing. Independent
+  // slab transforms left cracks at the first riser on the coast walk.
+  const landing=new T.BoxGeometry(23.64,.5,20.28,96,1,82)
+  landing.userData.siteShell=true
+  put(landing,145.68,-.25,-44.9,1,1,1,white,0,paint)
   B(157, -0.36, 14.56, 12, 0.49, 8.35, 0xb98775)
   for (const f of flights) {
     const { x, w, foot, top, n, y, gap } = f
@@ -406,7 +410,7 @@ export function boulevard(ctx) {
 }
 
 // West shop fronts face +X. Looking out towards the boulevard, north is left.
-function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
+function storefronts({ rowFrame, road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
   const east = PI / 2
   const windowBay = (x, s, w, base, h, lines, frame = black) => {
     B(x, base + h / 2, s, 0.072, h, w, 0x264455, road.upper)
@@ -418,6 +422,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
   const sign = (x, y, s, w, h, name, fg, bg) => text(x, y, s, w, h, east, name, fg, bg)
   // The successive recesses here form the long sightline from the stairs
   // to the rounded glass corner just beyond Gucci.
+  rowFrame(true)
   B(136.43, 5.58, 44.96, 6.09, 11.18, 20.22, stone)
   for (let j = 0; j < 9; j++) {
     const a = ((j + 0.5) * PI) / 18,
@@ -464,6 +469,7 @@ function storefronts({ road, trees, B, C, E, rod, text, put, matte, soft, metal,
       B(x + 0.255, 3.81, s, 0.29, 0.047, w - 0.5, brass, metal)
     }
   }
+  rowFrame(false)
   // South end of the gallery is tangent to Coach. Three arches turn
   // towards the steps, with a full-depth open balcony behind each one.
   const cx = 142.42,

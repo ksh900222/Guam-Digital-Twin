@@ -22,8 +22,13 @@ for (let frame = 0; frame < 180 * 30; frame++) {
         wraps++
         return
       }
-      const ds = Math.hypot(car.x - old.x, car.y - old.y, car.z - old.z)
+      const ds = Math.hypot(car.X - old.X, car.y - old.y, car.Z - old.Z)
       assert(ds < 0.33 && Math.cos(car.yaw - old.yaw) > 0.999, 'lane discontinuity')
+      const rear = lane.sample(car.s - 1.39, {})
+      const front = lane.sample(car.s + 1.39, {})
+      const axis = Math.atan2(front.X - rear.X, front.Z - rear.Z)
+      assert(Math.abs(car.yaw - axis) < 1e-8, 'axles and body disagree')
+      assert(Math.abs(ds - (car.wheel - old.wheel)) < .003, 'wheel travel on the rendered lane')
       for (const light of lane.stops)
         if (old.s < light.s && car.s >= light.s) {
           crossings++

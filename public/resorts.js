@@ -1305,6 +1305,7 @@ export async function resorts(scene, u) {
   }
   flush(scene, false, 1)
   const grounds = await gardens(scene, u, {
+    siteFrame: t => { worldFrame=t },
     beachSeats,
     car,
     broad,

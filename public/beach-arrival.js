@@ -17,6 +17,7 @@ export function arrivalDoors(scene, kit, ctx, base) {
   const leaves = []
   for (const door of [...drumDoors, { x: 86.885, z: -10.98, c: 0, s: 1, small: true }]) {
     const { x, z, c, s, small } = door
+    ctx.drumFrame(!small)
     for (const side of [-1, 1]) {
       const group = new T.Group()
       const part = (t, y, w, h, d, col, m = metal, depth = 0.136) => {
@@ -76,6 +77,7 @@ function sign(ctx, x, y, z, w, h, a, text, lower) {
 
 export function streetHall(ctx) {
   const { box, lamp, metal, stone, soft, panel, cyl, glass } = ctx
+  ctx.drumFrame(true)
   const { axis } = streetLift
   // The blue glazed arc sits outside the inner timber screen.
   const { x: X, z: Z } = rotunda
@@ -123,6 +125,7 @@ export function streetHall(ctx) {
     c.font = 'bold 59px Arial'
     c.fillText('BEACH RESORT', 384, 182)
   })
+  ctx.drumFrame(false)
   // White reveals, a recessed lift and an open landing beside the fork.
   box(132.58, -0.139, -26.54, 8.98, 0.265, 8.44, 0xc6af91, stone)
   box(131.78, 6.57, -28.12, 7.61, 0.25, 5.69, ivory, soft)
@@ -142,6 +145,7 @@ export function streetHall(ctx) {
   }
   for (const z of [-29.07, -27.7, -26.32, -24.94, -23.56]) lamp(134.49, 3.786, z)
   box(134.63, 3.921, -26.48, 1.97, 0.2, 8.07, ivory, soft)
+  ctx.drumFrame(true)
   for (const { x, z, c, s } of drumDoors) {
     const a = Math.atan2(c, s)
     box(x - c * 0.88, 0.003, z - s * 0.88, 1.92, 0.015, 1.56, 0x383431, ctx.matte, a)
@@ -159,6 +163,7 @@ export function streetHall(ctx) {
       )
     box(x + 0.088 * c, 2.82, z + 0.088 * s, 0.251, 0.062, 0.081, black, metal, a)
   }
+  ctx.drumFrame(false)
   sign(ctx, 133.56, 3.329, axis, 3.29, 0.52, PI / 2, 'Lobby   ↗', '2F    DUSIT PLACE')
   sign(ctx, 133.46, 2.93, -24.55, 2.51, 0.424, PI / 2, '←   Drop-off', 'ELEVATOR')
   // Frame the new head, stopping short of the curved handrails.

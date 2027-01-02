@@ -44,6 +44,7 @@ export const limits = [
   [86.8,56.42,116],[93.98,56.1,116],[94,56.1,82],[109,58,82],
 ]
 export function inParcel(X,Z){
+  if(X>=132 && X<149.5 && Z<26)return false
   if(Z<28.7 && X<139 || X<74 && Z<38.4)return false
   if(Z<limits[0][0] || Z>=limits.at(-1)[0])return false
   for(let i=1;i<limits.length;i++){

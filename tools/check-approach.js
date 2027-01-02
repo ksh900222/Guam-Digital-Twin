@@ -113,7 +113,7 @@ try {
         const length=Math.hypot(C-A,D-B)
         const n=Math.ceil(length*10)
         for(let j=0;j<=n;j++){
-          const [X,Z]=survey(a+(c-a)*j/n,b+(d-b)*j/n)
+          const X=A+(C-A)*j/n, Z=B+(D-B)*j/n
           for(const side of [-1.05,0,1.05]){
             const u=X+side*(D-B)/length,v=Z-side*(C-A)/length
             const [x,z]=planPoint(u,v)

@@ -1,3 +1,5 @@
+import { appendLane } from './motor-lanes.js'
+import { survey } from './site-grid.js'
 import { marata } from './marata-plan.js'
 import { garageLane, feeder, feederHeight } from './approach-plan.js'
 import { south, section, station } from './route14-plan.js'
@@ -8,11 +10,7 @@ import { cycle, green, amber, offset } from './motor-lanes.js'
 export function hotelLoop(outer) {
   const path = []
   let length = 0
-  function add(x, z, y, speed) {
-    const a = path.at(-1)
-    if (a) length += Math.hypot(x - a.x, z - a.z, y - a.y)
-    path.push({ x, z, y, s: length, speed })
-  }
+  const add = (x,z,y,speed) => length = appendLane(path,x,z,y,speed)
   const road = (t, d = -7.32, v = 7.1) =>
     add(...station(south, d, t), section(south, t)[1] - (d < -9.55 ? 0.082 : 0.16), v)
   road(125)
@@ -68,6 +66,8 @@ export function hotelLoop(outer) {
     out.y = a.y + (b.y - a.y) * t
     out.z = a.z + (b.z - a.z) * t
     out.speed = a.speed + (b.speed - a.speed) * t
+    out.X = a.X + (b.X - a.X) * t
+    out.Z = a.Z + (b.Z - a.Z) * t
     return out
   }
   const a = {},
@@ -76,8 +76,8 @@ export function hotelLoop(outer) {
     sample(car.s, car)
     sample(car.s - 1.33, a)
     sample(car.s + 1.33, b)
-    car.yaw = Math.atan2(b.x - a.x, b.z - a.z)
-    car.pitch = Math.atan2(a.y - b.y, Math.hypot(a.x - b.x, a.z - b.z))
+    car.yaw = Math.atan2(b.X - a.X, b.Z - a.Z)
+    car.pitch = Math.atan2(a.y - b.y, Math.hypot(b.X - a.X, b.Z - a.Z))
     car.y = (a.y + b.y) / 2 + 0.014
     // Until the boulevard bends its station and lane arc length agree.
     car.roadS =
@@ -97,6 +97,7 @@ export function hotelLoop(outer) {
   const intersection = outer.startSouth + 104 - 78
   const [crossX, crossZ] = station(south, -12.4, 102)
   function step(dt, time, viewer) {
+    const [X,Z] = viewer ? survey(viewer.x,viewer.z) : []
     // Look along the sidewalk in both directions before entering the crosswalk.
     // The forward bumper check alone can stop a turning SUV on the stripes.
     let crossing = false
@@ -126,8 +127,8 @@ export function hotelLoop(outer) {
         }
       }
       if (viewer && Math.abs(viewer.y - car.y - 1.6) < 2.3) {
-        const dx = viewer.x - car.x,
-          dz = viewer.z - car.z
+        const dx = X - car.X,
+          dz = Z - car.Z
         const f = dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw)
         if (f > 0 && Math.abs(dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw)) < 1.62)
           gap = Math.min(gap, f - 3.75)
