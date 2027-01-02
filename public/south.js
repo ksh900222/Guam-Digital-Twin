@@ -64,7 +64,15 @@ export function southWing(h){
   wall(109,1.61,.16,14.4,slate,-3,y+2.79)
   // G: open only the return beyond the aquarium. Keep the agency upstairs.
   wall(end,-7.28,.16,7.04,chalk,-3,11.51)
-  wall(end,3.86,.16,9.88,chalk,-3,11.51)
+  // The two sliding doors meet this return obliquely at z=.52 and
+  // 5.08. Keep the upper agency and span both openings with one lintel.
+  wall(end,3.86,.16,9.88,chalk,2.86,5.65)
+  for (const [a,b] of [[-1.08,-.53],[1.57,4.03],[6.13,8.8]])
+    wall(end,(a+b)/2,.16,b-a,chalk,-3,5.86)
+  for(const z of [.52,5.08]){
+    box(136.65,2.94,z,1.43,.16,2.64,chalk)
+    for(const side of [-1,1])box(136.49,1.43,z+side*1.14,1.02,2.86,.12,chalk)
+  }
   wall(end,-2.42,.16,2.68,chalk,2.86,5.65)
   wall(122.5,-5.58,27,.21,chalk,-3,y+2.79)
   wall(122.5,top,27,.21,sand,-3,y+2.79,stone)

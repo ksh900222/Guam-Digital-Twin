@@ -9,7 +9,7 @@ import { palmRow,terraceRise,roadside } from './boulevard-plan.js'
 import { boulevard } from './boulevard.js'
 import { glazing } from './glazing.js'
 import * as T from './three.module.min.js'
-import { entry, throughIsland, taxiIsland, closure, taxi, forkPoint, grillPiers, portalAngle, portalPoint, rotunda, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
+import { entry, throughIsland, taxiIsland, closure, taxi, forkPoint, grillPiers, portalAngle, portalPoint, rotunda, courtCenter, aquariumSetback, rim, bayAngle, pillars, pots } from './rotunda-plan.js'
 
 const { sin, cos, PI } = Math
 const white = 0xfdf8ec,
@@ -19,7 +19,7 @@ const white = 0xfdf8ec,
   bronze = 0x8e663f,
   gold = 0xe8ba73
 const { x: X, z: Z, r: R, n } = rotunda
-const [courtX,courtZ] = survey(X,Z)
+const [courtX,courtZ] = courtCenter
 
 // The paving follows the centre of the drum. Stagger radial joints between
 // successive courses and interrupt the dark arcs at the entrance and drive.
@@ -260,9 +260,10 @@ export function beachCourt(scene, kit, decal, u) {
     const [a,b]=survey(x,z)
     return anchor(a-x,b-z)
   }
-  const hallFrame=fixedAt(139,-2.36), bendFrame=fixedAt(152,2.52)
+  const [hx,hz]=survey(139,-2.36)
+  const hallFrame=anchor(hx-139,hz+2.36-aquariumSetback), bendFrame=fixedAt(152,2.52)
   const rowFrame=anchor(-1.4,28)
-  const context = { bendFrame, rowFrame, drumFrame, hallFrame, stone, trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
+  const context = { fixedAt, bendFrame, rowFrame, drumFrame, hallFrame, stone, trees:kit.trees, road: kit.streetFinishes, box, orb, cyl, panel, lamp, glass, light, metal, soft, put, pole, ball, matte }
   const moveDoors=arrivalDoors(scene,kit,context,base)
   streetHall(context)
   pickup(context)
@@ -687,14 +688,15 @@ function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp,
   }
   for(const h of [2.12,3.8,6.18])box(136.54,h,-9.65,.061,.055,3.02,bronze,metal)
   // The return faces the street. The end of the pier used to hide both signs.
-  box(138.68,3.24,-10.04,.16,6.45,3.19,0x223748)
-  for(const j of [-1,1])box(138.78,3.24,-10.05+1.55*j,.12,6.48,.16,pearl)
-  panel(138.78,4.56,-10.05,2.93,1.19,PI/2,c=>{
+  hallFrame(true)
+  box(137.38,3.24,-10.04,.16,6.45,3.19,0x223748)
+  for(const j of [-1,1])box(137.48,3.24,-10.05+1.55*j,.12,6.48,.16,pearl)
+  panel(137.48,4.56,-10.05,2.93,1.19,PI/2,c=>{
     c.fillStyle='#132f48';c.fillRect(0,0,768,768)
     c.fillStyle='#fcf8ed';c.textAlign='center';c.scale(1,2.4)
     c.font='bold 143px Georgia';c.fillText('SeaTREK',384,211,709)
   })
-  panel(138.78,3.21,-10.05,2.93,1.21,PI/2,c=>{
+  panel(137.48,3.21,-10.05,2.93,1.21,PI/2,c=>{
     const g=c.createLinearGradient(0,0,768,768)
     g.addColorStop(0,'#3289a8');g.addColorStop(1,'#0a1c45')
     c.fillStyle=g;c.fillRect(0,0,768,768)
@@ -702,6 +704,7 @@ function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp,
     c.fillStyle='white';c.scale(1,2.3);c.font='bold 68px Georgia'
     c.fillText('AQUARIUM',342,134,400);c.fillText('OF GUAM',366,220,346)
   })
+  hallFrame(false)
   // Turn the window grid around the outside of the corner pier.
   box(136.54,3.44,-11.38,1.22,6.93,.36,0xbaa687)
   box(136.82,3.42,-9.95,.62,6.91,2.71,0x1f3951)
@@ -809,12 +812,15 @@ function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp,
     c.fillText('AQUARIUM OF GUAM', 384, 680)
   })
   // Carry the existing lower passage around the return of the hall.
-  box(136.25,-.144,-2.4,2.36,.28,2.6,0xbfb3a0,soft)
+  box(136.84,-.145,-5.42,1.72,.29,8.14,0xbfb3a0,soft)
+  box(136.84,3.91,-5.42,1.72,.25,8.14,white)
+  box(137.55,1.9,-3.01,.12,3.81,6.12,pearl)
+  for(const z of [-3.5,-5.7,-7.9])lamp(136.82,3.76,z)
   hallFrame(true)
   // Continuous floor to the existing lower concourse. A single glazed
   // entrance with fixed sidelights and open centre is set in the recess.
   box(139.97, -0.132, -1.06, 7.99, 0.264, 6.3, 0xbfb3a0, soft)
-  box(140.88, 1.914, 2.05, 9.57, 4, 0.17, white)
+  box(141.61, 1.914, 2.05, 8.11, 4, 0.17, white)
   box(142.51, 2.11, -1.77, 0.209, 4.348, 7.13, white)
   box(138.88, 3.91, -1.622, 6.89, 0.25, 7.211, white)
   for (const x of [137.26, 138.48, 139.58, 140.69, 141.8]) {
@@ -842,11 +848,13 @@ function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp,
     c.font = 'bold 69px Arial'
     c.fillText('OF GUAM', 278, 573)
   })
+  // The mat, apron and concourse meet at one walking height.
+  box(140.01,-.17,-7.79,4.74,.34,3.5,0xb5a18b)
   // Short return behind the street doors. Do not obstruct the path to the escalator.
   box(139.34, -0.162, -4.83, 6.58, 0.29, 3.94, 0xb5a18b)
-  box(140.49, 0.012, -4.761, 2.49, 0.025, 1.28, 0x29383f)
-  for (let j = 0; j < 7; j++) {
-    const x = 136.55 + j * 0.856
+  box(140.49, 0.000, -4.761, 2.49, 0.025, 1.28, 0x29383f)
+  for (let j = 0; j < 6; j++) {
+    const x = 137.98 + j * 0.856
     box(x, 1.739, 1.83, 0.82, 3.48, 0.155, j === 1 ? 0x2c6575 : 0x194765)
     box(x + 0.408, 1.754, 1.727, 0.034, 3.5, 0.094, bronze)
     for (let k = 0; k < 6; k++)
@@ -860,9 +868,9 @@ function frontage({ bendFrame, hallFrame, box, orb, cyl, panel, put, ball, lamp,
         k % 2 ? 0x57aaa2 : 0x77c6d3,
       )
   }
-  box(139.2, 0.511, 0.82, 4.74, 1.013, 0.777, wood, soft)
-  box(139.2, 1.042, 0.82, 4.956, 0.101, 0.932, pearl, soft)
-  for (let k = -12; k <= 12; k++) box(139.19 + k * 0.19, 0.53, 0.415, 0.128, 0.882, 0.052, 0x9f6b45)
+  box(139.58, 0.511, 0.82, 3.98, 1.013, 0.777, wood, soft)
+  box(139.58, 1.042, 0.82, 4.17, 0.101, 0.932, pearl, soft)
+  for (let k = -10; k <= 10; k++) box(139.58 + k * 0.19, 0.53, 0.415, 0.128, 0.882, 0.052, 0x9f6b45)
   for (const dx of [-1, 1]) {
     box(139.26 + dx, 1.389, 0.951, 0.649, 0.381, 0.072, ink)
     cyl(139.26 + dx, 1.212, 0.951, 0.071, 0.27, ink)

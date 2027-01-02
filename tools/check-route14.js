@@ -6,9 +6,10 @@ import { motorLanes } from '../public/motor-lanes.js'
 import { outside } from '../public/street-plan.js'
 import { avenueViews, south, station, streetSignals, roadSeats, curveAt } from '../public/route14-plan.js'
 import { inBed } from '../public/boulevard-plan.js'
-import { courtWalk, portalPoint, portalSolid } from '../public/rotunda-plan.js'
+import { drumDoors } from '../public/beach-arrival-plan.js'
+import { courtOpening, courtHall, courtWalk, courtObstacle, courtCenter, rotunda, pillars, pots, portalPoint, portalSolid } from '../public/rotunda-plan.js'
 import { southPath } from '../public/south-walk-plan.js'
-import { survey, localOffset, offset, planDistance } from '../public/site-grid.js'
+import { planPoint, survey, localOffset, offset, planDistance } from '../public/site-grid.js'
 
 // A seemingly small seam at the edge of the forecourt once stretched
 // five metres of pavement to sixty. Check both across and along the road.
@@ -23,6 +24,29 @@ const [cx,cz] = survey(142.25,-26.5)
 for (const [x,z] of courtWalk) {
   const [u,v] = survey(x,z)
   assert(Math.hypot(u-cx-x+142.25,v-cz-z-26.5)<1e-6, 'Portico shear at '+[x,z])
+}
+// Approach every pier from both sides in site metres. The eighth bay
+// previously landed in the lower hall mask and admitted a walker.
+for (const [x,z] of [...pillars,...pots]) {
+  const u=courtCenter[0]+x-rotunda.x, v=courtCenter[1]+z-rotunda.z
+  for(const [a,b] of [[0,0],[.12,.42],[.12,-.42],[-.34,0],[.34,0]])
+    assert(courtObstacle(...planPoint(u+a,v+b)), 'Missing portico obstacle at '+[u,v])
+}
+for(const [x,z] of courtWalk)assert(!courtObstacle(x,z),'Portico passage blocked')
+for (const [x,z] of [...courtHall,[137.31,-2.36],[140.50,-9],[140.80,-9]]) {
+  const [a,b]=courtHall[0], [u,v]=survey(a,b), [X,Z]=survey(x,z)
+  assert(Math.hypot(X-u-x+a,Z-v-z+b)<1e-6,'Aquarium shear at '+[x,z])
+}
+// Detectors, fixed sidelights and moving leaves share the rendered frame.
+for (const {x,z,c,s} of drumDoors) {
+  const u=courtCenter[0]+x-rotunda.x, v=courtCenter[1]+z-rotunda.z
+  for (const side of [-1,1]) {
+    assert(courtObstacle(...planPoint(u+side*s*1.05,v-side*c*1.05)))
+    for(let i=0;i<=12;i++){
+      const p=planPoint(u+side*c*i/10,v+side*s*i/10)
+      assert(courtOpening(...p) && !courtObstacle(...p),'Closed sliding door at '+p)
+    }
+  }
 }
 for (const t of [25.9,38,50.6,195,198,253]) {
   const centre = s => survey(...station(south,0,s))

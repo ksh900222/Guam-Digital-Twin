@@ -410,7 +410,7 @@ export function boulevard(ctx) {
 }
 
 // West shop fronts face +X. Looking out towards the boulevard, north is left.
-function storefronts({ rowFrame, road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
+function storefronts({ fixedAt, rowFrame, road, trees, B, C, E, rod, text, put, matte, soft, metal, glass, panel, lamp }) {
   const east = PI / 2
   const windowBay = (x, s, w, base, h, lines, frame = black) => {
     B(x, base + h / 2, s, 0.072, h, w, 0x264455, road.upper)
@@ -585,6 +585,10 @@ function storefronts({ rowFrame, road, trees, B, C, E, rod, text, put, matte, so
     p.closePath()
     return new T.ExtrudeGeometry(p, { depth: d, bevelEnabled: false })
   }
+  // Register the projecting blade with its bracket. Projecting its
+  // two edges independently stretched it across the aquarium sightline.
+  const blade=fixedAt(149.39,-54.36)
+  blade(true)
   rod([149.39, 3.27, 54.36], [150.46, 3.27, 53.36], 0.055, black)
   for (const a of [PI * 0.89, -PI * 0.11])
     panel(150.46 + 0.044 * sin(a), 2.928, -53.36 + 0.044 * cos(a), 1.83, 1.02, a, (c) => {
@@ -604,6 +608,7 @@ function storefronts({ rowFrame, road, trees, B, C, E, rod, text, put, matte, so
     })
   // High walk. The gold fin wall sits above a single shop window and
   // twin glass doors. The separate side entry has its own shallow canopy.
+  blade(false)
   B(141.54, 6.526, 74.27, 13.95, 13.135, 25.13, stone)
   B(149.057, 7.55, 64.173, 1.32, 10.69, 5.1, white, road.tile)
   for (const s of [62.018, 66.328]) put(pier, 150.024, H + 4.6, -s, 0.63, 9.22, 0.58, white, east, road.tile)

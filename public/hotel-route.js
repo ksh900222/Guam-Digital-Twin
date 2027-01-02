@@ -2050,7 +2050,7 @@ export function hotelLook(x, z, level, dx, dz, destination) {
   if(ride)return [x+Math.sign(dx)*4,z,Math.sign(dx*(ride.high-ride.low))*.34]
   if(destination===fromAquariumDoor.at(-1) || destination===shopWalk.at(-1)){
     if(level && x>132 && z<3 && (x>134 || dx<=0 || destination===fromAquariumDoor.at(-1)))return [126,-1.86,-.18]
-    if(z< -6)return [140.47,-4.15,.05]
+    if(!level && z< -2.6 && x>134)return courtLook(x,z,courtHall[0])
     if(!level && x>133 && z> -3.6)return z<3?[135.4,4.44,.04]:[129,ascending,.23]
     if(level && z>3 && x>125)return [x+dx,z+dz,-.087]
   }

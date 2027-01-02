@@ -30,7 +30,7 @@ import {isletAngles,courtWalks,courtShots} from './pool-court-plan.js'
 import {gateAngles,gateTours,gateViews} from './beach-gate.js'
 import {inSouthWalk,southPath,southWalkAngles,southWalkTours,southAt,bend} from './south-walk-plan.js'
 import {inBoulevard,boulevardTours,boulevardAngles} from './boulevard-plan.js'
-import {courtTours,courtAngles,inCourt} from './rotunda-plan.js'
+import {courtTours,courtAngles,inCourt,courtObstacle} from './rotunda-plan.js'
 import { streetTours, exitLine, toStreet, curbLine, inStreet, cornerYaw, outside, atCorner } from './street-plan.js'
 import { regions } from './regions.js'
 import {
@@ -150,6 +150,7 @@ function walkTarget(target){
   return target
 }
 function streetPass(a,b){
+  if(courtObstacle(a,b))return false
   const [u,v]=stairCoordinates(a,b)
   if(v>=well.foot && v<=well.head && u>well.left-.14 && u<well.right+.14)
     return v<well.foot+.18 && u>=well.left+.26 && u<=well.right-.26
@@ -1407,7 +1408,10 @@ function render(now) {
     }
     // Check a diagonal as a single motion before resolving a slide along
     // either axis. Substeps keep low frame rates from skipping thin obstacles.
-    const siteStep=drivewayStep && onApproach(x+dx,z+dz,0)
+    // An inverse-projected step can straddle the seam between the
+    // portico and the lower hall. Subdivide and slide in site metres.
+    const nearCourt=!auto && !level && !onStair && x>130 && x<155 && z> -40 && z<15
+    const siteStep=nearCourt || (drivewayStep && onApproach(x+dx,z+dz,0))
     const startSite=siteStep && survey(x,z), endSite=siteStep && survey(x+dx,z+dz)
     const steps = Math.ceil((siteStep ? Math.hypot(endSite[0]-startSite[0],endSite[1]-startSite[1]) : Math.hypot(dx,dz)) / 0.085)
     for (let i = 0; i < steps; i++) {
@@ -1423,6 +1427,13 @@ function render(now) {
       if (pass(x + a, z + b)) {
         x += a
         z += b
+      } else if(nearCourt){
+        const [X,Z]=survey(x,z)
+        const stepX=(endSite[0]-startSite[0])/steps, stepZ=(endSite[1]-startSite[1])/steps
+        const across=planPoint(X+stepX,Z), along=planPoint(X,Z+stepZ)
+        if(Math.abs(stepZ)>1e-7 && pass(...along)){[x,z]=along}
+        else if(Math.abs(stepX)>1e-7 && pass(...across)){[x,z]=across}
+        else break
       } else {
         const next = !bypass && grounds.slideBridge(x, z, a, b)
         if (next && pass(...next)) {

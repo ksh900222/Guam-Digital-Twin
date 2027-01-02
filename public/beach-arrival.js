@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js'
 import { drumDoors, streetLift } from './beach-arrival-plan.js'
-import { rotunda } from './rotunda-plan.js'
+import { survey } from './site-grid.js'
+import { rotunda, courtCenter } from './rotunda-plan.js'
 
 const ivory = 0xf6f0df,
   navy = 0x18334a,
@@ -37,9 +38,10 @@ export function arrivalDoors(scene, kit, ctx, base) {
     }
   }
   return ({ x, y, z }) => {
+    const [X,Z]=survey(x,z)
     for (const { group, door: d, shift } of leaves) {
-      const u = x - d.x,
-        v = z - d.z
+      const u = (d.small ? x : X-courtCenter[0]+rotunda.x) - d.x,
+        v = (d.small ? z : Z-courtCenter[1]+rotunda.z) - d.z
       const gap = Math.hypot(
         u * d.c + v * d.s,
         Math.max(0, Math.abs(u * d.s - v * d.c) - 0.8),
@@ -148,6 +150,7 @@ export function streetHall(ctx) {
   ctx.drumFrame(true)
   for (const { x, z, c, s } of drumDoors) {
     const a = Math.atan2(c, s)
+    box(x - c * .62,-.126,z - s * .62,2.01,.25,1.98,ivory,stone,a)
     box(x - c * 0.88, 0.003, z - s * 0.88, 1.92, 0.015, 1.56, 0x383431, ctx.matte, a)
     for (let i = -4; i <= 4; i++)
       box(

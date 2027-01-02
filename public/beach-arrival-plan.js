@@ -1,6 +1,6 @@
 // 1F and 2F Central on the Dusit Place map. Distances between the two
 // filmed landings are fitted to the existing arcade and vehicle spans.
-import { forkPass, portalSolid, rotunda, bayAngle, pillars, pots, rim } from './rotunda-plan.js'
+import { forkPass, portalSolid, rotunda, bayAngle, rim, courtPass } from './rotunda-plan.js'
 const { x: X, z: Z, r: R } = rotunda
 export const streetLift = { head: 128.12, foot: 132.95, axis: -28.87 }
 const { head, foot, axis } = streetLift
@@ -15,8 +15,12 @@ export function arrivalFloor(x, z, level, px, pz) {
   if (!level && inArrival(x, z)) return 0
 }
 export const inArrival = (x, z) => x > 81.59 && x < 158.25 && z >= -31 && z < -6.66
+// Keep the indoor landing flat, including the part formerly owned by
+// the unregistered curb mask.
+const onAquariumFloor=(x,z)=>x>135.56 && x<=140.82 && z> -15.7 && z< -6.66
 export function arrivalHeight(x, z, level, hall) {
   if (onDrumLift(x, z)) return (hall * (foot - x)) / (foot - head)
+  if (!level && onAquariumFloor(x,z))return 0
   if (!level && inArrival(x, z)) {
     // Flush kerbs at the pedestrian crossings, apron recessed between them.
     if (x >= 108.95 && z > -18.7 && z < -10.8 && (x > 137.4 || z < -13.87) && (x < 133.24 || x > 135.2))
@@ -35,13 +39,7 @@ export function arrivalPass(x, z, level, px, pz) {
     return Math.abs(z - axis) > 0.24 && Math.abs(z - axis) < 1.14
   if (level || !inArrival(x, z)) return
   const rect = (a, b, c, d) => x >= a && x <= b && z >= c && z <= d
-  if (
-    x > 134 &&
-    z < -18 &&
-    (pillars.some(([a, b]) => Math.hypot(x - a, z - b) < 0.71) ||
-      pots.some(([a, b]) => Math.hypot(x - a, z - b) < 0.71))
-  )
-    return false
+  if(onAquariumFloor(x,z))return courtPass(x,z)
   const fork=forkPass(x,z)
   if(fork!==undefined)return fork
   if (x < 88.23 && z > -10.52) return

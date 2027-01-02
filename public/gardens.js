@@ -1,3 +1,4 @@
+import { courtObstacle, courtOpening } from './rotunda-plan.js'
 import { streetFinishes } from './street-finish.js'
 import { printedMap, nextStage } from './mobile-detail.js'
 import { lite, textureRoot } from './render-profile.js'
@@ -2595,6 +2596,8 @@ export async function gardens(scene, u, kit) {
     return x < (z < 94 ? 63.45 : z < 141 ? 57.45 : 29.3)
   }
   function allowed(x, z, px, pz, wade = false, level = 0) {
+    if (!level && courtObstacle(x,z)) return false
+    if (!level && courtOpening(x,z)) return true
     if (indoor(x, z, level)) return hotelPass(x, z, level, false, px, pz)
     if (detail.visible) return onPath(x, z, site.wallLane, 0.9)
     if (z < -140 || z > 207 || x < coast(z) - 10) return false

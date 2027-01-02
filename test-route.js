@@ -337,7 +337,8 @@ try {
         if(grounds.allowed(edge-side*.01,z,edge+side*.01,z,false,level))throw Error('Outdoor stair side entry')
       }
     }
-    const {courtTours,pots,pillars}=await import('./rotunda-plan.js')
+    const {planPoint:fromSite}=await import('./site-grid.js')
+    const {courtTours,pots,pillars,courtCenter,rotunda}=await import('./rotunda-plan.js')
     const {toAquariumDoor,fromAquariumDoor,hotelLook}=await import('./hotel-route.js')
     // Staggered flights do not share a ramp or a common upper comb.
     for(const f of mallFlights){
@@ -630,7 +631,8 @@ try {
         .map(p=>[...southAt(...p),0]),
       [150.27,-4.6,0],[146.02,-6.23,0],[68.53,106.09,0],[65.4,106.99,0],
       [153.99,-43.2,0],[155.98,-52.7,0],[156.14,-78.44,1],[151.5,-80,1],[158.52,-75,1],[157.64,-73.5,1],
-      ...[...pillars,...pots,[135.9,-26.5],[116.91,32],[116.43,38.2],[134,54.56],[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[139,-4.91],[124.04,-21.1],[118.52,-18.38],[117.5,-22.31],[126.02,-19.85],[114.3,-10.05],[142.04,-4.8]].map(p=>[...p,0]),
+      ...[...pillars,...pots].map(([x,z])=>[...fromSite(courtCenter[0]+x-rotunda.x,courtCenter[1]+z-rotunda.z),0]),
+      ...[[135.9,-26.5],[116.91,32],[116.43,38.2],[134,54.56],[103,35.3],[98.55,37.5],[96.8,36],[108,59.6],[92,64],[109,51.8],[139,-4.91],[124.04,-21.1],[118.52,-18.38],[117.5,-22.31],[126.02,-19.85],[114.3,-10.05],[142.04,-4.8]].map(p=>[...p,0]),
       ...[[1.6,0],[3.08,3.77],blocks.bin,...blocks.tables.map(s=>[s,9.31]),[-16.34,4.6],[-.63,14.36]].map(a=>[...outside(...a),1]),
       [...upperCourt.lounge,2], [...upperCourt.heart,2], [99.12,-27.25,2], [100.61,-24.59,2],
       ...upperCourt.tables.map(x=>[x,upperCourt.tableZ,2]),
@@ -679,9 +681,9 @@ try {
       ...houseTours.map(p=>[p,0,0]),[beachRamp,0,0],[[...beachRamp].reverse(),0,0],
       ...splashTours.map(p=>[p,0,0]),
       ...courtWalks.map(p=>[p,0,0]),[dbAccess,0,0],[beachApproach,0,0],[[[13.88,38],[13.88,6],[13.88,-10.5]],0,0],
-      // Exit the aquarium, pass under the corner of the return and
-      // stay on the same level along the entire south sidewalk.
-      [[...toAquariumDoor.slice(0,-4),...southPath],1,0],
+      // The lower hall and the pavement across the drive have separate
+      // tours. A splice through the rotunda is not a pedestrian crossing.
+      [southPath,0,0],
       [[[149.98,-21.22],...outdoor[0]],0,1],[outdoor[15],1,0],[outdoor[16],0,1],
       [[[153.3,-54],[153.3,-59.1],[153.3,-54]],0,0],
       [[[159.3,-67],[159.3,-64],[159.3,-67]],1,1],

@@ -22,14 +22,14 @@ const lobby=14.8/-deltaZ
 // original centre-to-crossing baseline, not the apparent roof edge.
 const court=.75, setback=-deltaZ*(1-court)
 const advance=29.8-deltaX*(1-court)-Math.sqrt(29.8**2+5.5**2-(5.5+setback)**2)
-const inner=140.5, west=140.8+advance, east=150+advance
+const inner=140.82, outer=141.30, west=outer+advance, east=150+advance
 const edge=162.5, dx=edge-east-deltaX*(1-court)
 // The outer paving seam lies on the connector from the last bay to
 // the street. Intersect it with the 10 by 5 metre diagonal.
 const dot=8*dx+5*setback, norm=dx*dx+setback*setback
 const joint=east+(edge-east)*36/(dot+Math.sqrt(dot*dot+36*norm))
 const step=(edge-east)/Math.sqrt(norm)
-const ties=[[inner,inner],[140.8,west],[150,east],[152,joint],
+const ties=[[inner,inner],[outer,west],[150,east],[152,joint],
   [153,joint+step],[158,joint+6*step],[edge,edge]]
 function frontage(x,z,back=false){
   if(x<=inner || x>=edge)return x
@@ -145,18 +145,9 @@ function sample(rows,x,z){
   const salon=Math.min(lobby,ramp(rows[24],x,z),ramp(rows[25],x,z),ramp(rows[26],x,z),ramp(rows[27],x,z))
   return -Math.max(0,salon,Math.min(1,cap,Math.max(hotel,road,north,corner)))
 }
-// Separate the aquarium's lower concourse from the circular portico.
-// The rear edge of the counter clears the ten bays. Retain the retail
-// floor west of the junction and the drive on the far side.
-const recess=7.2
-function hallZ(x,z,back=false){
-  if(x<=135.45 || x>=140.8 || z<=-30 || z>=7)return z
-  const d=recess*Math.min(1,(x-135.45)/1.55,(140.8-x)/.3)
-  const a=back?d:0
-  return z+(back?d:-d)*Math.min(1,(z+30)/(19-a),(7-z)/(4+a))
-}
+// The aquarium and the lower landing share one datum. The doorway
+// setback is modelled in the building and walk, never as a shear.
 export function offset(x,z){
-  z=hallZ(x,z)
   return sample(planes,frontage(x,z),z)
 }
 // Register the two road ends independently, in the horizontal world
@@ -216,10 +207,9 @@ export const localOffset=(x,z)=>sample(inverse,...basePoint(x,z))
 export function planPoint(X,Z){
   const [x,z]=basePoint(X,Z), t=sample(inverse,x,z)
   const v=z-t*deltaZ,u=frontage(x-t*deltaX,v,true)
-  return [u,hallZ(u,v,true)]
+  return [u,v]
 }
 export function survey(x,z){
-  z=hallZ(x,z)
   x=frontage(x,z)
   const t=sample(planes,x,z)
   return avenue(x+t*deltaX,z+t*deltaZ)
@@ -269,11 +259,6 @@ float gridBlend(float v,float push,float e){
   }
   return (v-e*.5)/(1.-e+push);
 }
-vec2 hallPlan(vec2 q){
-  float d=${recess}*clamp(min((q.x-135.45)/1.55,(140.8-q.x)/.3),0.,1.);
-  q.y+=d*clamp(min((q.y+30.)/(19.-d),(7.-q.y)/(4.+d)),0.,1.);
-  return q;
-}
 vec2 roomGrid(vec2 q){
   ${undo(northBack)}
   ${undo(southBack)}
@@ -297,8 +282,8 @@ vec2 roomGrid(vec2 q){
   ${ties.slice(1).map(([x,u],i)=>{
     const a=ties[i][0]
     return `float next${i}=mix(${x.toFixed(8)},${u.toFixed(8)},blendX);
-  if(q.x>prev && q.x<=next${i})return hallPlan(vec2(${a.toFixed(8)}+(q.x-prev)*${(x-a).toFixed(8)}/(next${i}-prev),q.y));
+  if(q.x>prev && q.x<=next${i})return vec2(${a.toFixed(8)}+(q.x-prev)*${(x-a).toFixed(8)}/(next${i}-prev),q.y);
   prev=next${i};`
   }).join('\n  ')}
-  return hallPlan(q);
+  return q;
 }`
